@@ -1,5 +1,7 @@
 # Proposed System Architecture
 
+> Historical domain proposal. Use the [Drop Connect architecture](../drop-connect/ARCHITECTURE.md) and [revised decisions](../drop-connect/DECISIONS.md) for current planning; preserve accepted foundation and identity security parameters, not superseded panel/funding/chain assumptions.
+
 **Decision status:** Replit hosting and React/Vite + Node/Express + PostgreSQL are approved; Phase 1 is accepted. Replit-managed Clerk and the [identity/recovery policy](IDENTITY_RECOVERY_DECISION.md) are approved as a decision only, subject to access/capability/cost/email prerequisites. Phase 2 implementation and other domain/external dependencies remain gated.
 
 ## 1. Repository observations and reuse policy

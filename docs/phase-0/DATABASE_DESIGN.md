@@ -1,5 +1,7 @@
 # Logical Database Design
 
+> Historical logical model. The [Drop Connect data/API design](../drop-connect/DATA_API.md) supersedes old token/funding and single-allocation assumptions and adds stable partial-claim batches, actual mobile clients and revised communications/activity requirements. No product schema is changed by the revision.
+
 **Status:** proposed logical relational model. No schema, migrations, database provisioning or data changes were performed. Physical types, migrations and query plans follow in the relevant accepted implementation phase.
 
 ## 1. Conventions and financial precision

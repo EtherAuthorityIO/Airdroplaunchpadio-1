@@ -4,7 +4,7 @@ A crypto campaign platform for participants, project owners and administrators, 
 
 ## Requirements and scope gates
 
-- Start at [the Phase 0 overview](docs/phase-0/PROJECT_OVERVIEW.md); the uploaded blueprint is the initial business baseline.
+- Start at [the revised Drop Connect baseline](docs/drop-connect/README.md), prepared for user acceptance. The [Phase 0 overview](docs/phase-0/PROJECT_OVERVIEW.md) preserves the original accepted baseline and history; conflicting names, panel counts and funding rules are historical.
 - The user chose “Start fresh with Phase 0.” Do not assume prior product code is correct or reuse it blindly.
 - On 2026-11-27 the user selected “Accept baseline only.” Phase 0 documentation is accepted.
 - The user subsequently selected “Approve and start Phase 1,” approving Replit-hosted delivery instead of independent VPS/Docker hosting and React/Vite + Node/Express + PostgreSQL instead of the suggested Next.js frontend. Only Phase 1 implementation is authorized.
@@ -26,6 +26,8 @@ A crypto campaign platform for participants, project owners and administrators, 
 - The user selected “Partial claims, two attempts each”: permit later claims for newly eligible unpaid rewards, with up to two attempts per claim batch. Never pay the same reward twice. This supersedes the document's conflicting one-successful-claim-per-wallet/campaign rule.
 - The token-symbol answer was the comment “ALC.” Use ALC as the single token symbol rather than retaining DCT or legacy ALT labels. No supply, chain, decimals or contract address is implied.
 - These are requirements decisions only. Preserve accepted Phase 1 evidence and identity/security decisions; do not treat them as authorization to start all development phases.
+- The revised nine-document package maps all 27 source sections to rules, backend/data/API ownership, website/Android/iOS applicability and planned acceptance checks. The revised roadmap is proposed for review, not approved execution order or authorization.
+- `python3 scripts/src/build-drop-connect-review.py` checks documentation consistency/coverage and builds the self-contained review under ignored generated output. It does not test or alter product functionality.
 
 ## Mandatory development and completion requirements
 
@@ -77,6 +79,7 @@ Do not move to the next step until the current step is fully completed and verif
 
 ## Where things live
 
+- [Drop Connect requirements review](docs/drop-connect/README.md) — current proposed baseline, reconciliation, input gates and cross-platform roadmap
 - [Phase 1 foundation and operations](docs/phase-1/FOUNDATION.md) — installation, environment controls, CI and manual-delivery configuration
 - [Phase 1 completion report](docs/phase-1/PHASE_1_REPORT.md) — evidence, scope and acceptance
 - `lib/api-spec/openapi.yaml` — API contract; regenerate clients/validators after edits

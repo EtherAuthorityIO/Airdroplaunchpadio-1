@@ -1,5 +1,7 @@
 # Airdroplaunchpad.io — Project Overview
 
+> Historical baseline. The [Drop Connect revision](../drop-connect/README.md) now governs planning, subject to its user acceptance. Explicit later panel/claim/token decisions supersede conflicting wording here; accepted foundation evidence remains unchanged.
+
 **Tagline:** Discover. Participate. Earn.  
 **Baseline status:** ACCEPTED — user selected “Accept baseline only” on 2026-11-27.  
 **Scope of this document package:** Phase 0 documentation. The user subsequently approved the hosting/framework choices and authorized Phase 1 foundation work only. Publication, purchases, real contracts/funds and later phases remain unauthorized.

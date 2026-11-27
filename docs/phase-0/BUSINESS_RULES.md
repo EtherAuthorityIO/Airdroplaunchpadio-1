@@ -1,5 +1,7 @@
 # Business Rules
 
+> Historical rules. The [Drop Connect rules](../drop-connect/RULES.md) supersede conflicting funding, referral-trigger and claim interpretations here. Do not enforce the old platform-only treasury model against revised campaign-funded referrals.
+
 **Status:** Confirmed rules extracted from source; technical enforcement below is proposed, not implemented.
 
 ## Invariants and enforcement

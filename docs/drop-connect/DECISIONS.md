@@ -1,0 +1,63 @@
+# Drop Connect — Decisions and Input Gates
+
+**Scope:** distinguish established choices from future inputs. No provider/permission work is duplicated and no missing financial/network setting is silently filled in. Gates are explicit prerequisites for their dependent implementation, not incomplete work in this documentation deliverable.
+
+## Established choices and precedence
+
+| Record | Choice and evidence | Effect |
+|---|---|---|
+| C01 | User: “Update the existing project” | Drop Connect revises existing product; no new unrelated app/foundation |
+| C02 | User: “Inside Admin panel (recommended)” | Exactly three panels; Super Admin role stays protected inside Admin with existing governance rights |
+| C03 | User: “Partial claims, two attempts each” | Supersedes source §13's one-successful-claim restriction; two attempts per stable batch; no repayment |
+| C04 | User token-symbol comment: “ALC” | Single planned platform/official symbol; no DCT/legacy symbol; no deployment/tokenomics implied |
+| C05 | Revised source §§14/16 | Five equal referral levels funded/configured by the campaign, with separate task/referral allocation |
+| C06 | Prior explicit hosting/framework approvals and Phase 1 acceptance | Retain Replit-hosted React/Vite + Node/Express + PostgreSQL; do not restart foundation |
+| C07 | Prior “Approve this design” identity/recovery decision | Preserve provider/design/security parameters; supersede only four-panel presentation |
+| C08 | Prior routine-log clarification | Routine admin activity 15 days; sensitive security/financial/recovery evidence excluded |
+| C09 | Revised source §§25/27 | Real website, Android and iOS delivery; one shared backend; mobile technology not yet approved |
+
+The source itself is retained unchanged, including its DCT/ALC and one-claim conflict, so the reconciliation is auditable. C02–C04 and the user-facing explanation of ALC govern this revision; they do not rewrite historical source evidence.
+
+## Existing separately owned decisions
+
+| Gate | Existing work / boundary | Required evidence before affected implementation |
+|---|---|---|
+| G-01 | Managed identity capability/access verification; earlier D-03/D-04 | Authorized settings path; effective password/MFA/freshness/session/revocation controls; email link/OTP/Google/deep-link support; production entitlement/cost separately approved |
+| G-02 | Shared email sender/delivery decision; earlier D-05 | Provider/sender-domain verification, managed-auth compatibility, OTP/link expiry/attempt/resend, bounce/suppression/consent, real test recipient evidence; secure managed configuration |
+| G-03 | Detailed subordinate-admin permissions; earlier D-16 | Approved grant/revoke matrix, sensitive-action/fresh-MFA/financial authority thresholds and tenant/report/support boundaries; Super Admin inside Admin |
+
+Do not create another decision task to select the identity provider, email provider or admin permission matrix. Reuse the current task results and reconcile this package to their latest approved outcomes.
+
+## Additional input gates, with exact affected scope
+
+| Gate | Needed owner decision/input | Blocks / legacy reference |
+|---|---|---|
+| G-04 | Official campaign required-task definition/revision; zero-required behavior; anonymous discovery visibility; disabled/expired/unavailable campaign and gate revocation/resume treatment | DC-03/04/15/18; D-09/D-10/D-21 |
+| G-05 | Stable batch/entitlement definition; counted-attempt event including wallet cancel/pre-broadcast error; broadcast/timeout/replacement handling; max unresolved execution; precise rounding/expiry/corrections | DC-11/12/13; D-11/D-12/D-22 |
+| G-06 | Referral amount basis (per earned task, user, campaign budget or other explicitly approved unit), qualifying ancestors/task events, missing uplines, dust/rounding, payout/caps/corrections and insufficient funding | DC-07/14/16; D-07/D-10/D-11/D-12 |
+| G-07 | Solvency/capacity formula including referral liabilities and gas, low-balance threshold, exhaustion/completed transition, replenishment/resume, stale-observation limits and monitoring operations | DC-06/08/09/16; D-09/D-12/D-15/D-19 |
+| G-08 | Final fifteen networks: retain five named, approve other ten; per-network IDs/testnets/wallets/RPCs, finality/reorg/indexing, supported gas mechanism, actual supplied/audited token/distribution contract metadata and capabilities | DC-09/10/11/12/17; D-08/D-12/D-13 |
+| G-09 | Supported social verification/OAuth/bot/API permissions/terms/quotas, explicit click-only vs genuine social task, permitted evidence review, daily tapping timezone/occurrence/limits and revocation effects | DC-03/07/14; D-06/D-10/D-17 |
+| G-10 | Automatic rank precedence and ties, permitted comparable benefit metric across assets, manual order rules, report metric/date/export definitions | DC-04/08/18; D-19 |
+| G-11 | Chat mode/offline/Telegram handling, anonymous-query policy, support categories/operations/moderation/retention, notifications/marketing preferences and security exemptions | DC-02/21/22/23; D-17/D-21 |
+| G-12 | Public activity privacy/consent/country granularity, allowed event types/redaction/age cutoff; frequency-window/maximum timing semantics while retaining specified 1–3/minute and five-second popup; latest-20 publication policy | DC-19; D-14/D-17/D-19 |
+| G-13 | Jurisdiction/eligibility/age, qualified legal/privacy/consent text, sensitive-record retention/legal holds and account deletion; user protections for Gmail normalization/linking and suspicious-account review | DC-02/19/20/23; D-14/D-17 |
+| G-14 | Native technology and supported OS/device/browser/a11y/language matrix; auth callback/app links, safe session storage, wallets, clipboard/accessibility and signed artifact/developer-account arrangements | DC-24/25/27; D-18 |
+| G-15 | Scale/load/availability/freshness budgets, monitoring/on-call/recovery/restore/rollback controls, isolated environments and actual release/signing/domain/store approvals/costs | Launch/QA and all external execution; D-15/D-18 |
+| G-16 | Owner/account model and post-approval edit/reapproval/locking/cancel/resume rules; wallet sharing, account-linking and pending-claim address changes | DC-02/05/06/11/20; D-09/D-13/D-20 |
+
+The ALC symbol is settled for planning, but supply, network, asset identity, decimals, treasury operators and deployment are not. No addresses, token rates, legal approvals, RPC providers, signatures or financial defaults have been invented.
+
+## Ambiguities reconciled without pretending new approval
+
+- **Click and reward:** clicking updates actual visit/progress feedback; a follow/join reward needs genuine configured verification. Missing access is unavailable, not success. Any click-only reward definition needs explicit configuration.
+- **Public and gated discovery:** public activity is required before login; the source also gates the user's ordinary project listings. Anonymous campaign-detail visibility must be settled separately, not guessed from the popup requirement.
+- **Permanent official campaign vs date/status:** preserve its identity and highlighted location; do not infer that “permanent” overrides its Admin dates/disable controls.
+- **Two attempts vs infrastructure retry:** transport replay/status polling must not create another transaction or reset the batch. What consumes a counted attempt is G-05.
+- **Reward comparison:** a greater numeric token quantity does not establish greater economic benefit across different assets. G-10 selects a truthful order metric.
+- **“Actual error” vs privacy:** disclose actual safe error category/reference; raw secrets/stack/private data remain restricted.
+- **Examples vs features:** 250/5, 100,000/1,000 and sample activity countries are examples, not seeded rates/users/events. Deposit/withdrawal example notifications do not authorize custodial wallet services.
+
+## Approval boundary
+
+User review may accept or revise this package. Acceptance of revised requirements is not authorization to implement all steps. Before each next implementation step, identify its full action/state/permission/test scope, resolve its necessary inputs, obtain explicit authorization, complete and verify it, then seek acceptance before advancing.
