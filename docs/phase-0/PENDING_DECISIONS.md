@@ -2,6 +2,8 @@
 
 **Register status:** all entries OPEN; no choices below are approved by silence. Owner means who must supply/approve the decision, not an assigned account. Credentials must later use managed secrets/integration flows, never this file.
 
+The user selected **“Accept baseline only”** on 2026-11-27. That accepts the Phase 0 documentation, not any decision in this register or Phase 1 implementation.
+
 “Before phase” indicates the first affected work/acceptance gate. Decisions may remain open during Phase 0 if their blockers are explicit; architecture/hosting choices must be resolved before committing to that foundation.
 
 | ID | Decision needed / options or required inputs | Decision owner | Blocks | Current position |
@@ -37,7 +39,7 @@ Do not store email credentials, SMTP secrets, RPC keys, wallet keys, seed phrase
 
 ## Recommended review order
 
-1. Review the Phase 0 baseline and its stated limitations.
+1. Phase 0 baseline review is accepted as documentation only; its stated limitations and open decisions remain.
 2. Resolve D-01 hosting and D-02 frontend stack before Phase 1 implementation is authorized.
 3. Resolve identity/security/email and administrator permission gates before Phase 2.
 4. Approve financial, verification and chain parameters before the corresponding dependent modules.

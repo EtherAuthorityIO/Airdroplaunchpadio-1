@@ -4,7 +4,7 @@
 
 **Phase 0 — Original Requirements and Project Discovery.** Establish the product baseline before implementation for a fresh Airdroplaunchpad.io build.
 
-**Status: IMPLEMENTED — awaiting review and acceptance.**
+**Status: ACCEPTED — documentation baseline only, 2026-11-27.**
 
 The user approved starting fresh with Phase 0, not the proposed architecture, later implementation, hosting change, production launch, or financial values.
 
@@ -84,10 +84,10 @@ Documentation contains no credentials, user private keys, seed phrases or invent
 
 ## Dependencies
 
-Baseline review and explicit acceptance; hosting and stack decisions before Phase 1; managed identity/password/email/permission decisions before Phase 2. Other decisions remain gated to the corresponding modules in the register. Qualified legal and contract/security review are separate dependencies.
+Baseline review and explicit acceptance are recorded below. Hosting and stack decisions remain required before Phase 1; managed identity/password/email/permission decisions remain required before Phase 2. Other decisions remain gated to the corresponding modules in the register. Qualified legal and contract/security review are separate dependencies.
 
 ## Acceptance status
 
-**IMPLEMENTED, not ACCEPTED.** Acceptance requires the user to review this package, confirm the baseline or request corrections, and explicitly acknowledge any unresolved requirements. Starting fresh with Phase 0 was not approval to drop VPS delivery or any other part of the business model.
+**ACCEPTED — baseline only.** On 2026-11-27 the user answered **“Accept baseline only”** to “Do you accept the Phase 0 documentation baseline?” No additional comments or approvals were supplied.
 
-No acceptance date or approver is fabricated. After baseline acceptance, authorize and scope Phase 1 separately with D-01/D-02 resolved or an explicitly agreed limit on blocked work.
+This accepts the Phase 0 documentation only. All 22 pending decisions remain OPEN, technical choices remain proposals, and the independent-hosting mismatch remains unresolved. Phase 1, paid services, production deployment and real funds/contracts are not authorized. Authorize and scope Phase 1 separately with D-01/D-02 resolved or an explicitly agreed limit on blocked work.

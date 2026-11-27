@@ -1,6 +1,6 @@
 # Business Requirements
 
-**Status:** Phase 0 baseline proposed for review. Requirement IDs map to the traceability matrix. “Must” below means required by the source, not already implemented.
+**Status:** Phase 0 documentation baseline accepted by the user on 2026-11-27. Requirement IDs map to the traceability matrix. “Must” below means required by the source, not already implemented. Open decisions and technical proposals remain unapproved.
 
 ## Identity and public experience
 

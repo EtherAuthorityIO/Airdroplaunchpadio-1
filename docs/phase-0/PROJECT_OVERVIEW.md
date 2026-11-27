@@ -1,7 +1,7 @@
 # Airdroplaunchpad.io — Project Overview
 
 **Tagline:** Discover. Participate. Earn.  
-**Baseline status:** IMPLEMENTED — documentation prepared; acceptance pending.  
+**Baseline status:** ACCEPTED — user selected “Accept baseline only” on 2026-11-27.  
 **Scope authorized:** Phase 0 only. No application implementation, deployment, purchases, contracts, or movement of funds is authorized.
 
 ## 1. Authority and evidence
@@ -64,6 +64,6 @@ The end product includes the public website and all three panels. A landing page
 
 ## 6. Acceptance responsibility
 
-Documentation being written is **IMPLEMENTED**, not **ACCEPTED**. The user must review the baseline and resolve or explicitly defer decisions with their blocking phases recorded. Each later phase must demonstrate its criteria and receive acceptance before dependent phases are declared complete.
+The user accepted the Phase 0 documentation baseline only on 2026-11-27. All pending decisions remain OPEN with their blocking phases recorded. Technical proposals, a hosting alternative and later implementation were not approved by this acceptance. Each later phase must demonstrate its criteria and receive acceptance before dependent phases are declared complete.
 
 No later phase is complete because a scaffold exists, a page renders, or a build succeeds.

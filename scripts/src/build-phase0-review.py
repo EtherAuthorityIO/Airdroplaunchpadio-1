@@ -76,7 +76,8 @@ for heading in [
 ]:
     check("## " + heading in report, f"Phase report includes: {heading}")
 
-check("IMPLEMENTED, not ACCEPTED" in report, "Report does not claim user acceptance")
+check("**Status: ACCEPTED" in report and "“Accept baseline only”" in report,
+      "Report records the user's explicit baseline-only acceptance")
 check("No product implementation begins" in (ROOT / "replit.md").read_text(),
       "Collaborator guide preserves implementation gate")
 
@@ -88,7 +89,8 @@ results = (
     f"Source SHA-256: {sha256(source.read_bytes()).hexdigest()}\n\n"
     + "\n".join(checks)
     + f"\n\nRESULT: {len(checks)} structural checks passed.\n"
-    "Semantic/business baseline acceptance: PENDING USER REVIEW.\n"
+    "Phase 0 documentation baseline: ACCEPTED by user, 2026-11-27, baseline only.\n"
+    "All pending decisions remain OPEN; Phase 1 implementation is NOT AUTHORIZED.\n"
     "Product runtime, email, blockchain, security/load/restore tests: NOT RUN.\n"
     "No application implementation or database changes were performed by this documentation build.\n"
     "Git diff verification unavailable: this environment has no Git repository metadata.\n"
@@ -180,12 +182,12 @@ small{color:#536783}footer{padding:16px 0 36px;color:#536783}
 @media print{body{background:white;font-size:10pt}header{background:white;color:#123c7b;padding:0 0 20px}main{padding:0}section{break-before:page;border:0;padding:0}nav{border:0}table{min-width:0;font-size:8pt}.table-scroll{overflow:visible}a{color:inherit}pre{font-size:8pt}}
 </style><header><h1>Airdroplaunchpad.io</h1>
 <p>Phase 0 · Requirements and architecture review package</p>
-<p class="badge">IMPLEMENTED · Awaiting acceptance · No application implementation</p>
+<p class="badge">ACCEPTED · Baseline only · No application implementation</p>
 <p>All nine baseline documents, the delivery report and structural validation results. Technical choices remain proposals; open financial and hosting decisions are not approved by this package.</p></header>
 <main><nav aria-label="Documents">""" + navigation + """<a href="#validation">Validation results</a></nav>""" + sections + """
 <section id="validation"><h2>Documentation validation results</h2><pre>""" + escape(results) + """</pre>
 <p>Diagrams are included as editable Mermaid source. This self-contained review copy uses no remote resources. Application behavior has not been tested or implemented.</p></section>
-<footer>Review the baseline and pending decisions before accepting Phase 0. Later phases require separate authorization.</footer></main></html>"""
+<footer>Phase 0 documentation accepted on 2026-11-27. Pending decisions remain open. Later phases require separate authorization.</footer></main></html>"""
 (OUTPUT / "Airdroplaunchpad-Phase-0-Review.html").write_text(html)
 print(f"{len(checks)} structural checks passed.")
 print(f"Review copy: {OUTPUT.relative_to(ROOT) / 'Airdroplaunchpad-Phase-0-Review.html'}")

@@ -6,6 +6,7 @@ A planned crypto campaign platform for participants, project owners and administ
 
 - Start at [the Phase 0 overview](docs/phase-0/PROJECT_OVERVIEW.md); the uploaded blueprint is the initial business baseline.
 - The user chose “Start fresh with Phase 0.” Do not assume prior product code is correct or reuse it blindly.
+- On 2026-11-27 the user selected “Accept baseline only.” Phase 0 documentation is accepted; all pending decisions remain open, and Phase 1 is not authorized.
 - No product implementation begins before the requirements baseline is documented and accepted. Later phases require separate authorization and dependency-aware acceptance.
 - Keep [pending decisions](docs/phase-0/PENDING_DECISIONS.md) current. Do not invent tokenomics, rates, funding rules, addresses or reward formulas.
 - Independent VPS/self-hosted deployment is a stated requirement but is not offered here; a Replit-hosted alternative has not been approved. Do not silently remove this mismatch.
