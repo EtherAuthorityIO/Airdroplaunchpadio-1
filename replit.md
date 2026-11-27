@@ -14,6 +14,22 @@ A planned crypto campaign platform for participants, project owners and administ
 - Required Tasks must be backend-verified for referral qualification; Optional Tasks do not block it. Referral rewards draw only from the platform ALT pool, never project reward funds.
 - No fabricated statistics, balances, email/social verification or blockchain success; claims require genuine final indexed evidence. Never request user private keys or seed phrases.
 
+## Mandatory development and completion requirements
+
+For every development step, the following requirements are mandatory:
+
+1. **100% Development:** Complete every point and requirement provided in that step. Do not leave any part incomplete.
+2. **Full Implementation:** Implement all required frontend, backend, database, business logic, permissions, access controls, and configurations related to the specified requirements.
+3. **Complete Functionality:** Every button, option, setting, permission, and action must work as expected. Do not create UI-only or demo implementations.
+4. **Complete Testing:** Thoroughly test all implemented functionality before declaring the step complete.
+5. **Zero Pending Work:** Do not leave placeholders, unfinished features, missing permissions, incomplete integrations, or pending tasks for later.
+6. **No Deferred Work:** Do not respond with statements such as "this needs to be completed later," "remaining work," or "we will implement this in the next phase" for requirements included in the current step.
+7. **Completion Verification:** Declare a step complete only after all its specified requirements have been fully implemented and tested successfully.
+
+**Strict Rule: 100% Development + 100% Implementation + 100% Testing + Zero Pending Work.**
+
+Do not move to the next step until the current step is fully completed and verified. Do not add features or requirements that the user has not explicitly provided.
+
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
