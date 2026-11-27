@@ -1,6 +1,6 @@
 # Proposed System Architecture
 
-**Decision status:** the user subsequently approved Replit hosting and React/Vite + Node/Express + PostgreSQL for Phase 1. Other domain/module designs remain proposals; identity provider and external dependencies remain open.
+**Decision status:** Replit hosting and React/Vite + Node/Express + PostgreSQL are approved; Phase 1 is accepted. Replit-managed Clerk and the [identity/recovery policy](IDENTITY_RECOVERY_DECISION.md) are approved as a decision only, subject to access/capability/cost/email prerequisites. Phase 2 implementation and other domain/external dependencies remain gated.
 
 ## 1. Repository observations and reuse policy
 
@@ -14,7 +14,7 @@ The implementation uses the existing workspace conventions to reduce unnecessary
 flowchart LR
     P[Participant / Owner / Admin browser] --> W[Public website and role panels]
     W --> A[API boundary: validation, session, permissions, CSRF, limits]
-    I[Managed identity provider - decision pending] --> A
+    I[Replit-managed Clerk - approved design, setup gated] --> A
     A --> M[Domain modules / transaction services]
     M --> DB[(PostgreSQL / immutable histories / outbox)]
     M --> S[Private asset storage]
@@ -62,9 +62,9 @@ Wallet ownership + correct chain → validate allocation and claim conditions �
 
 ## 5. Identity decision
 
-Prefer a managed identity provider with application-owned authorization. The source explicitly requires email/password, email OTP, resets, sessions and admin MFA; capability-fit evidence is required before selecting Clerk or another approved provider. Do not silently replace the requested flow with only social login or Replit-only sign-in. Do not create a custom password store as a shortcut. Local users/roles/owner approvals/consents remain application domain records regardless of provider.
+The product owner approved Replit-managed Clerk on 2026-11-27 through “Approve this design.” Preserve independent email/password accounts, email OTP, resets, sessions and admin authenticator MFA, with application-owned authorization. Do not silently substitute social-only or Replit-only sign-in or create a custom password store. Local users/roles/owner approvals/consents remain application domain records.
 
-Provider subject-to-local-user mapping, verified-email synchronization, suspension and session revocation, administrative MFA freshness, account recovery, export/deletion, and dependency outage behavior must be designed before Phase 2. No provider is connected in Phase 0.
+The [approved identity/recovery record](IDENTITY_RECOVERY_DECISION.md) specifies subject/environment binding, verified bootstrap, password/MFA/session/attempt parameters, controlled recovery and portability/outage boundaries. Clerk is not configured and dashboard access was reported unavailable. Required management access, actual managed-feature support, production MFA entitlement/cost and D-05 real email compatibility must be verified before separately authorized Phase 2 implementation. No provider is connected or account provisioned by this decision. Remaining D-16 detailed permissions and D-14 data policy are not silently approved.
 
 ## 6. Transactions, events, concurrency
 

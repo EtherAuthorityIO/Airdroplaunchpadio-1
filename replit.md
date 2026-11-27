@@ -1,6 +1,6 @@
 # Airdroplaunchpad.io
 
-A crypto campaign platform for participants, project owners and administrators. Phase 0 and the implemented, verified Phase 1 technical foundation are accepted. Product panels and financial functionality are not part of Phase 1.
+A crypto campaign platform for participants, project owners and administrators. Phase 0 is accepted; Phase 1 technical foundation is implemented, locally verified and accepted by the user on 2026-11-27. Product panels and financial functionality are not part of Phase 1.
 
 ## Requirements and scope gates
 
@@ -9,6 +9,7 @@ A crypto campaign platform for participants, project owners and administrators. 
 - On 2026-11-27 the user selected “Accept baseline only.” Phase 0 documentation is accepted.
 - The user subsequently selected “Approve and start Phase 1,” approving Replit-hosted delivery instead of independent VPS/Docker hosting and React/Vite + Node/Express + PostgreSQL instead of the suggested Next.js frontend. Only Phase 1 implementation is authorized.
 - The user selected “Accept Phase 1 only.” Phase 1 is accepted; this does not authorize Phase 2 or any later development.
+- On 2026-11-27 the user selected “Accept and continue decisions,” accepting Phase 1 and authorizing identity/recovery decision work only. Phase 2 implementation, account provisioning, paid services and publication remain unauthorized.
 - No product implementation begins before the requirements baseline is documented and accepted. Later phases require separate authorization and dependency-aware acceptance.
 - Keep [pending decisions](docs/phase-0/PENDING_DECISIONS.md) current. Do not invent tokenomics, rates, funding rules, addresses or reward formulas.
 - Replit-hosted delivery is explicitly approved; the independent VPS/Docker hosting requirement was replaced with that alternative.
@@ -41,7 +42,7 @@ Do not move to the next step until the current step is fully completed and verif
 - Provide a centralized, permission-controlled email administration section for dynamic email configuration and all required email categories. Real provider delivery, authentication-email compatibility and sender verification must be checked, not assumed.
 - The user confirmed 15-day retention for routine admin activity only. Sensitive security/financial audit evidence is excluded from that cleanup and follows its separately approved retention policy; do not delete it under the routine-activity rule.
 - The user supplied the intended primary project/bootstrap Super Admin email in chat. Do not copy account identifiers or the supplied passcode into documentation/source. Provision through verified identity and secure configuration, not automatic privilege assignment to an arbitrary matching email.
-- Hosting and framework choices are now explicitly approved. Identity, email-provider and other open decisions are not resolved by that approval.
+- Hosting/framework and Phase 1 are accepted. The user separately selected “Approve this design” on 2026-11-27 for Replit-managed Clerk, the stated password/MFA/session/abuse policy and verified Super Admin bootstrap/recovery; see [the approved identity decision](docs/phase-0/IDENTITY_RECOVERY_DECISION.md). This is design approval only. Clerk is not configured; authorized settings access, actual managed capabilities, production MFA entitlement/cost and D-05 email compatibility remain setup gates. No accounts, costs or Phase 2 implementation are authorized. Remaining detailed D-16 permissions and other open decisions are not resolved.
 
 ## Run & Operate
 
@@ -74,7 +75,7 @@ Do not move to the next step until the current step is fully completed and verif
 
 ## Architecture decisions
 
-- Replit hosting and React/Vite + Node/Express + PostgreSQL are approved. Other Phase 0 proposals, including the identity provider, remain gated by their decisions.
+- Replit hosting and React/Vite + Node/Express + PostgreSQL are approved. Replit-managed Clerk identity/recovery design is approved subject to its documented prerequisites and separate implementation authorization. Other Phase 0 proposals remain gated by their decisions.
 - No runtime or deployment-build DDL. Replit Publish owns managed production schema updates; the versioned migration command is development-only and fails in production mode.
 - Database installation identity is checked against APP_ENV. A copied/misbound database fails readiness rather than being silently relabeled by startup.
 - No cache or worker is required by the read-only Phase 1 surface. Never put correctness-critical state solely in memory.

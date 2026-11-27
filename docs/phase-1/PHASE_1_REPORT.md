@@ -1,7 +1,7 @@
 # Phase 1 — Foundation Completion Report
 
 **Implementation:** IMPLEMENTED AND VERIFIED within the approved Phase 1 scope.  
-**Acceptance:** ACCEPTED — user explicitly selected “Accept Phase 1 only.” This does not authorize later phases.  
+**Acceptance:** ACCEPTED — user selected “Accept Phase 1 only” and confirmed acceptance on 2026-11-27 through “Accept and continue decisions.” Only identity/recovery decision work was authorized; no later phase implementation has started.  
 **Verification date:** 2026-11-27.
 
 ## 1. Objective and authorization
@@ -139,6 +139,6 @@ Generated under `generated-artifacts/phase-1/`, excluded from Git and deployment
 
 ## 11. Dependencies and acceptance
 
-Phase 1's stated technical checks passed for the approved Replit-hosted scope. **The user explicitly accepted Phase 1 only.** Phase 2 has not begun, and this acceptance does not authorize later development.
+Phase 1's stated technical checks passed for the approved Replit-hosted scope. **The user explicitly accepted Phase 1 only**, and confirmed acceptance on 2026-11-27 through “Accept and continue decisions.” Phase 2 has not begun; acceptance does not authorize later development.
 
-Identity/email/security decisions must be explicitly settled before their dependent implementation is authorized. This report does not grant that authorization.
+The acceptance authorizes identity/recovery decision work only. Identity/email/security decisions must be explicitly settled before their dependent implementation is authorized. This report does not grant implementation authorization. The historical verification evidence above was not rerun for this documentation-only acceptance update.
