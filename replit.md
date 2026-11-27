@@ -1,6 +1,6 @@
 # Airdroplaunchpad.io
 
-A crypto campaign platform for participants, project owners and administrators. Phase 0 is accepted; Phase 1 technical foundation is implemented and locally verified, awaiting user acceptance. Product panels and financial functionality are not part of Phase 1.
+A crypto campaign platform for participants, project owners and administrators. Phase 0 and the implemented, verified Phase 1 technical foundation are accepted. Product panels and financial functionality are not part of Phase 1.
 
 ## Requirements and scope gates
 
@@ -8,6 +8,7 @@ A crypto campaign platform for participants, project owners and administrators. 
 - The user chose “Start fresh with Phase 0.” Do not assume prior product code is correct or reuse it blindly.
 - On 2026-11-27 the user selected “Accept baseline only.” Phase 0 documentation is accepted.
 - The user subsequently selected “Approve and start Phase 1,” approving Replit-hosted delivery instead of independent VPS/Docker hosting and React/Vite + Node/Express + PostgreSQL instead of the suggested Next.js frontend. Only Phase 1 implementation is authorized.
+- The user selected “Accept Phase 1 only.” Phase 1 is accepted; this does not authorize Phase 2 or any later development.
 - No product implementation begins before the requirements baseline is documented and accepted. Later phases require separate authorization and dependency-aware acceptance.
 - Keep [pending decisions](docs/phase-0/PENDING_DECISIONS.md) current. Do not invent tokenomics, rates, funding rules, addresses or reward formulas.
 - Replit-hosted delivery is explicitly approved; the independent VPS/Docker hosting requirement was replaced with that alternative.

@@ -79,7 +79,7 @@ p{overflow-wrap:anywhere}code{background:#edf3fc;padding:1px 4px;font-size:.9em}
 img{max-width:100%;height:auto;border:1px solid #d7e2f4}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}td{border:1px solid #d7e2f4;padding:10px;vertical-align:top}tr:first-child{font-weight:bold;background:#edf3fc}
 @media(max-width:650px){main{padding:12px}section{padding:17px}h1{font-size:26px}}
 @media print{body{background:white;font-size:10pt}section{border:0;padding:0;break-before:page}table{min-width:0;font-size:8pt}.scroll{overflow:visible}}
-</style></head><body><header><h1>Airdroplaunchpad.io</h1><p>Phase 1 — Implemented and verified · Awaiting user acceptance</p>
+</style></head><body><header><h1>Airdroplaunchpad.io</h1><p>Phase 1 — Implemented, verified and accepted · No later phase authorized</p>
 <p>45 passing automated tests · Clean install and repeatable migrations · Live readiness verified · No production publication</p></header><main>"""
 html += "".join(sections) + "</main></body></html>"
 (OUT / "Airdroplaunchpad-Phase-1-Review.html").write_text(html)

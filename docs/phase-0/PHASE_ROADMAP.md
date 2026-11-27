@@ -1,6 +1,6 @@
 # Phase Roadmap and Acceptance Gates
 
-**Authorization:** Phase 0 is accepted. The user subsequently approved D-01/D-02 and authorized Phase 1 only. Later phases remain unauthorized.
+**Authorization:** Phase 0 and Phase 1 are accepted. The user approved D-01/D-02 and explicitly selected “Accept Phase 1 only.” Later development phases remain unauthorized.
 
 ## Status vocabulary
 
@@ -18,7 +18,7 @@
 | Phase | Objective / scope | Dependencies and decision gates | Required acceptance evidence | Current status |
 |---|---|---|---|---|
 | 0 — Requirements and discovery | Document overview, requirements/rules, traceability, architecture, entity/ER design, API boundaries, roadmap and pending decisions | Uploaded source; user chose fresh start; prior conversations unavailable and disclosed | All nine documents, source coverage, explicit proposals/blockers, phase report and user baseline acceptance | ACCEPTED — baseline only, 2026-11-27 |
-| 1 — Foundation and infrastructure | Repository/frontend/backend boundaries, DB/migrations, conditional cache/queue, environment isolation, logging/errors/health, API docs, CI and approved hosting foundation | Phase 0 accepted; D-01/D-02 approved; no unapproved paid service | Clean install, migration clean/upgrade checks, typecheck/build/health, secret checks, CI evidence and deployment documentation matching approved scope | IMPLEMENTED — verified locally; user acceptance pending |
+| 1 — Foundation and infrastructure | Repository/frontend/backend boundaries, DB/migrations, conditional cache/queue, environment isolation, logging/errors/health, API docs, CI and approved hosting foundation | Phase 0 accepted; D-01/D-02 approved; no unapproved paid service | Clean install, migration clean/upgrade checks, typecheck/build/health, secret checks, CI evidence and deployment documentation matching approved scope | ACCEPTED — user selected “Accept Phase 1 only” |
 | 2 — Authentication and identity | Participant/owner registration, OTP, login/logout/reset/sessions, roles, admin provisioning/MFA, status and middleware | Phase 1; D-03 identity, D-04 password, D-05 minimum real email, D-16 permission/provisioning | Unauthorized/wrong-role/suspended access denied; real OTP/reset delivery and expiry/attempt/replay/cooldown, session revoke and admin MFA tests | NOT STARTED |
 | 3 — Public website / UX | All specified public/auth/legal routes, white/blue responsive identity and real published data | Phases 1–2; campaign contracts from 6; legal publishing from 12 for final legal acceptance; D-18 UX and D-21 public content/contact | Route/nav/forms/search/filter and responsive/accessibility evidence; no placeholder stats; loading/empty/error states; legal approval not implied | NOT STARTED |
 | 4 — User panel | Profile/dashboard/discovery/joined campaigns/tasks/history/referrals/ALT/project rewards/wallets/claims/notifications/security | Phases 2–3 plus working 6–9/11 for affected actions; D-10 task, D-11 reward, D-19 reporting | Every visible action backed by API/persistence; user isolation; ledger-correct per-asset balances; secure wallet/claim state checks | NOT STARTED |

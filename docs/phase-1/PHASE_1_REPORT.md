@@ -1,7 +1,7 @@
 # Phase 1 — Foundation Completion Report
 
 **Implementation:** IMPLEMENTED AND VERIFIED within the approved Phase 1 scope.  
-**Acceptance:** AWAITING USER ACCEPTANCE. No later phase has started.  
+**Acceptance:** ACCEPTED — user explicitly selected “Accept Phase 1 only.” This does not authorize later phases.  
 **Verification date:** 2026-11-27.
 
 ## 1. Objective and authorization
@@ -139,6 +139,6 @@ Generated under `generated-artifacts/phase-1/`, excluded from Git and deployment
 
 ## 11. Dependencies and acceptance
 
-Phase 1's stated technical checks passed for the approved Replit-hosted scope. **User acceptance is still required.** No acceptance date is fabricated and Phase 2 has not begun.
+Phase 1's stated technical checks passed for the approved Replit-hosted scope. **The user explicitly accepted Phase 1 only.** Phase 2 has not begun, and this acceptance does not authorize later development.
 
-After acceptance, identity/email/security decisions must be explicitly settled before their dependent implementation is authorized. This report does not grant that authorization.
+Identity/email/security decisions must be explicitly settled before their dependent implementation is authorized. This report does not grant that authorization.
