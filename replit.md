@@ -1,6 +1,6 @@
-# Airdroplaunchpad.io
+# Drop Connect
 
-A crypto campaign platform for participants, project owners and administrators. Phase 0 is accepted; Phase 1 technical foundation is implemented, locally verified and accepted by the user on 2026-11-27. Product panels and financial functionality are not part of Phase 1.
+A crypto campaign platform for participants, project owners and administrators, revising the existing Airdroplaunchpad.io product. Phase 0 is accepted; Phase 1 technical foundation is implemented, locally verified and accepted by the user on 2026-11-27. Product panels and financial functionality are not part of Phase 1.
 
 ## Requirements and scope gates
 
@@ -14,15 +14,18 @@ A crypto campaign platform for participants, project owners and administrators. 
 - Keep [pending decisions](docs/phase-0/PENDING_DECISIONS.md) current. Do not invent tokenomics, rates, funding rules, addresses or reward formulas.
 - Replit-hosted delivery is explicitly approved; the independent VPS/Docker hosting requirement was replaced with that alternative.
 - No paid services, production publication, real contracts or movement of funds without explicit authorization.
-- Required Tasks must be backend-verified for referral qualification; Optional Tasks do not block it. Referral rewards draw only from the platform ALT pool, never project reward funds.
+- Task completion and referral qualification must be backend-verified. The Drop Connect revision supersedes platform-only ALT referral funding: campaign owners configure campaign-funded referral allocations, split equally across five levels.
 - No fabricated statistics, balances, email/social verification or blockchain success; claims require genuine final indexed evidence. Never request user private keys or seed phrases.
 
 ## Drop Connect requirements revision
 
 - The user explicitly selected “Update the existing project” for the new Drop Connect requirements. This revises the existing Airdroplaunchpad.io product; do not create a separate product or discard the accepted Phase 1 foundation.
 - Revision source: `attached_assets/Pasted--DROP-CONNECT-PROJECT-DEVELOPMENT-REQUIREMENTS-Project-_1795762698814.txt`.
-- Reconcile the revision before later implementation: it specifies exactly three panels, website/Android/iOS delivery, DCT and ALC naming, campaign-funded five-level referrals and 15 blockchain networks including TRON. Earlier conflicting panel/funding/token requirements are historical, not instructions to silently override this revision.
-- Clarification is required for Super Admin placement within the three-panel model, partial claims versus one successful claim, and whether DCT/ALC are distinct tokens. Do not invent these decisions or treat the scope confirmation as approval to start all development phases.
+- Reconcile the revision before later implementation: it specifies exactly three panels, website/Android/iOS delivery, campaign-funded five-level referrals and 15 blockchain networks including TRON. Earlier conflicting panel/funding/token requirements are historical, not instructions to silently override this revision.
+- The user selected “Inside Admin panel (recommended)”: exactly three panels are User, Project Desk and Admin. Super Admin remains a protected role with its approved rights inside Admin, not a fourth panel.
+- The user selected “Partial claims, two attempts each”: permit later claims for newly eligible unpaid rewards, with up to two attempts per claim batch. Never pay the same reward twice. This supersedes the document's conflicting one-successful-claim-per-wallet/campaign rule.
+- The token-symbol answer was the comment “ALC.” Use ALC as the single token symbol rather than retaining DCT or legacy ALT labels. No supply, chain, decimals or contract address is implied.
+- These are requirements decisions only. Preserve accepted Phase 1 evidence and identity/security decisions; do not treat them as authorization to start all development phases.
 
 ## Mandatory development and completion requirements
 
@@ -42,9 +45,9 @@ Do not move to the next step until the current step is fully completed and verif
 
 ## Additional administration requirements
 
-- Provide distinct Super Admin and Admin panels. The Super Admin has all application permissions and can create/manage multiple subordinate admin accounts and grant/revoke administrator and user permissions. These permissions do not bypass audit, financial rules, wallet authorization or backend security.
+- Provide one Admin panel with a protected Super Admin role. The Super Admin has all application permissions and can create/manage multiple subordinate admin accounts and grant/revoke administrator and user permissions. These permissions do not bypass audit, financial rules, wallet authorization or backend security.
 - Do not show Admin or Super Admin links on the public front page. Include a project-listing link in the public footer. Hiding links is not access control; protect every administrative page and API on the backend.
-- The user confirmed that “Project Listing” means the Project Owner management panel, not an additional public-directory panel. The four panels are Super Admin, Admin, Project Owner and User. Preserve the public footer project-listing entry.
+- “Project Listing” means the Project Owner management panel, named Project Desk in Drop Connect. The three panels are User, Project Desk and Admin, with Super Admin as a role inside Admin. Preserve the public footer project-listing entry and provide the requested common login with three panel choices.
 - All applicable panels require attractive, user-friendly sign-in, forgot-password and related account flows. Do not interpret “latest features” as permission to add unspecified features.
 - Provide a centralized, permission-controlled email administration section for dynamic email configuration and all required email categories. Real provider delivery, authentication-email compatibility and sender verification must be checked, not assumed.
 - The user confirmed 15-day retention for routine admin activity only. Sensitive security/financial audit evidence is excluded from that cleanup and follows its separately approved retention policy; do not delete it under the routine-activity rule.
