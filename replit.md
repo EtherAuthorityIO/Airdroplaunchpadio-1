@@ -30,6 +30,17 @@ For every development step, the following requirements are mandatory:
 
 Do not move to the next step until the current step is fully completed and verified. Do not add features or requirements that the user has not explicitly provided.
 
+## Additional administration requirements
+
+- Provide distinct Super Admin and Admin panels. The Super Admin has all application permissions and can create/manage multiple subordinate admin accounts and grant/revoke administrator and user permissions. These permissions do not bypass audit, financial rules, wallet authorization or backend security.
+- Do not show Admin or Super Admin links on the public front page. Include a project-listing link in the public footer. Hiding links is not access control; protect every administrative page and API on the backend.
+- The requested panel labels are Super Admin, Admin, Project Listing and User. Clarify whether “Project Listing” means the existing Project Owner Panel or the public listing before changing the accepted owner-panel scope.
+- All applicable panels require attractive, user-friendly sign-in, forgot-password and related account flows. Do not interpret “latest features” as permission to add unspecified features.
+- Provide a centralized, permission-controlled email administration section for dynamic email configuration and all required email categories. Real provider delivery, authentication-email compatibility and sender verification must be checked, not assumed.
+- The user requested 15 days of admin activity logs. Clarify whether this means routine activity retention or also sensitive financial/security audit evidence before implementing any automatic deletion; the accepted immutable financial/audit requirements remain in force.
+- The user supplied the intended primary project/bootstrap Super Admin email in chat. Do not copy account identifiers or the supplied passcode into documentation/source. Provision through verified identity and secure configuration, not automatic privilege assignment to an arbitrary matching email.
+- These additions do not silently resolve hosting, stack, identity, email-provider or other open baseline decisions.
+
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
