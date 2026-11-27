@@ -1,7 +1,13 @@
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { fileURLToPath } from "node:url";
 import { eq } from "drizzle-orm";
-import { db, pool, foundationInstallation, assertDevelopmentInstallation } from "./index";
+import {
+  db,
+  pool,
+  foundationInstallation,
+  assertDevelopmentInstallation,
+  FOUNDATION_SCHEMA_VERSION,
+} from "./index";
 
 if (process.env.APP_ENV !== "development" || process.env.NODE_ENV === "production") {
   throw new Error("This migration command is DEVELOPMENT ONLY. Managed production schema changes use Publish.");
@@ -23,10 +29,12 @@ try {
   // Replit checkpoints cover development rollback; this command never targets production.
   await migrate(db, { migrationsFolder: fileURLToPath(new URL("../migrations", import.meta.url)) });
   await db.insert(foundationInstallation).values({
-    id: "primary", schemaVersion: 1, environment: "development",
+    id: "primary", schemaVersion: FOUNDATION_SCHEMA_VERSION, environment: "development",
   }).onConflictDoNothing();
+  await db.update(foundationInstallation).set({ schemaVersion: FOUNDATION_SCHEMA_VERSION })
+    .where(eq(foundationInstallation.id, "primary"));
   const installation = await db.select().from(foundationInstallation).where(eq(foundationInstallation.id, "primary"));
-  if (installation[0]?.environment !== "development" || installation[0]?.schemaVersion !== 1) {
+  if (installation[0]?.environment !== "development" || installation[0]?.schemaVersion !== FOUNDATION_SCHEMA_VERSION) {
     throw new Error("Database installation identity does not match this development environment.");
   }
   process.stdout.write("Development migrations and installation identity verified.\n");

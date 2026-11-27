@@ -18,3 +18,6 @@
 //   export type Post = typeof postsTable.$inferSelect;
 
 export * from "./foundation";
+export * from "./auth-user";
+export * from "./communications";
+export * from "./project-desk";

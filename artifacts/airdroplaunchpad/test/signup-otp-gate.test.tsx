@@ -1,0 +1,92 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import SignupOtpGate from '../src/components/signup-otp-gate';
+
+const mocks = vi.hoisted(() => ({
+  request: vi.fn(),
+  verify: vi.fn(),
+}));
+
+vi.mock('@workspace/api-client-react', () => ({
+  useRequestSignupEmailOtp: () => ({ mutate: mocks.request, isPending: false }),
+  useVerifySignupEmailOtp: () => ({ mutate: mocks.verify, isPending: false }),
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+test('requests a code through the generated hook and keeps the response generic', () => {
+  let resolveRequest: ((response: { message: string }) => void) | undefined;
+  mocks.request.mockImplementation((_variables, handlers) => {
+    resolveRequest = handlers.onSuccess;
+  });
+  render(<SignupOtpGate onVerified={vi.fn()} />);
+
+  fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'Member@Example.com' } });
+  fireEvent.submit(screen.getByTestId('button-request-signup-otp').closest('form')!);
+
+  expect(mocks.request).toHaveBeenCalledWith({ data: { email: 'member@example.com' } }, expect.any(Object));
+  act(() => resolveRequest?.({ message: 'Provider response that must not be displayed' }));
+  expect(screen.getByTestId('status-signup-otp')).toHaveTextContent(
+    'If this email can be used to create an account, a code will be sent shortly.',
+  );
+  expect(screen.getByTestId('status-signup-otp')).not.toHaveTextContent('Provider response');
+  expect(screen.getByTestId('input-signup-otp-code')).toBeVisible();
+});
+
+test('requires six numeric digits and calls onVerified only after server verification succeeds', () => {
+  let resolveRequest: ((response: { message: string }) => void) | undefined;
+  mocks.request.mockImplementation((_variables, handlers) => {
+    resolveRequest = handlers.onSuccess;
+  });
+  let resolveVerification: ((response: { email: string; verified: true }) => void) | undefined;
+  mocks.verify.mockImplementation((_variables, handlers) => {
+    resolveVerification = handlers.onSuccess;
+  });
+  const onVerified = vi.fn();
+  render(<SignupOtpGate onVerified={onVerified} />);
+
+  fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'member@example.com' } });
+  fireEvent.submit(screen.getByTestId('button-request-signup-otp').closest('form')!);
+  act(() => resolveRequest?.({ message: 'sent' }));
+  const codeInput = screen.getByTestId('input-signup-otp-code');
+  const verifyButton = screen.getByTestId('button-verify-signup-otp');
+  fireEvent.change(codeInput, { target: { value: '12345' } });
+  expect(verifyButton).toBeDisabled();
+
+  fireEvent.change(codeInput, { target: { value: '12a3456' } });
+  expect(codeInput).toHaveValue('123456');
+  expect(verifyButton).toBeEnabled();
+  fireEvent.submit(verifyButton.closest('form')!);
+
+  expect(mocks.verify).toHaveBeenCalledWith({
+    data: { email: 'member@example.com', code: '123456' },
+  }, expect.any(Object));
+  expect(onVerified).not.toHaveBeenCalled();
+  act(() => resolveVerification?.({ email: 'member@example.com', verified: true }));
+  expect(onVerified).toHaveBeenCalledExactlyOnceWith('member@example.com');
+});
+
+test('does not continue when the server rejects a code and hides provider error details', () => {
+  let resolveRequest: ((response: { message: string }) => void) | undefined;
+  mocks.request.mockImplementation((_variables, handlers) => {
+    resolveRequest = handlers.onSuccess;
+  });
+  let rejectVerification: ((error: unknown) => void) | undefined;
+  mocks.verify.mockImplementation((_variables, handlers) => {
+    rejectVerification = handlers.onError;
+  });
+  const onVerified = vi.fn();
+  render(<SignupOtpGate onVerified={onVerified} />);
+  fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'person@example.com' } });
+  fireEvent.submit(screen.getByTestId('button-request-signup-otp').closest('form')!);
+  act(() => resolveRequest?.({ message: 'sent' }));
+  fireEvent.change(screen.getByTestId('input-signup-otp-code'), { target: { value: '000000' } });
+  fireEvent.submit(screen.getByTestId('button-verify-signup-otp').closest('form')!);
+
+  act(() => rejectVerification?.({ message: 'Account does not exist; provider internal detail' }));
+  expect(onVerified).not.toHaveBeenCalled();
+  expect(screen.getByTestId('status-signup-otp')).toHaveTextContent('That code could not be verified. Check it and try again.');
+  expect(screen.getByTestId('status-signup-otp')).not.toHaveTextContent('Account does not exist');
+});

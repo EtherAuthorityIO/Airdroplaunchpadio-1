@@ -1,0 +1,488 @@
+import { Router, type IRouter } from "express";
+import { and, desc, eq } from "drizzle-orm";
+import {
+  CreateProjectBody,
+  CreateProjectCampaignBody,
+  CreateProjectCampaignParams,
+  CreateProjectCampaignResponse,
+  CreateProjectResponse,
+  GetMyProjectParams,
+  GetMyProjectResponse,
+  GetProjectOwnerAccessResponse,
+  ListMyProjectCampaignsParams,
+  ListMyProjectCampaignsResponse,
+  ListMyProjectsResponse,
+  RequestProjectAssetUploadUrlBody,
+  RequestProjectAssetUploadUrlParams,
+  RequestProjectAssetUploadUrlResponse,
+  RequestProjectOwnerAccessBody,
+  RequestProjectOwnerAccessResponse,
+  SubmitProjectCampaignForReviewParams,
+  SubmitProjectCampaignForReviewResponse,
+  SubmitProjectForReviewParams,
+  SubmitProjectForReviewResponse,
+  UpdateMyProjectBody,
+  UpdateMyProjectParams,
+  UpdateMyProjectResponse,
+  UpdateProjectCampaignBody,
+  UpdateProjectCampaignParams,
+  UpdateProjectCampaignResponse,
+} from "@workspace/api-zod";
+import {
+  adminActivity,
+  appUsers,
+  db,
+  inAppNotifications,
+  projectCampaigns,
+  projectOwnerRequests,
+  projects,
+} from "@workspace/db";
+import { requireAccount } from "../../lib/authz";
+import {
+  campaignRecord,
+  isCompleteProject,
+  ownerRequestRecord,
+  projectAssetPath,
+  projectRecord,
+} from "../../lib/project-desk";
+import { createProjectAssetUpload, isValidProjectImage } from "../../lib/project-asset-storage";
+import { HttpError } from "../../middlewares/errors";
+
+const router: IRouter = Router();
+
+async function requireProjectDesk(req: Parameters<typeof requireAccount>[0]) {
+  const account = await requireAccount(req);
+  if (account.role !== "project_owner" && account.role !== "super_admin") {
+    throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Admin approval is required before you can use Project Desk.");
+  }
+  return account;
+}
+
+function requiredProject(project: typeof projects.$inferSelect | undefined) {
+  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  return project;
+}
+
+function requiredCampaign(campaign: typeof projectCampaigns.$inferSelect | undefined) {
+  if (!campaign) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  return campaign;
+}
+
+function projectValues(input: ReturnType<typeof CreateProjectBody.parse>) {
+  return {
+    ...input,
+    logoPath: input.logoPath ?? null,
+    bannerPath: input.bannerPath ?? null,
+    additionalInformation: input.additionalInformation ?? null,
+  };
+}
+
+function campaignValues(input: ReturnType<typeof CreateProjectCampaignBody.parse>) {
+  return {
+    ...input,
+    startsAt: new Date(input.startsAt),
+    endsAt: new Date(input.endsAt),
+    tasks: input.tasks.map((task) => ({ ...task, url: task.url ?? null })),
+    referralRewardDetails: input.referralRewardDetails ?? null,
+  };
+}
+
+function validateProjectAssets(projectId: string, input: ReturnType<typeof CreateProjectBody.parse>): void {
+  if (!projectAssetPath(projectId, input.logoPath) || !projectAssetPath(projectId, input.bannerPath)) {
+    throw new HttpError(400, "INVALID_PROJECT_ASSET", "Project images must be uploaded to this project's private storage.");
+  }
+}
+
+function validateCampaignDates(input: ReturnType<typeof CreateProjectCampaignBody.parse>): void {
+  if (new Date(input.endsAt).getTime() <= new Date(input.startsAt).getTime()) {
+    throw new HttpError(400, "INVALID_CAMPAIGN_DATES", "Campaign end time must be after its start time.");
+  }
+}
+
+router.get("/project-desk/owner-access", async (req, res): Promise<void> => {
+  const account = await requireAccount(req);
+  if (account.role === "project_owner" || account.role === "super_admin") {
+    res.json(GetProjectOwnerAccessResponse.parse({
+      status: "already_owner",
+      requestId: null,
+      message: null,
+      reviewReason: null,
+      createdAt: null,
+      reviewedAt: null,
+    }));
+    return;
+  }
+  if (account.role === "admin") {
+    res.json(GetProjectOwnerAccessResponse.parse({
+      status: "admin_only",
+      requestId: null,
+      message: null,
+      reviewReason: null,
+      createdAt: null,
+      reviewedAt: null,
+    }));
+    return;
+  }
+  const [request] = await db.select().from(projectOwnerRequests)
+    .where(eq(projectOwnerRequests.applicantUserId, account.clerkUserId))
+    .orderBy(desc(projectOwnerRequests.createdAt))
+    .limit(1);
+  res.json(GetProjectOwnerAccessResponse.parse(request
+    ? ownerRequestRecord(request)
+    : { status: "not_requested", requestId: null, message: null, reviewReason: null, createdAt: null, reviewedAt: null }));
+});
+
+router.post("/project-desk/owner-access", async (req, res): Promise<void> => {
+  const account = await requireAccount(req);
+  const parsed = RequestProjectOwnerAccessBody.safeParse(req.body);
+  if (!parsed.success) throw new HttpError(400, "INVALID_OWNER_REQUEST", "Owner access request is invalid.");
+  if (account.role !== "user") {
+    throw new HttpError(409, "OWNER_ACCESS_ALREADY_GRANTED", "This account already has a privileged project role.");
+  }
+  if (!account.emailVerifiedAt) {
+    throw new HttpError(403, "VERIFIED_EMAIL_REQUIRED", "Verify your email before requesting Project Desk access.");
+  }
+  const [pending] = await db.select().from(projectOwnerRequests)
+    .where(and(
+      eq(projectOwnerRequests.applicantUserId, account.clerkUserId),
+      eq(projectOwnerRequests.status, "pending"),
+    ))
+    .limit(1);
+  if (pending) throw new HttpError(409, "OWNER_REQUEST_PENDING", "Your owner-access request is already under review.");
+  const [request] = await db.insert(projectOwnerRequests).values({
+    applicantUserId: account.clerkUserId,
+    message: parsed.data.message?.trim() || null,
+  }).returning();
+  res.status(201).json(RequestProjectOwnerAccessResponse.parse(ownerRequestRecord(request)));
+});
+
+router.get("/project-desk/projects", async (req, res): Promise<void> => {
+  const account = await requireProjectDesk(req);
+  const rows = account.role === "super_admin"
+    ? await db.select().from(projects).orderBy(desc(projects.updatedAt))
+    : await db.select().from(projects)
+      .where(eq(projects.ownerUserId, account.clerkUserId))
+      .orderBy(desc(projects.updatedAt));
+  res.json(ListMyProjectsResponse.parse({ items: rows.map(projectRecord) }));
+});
+
+router.post("/project-desk/projects", async (req, res): Promise<void> => {
+  const account = await requireProjectDesk(req);
+  if (account.role !== "project_owner" && account.role !== "super_admin") {
+    throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to create a project.");
+  }
+  const parsed = CreateProjectBody.safeParse(req.body);
+  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT", "Complete the required project fields.");
+  const [project] = await db.insert(projects).values({
+    ...projectValues(parsed.data),
+    ownerUserId: account.clerkUserId,
+  }).returning();
+  res.status(201).json(CreateProjectResponse.parse(projectRecord(project)));
+});
+
+router.get("/project-desk/projects/:projectId", async (req, res): Promise<void> => {
+  const account = await requireProjectDesk(req);
+  const params = GetMyProjectParams.safeParse(req.params);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  const [project] = account.role === "super_admin"
+    ? await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1)
+    : await db.select().from(projects).where(and(
+      eq(projects.id, params.data.projectId),
+      eq(projects.ownerUserId, account.clerkUserId),
+    )).limit(1);
+  res.json(GetMyProjectResponse.parse(projectRecord(requiredProject(project))));
+});
+
+router.patch("/project-desk/projects/:projectId", async (req, res): Promise<void> => {
+  const account = await requireProjectDesk(req);
+  if (account.role !== "project_owner" && account.role !== "super_admin") {
+    throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to edit this listing.");
+  }
+  const params = UpdateMyProjectParams.safeParse(req.params);
+  const parsed = UpdateMyProjectBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT", "Complete the required project fields.");
+  validateProjectAssets(params.data.projectId, parsed.data);
+  const [existing] = account.role === "super_admin"
+    ? await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1)
+    : await db.select().from(projects).where(and(
+      eq(projects.id, params.data.projectId),
+      eq(projects.ownerUserId, account.clerkUserId),
+    )).limit(1);
+  const project = requiredProject(existing);
+  if (project.isLocked && account.role !== "super_admin") throw new HttpError(403, "PROJECT_LOCKED", "This project is locked by Admin.");
+  const now = new Date();
+  const status = project.publishedSnapshot ? "review_pending" : "draft";
+  const updateValues = {
+    ...projectValues(parsed.data),
+    status,
+    reviewReason: null,
+    submittedAt: project.publishedSnapshot ? now : null,
+    version: project.version + 1,
+    updatedAt: now,
+  };
+  const [updated] = account.role === "super_admin"
+    ? await db.update(projects).set(updateValues).where(and(
+      eq(projects.id, project.id),
+      eq(projects.version, project.version),
+      eq(projects.status, project.status),
+    )).returning()
+    : await db.update(projects).set(updateValues).where(and(
+      eq(projects.id, project.id),
+      eq(projects.ownerUserId, account.clerkUserId),
+      eq(projects.isLocked, false),
+      eq(projects.version, project.version),
+      eq(projects.status, project.status),
+    )).returning();
+  if (!updated) throw new HttpError(409, "PROJECT_UPDATE_CONFLICT", "The project changed or was locked before the update could be saved. Refresh and try again.");
+  res.json(UpdateMyProjectResponse.parse(projectRecord(updated)));
+});
+
+router.post("/project-desk/projects/:projectId/submit", async (req, res): Promise<void> => {
+  const account = await requireProjectDesk(req);
+  if (account.role !== "project_owner" && account.role !== "super_admin") {
+    throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to submit a listing.");
+  }
+  const params = SubmitProjectForReviewParams.safeParse(req.params);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  const [existing] = account.role === "super_admin"
+    ? await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1)
+    : await db.select().from(projects).where(and(
+      eq(projects.id, params.data.projectId),
+      eq(projects.ownerUserId, account.clerkUserId),
+    )).limit(1);
+  const project = requiredProject(existing);
+  if (project.isLocked && account.role !== "super_admin") throw new HttpError(403, "PROJECT_LOCKED", "This project is locked by Admin.");
+  if (!isCompleteProject(project)) {
+    throw new HttpError(409, "PROJECT_INCOMPLETE", "Add both project images and complete all required listing details before submitting.");
+  }
+  const mediaValid = await Promise.all([
+    isValidProjectImage(project.logoPath, project.id),
+    isValidProjectImage(project.bannerPath, project.id),
+  ]);
+  if (mediaValid.some((valid) => !valid)) {
+    throw new HttpError(409, "PROJECT_IMAGES_INVALID", "Upload valid PNG, JPEG or WebP logo and banner files under 5 MB.");
+  }
+  if (project.status === "approved" && project.approvedVersion === project.version) {
+    throw new HttpError(409, "PROJECT_ALREADY_APPROVED", "Make an edit before submitting this approved project again.");
+  }
+  if (project.status === "review_pending") {
+    throw new HttpError(409, "PROJECT_ALREADY_PENDING", "This project is already awaiting Admin review.");
+  }
+  const updated = await db.transaction(async (tx) => {
+    const updateWhere = account.role === "super_admin"
+      ? and(
+        eq(projects.id, project.id),
+        eq(projects.version, project.version),
+        eq(projects.status, project.status),
+      )
+      : and(
+        eq(projects.id, project.id),
+        eq(projects.isLocked, false),
+        eq(projects.version, project.version),
+        eq(projects.status, project.status),
+      );
+    const [saved] = await tx.update(projects).set({
+      status: "review_pending",
+      reviewReason: null,
+      submittedAt: new Date(),
+      updatedAt: new Date(),
+    }).where(updateWhere).returning();
+    if (!saved) return null;
+    await tx.insert(adminActivity).values({
+      actorUserId: account.clerkUserId,
+      action: "project_submitted",
+      targetId: project.id,
+    });
+    return saved;
+  });
+  if (!updated) throw new HttpError(409, "PROJECT_SUBMIT_CONFLICT", "The project changed or was locked before submission. Refresh and try again.");
+  res.json(SubmitProjectForReviewResponse.parse(projectRecord(updated)));
+});
+
+router.get("/project-desk/projects/:projectId/campaigns", async (req, res): Promise<void> => {
+  const account = await requireProjectDesk(req);
+  const params = ListMyProjectCampaignsParams.safeParse(req.params);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  const [project] = account.role === "super_admin"
+    ? await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1)
+    : await db.select().from(projects).where(and(
+      eq(projects.id, params.data.projectId),
+      eq(projects.ownerUserId, account.clerkUserId),
+    )).limit(1);
+  requiredProject(project);
+  const rows = await db.select().from(projectCampaigns)
+    .where(eq(projectCampaigns.projectId, params.data.projectId))
+    .orderBy(desc(projectCampaigns.createdAt));
+  res.json(ListMyProjectCampaignsResponse.parse({ items: rows.map(campaignRecord) }));
+});
+
+router.post("/project-desk/projects/:projectId/campaigns", async (req, res): Promise<void> => {
+  const account = await requireProjectDesk(req);
+  if (account.role !== "project_owner" && account.role !== "super_admin") {
+    throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to add a campaign.");
+  }
+  const params = CreateProjectCampaignParams.safeParse(req.params);
+  const parsed = CreateProjectCampaignBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_CAMPAIGN", "Complete the required campaign fields.");
+  validateCampaignDates(parsed.data);
+  const [project] = account.role === "super_admin"
+    ? await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1)
+    : await db.select().from(projects).where(and(
+      eq(projects.id, params.data.projectId),
+      eq(projects.ownerUserId, account.clerkUserId),
+      eq(projects.isLocked, false),
+    )).limit(1);
+  requiredProject(project);
+  const [campaign] = await db.insert(projectCampaigns).values({
+    ...campaignValues(parsed.data),
+    projectId: project.id,
+    ownerUserId: account.clerkUserId,
+    tokenSymbol: project.tokenSymbol,
+  }).returning();
+  res.status(201).json(CreateProjectCampaignResponse.parse(campaignRecord(campaign)));
+});
+
+router.patch("/project-desk/campaigns/:campaignId", async (req, res): Promise<void> => {
+  const account = await requireProjectDesk(req);
+  if (account.role !== "project_owner" && account.role !== "super_admin") {
+    throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to edit this campaign.");
+  }
+  const params = UpdateProjectCampaignParams.safeParse(req.params);
+  const parsed = UpdateProjectCampaignBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_CAMPAIGN", "Complete the required campaign fields.");
+  validateCampaignDates(parsed.data);
+  const [existing] = account.role === "super_admin"
+    ? await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1)
+    : await db.select().from(projectCampaigns).where(and(
+      eq(projectCampaigns.id, params.data.campaignId),
+      eq(projectCampaigns.ownerUserId, account.clerkUserId),
+    )).limit(1);
+  const campaign = requiredCampaign(existing);
+  if (campaign.isLocked && account.role !== "super_admin") throw new HttpError(403, "CAMPAIGN_LOCKED", "This campaign is locked by Admin.");
+  const [project] = account.role === "super_admin"
+    ? await db.select().from(projects).where(eq(projects.id, campaign.projectId)).limit(1)
+    : await db.select().from(projects).where(and(
+      eq(projects.id, campaign.projectId),
+      eq(projects.ownerUserId, account.clerkUserId),
+      eq(projects.isLocked, false),
+    )).limit(1);
+  requiredProject(project);
+  const updateValues = {
+    ...campaignValues(parsed.data),
+    tokenSymbol: project.tokenSymbol,
+    status: campaign.publishedSnapshot ? "review_pending" : "draft",
+    reviewReason: null,
+    submittedAt: campaign.publishedSnapshot ? new Date() : null,
+    updatedAt: new Date(),
+  };
+  const updateWhere = account.role === "super_admin"
+    ? and(
+      eq(projectCampaigns.id, campaign.id),
+      eq(projectCampaigns.updatedAt, campaign.updatedAt),
+      eq(projectCampaigns.status, campaign.status),
+    )
+    : and(
+      eq(projectCampaigns.id, campaign.id),
+      eq(projectCampaigns.ownerUserId, account.clerkUserId),
+      eq(projectCampaigns.isLocked, false),
+      eq(projectCampaigns.updatedAt, campaign.updatedAt),
+      eq(projectCampaigns.status, campaign.status),
+    );
+  const [updated] = await db.update(projectCampaigns).set(updateValues).where(updateWhere).returning();
+  if (!updated) throw new HttpError(409, "CAMPAIGN_UPDATE_CONFLICT", "The campaign or its project changed or was locked before the update could be saved. Refresh and try again.");
+  res.json(UpdateProjectCampaignResponse.parse(campaignRecord(updated)));
+});
+
+router.post("/project-desk/campaigns/:campaignId/submit", async (req, res): Promise<void> => {
+  const account = await requireProjectDesk(req);
+  if (account.role !== "project_owner" && account.role !== "super_admin") {
+    throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to submit a campaign.");
+  }
+  const params = SubmitProjectCampaignForReviewParams.safeParse(req.params);
+  if (!params.success) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  const [campaign] = account.role === "super_admin"
+    ? await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1)
+    : await db.select().from(projectCampaigns).where(and(
+      eq(projectCampaigns.id, params.data.campaignId),
+      eq(projectCampaigns.ownerUserId, account.clerkUserId),
+      eq(projectCampaigns.isLocked, false),
+    )).limit(1);
+  const found = requiredCampaign(campaign);
+  if (found.endsAt <= found.startsAt) throw new HttpError(409, "CAMPAIGN_INCOMPLETE", "Campaign end time must be after its start time.");
+  if (found.publishedSnapshot && found.status === "approved") {
+    throw new HttpError(409, "CAMPAIGN_ALREADY_APPROVED", "Make an edit before submitting this approved campaign again.");
+  }
+  if (found.status === "review_pending") {
+    throw new HttpError(409, "CAMPAIGN_ALREADY_PENDING", "This campaign is already awaiting Admin review.");
+  }
+  const [project] = account.role === "super_admin"
+    ? await db.select().from(projects).where(eq(projects.id, found.projectId)).limit(1)
+    : await db.select().from(projects).where(and(
+      eq(projects.id, found.projectId),
+      eq(projects.ownerUserId, account.clerkUserId),
+      eq(projects.isLocked, false),
+    )).limit(1);
+  requiredProject(project);
+  const updated = await db.transaction(async (tx) => {
+    const updateWhere = account.role === "super_admin"
+      ? and(
+        eq(projectCampaigns.id, found.id),
+        eq(projectCampaigns.updatedAt, found.updatedAt),
+        eq(projectCampaigns.status, found.status),
+      )
+      : and(
+        eq(projectCampaigns.id, found.id),
+        eq(projectCampaigns.isLocked, false),
+        eq(projectCampaigns.updatedAt, found.updatedAt),
+        eq(projectCampaigns.status, found.status),
+      );
+    const [saved] = await tx.update(projectCampaigns).set({
+      status: "review_pending",
+      reviewReason: null,
+      submittedAt: new Date(),
+      updatedAt: new Date(),
+    }).where(updateWhere).returning();
+    if (!saved) return null;
+    await tx.insert(adminActivity).values({
+      actorUserId: account.clerkUserId,
+      action: "campaign_submitted",
+      targetId: found.id,
+    });
+    return saved;
+  });
+  if (!updated) throw new HttpError(409, "CAMPAIGN_SUBMIT_CONFLICT", "The campaign changed or was locked before submission. Refresh and try again.");
+  res.json(SubmitProjectCampaignForReviewResponse.parse(campaignRecord(updated)));
+});
+
+router.post("/project-desk/projects/:projectId/assets/upload-url", async (req, res): Promise<void> => {
+  const account = await requireAccount(req);
+  const params = RequestProjectAssetUploadUrlParams.safeParse(req.params);
+  const parsed = RequestProjectAssetUploadUrlBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_ASSET", "Choose a PNG, JPEG or WebP image under 5 MB.");
+  const isOwner = account.role === "project_owner";
+  const isAdmin = account.role === "admin" || account.role === "super_admin";
+  if (!isOwner && !isAdmin) {
+    throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved Project Desk or Admin access is required to upload project media.");
+  }
+  const [project] = isAdmin
+    ? await db.select().from(projects).where(and(
+      eq(projects.id, params.data.projectId),
+    )).limit(1)
+    : await db.select().from(projects).where(and(
+      eq(projects.id, params.data.projectId),
+      eq(projects.ownerUserId, account.clerkUserId),
+      eq(projects.isLocked, false),
+    )).limit(1);
+  requiredProject(project);
+  if (!projectAssetPath(project.id, parsed.data.assetKind === "logo" ? project.logoPath : project.bannerPath)) {
+    throw new HttpError(400, "INVALID_PROJECT_ASSET", "Project image path is invalid.");
+  }
+  const upload = await createProjectAssetUpload(project.id);
+  res.json(RequestProjectAssetUploadUrlResponse.parse(upload));
+});
+
+export default router;

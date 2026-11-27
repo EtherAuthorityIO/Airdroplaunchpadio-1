@@ -1,0 +1,100 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import AdminActivityFeed from '../src/components/admin-activity-feed';
+
+const mocks = vi.hoisted(() => ({
+  list: vi.fn(),
+  refetch: vi.fn(),
+}));
+
+vi.mock('@workspace/api-client-react', () => ({
+  useListAdminActivity: mocks.list,
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+test('renders actor, human-readable action, timestamp, and target when present', () => {
+  mocks.list.mockReturnValue({
+    data: {
+      items: [{
+        id: 'evt-1',
+        actorEmail: 'ops@example.org',
+        action: 'email_campaign_retry_queued',
+        targetId: 'campaign-42',
+        createdAt: '2025-03-12T16:45:00.000Z',
+      }],
+    },
+    isLoading: false,
+    isError: false,
+    isFetching: false,
+    refetch: mocks.refetch,
+  });
+
+  render(<AdminActivityFeed />);
+  expect(screen.getByText('ops@example.org')).toBeVisible();
+  expect(screen.getByText('Queued a retry for failed deliveries')).toBeVisible();
+  expect(screen.getByText('campaign-42')).toBeVisible();
+  expect(screen.getByText('Target')).toBeVisible();
+  expect(screen.getByText('Last 15 days')).toBeVisible();
+  expect(screen.getByTestId('admin-activity-evt-1').querySelector('time')).toHaveAttribute('datetime', '2025-03-12T16:45:00.000Z');
+});
+
+test('shows explicit loading, empty, and error states with retry', () => {
+  mocks.list.mockReturnValue({
+    data: undefined,
+    isLoading: true,
+    isError: false,
+    isFetching: true,
+    refetch: mocks.refetch,
+  });
+  const { rerender } = render(<AdminActivityFeed />);
+  expect(screen.getByTestId('loading-admin-activity')).toBeVisible();
+
+  mocks.list.mockReturnValue({
+    data: { items: [] },
+    isLoading: false,
+    isError: false,
+    isFetching: false,
+    refetch: mocks.refetch,
+  });
+  rerender(<AdminActivityFeed />);
+  expect(screen.getByTestId('empty-admin-activity')).toBeVisible();
+  expect(screen.getByText('No recent administrator activity')).toBeVisible();
+
+  mocks.list.mockReturnValue({
+    data: undefined,
+    isLoading: false,
+    isError: true,
+    isFetching: false,
+    refetch: mocks.refetch,
+  });
+  rerender(<AdminActivityFeed />);
+  expect(screen.getByTestId('error-admin-activity')).toBeVisible();
+  fireEvent.click(screen.getByTestId('button-retry-admin-activity'));
+  expect(mocks.refetch).toHaveBeenCalledOnce();
+});
+
+test('omits target when absent and provides a readable fallback for missing actor', () => {
+  mocks.list.mockReturnValue({
+    data: {
+      items: [{
+        id: 'evt-2',
+        actorEmail: null,
+        action: 'email_settings_updated',
+        targetId: null,
+        createdAt: '2025-03-12T16:45:00.000Z',
+      }],
+    },
+    isLoading: false,
+    isError: false,
+    isFetching: false,
+    refetch: mocks.refetch,
+  });
+
+  render(<AdminActivityFeed />);
+  expect(screen.getByText('Actor unavailable')).toBeVisible();
+  expect(screen.getByText('Updated email sender settings')).toBeVisible();
+  expect(screen.queryByText('Target')).not.toBeInTheDocument();
+});

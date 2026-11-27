@@ -19,7 +19,7 @@ const document: ApiDocument = {
   info: { title: "Api", version: "0.1.0", description: "Foundation API" },
   paths: { "/health/live": { get: { summary: "Liveness", responses: { "200": {} } } } },
 };
-const healthy = { connected: true, schemaVersion: 1, databaseEnvironment: "development" };
+const healthy = { connected: true, schemaVersion: 4, databaseEnvironment: "development" };
 const silent = pino({ level: "silent" });
 const app = createApp({
   config, probe: async () => evaluateReadiness("development", healthy),
@@ -73,7 +73,7 @@ test("database outage never reports readiness", () => {
   assert.equal(result.checks.find((check) => check.id === "database")?.status, "failed");
 });
 test("missing installation and incompatible schema versions fail closed", () => {
-  for (const schemaVersion of [null, 0, 2]) {
+  for (const schemaVersion of [null, 0, 1, 5]) {
     const result = evaluateReadiness("development", { ...healthy, schemaVersion });
     assert.equal(result.status, "not_ready");
     assert.equal(result.checks.find((check) => check.id === "migrations")?.status, "failed");
@@ -107,6 +107,55 @@ test("healthy readiness and foundation summary match contracts", async () => {
     assert.equal(response.body.documentationUrl, "/api/docs");
     assert.ok(!Number.isNaN(Date.parse(response.body.checkedAt)));
   }
+});
+test("panel access endpoint rejects an unauthenticated browser session", async () => {
+  const response = await request(app).post("/api/auth/panel-access").send({ panel: "user" }).expect(401);
+  assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
+  assert.equal(response.body.error.requestId, response.headers["x-request-id"]);
+});
+test("account, inbox, and administrator email endpoints require an authenticated session", async () => {
+  for (const path of [
+    "/api/account/profile",
+    "/api/notifications",
+    "/api/admin/activity",
+    "/api/admin/email/status",
+    "/api/admin/email/settings",
+    "/api/admin/email/recipients",
+    "/api/admin/email/campaigns",
+  ]) {
+    const response = await request(app).get(path).expect(401);
+    assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
+  }
+});
+test("Project Desk and Admin project-management endpoints require an authenticated session", async () => {
+  const projectId = "00000000-0000-4000-8000-000000000000";
+  const protectedRoutes: Array<["get" | "post" | "patch", string]> = [
+    ["get", "/api/project-desk/owner-access"],
+    ["get", "/api/project-desk/projects"],
+    ["post", "/api/project-desk/projects"],
+    ["get", `/api/project-desk/projects/${projectId}/campaigns`],
+    ["get", "/api/admin/project-desk/owner-requests"],
+    ["get", "/api/admin/project-desk/projects"],
+    ["get", "/api/admin/project-desk/campaigns"],
+    ["patch", `/api/admin/project-desk/projects/${projectId}/controls`],
+  ];
+  for (const [method, path] of protectedRoutes) {
+    const response = method === "get"
+      ? await request(app).get(path).expect(401)
+      : method === "post"
+        ? await request(app).post(path).send({}).expect(401)
+        : await request(app).patch(path).send({ isLocked: true }).expect(401);
+    assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
+  }
+});
+test("approved public project listing route is available without an account", async () => {
+  const response = await request(app).get("/api/projects").expect(200);
+  assert.ok(Array.isArray(response.body.items));
+});
+test("public signup email OTP endpoints validate input before any delivery work", async () => {
+  await request(app).post("/api/auth/signup-email-otp").send({ email: "not-an-email" }).expect(400);
+  await request(app).post("/api/auth/signup-email-otp/verify")
+    .send({ email: "person@example.org", code: "wrong" }).expect(400);
 });
 test("unhealthy readiness is 503 while the public summary explicitly reports degradation", async () => {
   const degraded = createApp({
@@ -142,6 +191,18 @@ test("explicitly approved origins receive the correct CORS header", async () => 
   });
   const response = await request(allowed).get("/api/foundation").set("Origin", "https://allowed.invalid").expect(200);
   assert.equal(response.headers["access-control-allow-origin"], "https://allowed.invalid");
+});
+test("approved browser origins can update the user's email preference and admin sender settings", async () => {
+  const allowed = createApp({
+    config: { ...config, allowedOrigins: ["https://allowed.invalid"] },
+    probe: async () => evaluateReadiness("development", healthy), openApiDocument: document, requestLogger: silent,
+  });
+  const response = await request(allowed).options("/api/account/profile")
+    .set("Origin", "https://allowed.invalid")
+    .set("Access-Control-Request-Method", "PATCH")
+    .expect(204);
+  assert.match(response.headers["access-control-allow-methods"], /PATCH/);
+  assert.match(response.headers["access-control-allow-methods"], /PUT/);
 });
 test("malformed JSON receives a safe 400", async () => {
   const response = await request(app).post("/api/unknown").set("Content-Type", "application/json").send("{broken").expect(400);

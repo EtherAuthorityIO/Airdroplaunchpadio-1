@@ -1,0 +1,407 @@
+import { Router, type IRouter } from "express";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
+import {
+  AdminUpdateProjectBody,
+  AdminUpdateProjectParams,
+  AdminUpdateProjectResponse,
+  AdminUpdateProjectCampaignBody,
+  AdminUpdateProjectCampaignParams,
+  AdminUpdateProjectCampaignResponse,
+  DecideProjectOwnerRequestBody,
+  DecideProjectOwnerRequestParams,
+  DecideProjectOwnerRequestResponse,
+  ListAdminProjectCampaignsResponse,
+  ListAdminProjectOwnerRequestsResponse,
+  ListAdminProjectsResponse,
+  ReviewProjectBody,
+  ReviewProjectParams,
+  ReviewProjectResponse,
+  ReviewProjectCampaignBody,
+  ReviewProjectCampaignParams,
+  ReviewProjectCampaignResponse,
+  UpdateProjectControlsBody,
+  UpdateProjectControlsParams,
+  UpdateProjectControlsResponse,
+  UpdateProjectCampaignControlsBody,
+  UpdateProjectCampaignControlsParams,
+  UpdateProjectCampaignControlsResponse,
+} from "@workspace/api-zod";
+import {
+  adminActivity,
+  appUsers,
+  db,
+  inAppNotifications,
+  projectCampaigns,
+  projectOwnerRequests,
+  projects,
+} from "@workspace/db";
+import { campaignRecord, campaignSnapshot, projectAssetPath, projectRecord, projectSnapshot } from "../../lib/project-desk";
+import { isValidProjectImage } from "../../lib/project-asset-storage";
+import { requireAdmin } from "../../lib/authz";
+import { HttpError } from "../../middlewares/errors";
+
+const router: IRouter = Router();
+
+function requireRejectionReason(reason: string | null | undefined): string {
+  const cleaned = reason?.trim() ?? "";
+  if (!cleaned) throw new HttpError(400, "REVIEW_REASON_REQUIRED", "Add a reason when rejecting a request.");
+  return cleaned;
+}
+
+router.get("/admin/project-desk/owner-requests", async (req, res): Promise<void> => {
+  await requireAdmin(req);
+  const rows = await db.select({
+    id: projectOwnerRequests.id,
+    applicantEmail: appUsers.email,
+    message: projectOwnerRequests.message,
+    status: projectOwnerRequests.status,
+    createdAt: projectOwnerRequests.createdAt,
+  }).from(projectOwnerRequests)
+    .leftJoin(appUsers, eq(projectOwnerRequests.applicantUserId, appUsers.clerkUserId))
+    .orderBy(desc(projectOwnerRequests.createdAt))
+    .limit(200);
+  res.json(ListAdminProjectOwnerRequestsResponse.parse({
+    items: rows.map((row) => ({
+      ...row,
+      status: row.status as "pending" | "approved" | "rejected",
+      createdAt: row.createdAt.toISOString(),
+    })),
+  }));
+});
+
+router.post("/admin/project-desk/owner-requests/:requestId/decision", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = DecideProjectOwnerRequestParams.safeParse(req.params);
+  const parsed = DecideProjectOwnerRequestBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "OWNER_REQUEST_NOT_FOUND", "Owner-access request not found.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_OWNER_DECISION", "Choose whether to approve or reject this request.");
+  const reason = parsed.data.decision === "reject" ? requireRejectionReason(parsed.data.reason) : parsed.data.reason?.trim() || null;
+  const reviewedAt = new Date();
+  const result = await db.transaction(async (tx) => {
+    const [request] = await tx.update(projectOwnerRequests).set({
+      status: parsed.data.decision === "approve" ? "approved" : "rejected",
+      reviewReason: reason,
+      reviewedBy: admin.clerkUserId,
+      reviewedAt,
+    }).where(and(
+      eq(projectOwnerRequests.id, params.data.requestId),
+      eq(projectOwnerRequests.status, "pending"),
+    )).returning();
+    if (!request) return null;
+    let applicantRole = "user";
+    if (parsed.data.decision === "approve") {
+      const [applicant] = await tx.update(appUsers).set({ role: "project_owner" })
+        .where(and(
+          eq(appUsers.clerkUserId, request.applicantUserId),
+          eq(appUsers.role, "user"),
+          eq(appUsers.status, "active"),
+          isNotNull(appUsers.emailVerifiedAt),
+        )).returning({ clerkUserId: appUsers.clerkUserId });
+      if (!applicant) {
+        throw new HttpError(409, "OWNER_REQUEST_ACCOUNT_UNAVAILABLE", "The applicant must have an active, verified account before approval.");
+      }
+      applicantRole = "project_owner";
+    }
+    await tx.insert(inAppNotifications).values({
+      clerkUserId: request.applicantUserId,
+      subject: parsed.data.decision === "approve" ? "Project Desk access approved" : "Project Desk access not approved",
+      body: parsed.data.decision === "approve"
+        ? "Your account can now open Project Desk and submit projects for review."
+        : `Your Project Desk request was not approved. Reason: ${reason}`,
+      kind: "service",
+    });
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: parsed.data.decision === "approve" ? "project_owner_access_approved" : "project_owner_access_rejected",
+      targetId: request.id,
+    });
+    return { request, applicantRole };
+  });
+  if (!result) throw new HttpError(409, "OWNER_REQUEST_ALREADY_REVIEWED", "This request has already been reviewed.");
+  res.json(DecideProjectOwnerRequestResponse.parse({
+    status: result.request.status,
+    requestId: result.request.id,
+    message: result.request.message,
+    reviewReason: result.request.reviewReason,
+    createdAt: result.request.createdAt.toISOString(),
+    reviewedAt: result.request.reviewedAt?.toISOString() ?? null,
+  }));
+});
+
+router.get("/admin/project-desk/projects", async (req, res): Promise<void> => {
+  await requireAdmin(req);
+  const rows = await db.select().from(projects).orderBy(desc(projects.updatedAt)).limit(500);
+  res.json(ListAdminProjectsResponse.parse({ items: rows.map(projectRecord) }));
+});
+
+router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = AdminUpdateProjectParams.safeParse(req.params);
+  const parsed = AdminUpdateProjectBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT", "Complete the required project fields.");
+  if (!projectAssetPath(params.data.projectId, parsed.data.logoPath) || !projectAssetPath(params.data.projectId, parsed.data.bannerPath)) {
+    throw new HttpError(400, "INVALID_PROJECT_ASSET", "Project images must use this project's private storage.");
+  }
+  const [existing] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
+  if (!existing) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  const next = {
+    ...parsed.data,
+    logoPath: parsed.data.logoPath ?? null,
+    bannerPath: parsed.data.bannerPath ?? null,
+    additionalInformation: parsed.data.additionalInformation ?? null,
+  };
+  const updated = await db.transaction(async (tx) => {
+    const [saved] = await tx.update(projects).set({
+      ...next,
+      status: "review_pending",
+      reviewReason: null,
+      submittedAt: new Date(),
+      version: existing.version + 1,
+      updatedAt: new Date(),
+    }).where(and(
+      eq(projects.id, existing.id),
+      eq(projects.version, existing.version),
+      eq(projects.status, existing.status),
+    )).returning();
+    if (!saved) return null;
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: "project_admin_updated",
+      targetId: existing.id,
+    });
+    return saved;
+  });
+  if (!updated) throw new HttpError(409, "PROJECT_UPDATE_CONFLICT", "The project changed while it was being edited. Refresh and try again.");
+  res.json(AdminUpdateProjectResponse.parse(projectRecord(updated)));
+});
+
+router.post("/admin/project-desk/projects/:projectId/review", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = ReviewProjectParams.safeParse(req.params);
+  const parsed = ReviewProjectBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_REVIEW", "Choose whether to approve or reject the project.");
+  const reason = parsed.data.decision === "reject" ? requireRejectionReason(parsed.data.reason) : parsed.data.reason?.trim() || null;
+  const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
+  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  if (project.status !== "review_pending") throw new HttpError(409, "PROJECT_NOT_PENDING", "Only a submitted project can be reviewed.");
+  if (parsed.data.decision === "approve" && (!project.logoPath || !project.bannerPath)) {
+    throw new HttpError(409, "PROJECT_INCOMPLETE", "The project needs both logo and banner before approval.");
+  }
+  if (parsed.data.decision === "approve") {
+    const mediaValid = await Promise.all([
+      isValidProjectImage(project.logoPath, project.id),
+      isValidProjectImage(project.bannerPath, project.id),
+    ]);
+    if (mediaValid.some((valid) => !valid)) {
+      throw new HttpError(409, "PROJECT_IMAGES_INVALID", "Upload valid PNG, JPEG or WebP logo and banner files under 5 MB.");
+    }
+  }
+  const updatedAt = new Date();
+  const updated = await db.transaction(async (tx) => {
+    const [saved] = await tx.update(projects).set(parsed.data.decision === "approve" ? {
+      status: "approved",
+      isEnabled: true,
+      reviewReason: null,
+      reviewedBy: admin.clerkUserId,
+      reviewedAt: updatedAt,
+      publishedSnapshot: projectSnapshot(project),
+      approvedVersion: project.version,
+      updatedAt,
+    } : {
+      status: "rejected",
+      isEnabled: project.publishedSnapshot ? project.isEnabled : false,
+      reviewReason: reason,
+      reviewedBy: admin.clerkUserId,
+      reviewedAt: updatedAt,
+      updatedAt,
+    }).where(and(
+      eq(projects.id, project.id),
+      eq(projects.status, "review_pending"),
+      eq(projects.version, project.version),
+    )).returning();
+    if (!saved) return null;
+    await tx.insert(inAppNotifications).values({
+      clerkUserId: project.ownerUserId,
+      subject: parsed.data.decision === "approve" ? "Project listing approved" : "Project listing needs changes",
+      body: parsed.data.decision === "approve"
+        ? `${project.name} has been approved and is eligible for public visibility.`
+        : `${project.name} was not approved. Reason: ${reason}`,
+      kind: "service",
+    });
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: parsed.data.decision === "approve" ? "project_approved" : "project_rejected",
+      targetId: project.id,
+    });
+    return saved;
+  });
+  if (!updated) throw new HttpError(409, "PROJECT_REVIEW_CONFLICT", "The project changed during review. Refresh and try again.");
+  res.json(ReviewProjectResponse.parse(projectRecord(updated)));
+});
+
+router.patch("/admin/project-desk/projects/:projectId/controls", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = UpdateProjectControlsParams.safeParse(req.params);
+  const parsed = UpdateProjectControlsBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  if (!parsed.success || (parsed.data.isEnabled === undefined && parsed.data.isLocked === undefined)) {
+    throw new HttpError(400, "INVALID_PROJECT_CONTROLS", "Choose whether to enable, disable, lock or unlock the project.");
+  }
+  const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
+  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  if (parsed.data.isEnabled === true && !project.publishedSnapshot) {
+    throw new HttpError(409, "PROJECT_NOT_APPROVED", "A project must be approved before it can be enabled.");
+  }
+  const updated = await db.transaction(async (tx) => {
+    const [saved] = await tx.update(projects).set({ ...parsed.data, updatedAt: new Date() })
+      .where(and(
+        eq(projects.id, project.id),
+        eq(projects.version, project.version),
+        eq(projects.updatedAt, project.updatedAt),
+      )).returning();
+    if (!saved) return null;
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: "project_controls_updated",
+      targetId: project.id,
+    });
+    return saved;
+  });
+  if (!updated) throw new HttpError(409, "PROJECT_CONTROL_CONFLICT", "The project changed while controls were being updated. Refresh and try again.");
+  res.json(UpdateProjectControlsResponse.parse(projectRecord(updated)));
+});
+
+router.get("/admin/project-desk/campaigns", async (req, res): Promise<void> => {
+  await requireAdmin(req);
+  const rows = await db.select().from(projectCampaigns).orderBy(desc(projectCampaigns.updatedAt)).limit(500);
+  res.json(ListAdminProjectCampaignsResponse.parse({ items: rows.map(campaignRecord) }));
+});
+
+router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = AdminUpdateProjectCampaignParams.safeParse(req.params);
+  const parsed = AdminUpdateProjectCampaignBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_CAMPAIGN", "Complete the required campaign fields.");
+  if (new Date(parsed.data.endsAt).getTime() <= new Date(parsed.data.startsAt).getTime()) {
+    throw new HttpError(400, "INVALID_CAMPAIGN_DATES", "Campaign end time must be after its start time.");
+  }
+  const [existing] = await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1);
+  if (!existing) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  const [project] = await db.select({ tokenSymbol: projects.tokenSymbol }).from(projects)
+    .where(eq(projects.id, existing.projectId)).limit(1);
+  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  const updated = await db.transaction(async (tx) => {
+    const [saved] = await tx.update(projectCampaigns).set({
+      ...parsed.data,
+      startsAt: new Date(parsed.data.startsAt),
+      endsAt: new Date(parsed.data.endsAt),
+      tokenSymbol: project.tokenSymbol,
+      tasks: parsed.data.tasks.map((task) => ({ ...task, url: task.url ?? null })),
+      referralRewardDetails: parsed.data.referralRewardDetails ?? null,
+      status: "review_pending",
+      reviewReason: null,
+      submittedAt: new Date(),
+      updatedAt: new Date(),
+    }).where(and(
+      eq(projectCampaigns.id, existing.id),
+      eq(projectCampaigns.updatedAt, existing.updatedAt),
+    )).returning();
+    if (!saved) return null;
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: "campaign_admin_updated",
+      targetId: existing.id,
+    });
+    return saved;
+  });
+  if (!updated) throw new HttpError(409, "CAMPAIGN_UPDATE_CONFLICT", "The campaign changed while it was being edited. Refresh and try again.");
+  res.json(AdminUpdateProjectCampaignResponse.parse(campaignRecord(updated)));
+});
+
+router.post("/admin/project-desk/campaigns/:campaignId/review", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = ReviewProjectCampaignParams.safeParse(req.params);
+  const parsed = ReviewProjectCampaignBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_CAMPAIGN_REVIEW", "Choose whether to approve or reject the campaign.");
+  const reason = parsed.data.decision === "reject" ? requireRejectionReason(parsed.data.reason) : parsed.data.reason?.trim() || null;
+  const [campaign] = await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1);
+  if (!campaign) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  if (campaign.status !== "review_pending") throw new HttpError(409, "CAMPAIGN_NOT_PENDING", "Only a submitted campaign can be reviewed.");
+  const updatedAt = new Date();
+  const updated = await db.transaction(async (tx) => {
+    const [saved] = await tx.update(projectCampaigns).set(parsed.data.decision === "approve" ? {
+      status: "approved",
+      isEnabled: true,
+      reviewReason: null,
+      reviewedBy: admin.clerkUserId,
+      reviewedAt: updatedAt,
+      publishedSnapshot: campaignSnapshot(campaign),
+      updatedAt,
+    } : {
+      status: "rejected",
+      isEnabled: campaign.publishedSnapshot ? campaign.isEnabled : false,
+      reviewReason: reason,
+      reviewedBy: admin.clerkUserId,
+      reviewedAt: updatedAt,
+      updatedAt,
+    }).where(and(
+      eq(projectCampaigns.id, campaign.id),
+      eq(projectCampaigns.status, "review_pending"),
+      eq(projectCampaigns.updatedAt, campaign.updatedAt),
+    )).returning();
+    if (!saved) return null;
+    await tx.insert(inAppNotifications).values({
+      clerkUserId: campaign.ownerUserId,
+      subject: parsed.data.decision === "approve" ? "Campaign configuration approved" : "Campaign configuration needs changes",
+      body: parsed.data.decision === "approve"
+        ? `${campaign.name} has been approved for use with its project.`
+        : `${campaign.name} was not approved. Reason: ${reason}`,
+      kind: "service",
+    });
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: parsed.data.decision === "approve" ? "campaign_approved" : "campaign_rejected",
+      targetId: campaign.id,
+    });
+    return saved;
+  });
+  if (!updated) throw new HttpError(409, "CAMPAIGN_REVIEW_CONFLICT", "The campaign changed during review. Refresh and try again.");
+  res.json(ReviewProjectCampaignResponse.parse(campaignRecord(updated)));
+});
+
+router.patch("/admin/project-desk/campaigns/:campaignId/controls", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = UpdateProjectCampaignControlsParams.safeParse(req.params);
+  const parsed = UpdateProjectCampaignControlsBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  if (!parsed.success || (parsed.data.isEnabled === undefined && parsed.data.isLocked === undefined)) {
+    throw new HttpError(400, "INVALID_CAMPAIGN_CONTROLS", "Choose whether to enable, disable, lock or unlock the campaign.");
+  }
+  const [campaign] = await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1);
+  if (!campaign) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  if (parsed.data.isEnabled === true && !campaign.publishedSnapshot) {
+    throw new HttpError(409, "CAMPAIGN_NOT_APPROVED", "A campaign must be approved before it can be enabled.");
+  }
+  const updated = await db.transaction(async (tx) => {
+    const [saved] = await tx.update(projectCampaigns).set({ ...parsed.data, updatedAt: new Date() })
+      .where(and(
+        eq(projectCampaigns.id, campaign.id),
+        eq(projectCampaigns.updatedAt, campaign.updatedAt),
+      )).returning();
+    if (!saved) return null;
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: "campaign_controls_updated",
+      targetId: campaign.id,
+    });
+    return saved;
+  });
+  if (!updated) throw new HttpError(409, "CAMPAIGN_CONTROL_CONFLICT", "The campaign changed while controls were being updated. Refresh and try again.");
+  res.json(UpdateProjectCampaignControlsResponse.parse(campaignRecord(updated)));
+});
+
+export default router;

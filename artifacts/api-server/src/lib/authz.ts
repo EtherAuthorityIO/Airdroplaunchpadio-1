@@ -1,0 +1,27 @@
+import { getAuth } from "@clerk/express";
+import { eq } from "drizzle-orm";
+import type { Request } from "express";
+import { appUsers, db, type AppUser } from "@workspace/db";
+import { HttpError } from "../middlewares/errors";
+
+export async function requireAccount(req: Request): Promise<AppUser> {
+  const { userId } = getAuth(req);
+  if (!userId) {
+    throw new HttpError(401, "AUTHENTICATION_REQUIRED", "Sign in to continue.");
+  }
+  const [user] = await db.select().from(appUsers)
+    .where(eq(appUsers.clerkUserId, userId))
+    .limit(1);
+  if (!user || user.status !== "active") {
+    throw new HttpError(403, "ACCOUNT_UNAVAILABLE", "This account cannot access the requested feature.");
+  }
+  return user;
+}
+
+export async function requireAdmin(req: Request): Promise<AppUser> {
+  const user = await requireAccount(req);
+  if (user.role !== "admin" && user.role !== "super_admin") {
+    throw new HttpError(403, "ADMIN_ACCESS_REQUIRED", "This account cannot access the Admin Email Section.");
+  }
+  return user;
+}

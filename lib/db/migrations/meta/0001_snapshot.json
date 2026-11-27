@@ -1,0 +1,126 @@
+{
+  "id": "7904bc15-6327-417d-a836-27a57d4076f8",
+  "prevId": "abe06681-85c4-4f95-b671-131446779462",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.foundation_installation": {
+      "name": "foundation_installation",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "schema_version": {
+          "name": "schema_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "environment": {
+          "name": "environment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "installed_at": {
+          "name": "installed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "foundation_singleton": {
+          "name": "foundation_singleton",
+          "value": "\"foundation_installation\".\"id\" = 'primary'"
+        },
+        "foundation_schema_positive": {
+          "name": "foundation_schema_positive",
+          "value": "\"foundation_installation\".\"schema_version\" > 0"
+        },
+        "foundation_environment": {
+          "name": "foundation_environment",
+          "value": "\"foundation_installation\".\"environment\" IN ('development', 'staging', 'production')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.app_users": {
+      "name": "app_users",
+      "schema": "",
+      "columns": {
+        "clerk_user_id": {
+          "name": "clerk_user_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'user'"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "app_users_role_valid": {
+          "name": "app_users_role_valid",
+          "value": "\"app_users\".\"role\" IN ('user', 'project_owner', 'admin', 'super_admin')"
+        },
+        "app_users_status_valid": {
+          "name": "app_users_status_valid",
+          "value": "\"app_users\".\"status\" IN ('active', 'suspended')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

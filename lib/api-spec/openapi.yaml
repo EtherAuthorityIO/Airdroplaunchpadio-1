@@ -3,13 +3,21 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: Airdroplaunchpad.io Phase 1 foundation API. These endpoints report actual service readiness, not product or campaign availability.
+  description: Drop Connect API for account registry, email campaigns, notifications and server-verified panel access.
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: account
+    description: Verified account profile and email preferences
+  - name: notifications
+    description: Authenticated user's in-app notifications
+  - name: adminEmail
+    description: Role-protected user registry and outbound email controls
+  - name: projectDesk
+    description: Project-owner applications, listings, campaign drafts and Admin review
 paths:
   /health/live:
     get:
@@ -67,7 +75,1347 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/panel-access:
+    post:
+      operationId: checkPanelAccess
+      tags: [auth]
+      summary: Authenticate and authorize a selected panel
+      description: Syncs the verified Clerk email, requires an unexpired pre-signup email OTP challenge for new accounts, then checks the requested panel against the server-owned role. The panel selection itself never grants access.
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PanelAccessRequest"
+      responses:
+        "200":
+          description: The signed-in account is authorized for the requested panel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanelAccessResponse"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account is suspended, lacks this panel role, or has not completed the registration email code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: A normalized email address is already attached to another account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/signup-email-otp:
+    post:
+      operationId: requestSignupEmailOtp
+      tags: [auth]
+      summary: Request a registration email verification code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupEmailOtpRequest"
+      responses:
+        "202":
+          description: Generic response that does not disclose account existence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupEmailOtpRequestResponse"
+        "400":
+          description: Invalid email address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Registration email verification is temporarily rate limited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Email verification delivery is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/signup-email-otp/verify:
+    post:
+      operationId: verifySignupEmailOtp
+      tags: [auth]
+      summary: Verify a registration email code before Clerk signup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupEmailOtpVerify"
+      responses:
+        "200":
+          description: Email code verified for the pending registration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupEmailOtpVerified"
+        "400":
+          description: Code is invalid or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Verification is temporarily rate limited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /account/profile:
+    get:
+      operationId: getAccountProfile
+      tags: [account]
+      summary: Get the signed-in account profile
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Verified account profile and subscription preference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountProfile"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateEmailPreferences
+      tags: [account]
+      summary: Update the signed-in account's marketing email preference
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailPreferencesInput"
+      responses:
+        "200":
+          description: Saved email preference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailPreferencesResponse"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /notifications:
+    get:
+      operationId: listMyNotifications
+      tags: [notifications]
+      summary: List notifications for the signed-in user
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: User-scoped notifications and unread count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationList"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /notifications/{notificationId}/read:
+    post:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark one of the signed-in user's notifications as read
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Notification marked as read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationReadResponse"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Notification not found for this account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/email/status:
+    get:
+      operationId: getAdminEmailStatus
+      tags: [adminEmail]
+      summary: Check the configured app email sender
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Sanitized Resend connection and sender-domain state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailProviderStatus"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account cannot access the Admin Email Section
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/activity:
+    get:
+      operationId: listAdminActivity
+      tags: [adminEmail]
+      summary: List routine administrator activity from the last fifteen days
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Routine administrator activity in the retention window
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminActivityList"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account cannot view administrator activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/email/settings:
+    get:
+      operationId: getAdminEmailSettings
+      tags: [adminEmail]
+      summary: Get the app email sender settings
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Current sender configuration, if set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailSettings"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account cannot access the Admin Email Section
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    put:
+      operationId: updateAdminEmailSettings
+      tags: [adminEmail]
+      summary: Save the app email sender settings
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailSettingsInput"
+      responses:
+        "200":
+          description: Saved sender configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailSettings"
+        "400":
+          description: Invalid sender details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account cannot change email settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/email/recipients:
+    get:
+      operationId: listAdminEmailRecipients
+      tags: [adminEmail]
+      summary: Search registered and subscribed users
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+        - name: audience
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all_registered, subscribed]
+            default: all_registered
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: Page of verified registered users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailRecipientList"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account cannot view the email registry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/email/campaigns:
+    get:
+      operationId: listAdminEmailCampaigns
+      tags: [adminEmail]
+      summary: List recent admin email campaigns
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Email campaigns within the routine activity retention window
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailCampaignList"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account cannot view email campaigns
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createAdminEmailCampaign
+      tags: [adminEmail]
+      summary: Queue an email and dashboard notification
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailCampaignInput"
+      responses:
+        "202":
+          description: Campaign and user notifications queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailCampaign"
+        "400":
+          description: Invalid campaign content or audience
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account cannot send email campaigns
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Sender settings or verified sender domain are unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/email/campaigns/{campaignId}/retry:
+    post:
+      operationId: retryAdminEmailCampaign
+      tags: [adminEmail]
+      summary: Retry failed recipients in a campaign
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "202":
+          description: Failed deliveries queued for retry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailCampaign"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account cannot retry email campaigns
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign not found within the activity retention window
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /project-desk/owner-access:
+    get:
+      operationId: getProjectOwnerAccess
+      tags: [projectDesk]
+      summary: Get the signed-in user's owner-access request
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Current owner access request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectOwnerAccess"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: requestProjectOwnerAccess
+      tags: [projectDesk]
+      summary: Request permission to use Project Desk
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectOwnerAccessInput"
+      responses:
+        "201":
+          description: Owner access request submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectOwnerAccess"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Request is already pending or account is already an owner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/owner-requests:
+    get:
+      operationId: listAdminProjectOwnerRequests
+      tags: [projectDesk]
+      summary: List owner-access requests for Admin review
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Owner-access requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProjectOwnerRequests"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/owner-requests/{requestId}/decision:
+    post:
+      operationId: decideProjectOwnerRequest
+      tags: [projectDesk]
+      summary: Approve or reject an owner-access request
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectOwnerDecisionInput"
+      responses:
+        "200":
+          description: Owner-access request reviewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectOwnerAccess"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Request has already been decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /project-desk/projects:
+    get:
+      operationId: listMyProjects
+      tags: [projectDesk]
+      summary: List projects owned by the signed-in owner
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Projects owned by this account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Approved Project Desk access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createProject
+      tags: [projectDesk]
+      summary: Create a private project draft
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Project draft created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Approved Project Desk access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /project-desk/projects/{projectId}:
+    get:
+      operationId: getMyProject
+      tags: [projectDesk]
+      summary: Get an owned project and its review state
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Owned project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateMyProject
+      tags: [projectDesk]
+      summary: Update an owned project draft
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "200":
+          description: Project updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Project is locked or owner access is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: submitProjectForReview
+      tags: [projectDesk]
+      summary: Submit a project for Admin approval
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Project submitted for review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Project is locked or owner access is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Required project information is incomplete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /project-desk/projects/{projectId}/campaigns:
+    get:
+      operationId: listMyProjectCampaigns
+      tags: [projectDesk]
+      summary: List campaign configurations for an owned project
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Campaign configurations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCampaignList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createProjectCampaign
+      tags: [projectDesk]
+      summary: Add a campaign configuration to an owned project
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCampaignSubmission"
+      responses:
+        "201":
+          description: Campaign configuration created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCampaignRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /project-desk/projects/{projectId}/assets/upload-url:
+    post:
+      operationId: requestProjectAssetUploadUrl
+      tags: [projectDesk]
+      summary: Request a private signed upload URL for project media
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectAssetUploadInput"
+      responses:
+        "200":
+          description: Signed upload URL and private object path
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectAssetUploadResponse"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Owner access required or project locked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /project-desk/campaigns/{campaignId}:
+    patch:
+      operationId: updateProjectCampaign
+      tags: [projectDesk]
+      summary: Update an owned campaign configuration
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCampaignSubmission"
+      responses:
+        "200":
+          description: Campaign configuration updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCampaignRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Campaign is locked or owner access is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: submitProjectCampaignForReview
+      tags: [projectDesk]
+      summary: Submit a campaign configuration for Admin review
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Campaign submitted for review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCampaignRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Required campaign information is incomplete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/projects:
+    get:
+      operationId: listAdminProjects
+      tags: [projectDesk]
+      summary: List projects for Admin review and management
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Projects available to Admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/projects/{projectId}:
+    patch:
+      operationId: adminUpdateProject
+      tags: [projectDesk]
+      summary: Edit any project listing as Admin
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "200":
+          description: Project updated by Admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/projects/{projectId}/review:
+    post:
+      operationId: reviewProject
+      tags: [projectDesk]
+      summary: Approve or reject a project listing
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectReviewInput"
+      responses:
+        "200":
+          description: Project review recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/projects/{projectId}/controls:
+    patch:
+      operationId: updateProjectControls
+      tags: [projectDesk]
+      summary: Enable, disable, lock or unlock a project
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectControlsInput"
+      responses:
+        "200":
+          description: Project controls updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/campaigns:
+    get:
+      operationId: listAdminProjectCampaigns
+      tags: [projectDesk]
+      summary: List campaign configurations for Admin management
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Campaign configurations for Admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCampaignList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/campaigns/{campaignId}:
+    patch:
+      operationId: adminUpdateProjectCampaign
+      tags: [projectDesk]
+      summary: Edit any campaign configuration as Admin
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCampaignSubmission"
+      responses:
+        "200":
+          description: Campaign updated by Admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCampaignRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/campaigns/{campaignId}/review:
+    post:
+      operationId: reviewProjectCampaign
+      tags: [projectDesk]
+      summary: Approve or reject a campaign configuration
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectReviewInput"
+      responses:
+        "200":
+          description: Campaign review recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCampaignRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/campaigns/{campaignId}/controls:
+    patch:
+      operationId: updateProjectCampaignControls
+      tags: [projectDesk]
+      summary: Enable, disable, lock or unlock a campaign
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectControlsInput"
+      responses:
+        "200":
+          description: Campaign controls updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCampaignRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /projects:
+    get:
+      operationId: listPublicProjects
+      tags: [projectDesk]
+      summary: List approved and enabled project listings
+      responses:
+        "200":
+          description: Public projects only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicProjectList"
+  /projects/{projectId}/assets/{assetKind}:
+    get:
+      operationId: getProjectAsset
+      tags: [projectDesk]
+      summary: Serve an approved project's logo or banner
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: assetKind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [logo, banner]
+      responses:
+        "302":
+          description: Redirect to a short-lived signed image URL
+        "404":
+          description: Asset not found or project is not publicly visible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
+  securitySchemes:
+    ClerkSession:
+      type: apiKey
+      in: cookie
+      name: __session
   schemas:
     FoundationStatus:
       type: object
@@ -76,7 +1424,7 @@ components:
       properties:
         application:
           type: string
-          enum: [Airdroplaunchpad.io]
+          enum: [Drop Connect]
         phase:
           type: string
           enum: [Foundation]
@@ -130,4 +1478,563 @@ components:
           type: string
       required:
         - status
+    PanelAccessRequest:
+      type: object
+      additionalProperties: false
+      required: [panel]
+      properties:
+        panel:
+          type: string
+          enum: [user, project_desk, admin]
+    PanelAccessResponse:
+      type: object
+      additionalProperties: false
+      required: [panel, role, status, allowed]
+      properties:
+        panel:
+          type: string
+          enum: [user, project_desk, admin]
+        role:
+          type: string
+          enum: [user, project_owner, admin, super_admin]
+        status:
+          type: string
+          enum: [active, suspended]
+        allowed:
+          type: boolean
+    AccountProfile:
+      type: object
+      additionalProperties: false
+      required: [email, emailVerifiedAt, marketingSubscribed, registeredAt]
+      properties:
+        email:
+          type: string
+          format: email
+        emailVerifiedAt:
+          type: string
+          format: date-time
+        marketingSubscribed:
+          type: boolean
+        registeredAt:
+          type: string
+          format: date-time
+    EmailPreferencesInput:
+      type: object
+      additionalProperties: false
+      required: [marketingSubscribed]
+      properties:
+        marketingSubscribed:
+          type: boolean
+    EmailPreferencesResponse:
+      type: object
+      additionalProperties: false
+      required: [marketingSubscribed, updatedAt]
+      properties:
+        marketingSubscribed:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+    ProjectOwnerAccessInput:
+      type: object
+      additionalProperties: false
+      properties:
+        message:
+          type: ["string", "null"]
+          maxLength: 2000
+    ProjectOwnerAccess:
+      type: object
+      additionalProperties: false
+      required: [status, requestId, message, reviewReason, createdAt, reviewedAt]
+      properties:
+        status:
+          type: string
+          enum: [not_requested, pending, approved, rejected, already_owner, admin_only]
+        requestId:
+          type: ["string", "null"]
+          format: uuid
+        message:
+          type: ["string", "null"]
+        reviewReason:
+          type: ["string", "null"]
+        createdAt:
+          type: ["string", "null"]
+          format: date-time
+        reviewedAt:
+          type: ["string", "null"]
+          format: date-time
+    ProjectOwnerRequestItem:
+      type: object
+      additionalProperties: false
+      required: [id, applicantEmail, message, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        applicantEmail: {type: ["string", "null"], format: email}
+        message: {type: ["string", "null"]}
+        status: {type: string, enum: [pending, approved, rejected]}
+        createdAt: {type: string, format: date-time}
+    AdminProjectOwnerRequests:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectOwnerRequestItem"
+    ProjectOwnerDecisionInput:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approve, reject]
+        reason:
+          type: ["string", "null"]
+          maxLength: 2000
+    ProjectSocialLink:
+      type: object
+      additionalProperties: false
+      required: [label, url]
+      properties:
+        label: {type: string, minLength: 1, maxLength: 60}
+        url: {type: string, format: uri, maxLength: 2048}
+    ProjectInput:
+      type: object
+      additionalProperties: false
+      required: [name, description, tokenName, tokenSymbol, tokenDetails, tokenContractAddress, network, smartContractDetails, website, socialLinks]
+      properties:
+        name: {type: string, minLength: 2, maxLength: 120}
+        description: {type: string, minLength: 20, maxLength: 10000}
+        logoPath: {type: ["string", "null"], maxLength: 512}
+        bannerPath: {type: ["string", "null"], maxLength: 512}
+        tokenName: {type: string, minLength: 1, maxLength: 120}
+        tokenSymbol: {type: string, minLength: 1, maxLength: 24}
+        tokenDetails: {type: string, minLength: 10, maxLength: 10000}
+        tokenContractAddress: {type: string, minLength: 1, maxLength: 256}
+        network: {type: string, minLength: 1, maxLength: 100}
+        smartContractDetails: {type: string, minLength: 10, maxLength: 10000}
+        website: {type: string, format: uri, maxLength: 2048}
+        socialLinks:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ProjectSocialLink"
+        additionalInformation: {type: ["string", "null"], maxLength: 5000}
+    ProjectRecord:
+      allOf:
+        - $ref: "#/components/schemas/ProjectInput"
+        - type: object
+          additionalProperties: false
+          required: [id, status, isEnabled, isLocked, reviewReason, version, approvedVersion, submittedAt, reviewedAt, createdAt, updatedAt]
+          properties:
+            id: {type: string, format: uuid}
+            status: {type: string, enum: [draft, review_pending, approved, rejected]}
+            isEnabled: {type: boolean}
+            isLocked: {type: boolean}
+            reviewReason: {type: ["string", "null"]}
+            version: {type: integer}
+            approvedVersion: {type: integer}
+            submittedAt: {type: ["string", "null"], format: date-time}
+            reviewedAt: {type: ["string", "null"], format: date-time}
+            createdAt: {type: string, format: date-time}
+            updatedAt: {type: string, format: date-time}
+    ProjectList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/ProjectRecord"}
+    PublicProject:
+      allOf:
+        - $ref: "#/components/schemas/ProjectInput"
+        - type: object
+          additionalProperties: false
+          required: [id, campaigns]
+          properties:
+            id: {type: string, format: uuid}
+            campaigns:
+              type: array
+              items: {$ref: "#/components/schemas/ProjectCampaignPublic"}
+    PublicProjectList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/PublicProject"}
+    CampaignTaskInput:
+      type: object
+      additionalProperties: false
+      required: [type, name, instructions, rewardAmount, required]
+      properties:
+        type:
+          type: string
+          enum: [telegram_channel, telegram_group, x, instagram, facebook, medium, youtube, daily_tapping, discord, tiktok, website_visit, other]
+        name: {type: string, minLength: 2, maxLength: 120}
+        instructions: {type: string, minLength: 1, maxLength: 5000}
+        url: {type: ["string", "null"], format: uri, maxLength: 2048}
+        rewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$", maxLength: 40}
+        required: {type: boolean}
+    ProjectCampaignInput:
+      type: object
+      additionalProperties: false
+      required: [name, description, startsAt, endsAt, network, tasks, tokenDistributionDetails, gasPayer]
+      properties:
+        name: {type: string, minLength: 2, maxLength: 120}
+        description: {type: string, minLength: 20, maxLength: 10000}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        network: {type: string, minLength: 1, maxLength: 100}
+        tasks:
+          type: array
+          maxItems: 50
+          items: {$ref: "#/components/schemas/CampaignTaskInput"}
+        referralRewardDetails: {type: ["string", "null"], maxLength: 5000}
+        tokenDistributionDetails: {type: string, minLength: 10, maxLength: 5000}
+        gasPayer:
+          type: string
+          enum: [project_owner, user]
+    ProjectCampaignSubmission:
+      allOf:
+        - $ref: "#/components/schemas/ProjectCampaignInput"
+        - type: object
+          required: [referralRewardDetails]
+          properties:
+            referralRewardDetails: {type: string, minLength: 1, maxLength: 5000}
+            tasks:
+              type: array
+              minItems: 1
+              maxItems: 50
+              items: {$ref: "#/components/schemas/CampaignTaskInput"}
+    ProjectAssetUploadInput:
+      type: object
+      additionalProperties: false
+      required: [assetKind, fileName, size, contentType]
+      properties:
+        assetKind:
+          type: string
+          enum: [logo, banner]
+        fileName: {type: string, minLength: 1, maxLength: 255}
+        size: {type: integer, minimum: 1, maximum: 5242880}
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+    ProjectAssetUploadResponse:
+      type: object
+      additionalProperties: false
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL: {type: string, format: uri}
+        objectPath: {type: string}
+    ProjectCampaignRecord:
+      allOf:
+        - $ref: "#/components/schemas/ProjectCampaignInput"
+        - type: object
+          additionalProperties: false
+          required: [id, projectId, status, isEnabled, isLocked, reviewReason, createdAt, updatedAt]
+          properties:
+            id: {type: string, format: uuid}
+            projectId: {type: string, format: uuid}
+            status: {type: string, enum: [draft, review_pending, approved, rejected]}
+            isEnabled: {type: boolean}
+            isLocked: {type: boolean}
+            reviewReason: {type: ["string", "null"]}
+            createdAt: {type: string, format: date-time}
+            updatedAt: {type: string, format: date-time}
+    ProjectCampaignList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/ProjectCampaignRecord"}
+    ProjectCampaignPublic:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, startsAt, endsAt, network, tokenSymbol, tasks, referralRewardDetails, tokenDistributionDetails, gasPayer]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        network: {type: string}
+        tokenSymbol: {type: string}
+        tasks:
+          type: array
+          items: {$ref: "#/components/schemas/CampaignTaskInput"}
+        referralRewardDetails: {type: ["string", "null"]}
+        tokenDistributionDetails: {type: string}
+        gasPayer: {type: string, enum: [project_owner, user]}
+    ProjectReviewInput:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision: {type: string, enum: [approve, reject]}
+        reason: {type: ["string", "null"], maxLength: 2000}
+    ProjectControlsInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        isEnabled: {type: boolean}
+        isLocked: {type: boolean}
+    NotificationList:
+      type: object
+      additionalProperties: false
+      required: [items, unreadCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationItem"
+        unreadCount:
+          type: integer
+          minimum: 0
+    NotificationItem:
+      type: object
+      additionalProperties: false
+      required: [id, subject, body, kind, createdAt, readAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        body:
+          type: string
+        kind:
+          type: string
+          enum: [service, marketing]
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          type: [string, "null"]
+          format: date-time
+    NotificationReadResponse:
+      type: object
+      additionalProperties: false
+      required: [notificationId, readAt]
+      properties:
+        notificationId:
+          type: string
+          format: uuid
+        readAt:
+          type: string
+          format: date-time
+    EmailSettings:
+      type: object
+      additionalProperties: false
+      required: [senderName, senderEmail, replyToEmail, configured]
+      properties:
+        senderName:
+          type: [string, "null"]
+        senderEmail:
+          type: [string, "null"]
+          format: email
+        replyToEmail:
+          type: [string, "null"]
+          format: email
+        configured:
+          type: boolean
+    EmailSettingsInput:
+      type: object
+      additionalProperties: false
+      required: [senderName, senderEmail, replyToEmail]
+      properties:
+        senderName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        senderEmail:
+          type: string
+          format: email
+          maxLength: 254
+        replyToEmail:
+          type: [string, "null"]
+          format: email
+          maxLength: 254
+    EmailProviderStatus:
+      type: object
+      additionalProperties: false
+      required: [connection, senderDomain, senderVerified, message]
+      properties:
+        connection:
+          type: string
+          enum: [ready, send_only, invalid, unavailable]
+        senderDomain:
+          type: [string, "null"]
+        senderVerified:
+          type: boolean
+        message:
+          type: string
+    EmailRecipientList:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailRecipient"
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+    EmailRecipient:
+      type: object
+      additionalProperties: false
+      required: [clerkUserId, email, emailVerifiedAt, registeredAt, marketingSubscribed]
+      properties:
+        clerkUserId:
+          type: string
+        email:
+          type: string
+          format: email
+        emailVerifiedAt:
+          type: string
+          format: date-time
+        registeredAt:
+          type: string
+          format: date-time
+        marketingSubscribed:
+          type: boolean
+    EmailCampaignInput:
+      type: object
+      additionalProperties: false
+      required: [subject, body, category, audience]
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 180
+        body:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        category:
+          type: string
+          enum: [service, marketing]
+        audience:
+          type: string
+          enum: [all_registered, subscribed]
+    EmailCampaign:
+      type: object
+      additionalProperties: false
+      required: [id, subject, category, audience, status, recipientCount, sentCount, failedCount, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        category:
+          type: string
+          enum: [service, marketing]
+        audience:
+          type: string
+          enum: [all_registered, subscribed]
+        status:
+          type: string
+          enum: [queued, sending, sent, partial, failed]
+        recipientCount:
+          type: integer
+          minimum: 0
+        sentCount:
+          type: integer
+          minimum: 0
+        failedCount:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+    EmailCampaignList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailCampaign"
+    AdminActivityList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminActivityItem"
+    AdminActivityItem:
+      type: object
+      additionalProperties: false
+      required: [id, actorEmail, action, targetId, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorEmail:
+          type: [string, "null"]
+        action:
+          type: string
+        targetId:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+    SignupEmailOtpRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    SignupEmailOtpRequestResponse:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message:
+          type: string
+    SignupEmailOtpVerify:
+      type: object
+      additionalProperties: false
+      required: [email, code]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+    SignupEmailOtpVerified:
+      type: object
+      additionalProperties: false
+      required: [email, verified]
+      properties:
+        email:
+          type: string
+          format: email
+        verified:
+          type: boolean
+          enum: [true]
 

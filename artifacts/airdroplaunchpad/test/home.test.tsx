@@ -12,7 +12,7 @@ vi.mock('@workspace/api-client-react', () => ({
 }));
 
 const data: FoundationStatus = {
-  application: 'Airdroplaunchpad.io',
+  application: 'Drop Connect',
   phase: 'Foundation',
   status: 'ready',
   environment: 'development',
@@ -106,10 +106,12 @@ test('invalid timestamps are shown as unavailable rather than crashing', () => {
   render(<Home />);
   expect(screen.getByTestId('text-checked-at')).toHaveTextContent('—');
 });
-test('does not offer hidden administrative or unimplemented business entry points', () => {
+test('keeps panel access behind the shared login and exposes only Project Listing in the footer', () => {
   render(<Home />);
   for (const link of screen.getAllByRole('link')) {
     expect(link.getAttribute('href')).not.toMatch(/admin|campaign|wallet|signup|register|rewards/);
   }
-  expect(screen.getByText(/not a launched campaign service/)).toBeVisible();
+  expect(screen.getByTestId('link-login')).toHaveAttribute('href', '/login');
+  expect(screen.getByTestId('link-project-listing')).toHaveAttribute('href', '/login?panel=project_desk');
+  expect(screen.getByText(/campaign, wallet, and reward features are not active yet/i)).toBeVisible();
 });

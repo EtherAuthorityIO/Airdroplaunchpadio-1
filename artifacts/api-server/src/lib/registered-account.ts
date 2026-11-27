@@ -1,0 +1,104 @@
+import { clerkClient } from "@clerk/express";
+import { and, desc, eq, gt, isNotNull, isNull } from "drizzle-orm";
+import {
+  appUsers,
+  db,
+  signupEmailOtpChallenges,
+  type AppUser,
+} from "@workspace/db";
+import { HttpError } from "../middlewares/errors";
+import { normalizeEmailAddress } from "./email-address";
+import { isConfiguredSuperAdminEmail } from "./super-admin-bootstrap";
+
+export interface VerifiedPrimaryEmail {
+  email: string;
+  normalizedEmail: string;
+  verifiedAt: Date;
+}
+
+export async function getVerifiedPrimaryEmail(userId: string): Promise<VerifiedPrimaryEmail> {
+  const clerkUser = await clerkClient.users.getUser(userId);
+  const primary = clerkUser.emailAddresses.find(
+    (email) => email.id === clerkUser.primaryEmailAddressId,
+  );
+  if (!primary || primary.verification?.status !== "verified") {
+    throw new HttpError(403, "EMAIL_NOT_VERIFIED", "Verify your email address before opening Drop Connect.");
+  }
+  const email = primary.emailAddress.trim().toLowerCase();
+  return {
+    email,
+    normalizedEmail: normalizeEmailAddress(email),
+    verifiedAt: new Date(),
+  };
+}
+
+export async function syncRegisteredAccount(userId: string): Promise<AppUser> {
+  const verified = await getVerifiedPrimaryEmail(userId);
+  try {
+    return await db.transaction(async (tx) => {
+      const [existing] = await tx.select().from(appUsers)
+        .where(eq(appUsers.clerkUserId, userId))
+        .for("update")
+        .limit(1);
+
+      if (existing) {
+        const isBootstrapAccount = isConfiguredSuperAdminEmail(verified.normalizedEmail);
+        const [updated] = await tx.update(appUsers)
+          .set({
+            email: verified.email,
+            normalizedEmail: verified.normalizedEmail,
+            emailVerifiedAt: existing.emailVerifiedAt ?? verified.verifiedAt,
+            ...(isBootstrapAccount ? { role: "super_admin" as const } : {}),
+          })
+          .where(eq(appUsers.clerkUserId, userId))
+          .returning();
+        if (!updated) throw new HttpError(500, "ACCOUNT_UNAVAILABLE", "Your account could not be opened.");
+        return updated;
+      }
+
+      const [challenge] = await tx.select().from(signupEmailOtpChallenges)
+        .where(and(
+          eq(signupEmailOtpChallenges.normalizedEmail, verified.normalizedEmail),
+          isNotNull(signupEmailOtpChallenges.verifiedAt),
+          isNull(signupEmailOtpChallenges.consumedAt),
+          gt(signupEmailOtpChallenges.expiresAt, new Date()),
+        ))
+        .orderBy(desc(signupEmailOtpChallenges.createdAt))
+        .for("update")
+        .limit(1);
+
+      if (!challenge) {
+        throw new HttpError(403, "SIGNUP_EMAIL_OTP_REQUIRED", "Complete email verification before creating your account.");
+      }
+
+      const [registered] = await tx.insert(appUsers).values({
+        clerkUserId: userId,
+        email: verified.email,
+        normalizedEmail: verified.normalizedEmail,
+        emailVerifiedAt: verified.verifiedAt,
+        role: isConfiguredSuperAdminEmail(verified.normalizedEmail) ? "super_admin" : "user",
+      }).onConflictDoNothing().returning();
+      if (!registered) {
+        throw new HttpError(409, "EMAIL_ALREADY_REGISTERED", "A verified account already exists for this email.");
+      }
+
+      await tx.update(signupEmailOtpChallenges)
+        .set({ consumedAt: new Date() })
+        .where(eq(signupEmailOtpChallenges.id, challenge.id));
+      return registered;
+    });
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    if (isNormalizedEmailConflict(error)) {
+      throw new HttpError(409, "EMAIL_ALREADY_REGISTERED", "A verified account already exists for this email.");
+    }
+    throw error;
+  }
+}
+
+function isNormalizedEmailConflict(error: unknown): boolean {
+  return typeof error === "object"
+    && error !== null
+    && "constraint" in error
+    && error.constraint === "app_users_normalized_email_unique";
+}

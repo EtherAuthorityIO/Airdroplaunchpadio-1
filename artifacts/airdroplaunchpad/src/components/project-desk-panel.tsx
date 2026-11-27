@@ -1,0 +1,311 @@
+import { type FormEvent, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { AlertCircle, ArrowUpRight, Check, FileCheck2, FolderKanban, ImagePlus, LoaderCircle, Plus, ShieldCheck, UploadCloud } from 'lucide-react';
+import {
+  getGetMyProjectQueryKey, getGetProjectOwnerAccessQueryKey, getListMyProjectsQueryKey, getListMyProjectCampaignsQueryKey,
+  useCreateProject, useCreateProjectCampaign, useGetProjectOwnerAccess, useListMyProjectCampaigns, useListMyProjects,
+  useRequestProjectAssetUploadUrl, useRequestProjectOwnerAccess, useSubmitProjectCampaignForReview, useSubmitProjectForReview,
+  useUpdateMyProject, useUpdateProjectCampaign,
+} from '@workspace/api-client-react';
+import type { ProjectCampaignInput, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
+
+const control = 'mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15';
+const labelStyle = 'block text-xs font-semibold text-muted-foreground';
+const panel = 'rounded-2xl border border-card-border bg-card shadow-sm';
+const dateText = (value?: string | null) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
+const asLocalDate = (value?: string) => {
+  if (!value) return '';
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+
+type ListingFormProps = {
+  initial?: ProjectRecord | null;
+  busy?: boolean;
+  onSubmit: (data: ProjectInput, files: { logo: File | null; banner: File | null }) => Promise<void> | void;
+};
+
+export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingFormProps) {
+  const [socialLinks, setSocialLinks] = useState<ProjectSocialLink[]>(initial?.socialLinks ?? []);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [logoPath, setLogoPath] = useState(initial?.logoPath ?? '');
+  const [bannerPath, setBannerPath] = useState(initial?.bannerPath ?? '');
+  const [error, setError] = useState('');
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const data: ProjectInput = {
+      name: String(form.get('name') ?? '').trim(),
+      description: String(form.get('description') ?? '').trim(),
+      logoPath: logoPath || null,
+      bannerPath: bannerPath || null,
+      tokenName: String(form.get('tokenName') ?? '').trim(),
+      tokenSymbol: String(form.get('tokenSymbol') ?? '').trim(),
+      tokenDetails: String(form.get('tokenDetails') ?? '').trim(),
+      tokenContractAddress: String(form.get('tokenContractAddress') ?? '').trim(),
+      network: String(form.get('network') ?? '').trim(),
+      smartContractDetails: String(form.get('smartContractDetails') ?? '').trim(),
+      website: String(form.get('website') ?? '').trim(),
+      socialLinks: socialLinks.filter((link) => link.label.trim() && link.url.trim()),
+      additionalInformation: String(form.get('additionalInformation') ?? '').trim() || null,
+    };
+    if (data.socialLinks.some((link) => !/^https?:\/\//i.test(link.url))) {
+      setError('Social links need a complete https:// or http:// address.');
+      return;
+    }
+    setError('');
+    void onSubmit(data, { logo: logoFile, banner: bannerFile });
+  };
+  const uploadField = (kind: 'logo' | 'banner', current: string, file: File | null, setFile: (file: File | null) => void, setPath: (value: string) => void) => (
+    <label className={`${labelStyle} rounded-xl border border-dashed border-border bg-background/60 p-3.5`}>
+      <span className="flex items-center gap-2 text-foreground"><ImagePlus className="h-4 w-4 text-primary" />{kind === 'logo' ? 'Project logo' : 'Project banner'} <span className="font-normal text-muted-foreground">· PNG, JPG or WebP · up to 5 MB</span></span>
+      {current && !file && <span className="mt-2 block truncate font-mono text-[10px] font-normal text-primary">{current}</span>}
+      {file && <span className="mt-2 block truncate font-mono text-[10px] font-normal text-primary">{file.name}</span>}
+      <input aria-label={kind === 'logo' ? 'Upload project logo' : 'Upload project banner'} data-testid={`input-project-${kind}`} className="mt-2 block w-full text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-secondary-foreground" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
+        const next = event.target.files?.[0] ?? null;
+        if (next && (!['image/png', 'image/jpeg', 'image/webp'].includes(next.type) || next.size > 5242880)) {
+          setError('Choose a PNG, JPG or WebP image no larger than 5 MB.');
+          event.currentTarget.value = '';
+          return;
+        }
+        setError('');
+        setFile(next);
+        if (!next) setPath('');
+      }} />
+    </label>
+  );
+  const field = (key: keyof ProjectInput, title: string, required = false, type = 'text', placeholder = '') => (
+    <label className={labelStyle}>{title}<input name={key} type={type} required={required} defaultValue={String(initial?.[key] ?? '')} placeholder={placeholder} className={control} /></label>
+  );
+  return <form onSubmit={submit} className="space-y-6" data-testid="form-project-listing">
+    <div className="grid gap-4 sm:grid-cols-2">
+      {field('name', 'Project name', true, 'text', 'e.g. Meridian Protocol')}
+      {field('website', 'Official website', true, 'url', 'https://')}
+      <label className={`${labelStyle} sm:col-span-2`}>Project description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} placeholder="What is the project building, and why does it matter?" className={`${control} min-h-28 resize-y`} /></label>
+      {uploadField('logo', logoPath, logoFile, setLogoFile, setLogoPath)}
+      {uploadField('banner', bannerPath, bannerFile, setBannerFile, setBannerPath)}
+    </div>
+    <section className="rounded-xl border border-border/80 bg-background/50 p-4 sm:p-5">
+      <div className="mb-4 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary"><ShieldCheck className="h-4 w-4" /></span><div><h3 className="text-sm font-bold">Token & contract</h3><p className="text-[11px] text-muted-foreground">Details are reviewed before they appear publicly.</p></div></div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {field('tokenName', 'Token name', true)}
+        {field('tokenSymbol', 'Token symbol', true)}
+        {field('tokenContractAddress', 'Contract address', true)}
+        {field('network', 'Network', true, 'text', 'e.g. Ethereum')}
+        <label className={`${labelStyle} sm:col-span-2`}>Token details<textarea name="tokenDetails" required minLength={10} maxLength={10000} defaultValue={initial?.tokenDetails ?? ''} className={`${control} min-h-20`} placeholder="Utility, supply, and other token information" /></label>
+        <label className={`${labelStyle} sm:col-span-2`}>Smart-contract details<textarea name="smartContractDetails" required minLength={10} maxLength={10000} defaultValue={initial?.smartContractDetails ?? ''} className={`${control} min-h-20`} placeholder="Audit status, verification, and relevant contract notes" /></label>
+      </div>
+    </section>
+    <section>
+      <div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-bold">Social channels</h3><p className="text-[11px] text-muted-foreground">Add official, publicly accessible links.</p></div><button type="button" data-testid="button-add-social-link" onClick={() => setSocialLinks((items) => items.length < 20 ? [...items, { label: '', url: '' }] : items)} disabled={socialLinks.length >= 20} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-40"><Plus className="h-3.5 w-3.5" />Add link</button></div>
+      {socialLinks.length > 0 ? <div className="space-y-2">{socialLinks.map((link, index) => <div key={index} className="grid gap-2 sm:grid-cols-[.6fr_1.4fr_auto]"><input aria-label={`Social link ${index + 1} label`} className={control} placeholder="X, Telegram…" value={link.label} onChange={(e) => setSocialLinks((items) => items.map((item, i) => i === index ? { ...item, label: e.target.value } : item))} /><input aria-label={`Social link ${index + 1} URL`} className={control} type="url" placeholder="https://" value={link.url} onChange={(e) => setSocialLinks((items) => items.map((item, i) => i === index ? { ...item, url: e.target.value } : item))} /><button type="button" aria-label={`Remove social link ${index + 1}`} onClick={() => setSocialLinks((items) => items.filter((_, i) => i !== index))} className="rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-secondary">Remove</button></div>)}</div> : <p className="rounded-lg bg-muted/60 px-3 py-3 text-xs text-muted-foreground">No social channels added.</p>}
+    </section>
+    <label className={labelStyle}>Additional information <span className="font-normal">(optional)</span><textarea name="additionalInformation" maxLength={5000} defaultValue={initial?.additionalInformation ?? ''} className={`${control} min-h-20`} placeholder="Anything else reviewers should know" /></label>
+    {error && <p role="alert" className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"><AlertCircle className="h-4 w-4 shrink-0" />{error}</p>}
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="max-w-lg text-[11px] leading-5 text-muted-foreground">Any edit to an approved listing returns for review. The currently approved version remains public until the revised listing is approved.</p><button type="submit" disabled={busy} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving listing…' : 'Save listing'}</button></div>
+  </form>;
+}
+
+export function CampaignConfigurationForm({ initial, busy, onSubmit }: { initial?: ProjectCampaignInput | null; busy?: boolean; onSubmit: (data: ProjectCampaignSubmission) => void }) {
+  const [tasks, setTasks] = useState(initial?.tasks ?? []);
+  const [error, setError] = useState('');
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const startsAt = new Date(String(form.get('startsAt') ?? ''));
+    const endsAt = new Date(String(form.get('endsAt') ?? ''));
+    if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) || endsAt <= startsAt) {
+      setError('Choose a valid start and end time. The end must be later than the start.');
+      return;
+    }
+    const configuredTasks = tasks.map((task) => ({
+      ...task,
+      name: task.name.trim(),
+      instructions: task.instructions.trim(),
+      rewardAmount: task.rewardAmount.trim(),
+      url: task.url?.trim() || null,
+    })).filter((task) => task.name && task.instructions);
+    if (!configuredTasks.length) {
+      setError('Add at least one complete campaign task with its reward before saving.');
+      return;
+    }
+    if (configuredTasks.some((task) => !/^[0-9]+(?:\.[0-9]{1,18})?$/.test(task.rewardAmount))) {
+      setError('Each task reward must be a non-negative amount with up to 18 decimal places.');
+      return;
+    }
+    const referralRewardDetails = String(form.get('referralRewardDetails') ?? '').trim();
+    if (!referralRewardDetails) {
+      setError('Enter the referral reward or state that this campaign has no referral rewards.');
+      return;
+    }
+    setError('');
+    onSubmit({
+      name: String(form.get('name') ?? '').trim(),
+      description: String(form.get('description') ?? '').trim(),
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+      network: String(form.get('network') ?? '').trim(),
+      tasks: configuredTasks,
+      referralRewardDetails,
+      tokenDistributionDetails: String(form.get('tokenDistributionDetails') ?? '').trim(),
+      gasPayer: String(form.get('gasPayer') ?? '') as ProjectCampaignSubmission['gasPayer'],
+    });
+  };
+  return <form onSubmit={submit} className="space-y-5" data-testid="form-campaign">
+    <div className="grid gap-4 sm:grid-cols-2">
+      <label className={labelStyle}>Campaign name<input name="name" required minLength={2} maxLength={120} defaultValue={initial?.name ?? ''} className={control} /></label>
+      <label className={labelStyle}>Network<input name="network" required defaultValue={initial?.network ?? ''} placeholder="e.g. Arbitrum" className={control} /></label>
+      <label className={labelStyle}>Campaign description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} className={`${control} min-h-24 sm:col-span-2`} placeholder="Tell participants what the campaign is about" /></label>
+      <label className={labelStyle}>Starts<input name="startsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.startsAt)} className={control} /></label>
+      <label className={labelStyle}>Ends<input name="endsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.endsAt)} className={control} /></label>
+    </div>
+    <section className="rounded-xl border border-border/80 p-4">
+       <div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-bold">Participation tasks</h3><p className="text-[11px] text-muted-foreground">Each task includes instructions, reward, and whether it is required.</p></div><button type="button" onClick={() => setTasks((items) => items.length < 50 ? [...items, { type: 'other', name: '', instructions: '', url: null, rewardAmount: '', required: true }] : items)} disabled={tasks.length >= 50} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-40"><Plus className="h-3.5 w-3.5" />Add task</button></div>
+      {tasks.length === 0 && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">No tasks yet. Add a task to define how participants qualify.</p>}
+      <div className="space-y-3">{tasks.map((task, index) => <div key={index} className="rounded-lg bg-background/70 p-3">
+        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_.7fr_auto]">
+          <select aria-label={`Task ${index + 1} type`} className={control} value={task.type} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, type: e.target.value as typeof task.type } : item))}>{['telegram_channel','telegram_group','x','instagram','facebook','medium','youtube','daily_tapping','discord','tiktok','website_visit','other'].map((type) => <option key={type} value={type}>{type.replaceAll('_', ' ')}</option>)}</select>
+          <input aria-label={`Task ${index + 1} name`} className={control} placeholder="Task name" value={task.name} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} required />
+           <input aria-label={`Task ${index + 1} reward`} className={control} inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" placeholder="Token reward" value={task.rewardAmount} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, rewardAmount: e.target.value } : item))} required />
+          <button type="button" aria-label={`Remove task ${index + 1}`} onClick={() => setTasks((items) => items.filter((_, i) => i !== index))} className="rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-secondary">Remove</button>
+        </div>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2"><textarea aria-label={`Task ${index + 1} instructions`} className={`${control} min-h-16`} placeholder="Instructions" value={task.instructions} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, instructions: e.target.value } : item))} required /><div className="space-y-2"><input aria-label={`Task ${index + 1} link`} className={control} type="url" placeholder="Task link (optional)" value={task.url ?? ''} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, url: e.target.value || null } : item))} /><label className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><input type="checkbox" checked={task.required} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, required: e.target.checked } : item))} />Required to qualify</label></div></div>
+      </div>)}</div>
+    </section>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <label className={labelStyle}>Referral rewards<textarea name="referralRewardDetails" required minLength={1} maxLength={5000} defaultValue={initial?.referralRewardDetails ?? ''} className={`${control} min-h-20`} placeholder="Describe rewards, or state that no referral rewards are offered." /></label>
+      <label className={labelStyle}>Token distribution details<textarea name="tokenDistributionDetails" required minLength={10} maxLength={5000} defaultValue={initial?.tokenDistributionDetails ?? ''} className={`${control} min-h-20`} placeholder="Allocation, vesting, and delivery schedule" /></label>
+       <label className={labelStyle}>Gas payer<select name="gasPayer" required defaultValue={initial?.gasPayer ?? ''} className={control}><option value="" disabled>Select gas payer</option><option value="project_owner">Project owner</option><option value="user">Participant</option></select></label>
+    </div>
+    {error && <p role="alert" data-testid="alert-campaign-form" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{error}</p>}
+    <button type="submit" disabled={busy} data-testid="button-save-campaign" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving campaign…' : 'Save campaign configuration'}</button>
+  </form>;
+}
+
+export default function ProjectDeskPanel({ accessRequestOnly = false }: { accessRequestOnly: boolean }) {
+  const client = useQueryClient();
+  const access = useGetProjectOwnerAccess({ query: { enabled: accessRequestOnly, queryKey: getGetProjectOwnerAccessQueryKey() } });
+  const projects = useListMyProjects({ query: { enabled: !accessRequestOnly, queryKey: getListMyProjectsQueryKey() } });
+  const [applicationMessage, setApplicationMessage] = useState('');
+  const [feedback, setFeedback] = useState('');
+  const [activeProject, setActiveProject] = useState<ProjectRecord | null>(null);
+  const [editor, setEditor] = useState<'project' | 'campaign' | null>(null);
+  const [activeCampaignId, setActiveCampaignId] = useState<string | null>(null);
+  const requestAccess = useRequestProjectOwnerAccess();
+  const createProject = useCreateProject();
+  const updateProject = useUpdateMyProject();
+  const uploadUrl = useRequestProjectAssetUploadUrl();
+  const submitReview = useSubmitProjectForReview();
+  const createCampaign = useCreateProjectCampaign();
+  const updateCampaign = useUpdateProjectCampaign();
+  const submitCampaignReview = useSubmitProjectCampaignForReview();
+  const campaignList = useListMyProjectCampaigns(activeProject?.id ?? '', { query: { enabled: !!activeProject && !accessRequestOnly, queryKey: getListMyProjectCampaignsQueryKey(activeProject?.id ?? '') } });
+
+  const refreshAll = async (projectId?: string) => Promise.all([
+    client.invalidateQueries({ queryKey: getListMyProjectsQueryKey() }),
+    client.invalidateQueries({ queryKey: getGetProjectOwnerAccessQueryKey() }),
+    ...(projectId ? [client.invalidateQueries({ queryKey: getGetMyProjectQueryKey(projectId) }), client.invalidateQueries({ queryKey: getListMyProjectCampaignsQueryKey(projectId) })] : []),
+  ]);
+  const submitOwnerProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null }) => {
+    const isNewProject = !activeProject;
+    let savedProject: ProjectRecord | null = null;
+    try {
+      let saved = activeProject
+        ? await updateProject.mutateAsync({ projectId: activeProject.id, data })
+        : await createProject.mutateAsync({ data });
+      savedProject = saved;
+      setActiveProject(saved);
+      let finalPayload = data;
+      for (const kind of ['logo', 'banner'] as const) {
+        const file = files[kind];
+        if (!file) continue;
+        const signed = await uploadUrl.mutateAsync({ projectId: saved.id, data: { assetKind: kind, fileName: file.name, size: file.size, contentType: file.type as 'image/png' | 'image/jpeg' | 'image/webp' } });
+        const upload = await fetch(signed.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+        if (!upload.ok) throw new Error(`${kind} upload failed`);
+        finalPayload = { ...finalPayload, [kind === 'logo' ? 'logoPath' : 'bannerPath']: signed.objectPath };
+      }
+      if (finalPayload.logoPath !== data.logoPath || finalPayload.bannerPath !== data.bannerPath) {
+        saved = await updateProject.mutateAsync({ projectId: saved.id, data: finalPayload });
+      }
+      savedProject = saved;
+      setActiveProject(saved);
+      await refreshAll(saved.id);
+      if (isNewProject) {
+        setActiveCampaignId(null);
+        setEditor('campaign');
+        setFeedback('Project details saved. Continue with campaign configuration.');
+      } else {
+        setEditor(null);
+        setFeedback('Listing saved. Submit it for review when the details are ready.');
+      }
+    } catch {
+      if (savedProject) {
+        setActiveProject(savedProject);
+        await refreshAll(savedProject.id);
+        setFeedback('The project draft was saved, but an image upload or update failed. Your draft is open so you can retry.');
+      } else {
+        setFeedback('Could not save the listing. Your last confirmed version is unchanged; please try again.');
+      }
+    }
+  };
+  const saveCampaign = async (data: ProjectCampaignSubmission) => {
+    if (!activeProject) return;
+    try {
+      const result = activeCampaignId
+        ? await updateCampaign.mutateAsync({ campaignId: activeCampaignId, data })
+        : await createCampaign.mutateAsync({ projectId: activeProject.id, data });
+      await refreshAll(activeProject.id);
+      setActiveCampaignId(result.id);
+      setEditor(null);
+      setFeedback('Campaign configuration saved. It remains private until submitted and approved.');
+    } catch { setFeedback('Campaign configuration could not be saved. Please check the required details and retry.'); }
+  };
+  const isSavingProject = createProject.isPending || updateProject.isPending || uploadUrl.isPending;
+
+  if (accessRequestOnly) return <div className="mt-8 space-y-6" data-testid="section-project-owner-access">
+    <header className="rounded-2xl bg-[#173f45] px-6 py-7 text-[#f3f4e8] sm:px-8 sm:py-9">
+      <p className="font-mono text-[10px] uppercase tracking-[.18em] text-[#b2d3c9]">Drop Connect · project desk</p><h2 className="font-display mt-3 text-3xl font-bold">A clearer path to launch.</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#d1e1d9]">Apply for project-owner access to prepare verified listings and campaigns. Every submission is reviewed before it reaches the public directory.</p>
+      <div className="mt-5 flex flex-wrap gap-4 text-[11px] text-[#d1e1d9]"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" />Admin-approved access</span><span className="inline-flex items-center gap-1.5"><FileCheck2 className="h-4 w-4" />Listings reviewed before publication</span></div>
+    </header>
+    {access.isLoading ? <div role="status" className={`${panel} space-y-3 p-6`}><div className="skeleton h-6 w-1/3 rounded" /><div className="skeleton h-20 rounded-xl" /></div> : access.isError ? <div role="alert" className={`${panel} flex items-center justify-between gap-3 p-5 text-sm text-destructive`}>Owner-access status is unavailable. <button onClick={() => access.refetch()} className="font-semibold underline">Retry</button></div> :
+      <section className={`${panel} p-5 sm:p-7`}>
+        <div className="flex items-start justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Access request</p><h3 className="font-display mt-1 text-xl font-bold">{access.data?.status === 'approved' || access.data?.status === 'already_owner' ? 'Access approved' : access.data?.status === 'admin_only' ? 'Use the Admin Panel' : access.data?.status === 'pending' ? 'Request in review' : access.data?.status === 'rejected' ? 'Request not approved' : 'Apply as a project owner'}</h3></div><span className={`rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-wide ${access.data?.status === 'approved' || access.data?.status === 'already_owner' ? 'bg-emerald-50 text-emerald-800' : access.data?.status === 'rejected' ? 'bg-rose-50 text-rose-800' : 'bg-amber-50 text-amber-900'}`}>{(access.data?.status ?? 'not_requested').replace('_', ' ')}</span></div>
+        {access.data?.status === 'admin_only' ? <div className="mt-5 rounded-xl bg-secondary/70 p-4 text-sm leading-6 text-secondary-foreground">Administrator accounts manage owner requests and project listings from the Admin Panel.</div> :
+          access.data?.status === 'pending' ? <div className="mt-5 rounded-xl bg-amber-50/70 p-4 text-sm leading-6 text-amber-950"><p>Your request was submitted {dateText(access.data.createdAt)}. An administrator will review your project-owner application.</p>{access.data.message && <p className="mt-2 text-xs">Your note: {access.data.message}</p>}</div> :
+          access.data?.status === 'approved' || access.data?.status === 'already_owner' ? <div role="status" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900"><p>Your account can access Project Desk. Refresh the panel to open your workspace.</p>{access.data.createdAt && <p className="mt-2 text-xs">Requested {dateText(access.data.createdAt)}{access.data.reviewedAt ? ` · reviewed ${dateText(access.data.reviewedAt)}` : ''}</p>}</div> :
+            <form onSubmit={(event) => { event.preventDefault(); requestAccess.mutate({ data: { message: applicationMessage.trim() || null } }, { onSuccess: async (result) => { await client.invalidateQueries({ queryKey: getGetProjectOwnerAccessQueryKey() }); setFeedback(`Access request ${result.status === 'pending' ? 'submitted' : 'updated'}.`); }, onError: () => setFeedback('The access request could not be submitted. Please retry.') }); }} className="mt-5 space-y-4">
+              {access.data?.reviewReason && <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-900">Review note: {access.data.reviewReason}</div>}
+              <label className={labelStyle}>Tell us about your team and project plans <span className="font-normal">(optional)</span><textarea maxLength={2000} value={applicationMessage} onChange={(e) => setApplicationMessage(e.target.value)} className={`${control} min-h-28`} placeholder="Share your project website, launch timeline, and who will manage the listing." /></label>
+              <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-[11px] text-muted-foreground">The Admin team reviews owner applications individually.</p><button type="submit" disabled={requestAccess.isPending} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{requestAccess.isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />}{requestAccess.isPending ? 'Submitting request…' : access.data?.status === 'rejected' ? 'Resubmit request' : 'Request owner access'}</button></div>
+            </form>}
+      </section>}
+    {feedback && <p role="status" className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-primary">{feedback}</p>}
+  </div>;
+
+  const projectItems = projects.data?.items ?? [];
+  const resetEditor = (next: 'project' | 'campaign' | null) => { setEditor(next); if (next === 'project') setActiveCampaignId(null); };
+  return <div className="mt-8 space-y-6" data-testid="section-project-desk">
+    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5"><div><p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Owner workspace / verified listings</p><h2 className="font-display mt-1 text-2xl font-bold">Project Desk</h2><p className="mt-1 text-sm text-muted-foreground">Prepare your public profile and campaign configuration for review.</p></div><button onClick={() => { setActiveProject(null); resetEditor('project'); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" />New project listing</button></header>
+    {projects.isLoading ? <div role="status" className={`${panel} grid gap-3 p-5 sm:grid-cols-2`}><div className="skeleton h-28 rounded-xl" /><div className="skeleton h-28 rounded-xl" /></div> : projects.isError ? <div role="alert" className={`${panel} p-6 text-sm text-destructive`}>Your project listings could not load. <button onClick={() => projects.refetch()} className="font-semibold underline">Retry</button></div> : projectItems.length === 0 ? <div className={`${panel} grid justify-items-center px-5 py-12 text-center`}><span className="grid h-12 w-12 place-items-center rounded-2xl bg-secondary text-primary"><FolderKanban className="h-5 w-5" /></span><h3 className="font-display mt-4 text-xl font-bold">Start with your project profile</h3><p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">Add verified project and token details, then submit the listing for Admin review.</p><button onClick={() => { setActiveProject(null); resetEditor('project'); }} className="mt-5 inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-secondary"><Plus className="h-4 w-4" />Create first listing</button></div> :
+      <div className="grid gap-5 lg:grid-cols-[minmax(240px,.72fr)_minmax(0,1.28fr)]">
+        <section className={`${panel} overflow-hidden`}><div className="border-b border-border/70 px-4 py-4"><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Your listings</p><p className="mt-1 text-sm font-semibold">{projectItems.length} {projectItems.length === 1 ? 'project' : 'projects'}</p></div><div className="divide-y divide-border/70">{projectItems.map((project) => <button key={project.id} onClick={() => { setActiveProject(project); setEditor(null); setActiveCampaignId(null); }} aria-pressed={activeProject?.id === project.id} className={`w-full p-4 text-left transition-colors hover:bg-secondary/50 ${activeProject?.id === project.id ? 'bg-primary/5' : ''}`}><div className="flex items-start justify-between gap-2"><span className="truncate text-sm font-semibold">{project.name}</span><span className={`shrink-0 rounded-full px-2 py-1 font-mono text-[9px] uppercase ${project.status === 'approved' ? 'bg-emerald-50 text-emerald-800' : project.status === 'rejected' ? 'bg-rose-50 text-rose-800' : project.status === 'review_pending' ? 'bg-amber-50 text-amber-900' : 'bg-muted text-muted-foreground'}`}>{project.status.replace('_', ' ')}</span></div><p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{project.network} · {project.tokenSymbol}</p>{project.reviewReason && <p className="mt-2 line-clamp-2 text-[11px] text-rose-800">Review note: {project.reviewReason}</p>}</button>)}</div></section>
+        <div className={`${panel} min-w-0 p-4 sm:p-6`}>
+          {!activeProject && !editor && <div className="grid min-h-64 place-items-center text-center"><div><FolderKanban className="mx-auto h-8 w-8 text-primary/60" /><p className="mt-3 text-sm font-semibold">Choose a listing to manage</p><p className="mt-1 text-xs text-muted-foreground">Your review status and campaign controls will appear here.</p></div></div>}
+           {editor === 'project' && <><div className="mb-5 flex items-center justify-between"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeProject ? 'Edit listing' : 'New draft'}</p><h3 className="font-display mt-1 text-xl font-bold">{activeProject?.name ?? 'Project details'}</h3></div><button onClick={() => setEditor(null)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Cancel</button></div><ProjectListingForm key={activeProject?.id ?? 'new-project'} initial={activeProject} busy={isSavingProject} onSubmit={submitOwnerProject} /></>}
+           {activeProject && !editor && <><div className="flex flex-wrap items-start justify-between gap-4"><div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl bg-secondary font-display text-lg font-bold text-primary">{activeProject.logoPath ? <img className="h-full w-full object-cover" src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${activeProject.id}/assets/logo`} alt="" /> : activeProject.name.slice(0, 1).toUpperCase()}</span><div><p className="font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground">Project / {activeProject.network}</p><h3 className="font-display text-xl font-bold">{activeProject.name}</h3><p className="text-xs text-muted-foreground">{activeProject.tokenName} ({activeProject.tokenSymbol})</p></div></div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-secondary px-3 py-1.5 font-mono text-[10px] uppercase">{activeProject.status.replace('_', ' ')}</span>{activeProject.isLocked && <span data-testid={`status-project-locked-${activeProject.id}`} className="rounded-full bg-rose-50 px-3 py-1.5 font-mono text-[10px] uppercase text-rose-800">Locked by Admin</span>}</div></div>
+            {activeProject.reviewReason && <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Admin review note: {activeProject.reviewReason}</p>}
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">{activeProject.description}</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-lg bg-background/70 p-3"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Listing version</p><p className="mt-1 text-sm font-semibold">{activeProject.version} <span className="font-normal text-muted-foreground">· approved {activeProject.approvedVersion}</span></p></div><div className="rounded-lg bg-background/70 p-3"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Submitted</p><p className="mt-1 text-sm font-semibold">{dateText(activeProject.submittedAt)}</p></div></div>
+             <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => setEditor('project')} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">Edit listing</button>{activeProject.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this project listing to Admin for review?')) submitReview.mutate({ projectId: activeProject.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Listing submitted for Admin review.'); }, onError: () => setFeedback('Could not submit this listing. Save complete project details and try again.') }); }} disabled={submitReview.isPending || activeProject.isLocked} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50"><FileCheck2 className="h-3.5 w-3.5" />Submit for review</button>}</div>
+             <div className="mt-7 border-t border-border/70 pt-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Campaigns</p><h4 className="mt-1 text-base font-bold">Campaign configurations</h4></div><button onClick={() => { setActiveCampaignId(null); setEditor('campaign'); }} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-3.5 w-3.5" />Add campaign</button></div>
+               {campaignList.isLoading ? <div role="status" className="mt-4 space-y-2"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : campaignList.isError ? <p className="mt-4 text-xs text-destructive">Campaigns could not load. <button onClick={() => campaignList.refetch()} className="underline">Retry</button></p> : campaignList.data?.items.length ? <div className="mt-3 divide-y divide-border/70 rounded-lg border border-border/70">{campaignList.data.items.map((campaign) => <div key={campaign.id} className="flex flex-wrap items-center justify-between gap-3 p-3"><div><p className="text-sm font-semibold">{campaign.name}</p><p className="mt-1 font-mono text-[10px] text-muted-foreground">{campaign.network} · {campaign.status.replace('_', ' ')}</p>{(activeProject.isLocked || campaign.isLocked) && <p className="mt-1 text-[10px] font-semibold text-rose-800">{campaign.isLocked ? 'Locked by Admin' : 'Unavailable while the project is locked'}</p>}{campaign.reviewReason && <p className="mt-1 text-[10px] text-rose-800">{campaign.reviewReason}</p>}</div><div className="flex gap-2"><button onClick={() => { setActiveCampaignId(campaign.id); setEditor('campaign'); }} disabled={activeProject.isLocked || campaign.isLocked} title={campaign.isLocked || activeProject.isLocked ? 'This campaign cannot be edited while it is locked.' : undefined} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">Edit</button>{campaign.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this campaign configuration for Admin review?')) submitCampaignReview.mutate({ campaignId: campaign.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Campaign submitted for review.'); }, onError: () => setFeedback('Could not submit this campaign for review.') }); }} disabled={submitCampaignReview.isPending || activeProject.isLocked || campaign.isLocked} className="rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-semibold text-primary-foreground disabled:opacity-50">Submit review</button>}</div></div>)}</div> : <p className="mt-4 rounded-lg bg-muted/60 p-4 text-center text-xs text-muted-foreground">No campaign configuration yet.</p>}
+            </div>
+          </>}
+          {editor === 'campaign' && activeProject && <><div className="mb-5 flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeCampaignId ? 'Edit campaign' : 'New campaign'} · {activeProject.name}</p><h3 className="font-display mt-1 text-xl font-bold">Campaign setup</h3><p className="mt-1 text-xs text-muted-foreground">Campaign edits also require Admin review before publication.</p></div><button onClick={() => setEditor(null)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Cancel</button></div><CampaignConfigurationForm key={activeCampaignId ?? 'new-campaign'} initial={campaignList.data?.items.find((item) => item.id === activeCampaignId)} busy={createCampaign.isPending || updateCampaign.isPending} onSubmit={saveCampaign} /></>}
+        </div>
+      </div>}
+    {feedback && <div role="status" className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-primary"><Check className="h-4 w-4 shrink-0" />{feedback}<button aria-label="Dismiss message" onClick={() => setFeedback('')} className="ml-auto text-xs underline">Dismiss</button></div>}
+    <p className="flex items-center gap-2 text-[11px] leading-5 text-muted-foreground"><UploadCloud className="h-4 w-4 shrink-0" />Project media uses private signed uploads. Admin approval controls when listing and campaign details become public.</p>
+  </div>;
+}

@@ -8,6 +8,27 @@
       "when": 1795759924223,
       "tag": "0000_brainy_jack_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795789139640,
+      "tag": "0001_productive_prodigy",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795790703662,
+      "tag": "0002_careless_secret_warriors",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795792617983,
+      "tag": "0003_great_hedge_knight",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,2 @@
+- [Drop Connect signup verification](drop-connect-signup-verification.md) — keep Clerk sign-in and require a separate Resend OTP before new Clerk registrations.
+- [Project Desk approval policy](project-desk-approval.md) — owner access requires Admin approval; edits to approved listings return for review while the prior approved version stays public.

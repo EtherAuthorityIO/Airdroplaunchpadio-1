@@ -1,0 +1,31 @@
+import { boolean, check, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const appUserRoles = ["user", "project_owner", "admin", "super_admin"] as const;
+export const appUserStatuses = ["active", "suspended"] as const;
+
+/** Application-owned authorization state. Clerk remains the identity provider. */
+export const appUsers = pgTable("app_users", {
+  clerkUserId: text("clerk_user_id").primaryKey(),
+  email: text("email"),
+  normalizedEmail: text("normalized_email"),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  marketingSubscribed: boolean("marketing_subscribed").notNull().default(false),
+  marketingSubscribedAt: timestamp("marketing_subscribed_at", { withTimezone: true }),
+  role: text("role", { enum: appUserRoles }).notNull().default("user"),
+  status: text("status", { enum: appUserStatuses }).notNull().default("active"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  check("app_users_role_valid", sql`${table.role} IN ('user', 'project_owner', 'admin', 'super_admin')`),
+  check("app_users_status_valid", sql`${table.status} IN ('active', 'suspended')`),
+  uniqueIndex("app_users_normalized_email_unique")
+    .on(table.normalizedEmail)
+    .where(sql`${table.normalizedEmail} IS NOT NULL`),
+]);
+
+export const insertAppUserSchema = createInsertSchema(appUsers).omit({ createdAt: true, updatedAt: true });
+export type InsertAppUser = z.infer<typeof insertAppUserSchema>;
+export type AppUser = typeof appUsers.$inferSelect;

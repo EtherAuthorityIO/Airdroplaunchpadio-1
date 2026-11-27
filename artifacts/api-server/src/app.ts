@@ -4,12 +4,19 @@ import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { randomUUID } from "node:crypto";
 import type { Logger } from "pino";
+import { clerkMiddleware } from "@clerk/express";
+import { publishableKeyFromHost } from "@clerk/shared/keys";
 import { createRouter } from "./routes";
 import { logger } from "./lib/logger";
 import type { RuntimeConfig } from "./lib/config";
 import type { ReadinessProbe } from "./lib/readiness";
 import { HttpError, errorHandler, notFound } from "./middlewares/errors";
 import type { ApiDocument } from "./lib/api-documentation";
+import {
+  CLERK_PROXY_PATH,
+  clerkProxyMiddleware,
+  getClerkProxyHost,
+} from "./middlewares/clerkProxyMiddleware";
 
 export function createApp(options: {
   config: RuntimeConfig;
@@ -19,6 +26,7 @@ export function createApp(options: {
 }): Express {
   const app: Express = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", 1);
   app.set("query parser", "simple");
 
   app.use(
@@ -41,6 +49,15 @@ export function createApp(options: {
     },
   }),
 );
+  app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
+  app.use(
+    clerkMiddleware((req) => ({
+      publishableKey: publishableKeyFromHost(
+        getClerkProxyHost(req) ?? "",
+        process.env.CLERK_PUBLISHABLE_KEY,
+      ),
+    })),
+  );
   app.use((_req, res, next) => {
     res.setHeader("X-Request-Id", String(_req.id));
     res.setHeader("Cache-Control", "no-store");
@@ -55,8 +72,8 @@ export function createApp(options: {
         callback(new HttpError(403, "ORIGIN_FORBIDDEN", "This request origin is not allowed."));
       }
     },
-    methods: ["GET", "HEAD", "OPTIONS"],
-    credentials: false,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "OPTIONS"],
+    credentials: true,
   }));
   app.use(express.json({ limit: "32kb", strict: true }));
   app.use(express.urlencoded({ extended: false, limit: "32kb" }));

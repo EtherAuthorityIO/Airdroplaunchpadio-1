@@ -1,29 +1,430 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ClerkLoading, ClerkProvider, Show, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react';
+import { publishableKeyFromHost } from '@clerk/react/internal';
+import { shadcn } from '@clerk/themes';
+import { useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, CircleAlert, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
+import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+import { useCheckPanelAccess } from '@workspace/api-client-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import Home from '@/pages/home';
-import {
-  Route,
-  Switch,
-  useLocation,
-  Router as WouterRouter,
-} from 'wouter';
+import LoginPage from '@/pages/login';
+import UserEmailPanel from '@/components/user-email-panel';
+import AdminEmailPanel from '@/components/admin-email-panel';
+import ProjectDeskPanel from '@/components/project-desk-panel';
+import AdminProjectDeskPanel from '@/components/admin-project-desk-panel';
+import SignupOtpGate from '@/components/signup-otp-gate';
+
+type PanelKey = 'user' | 'project_desk' | 'admin';
+type LoginPanel = 'user' | 'owner' | 'admin';
 
 const queryClient = new QueryClient();
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const clerkPubKey = publishableKeyFromHost(
+  window.location.hostname,
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
+);
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 
-function Router() {
+if (!clerkPubKey) {
+  throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY in the workspace secrets.');
+}
+
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath)
+    ? path.slice(basePath.length) || '/'
+    : path;
+}
+
+function readPanel(value: string | null): PanelKey | null {
+  return value === 'user' || value === 'project_desk' || value === 'admin' ? value : null;
+}
+
+function panelPath(panel: PanelKey): string {
+  return `/panel/${panel}`;
+}
+
+function ClerkQueryClientCacheInvalidator() {
+  const { addListener } = useClerk();
+  const client = useQueryClient();
+  const previousUserId = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    const unsubscribe = addListener(({ user }) => {
+      const userId = user?.id ?? null;
+      if (previousUserId.current !== undefined && previousUserId.current !== userId) {
+        client.clear();
+      }
+      previousUserId.current = userId;
+    });
+    return unsubscribe;
+  }, [addListener, client]);
+
+  return null;
+}
+
+function HomeRedirect() {
+  const { isLoaded, isSignedIn } = useAuth();
+  if (isLoaded && isSignedIn) return <Redirect to={panelPath('user')} />;
+  return <Home />;
+}
+
+function LoginChooserRoute() {
+  const [, setLocation] = useLocation();
+  const preferred = readPanel(new URLSearchParams(window.location.search).get('panel'));
+  const preferredPanel: LoginPanel | null = preferred === 'project_desk' ? 'owner' : preferred;
+
   return (
-    // Keep a shared shell (sidebar, navbar) outside the boundary so it
-    // survives a page crash.
-    <RoutedErrorBoundary>
-      <Switch>
-        <Route path="/" component={Home} />
-        <Route component={NotFound} />
-      </Switch>
-    </RoutedErrorBoundary>
+    <LoginPage
+      preferredPanel={preferredPanel}
+      onSelectPanel={(panel) => {
+        const key = panel === 'owner' ? 'project_desk' : panel;
+        setLocation(`/sign-in?panel=${key}`);
+      }}
+    />
+  );
+}
+
+function AuthPageFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4 py-8">
+      <div className="w-full max-w-[440px]">
+        <div className="mb-6 flex items-center justify-between">
+          <Link href="/" data-testid="link-auth-home" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">
+            <MoveLeft className="h-4 w-4" aria-hidden="true" />
+            Back to Drop Connect
+          </Link>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary" data-testid="text-auth-secure">
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            Managed sign-in
+          </span>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function SignInPage() {
+  const panel = readPanel(new URLSearchParams(window.location.search).get('panel')) ?? 'user';
+  const redirectUrl = `${basePath}/auth/continue?panel=${panel}`;
+
+  return (
+    <AuthPageFrame>
+      <SignIn
+        routing="path"
+        path={`${basePath}/sign-in`}
+        signUpUrl={`${basePath}/sign-up?panel=${panel}`}
+        forceRedirectUrl={redirectUrl}
+        appearance={clerkAppearance}
+      />
+    </AuthPageFrame>
+  );
+}
+
+function SignUpPage() {
+  const panel = readPanel(new URLSearchParams(window.location.search).get('panel')) ?? 'user';
+  const redirectUrl = `${basePath}/auth/continue?panel=${panel}`;
+  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+
+  return (
+    <AuthPageFrame>
+      {verifiedEmail ? (
+        <SignUp
+          routing="path"
+          path={`${basePath}/sign-up`}
+          signInUrl={`${basePath}/sign-in?panel=${panel}`}
+          forceRedirectUrl={redirectUrl}
+          initialValues={{ emailAddress: verifiedEmail }}
+          appearance={clerkAppearance}
+        />
+      ) : (
+        <>
+          <SignupOtpGate onVerified={setVerifiedEmail} />
+          <p className="mt-5 text-center text-sm text-muted-foreground">
+            Already registered?{' '}
+            <Link href={`/sign-in?panel=${panel}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </>
+      )}
+    </AuthPageFrame>
+  );
+}
+
+function AuthLoading({ label }: { label: string }) {
+  return (
+    <div role="status" className="flex min-h-[45vh] flex-col items-center justify-center gap-3 text-center">
+      <LoaderCircle className="h-7 w-7 animate-spin text-primary" aria-hidden="true" />
+      <span className="text-sm text-muted-foreground" data-testid="status-auth-loading">{label}</span>
+    </div>
+  );
+}
+
+function AccessDenied({ panel }: { panel: PanelKey }) {
+  const label = panel === 'project_desk' ? 'Project Desk' : panel === 'admin' ? 'Admin Panel' : 'User Panel';
+  if (panel === 'project_desk') {
+    return (
+      <main className="min-h-[100dvh] bg-background px-4 py-8 sm:px-8 sm:py-12">
+        <section className="mx-auto max-w-5xl rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-8" data-testid="section-project-owner-application">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/80 pb-5">
+            <div><p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Drop Connect</p><h1 className="font-display mt-2 text-2xl font-bold">Project Desk access</h1><p className="mt-2 text-sm text-muted-foreground">Project-owner access is granted after an Admin reviews your request.</p></div>
+            <Link href="/login" data-testid="link-return-to-panels" className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary">Return to panel choices</Link>
+          </div>
+          <ProjectDeskPanel accessRequestOnly />
+        </section>
+      </main>
+    );
+  }
+  return (
+    <AuthPageFrame>
+      <section className="rounded-2xl border border-card-border bg-card p-7 shadow-sm sm:p-9" data-testid="section-access-denied">
+        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-100 text-amber-800">
+          <CircleAlert className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <h1 className="font-display mt-5 text-2xl font-bold" data-testid="heading-access-denied">Access not available</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground" data-testid="text-access-denied">
+          Your account is signed in, but it does not have permission to open the {label}. Selecting a panel does not grant access.
+        </p>
+        <Link href="/login" data-testid="link-return-to-panels" className="mt-6 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+          Return to panel choices
+        </Link>
+      </section>
+    </AuthPageFrame>
+  );
+}
+
+function AccessCheckFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <AuthPageFrame>
+      <section className="rounded-2xl border border-card-border bg-card p-7 shadow-sm sm:p-9" data-testid="section-access-check-error">
+        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-100 text-amber-800">
+          <CircleAlert className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <h1 className="font-display mt-5 text-2xl font-bold">Could not verify access</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground" data-testid="text-access-check-error">
+          The access service did not confirm this request. No panel is shown until the server can verify it.
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          data-testid="button-retry-access"
+          className="mt-6 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Try again
+        </button>
+      </section>
+    </AuthPageFrame>
+  );
+}
+
+function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { panel: PanelKey; redirectOnSuccess?: boolean; campaignId?: string }) {
+  const { isLoaded, isSignedIn } = useAuth();
+  const [, setLocation] = useLocation();
+  const access = useCheckPanelAccess();
+  const started = useRef(false);
+  const [failure, setFailure] = useState<'denied' | 'service' | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const { user } = useUser();
+  const { signOut } = useClerk();
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      setLocation('/login');
+      return;
+    }
+    if (started.current) return;
+    started.current = true;
+    access.mutate({ data: { panel } }, {
+      onSuccess: (result) => {
+        if (!result.allowed) {
+          setFailure('denied');
+          return;
+        }
+        if (redirectOnSuccess) setLocation(panelPath(panel));
+      },
+      onError: (error) => {
+        const status = typeof error === 'object' && error !== null && 'status' in error
+          ? Number(error.status)
+          : null;
+        setFailure(status === 403 ? 'denied' : 'service');
+      },
+    });
+  }, [access.mutate, attempt, isLoaded, isSignedIn, panel, redirectOnSuccess, setLocation]);
+
+  if (!isLoaded || access.isPending || (redirectOnSuccess && !failure)) {
+    return <AuthLoading label="Checking your account access…" />;
+  }
+  if (!isSignedIn) return null;
+  if (failure === 'denied') return <AccessDenied panel={panel} />;
+  if (failure === 'service') {
+    return <AccessCheckFailed onRetry={() => {
+      started.current = false;
+      setFailure(null);
+      setAttempt((current) => current + 1);
+    }} />;
+  }
+
+  const labels: Record<PanelKey, string> = {
+    user: 'User Panel',
+    project_desk: 'Project Desk',
+    admin: 'Admin Panel',
+  };
+
+  return (
+    <main className="min-h-[100dvh] bg-background px-5 py-10 sm:px-8">
+      <section className={`mx-auto rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-8 ${panel !== 'user' ? 'max-w-7xl' : 'max-w-3xl'}`} data-testid={`section-panel-${panel}`}>
+        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Drop Connect</p>
+            <h1 className="font-display mt-2 text-3xl font-bold" data-testid="heading-panel-ready">{labels[panel]}</h1>
+            <p className="mt-2 text-sm text-muted-foreground" data-testid="text-authenticated-email">
+              Signed in as {user?.primaryEmailAddress?.emailAddress ?? 'your account'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => signOut({ redirectUrl: basePath || '/' })}
+            data-testid="button-sign-out"
+            className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Sign out
+          </button>
+        </div>
+        {panel === 'user' && <UserEmailPanel campaignId={campaignId} />}
+        {panel === 'admin' && <><AdminProjectDeskPanel /><AdminEmailPanel /></>}
+        {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
+        <Link href="/login" data-testid="link-switch-panel" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          Choose another panel
+        </Link>
+      </section>
+    </main>
+  );
+}
+
+function ContinueAfterSignIn() {
+  const panel = readPanel(new URLSearchParams(window.location.search).get('panel'));
+  if (!panel) return <Redirect to="/login" />;
+  return <PanelAccessRoute panel={panel} redirectOnSuccess />;
+}
+
+function PanelRoute({ params }: { params: { panel: string } }) {
+  const panel = readPanel(params.panel);
+  if (!panel) return <NotFound />;
+  return <PanelAccessRoute panel={panel} />;
+}
+
+function UserCampaignRoute({ params }: { params: { campaignId: string } }) {
+  return <PanelAccessRoute panel="user" campaignId={params.campaignId} />;
+}
+
+const clerkAppearance = {
+  theme: shadcn,
+  cssLayerName: 'clerk',
+  options: {
+    logoPlacement: 'inside' as const,
+    logoLinkUrl: basePath || '/',
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+  },
+  variables: {
+    colorPrimary: '#176b64',
+    colorForeground: '#182d35',
+    colorMutedForeground: '#60747b',
+    colorDanger: '#b63545',
+    colorBackground: '#ffffff',
+    colorInput: '#f6faf9',
+    colorInputForeground: '#182d35',
+    colorNeutral: '#182d35',
+    fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+    borderRadius: '0.8rem',
+  },
+  elements: {
+    rootBox: 'w-full flex justify-center',
+    cardBox: 'bg-white rounded-2xl w-[440px] max-w-full overflow-hidden border border-[#d8e5e2] shadow-[0_20px_60px_-36px_rgba(20,67,66,.38)]',
+    card: '!shadow-none !border-0 !bg-transparent !rounded-none',
+    footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
+    headerTitle: 'text-[#182d35] font-bold',
+    headerSubtitle: 'text-[#60747b]',
+    socialButtonsBlockButtonText: 'text-[#182d35]',
+    formFieldLabel: 'text-[#31494f]',
+    footerActionLink: 'text-[#176b64] font-semibold',
+    footerActionText: 'text-[#60747b]',
+    dividerText: 'text-[#60747b]',
+    identityPreviewEditButton: 'text-[#176b64]',
+    formFieldSuccessText: 'text-[#176b64]',
+    alertText: 'text-[#8e2635]',
+    logoBox: 'mb-3',
+    logoImage: 'max-h-10',
+    socialButtonsBlockButton: 'border-[#d8e5e2] bg-white hover:bg-[#f4f9f7]',
+    formButtonPrimary: 'bg-[#176b64] hover:bg-[#125a54] text-white',
+    formFieldInput: 'border-[#cfddda] bg-[#f6faf9] text-[#182d35]',
+    footerAction: 'pt-4',
+    dividerLine: 'bg-[#d8e5e2]',
+    alert: 'border-[#ecc3c7] bg-[#fff4f4]',
+    otpCodeFieldInput: 'border-[#cfddda] bg-[#f6faf9] text-[#182d35]',
+    formFieldRow: 'gap-2',
+    main: 'gap-5',
+  },
+};
+
+function ClerkRoutes() {
+  const [, setLocation] = useLocation();
+
+  return (
+    <ClerkProvider
+      publishableKey={clerkPubKey}
+      proxyUrl={clerkProxyUrl}
+      appearance={clerkAppearance}
+      signInUrl={`${basePath}/sign-in`}
+      signUpUrl={`${basePath}/sign-up`}
+      localization={{
+        signIn: { start: { title: 'Welcome back', subtitle: 'Sign in to access your Drop Connect account' } },
+        signUp: { start: { title: 'Create your account', subtitle: 'Join Drop Connect with one secure account' } },
+      }}
+      routerPush={(to) => setLocation(stripBase(to))}
+      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+    >
+      <QueryClientProvider client={queryClient}>
+        <ClerkQueryClientCacheInvalidator />
+        <ClerkLoading>
+          <Home />
+        </ClerkLoading>
+        <Show when="signed-in">
+          <Switch>
+            <Route path="/" component={HomeRedirect} />
+            <Route path="/login" component={LoginChooserRoute} />
+            <Route path="/sign-in/*?" component={SignInPage} />
+            <Route path="/sign-up/*?" component={SignUpPage} />
+            <Route path="/auth/continue" component={ContinueAfterSignIn} />
+            <Route path="/panel/user/campaign/:campaignId" component={UserCampaignRoute} />
+            <Route path="/panel/:panel" component={PanelRoute} />
+            <Route component={NotFound} />
+          </Switch>
+        </Show>
+        <Show when="signed-out">
+          <Switch>
+            <Route path="/" component={Home} />
+            <Route path="/login" component={LoginChooserRoute} />
+            <Route path="/sign-in/*?" component={SignInPage} />
+            <Route path="/sign-up/*?" component={SignUpPage} />
+            <Route path="/auth/continue" component={ContinueAfterSignIn} />
+            <Route path="/panel/user/campaign/:campaignId" component={UserCampaignRoute} />
+            <Route path="/panel/:panel" component={PanelRoute} />
+            <Route component={NotFound} />
+          </Switch>
+        </Show>
+      </QueryClientProvider>
+    </ClerkProvider>
   );
 }
 
@@ -34,14 +435,14 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <TooltipProvider>
+      <WouterRouter base={basePath}>
+        <RoutedErrorBoundary>
+          <ClerkRoutes />
+        </RoutedErrorBoundary>
+      </WouterRouter>
+      <Toaster />
+    </TooltipProvider>
   );
 }
 

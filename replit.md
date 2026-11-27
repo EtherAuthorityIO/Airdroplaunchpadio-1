@@ -10,8 +10,8 @@ A crypto campaign platform for participants, project owners and administrators, 
 - The user subsequently selected “Approve and start Phase 1,” approving Replit-hosted delivery instead of independent VPS/Docker hosting and React/Vite + Node/Express + PostgreSQL instead of the suggested Next.js frontend. Only Phase 1 implementation is authorized.
 - The user selected “Accept Phase 1 only.” Phase 1 is accepted; this does not authorize Phase 2 or any later development.
 - Subsequently the user selected “Prioritize working login,” authorizing the working shared-login request and its necessary managed identity setup. This supersedes the earlier decision-only restriction for that request, not for campaign, financial, mobile or other product implementation. It does not approve paid services or insecure fallback authentication.
-- On 2026-11-27 the user selected “Accept and continue decisions,” accepting Phase 1 and authorizing identity/recovery decision work only. Phase 2 implementation, account provisioning, paid services and publication remain unauthorized.
-- No product implementation begins before the requirements baseline is documented and accepted. Later phases require separate authorization and dependency-aware acceptance.
+- On 2026-11-27 the user selected “Accept and continue decisions,” authorizing identity/recovery decision work. The later explicit requests to prioritize and build the shared login authorize that login slice only; other phase work remains separately gated.
+- Do not treat the shared-login request as acceptance of the full revised product baseline or authorization for campaign, financial, mobile, paid-service or publication work.
 - Keep [pending decisions](docs/phase-0/PENDING_DECISIONS.md) current. Do not invent tokenomics, rates, funding rules, addresses or reward formulas.
 - Replit-hosted delivery is explicitly approved; the independent VPS/Docker hosting requirement was replaced with that alternative.
 - No paid services, production publication, real contracts or movement of funds without explicit authorization.
@@ -56,7 +56,8 @@ Do not move to the next step until the current step is fully completed and verif
 - The user confirmed 15-day retention for routine admin activity only. Sensitive security/financial audit evidence is excluded from that cleanup and follows its separately approved retention policy; do not delete it under the routine-activity rule.
 - The user supplied the intended primary project/bootstrap Super Admin email in chat. Do not copy account identifiers or the supplied passcode into documentation/source. Provision through verified identity and secure configuration, not automatic privilege assignment to an arbitrary matching email.
 - Hosting/framework and Phase 1 are accepted. The user separately selected “Approve this design” on 2026-11-27 for Replit-managed Clerk, the stated password/MFA/session/abuse policy and verified Super Admin bootstrap/recovery; see [the approved identity decision](docs/phase-0/IDENTITY_RECOVERY_DECISION.md). The later “Prioritize working login” request authorizes shared-login work within this design, not unrelated implementation or costs.
-- Managed Clerk setup succeeded during the shared-login request. No application login routes, local user/grant records or privileged accounts were created by provisioning. The subsequent access check returned `managed` with `dashboardAccess: requires_personal_pro`: the required advanced security-setting access needs an active personal Replit Pro subscription. Do not bypass dashboard-managed settings, weaken approved MFA/password/session controls, expose a demo login or claim authentication is complete. Actual capability enforcement, D-05 email compatibility and remaining detailed D-16 permissions still need their owned decisions/setup gates.
+- Managed Clerk setup succeeded. The shared login now has Clerk sign-in/sign-up routes and a server-side panel-access check backed by local app roles. New accounts receive only the `user` role; a selected panel never grants privileges. No Super Admin or other privileged account is seeded.
+- The last Clerk access check returned `managed` with `dashboardAccess: requires_personal_pro`: the approved advanced password/MFA/session settings need that settings access and have not been verified. Do not bypass dashboard-managed settings, weaken approved controls, expose a demo login or claim the complete authentication policy is configured. D-05 email compatibility and detailed D-16 permissions remain separately gated.
 
 ## Run & Operate
 
@@ -90,7 +91,7 @@ Do not move to the next step until the current step is fully completed and verif
 
 ## Architecture decisions
 
-- Replit hosting and React/Vite + Node/Express + PostgreSQL are approved. Replit-managed Clerk identity/recovery design is approved subject to its documented prerequisites and separate implementation authorization. Other Phase 0 proposals remain gated by their decisions.
+- Replit hosting and React/Vite + Node/Express + PostgreSQL are approved. Replit-managed Clerk is provisioned and used for the specifically requested shared-login implementation; the approved advanced security settings and privileged-account bootstrap remain gated.
 - No runtime or deployment-build DDL. Replit Publish owns managed production schema updates; the versioned migration command is development-only and fails in production mode.
 - Database installation identity is checked against APP_ENV. A copied/misbound database fails readiness rather than being silently relabeled by startup.
 - No cache or worker is required by the read-only Phase 1 surface. Never put correctness-critical state solely in memory.
@@ -98,7 +99,7 @@ Do not move to the next step until the current step is fully completed and verif
 
 ## Product
 
-- Current visible surface is a real read-only foundation status page, not a mock campaign dashboard. API/docs and DB readiness are functional. No role panel or email/wallet/reward operation is represented as implemented.
+- Current visible surface includes the live foundation status page and one shared login chooser for User Panel, Project Desk and Admin. Clerk owns sign-in/sign-up/recovery screens; API authorization checks local roles and denies ungranted panel access. This does not implement the full role-management/admin panels, password/MFA policy configuration, email administration, or campaign/wallet/reward features.
 
 ## User preferences
 

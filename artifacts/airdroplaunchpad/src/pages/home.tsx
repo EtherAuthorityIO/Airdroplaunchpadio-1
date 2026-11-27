@@ -4,6 +4,7 @@ import type { FoundationCheck, FoundationStatus } from '@workspace/api-client-re
 import { formatDistanceToNowStrict, format } from 'date-fns';
 import { CheckCircle2, XCircle, RefreshCw, BookOpen, HeartPulse, Activity, AlertTriangle, ArrowUpRight } from 'lucide-react';
 import { BrandMark } from '@/components/brand-mark';
+import { Link } from 'wouter';
 
 const REFRESH_MS = 30_000;
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
@@ -111,11 +112,16 @@ export default function Home() {
       <header className="relative mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-3">
           <BrandMark />
-          <span className="font-display text-lg font-bold" data-testid="text-brand">Airdroplaunchpad<span className="text-primary">.io</span></span>
+          <span className="font-display text-lg font-bold" data-testid="text-brand">Drop <span className="text-primary">Connect</span></span>
         </div>
-        <span className="rounded-full border border-primary/20 bg-secondary px-3 py-1 font-mono text-xs text-secondary-foreground" data-testid="text-phase">
-          Phase 1 / {data?.phase ?? 'Foundation'}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="hidden rounded-full border border-primary/20 bg-secondary px-3 py-1 font-mono text-xs text-secondary-foreground sm:inline-flex" data-testid="text-phase">
+            Phase 1 / {data?.phase ?? 'Foundation'}
+          </span>
+          <Link href="/login" data-testid="link-login" className={`rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 ${focusRing}`}>
+            Sign in
+          </Link>
+        </div>
       </header>
 
       <main className="relative mx-auto max-w-5xl px-6 pb-20">
@@ -125,8 +131,8 @@ export default function Home() {
             Verifiable status, <span className="text-primary">before anything else.</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground">
-            This is the technical foundation of Airdroplaunchpad.io, not a launched campaign service. No campaigns,
-            accounts, wallets or rewards exist yet. The page below reports live readiness straight from the API.
+            Use one account to enter the User Panel, Project Desk, or Admin Panel. The server checks access for each
+            destination. Campaign, wallet, and reward features are not active yet; the status below reports live service readiness.
           </p>
         </section>
 
@@ -233,8 +239,11 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="relative mx-auto max-w-5xl border-t border-border px-6 py-6 text-xs text-muted-foreground">
-        Airdroplaunchpad.io — Phase 1 technical foundation. Status shown is reported by the API, never estimated.
+      <footer className="relative mx-auto flex max-w-5xl flex-col gap-4 border-t border-border px-6 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <span>Drop Connect — service status is reported by the API, never estimated.</span>
+        <Link href="/login?panel=project_desk" data-testid="link-project-listing" className="font-semibold text-primary underline-offset-4 hover:underline">
+          Project Listing
+        </Link>
       </footer>
     </div>
   );
