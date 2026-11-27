@@ -1,0 +1,70 @@
+{
+  "id": "abe06681-85c4-4f95-b671-131446779462",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.foundation_installation": {
+      "name": "foundation_installation",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "schema_version": {
+          "name": "schema_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "environment": {
+          "name": "environment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "installed_at": {
+          "name": "installed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "foundation_singleton": {
+          "name": "foundation_singleton",
+          "value": "\"foundation_installation\".\"id\" = 'primary'"
+        },
+        "foundation_schema_positive": {
+          "name": "foundation_schema_positive",
+          "value": "\"foundation_installation\".\"schema_version\" > 0"
+        },
+        "foundation_environment": {
+          "name": "foundation_environment",
+          "value": "\"foundation_installation\".\"environment\" IN ('development', 'staging', 'production')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

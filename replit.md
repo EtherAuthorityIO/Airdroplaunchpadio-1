@@ -1,15 +1,16 @@
 # Airdroplaunchpad.io
 
-A planned crypto campaign platform for participants, project owners and administrators. Current delivery is Phase 0 documentation only, not a working product.
+A crypto campaign platform for participants, project owners and administrators. Phase 0 is accepted; Phase 1 technical foundation is implemented and locally verified, awaiting user acceptance. Product panels and financial functionality are not part of Phase 1.
 
 ## Requirements and scope gates
 
 - Start at [the Phase 0 overview](docs/phase-0/PROJECT_OVERVIEW.md); the uploaded blueprint is the initial business baseline.
 - The user chose “Start fresh with Phase 0.” Do not assume prior product code is correct or reuse it blindly.
-- On 2026-11-27 the user selected “Accept baseline only.” Phase 0 documentation is accepted; all pending decisions remain open, and Phase 1 is not authorized.
+- On 2026-11-27 the user selected “Accept baseline only.” Phase 0 documentation is accepted.
+- The user subsequently selected “Approve and start Phase 1,” approving Replit-hosted delivery instead of independent VPS/Docker hosting and React/Vite + Node/Express + PostgreSQL instead of the suggested Next.js frontend. Only Phase 1 implementation is authorized.
 - No product implementation begins before the requirements baseline is documented and accepted. Later phases require separate authorization and dependency-aware acceptance.
 - Keep [pending decisions](docs/phase-0/PENDING_DECISIONS.md) current. Do not invent tokenomics, rates, funding rules, addresses or reward formulas.
-- Independent VPS/self-hosted deployment is a stated requirement but is not offered here; a Replit-hosted alternative has not been approved. Do not silently remove this mismatch.
+- Replit-hosted delivery is explicitly approved; the independent VPS/Docker hosting requirement was replaced with that alternative.
 - No paid services, production publication, real contracts or movement of funds without explicit authorization.
 - Required Tasks must be backend-verified for referral qualification; Optional Tasks do not block it. Referral rewards draw only from the platform ALT pool, never project reward funds.
 - No fabricated statistics, balances, email/social verification or blockchain success; claims require genuine final indexed evidence. Never request user private keys or seed phrases.
@@ -39,15 +40,18 @@ Do not move to the next step until the current step is fully completed and verif
 - Provide a centralized, permission-controlled email administration section for dynamic email configuration and all required email categories. Real provider delivery, authentication-email compatibility and sender verification must be checked, not assumed.
 - The user confirmed 15-day retention for routine admin activity only. Sensitive security/financial audit evidence is excluded from that cleanup and follows its separately approved retention policy; do not delete it under the routine-activity rule.
 - The user supplied the intended primary project/bootstrap Super Admin email in chat. Do not copy account identifiers or the supplied passcode into documentation/source. Provision through verified identity and secure configuration, not automatic privilege assignment to an arbitrary matching email.
-- These additions do not silently resolve hosting, stack, identity, email-provider or other open baseline decisions.
+- Hosting and framework choices are now explicitly approved. Identity, email-provider and other open decisions are not resolved by that approval.
 
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
 - `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
+- `pnpm run build` — typecheck the workspace and build the product frontend/API
+- `APP_ENV=development pnpm run verify:foundation` — clean dependency installation, migration/idempotence, contract generation, tests, production builds and credential hygiene; development only
+- `pnpm run test` — API/database and frontend component tests
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- `pnpm --filter @workspace/db run generate` — generate versioned migrations from schema changes
+- `APP_ENV=development pnpm --filter @workspace/db run migrate:dev` — apply versioned migrations and verify the development installation identity
 - Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
@@ -61,16 +65,23 @@ Do not move to the next step until the current step is fully completed and verif
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- [Phase 1 foundation and operations](docs/phase-1/FOUNDATION.md) — installation, environment controls, CI and manual-delivery configuration
+- [Phase 1 completion report](docs/phase-1/PHASE_1_REPORT.md) — evidence, scope and acceptance
+- `lib/api-spec/openapi.yaml` — API contract; regenerate clients/validators after edits
+- `lib/db/src/schema`, `lib/db/migrations` — schema and versioned development migrations
+- `artifacts/airdroplaunchpad/src/index.css` — frontend theme
 
 ## Architecture decisions
 
-- Architecture in the Phase 0 documents is proposed, not approved. In particular, React/Vite versus the blueprint's suggested Next.js and the identity provider remain open.
+- Replit hosting and React/Vite + Node/Express + PostgreSQL are approved. Other Phase 0 proposals, including the identity provider, remain gated by their decisions.
+- No runtime or deployment-build DDL. Replit Publish owns managed production schema updates; the versioned migration command is development-only and fails in production mode.
+- Database installation identity is checked against APP_ENV. A copied/misbound database fails readiness rather than being silently relabeled by startup.
+- No cache or worker is required by the read-only Phase 1 surface. Never put correctness-critical state solely in memory.
 - The starter services/libraries below are scaffolding, not accepted product capabilities.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Current visible surface is a real read-only foundation status page, not a mock campaign dashboard. API/docs and DB readiness are functional. No role panel or email/wallet/reward operation is represented as implemented.
 
 ## User preferences
 
@@ -78,7 +89,7 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- API code generation cleans and recreates generated directories. Do not overlap it with browser verification; a running Vite server can briefly report missing generated modules. Finish codegen, then restart the frontend after the batch before checking the preview.
 
 ## Pointers
 

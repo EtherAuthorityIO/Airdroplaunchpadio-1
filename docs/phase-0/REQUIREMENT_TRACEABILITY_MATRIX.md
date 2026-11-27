@@ -1,7 +1,7 @@
 # Requirement Traceability Matrix
 
 **Source:** uploaded blueprint, numbered sections 1–17.  
-**Status for every row:** DOCUMENTED ONLY; implementation and runtime evidence not started.  
+**Status:** full product requirements are not yet implemented or accepted. The Phase 1 foundation subset is now implemented and locally verified as described below; other functionality remains documented only.  
 **Interpretation:** phases list where work is introduced and verified; a later integration dependency prevents early acceptance of an incomplete dependent feature.
 
 | ID | Source sections | Implementing / verifying phases | Planned evidence / acceptance check |
@@ -59,3 +59,9 @@
 - **QUALITY:** responsive/keyboard/navigation/empty/error states, accurate reports/exports, load targets, restore and rollback drill.
 
 Each scenario must eventually link to actual test names/results and evidence in the relevant phase report. This document intentionally contains no fabricated pass results or blockchain identifiers.
+
+## Phase 1 foundation evidence
+
+See [the Phase 1 report](../phase-1/PHASE_1_REPORT.md). BR-36's foundation, precise schema constraints, migrations, health, API contracts, logging, errors, type/build and CI configuration are implemented. Foundation subsets of BR-34 (safe HTTP/configuration), BR-35 (secret handling and environment controls), BR-37 (responsive/readiness states), BR-39 (approved manual-delivery configuration) and BR-40 (decision/phase evidence) are verified.
+
+These subsets do not make the complete product-wide requirements accepted: no authentication, admin audit, domain ledger, production environment or launch capability is falsely claimed by the foundation results.

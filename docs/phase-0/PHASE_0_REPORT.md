@@ -6,6 +6,8 @@
 
 **Status: ACCEPTED — documentation baseline only, 2026-11-27.**
 
+This is the historical Phase 0 delivery/acceptance report. The user subsequently approved D-01/D-02 and authorized Phase 1; see the current decision register and `docs/phase-1/PHASE_1_REPORT.md`. Statements below about unresolved hosting/framework choices describe the original Phase 0 delivery, not the later approval.
+
 The user approved starting fresh with Phase 0, not the proposed architecture, later implementation, hosting change, production launch, or financial values.
 
 ## Requirements covered

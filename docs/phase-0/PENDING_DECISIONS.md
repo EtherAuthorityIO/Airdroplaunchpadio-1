@@ -1,15 +1,15 @@
 # Pending Decisions
 
-**Register status:** all entries OPEN; no choices below are approved by silence. Owner means who must supply/approve the decision, not an assigned account. Credentials must later use managed secrets/integration flows, never this file.
+**Register status:** D-01 and D-02 APPROVED by the user's explicit “Approve and start Phase 1” answer; the other entries remain OPEN or partially clarified as noted. No choice is approved by silence. Owner means who must supply/approve the decision, not an assigned account. Credentials must later use managed secrets/integration flows, never this file.
 
-The user selected **“Accept baseline only”** on 2026-11-27. That accepts the Phase 0 documentation, not any decision in this register or Phase 1 implementation.
+The user selected **“Accept baseline only”** on 2026-11-27. That first approval accepted only Phase 0 documentation. Their subsequent **“Approve and start Phase 1”** answer separately approved the two choices below and authorized Phase 1 only.
 
 “Before phase” indicates the first affected work/acceptance gate. Decisions may remain open during Phase 0 if their blockers are explicit; architecture/hosting choices must be resolved before committing to that foundation.
 
 | ID | Decision needed / options or required inputs | Decision owner | Blocks | Current position |
 |---|---|---|---|---|
-| D-01 | Hosting requirement: source requires independent VPS/cloud, Docker/Nginx/Ubuntu and eventual domain. Independent/self-hosted deployment is not offered here. Decide whether to approve Replit-hosted delivery with revised operations criteria or retain this as an unresolved requirement handled separately. | Product owner / infrastructure owner | Phase 1 hosting foundation and Phase 15 | OPEN — mismatch disclosed; starting Phase 0 is not approval of an alternative |
-| D-02 | Frontend framework: source proposes Next.js; starter-compatible proposal is React/Vite with Express/TypeScript/PostgreSQL/Drizzle/OpenAPI. Confirm SEO/rendering needs and stack rather than replace framework silently. | Product owner / technical owner | Phase 1 | OPEN — proposal only |
+| D-01 | Replit-hosted delivery replaces independent VPS/cloud/Docker hosting. Domain and production launch remain in Phase 15, requiring separate publication approval. | Product owner | Phase 1 hosting foundation and Phase 15 | APPROVED — explicit “Approve and start Phase 1” answer, 2026-11-27 |
+| D-02 | React/Vite frontend with Node/Express and PostgreSQL replaces the suggested Next.js frontend; retain TypeScript/Drizzle/OpenAPI conventions. | Product owner | Phase 1 | APPROVED — explicit “Approve and start Phase 1” answer, 2026-11-27 |
 | D-03 | Managed identity capability fit: exact email/password + email OTP/reset, session revocation, owner onboarding, admin MFA/recovery and data portability. Prefer a suitable managed provider; verify Clerk capabilities before selection. No custom local password system authorized. | Product owner / security owner | Phase 2 | OPEN |
 | D-04 | Strengthened production password policy, recovery controls, session lifetime/idle timeout, MFA freshness and rate/attempt limits. Historical four-character minimum is not an acceptable unreviewed production policy. | Security owner / product owner | Phase 2 and public launch | OPEN — no numeric defaults invented |
 | D-05 | Configurable email provider/SMTP (Resend is only a candidate), sender domain, delivery/bounce tracking, real test recipients, OTP expiry/attempt/resend limits and delivery SLO. Approve any cost separately. | Product owner / operations | Phase 2 minimum delivery, Phase 11 full delivery | OPEN |
@@ -31,6 +31,14 @@ The user selected **“Accept baseline only”** on 2026-11-27. That accepts the
 | D-21 | Public copy, FAQ/contact workflow, support destination, content publication ownership, approved logos/assets and supported-network messaging before integrations are live. | Product owner / operations | Phase 3 | OPEN — no false availability or dead contact form |
 | D-22 | Idempotency record lifetime, webhook replay windows, job retry/dead-letter handling, public/private cache invalidation and whether measured need justifies Redis or another service. | Technical/security owner | Phase 1 design, affected integrations | OPEN — no paid dependency assumed |
 
+## Clarifications and approved decision history
+
+- **Hosting and framework:** the user approved the exact recommended Replit-hosted delivery and React/Vite + Node/Express + PostgreSQL stack through “Approve and start Phase 1.” This is an explicit change to the earlier hosting requirement, not an equivalence claim. It authorizes Phase 1 only, not paid services or publication.
+- **Panel terminology:** “Project Listing” means the Project Owner management panel. There are four role panels: Super Admin, Admin, Project Owner and User.
+- **D-16 partial clarification:** Super Admin has all application permissions and manages multiple subordinate admin accounts and admin/user permission grants. Detailed role matrix, provisioning and secure recovery still require resolution before identity/admin implementation.
+- **D-17/D-14 partial clarification:** 15-day cleanup applies only to routine admin activity. Sensitive security/financial audit evidence is excluded; its retention remains subject to separate policy approval.
+- **D-22 Phase 1 applicability:** the implemented surface is read-only process/database readiness. It has no async domain job, webhook, financial command or persistent cache requirement. No worker, Redis subscription or idempotency policy is needed to complete that surface; integration-specific settings remain gated to the affected modules.
+
 ## Decision recording format
 
 For each approved decision append: ID; explicit choice and parameters; approver; actual approval date; affected requirements/phases; rationale; evidence/reference; superseded decision if applicable. Move resolved entries to a dated decision history while preserving their IDs and update dependent documents.
@@ -40,7 +48,7 @@ Do not store email credentials, SMTP secrets, RPC keys, wallet keys, seed phrase
 ## Recommended review order
 
 1. Phase 0 baseline review is accepted as documentation only; its stated limitations and open decisions remain.
-2. Resolve D-01 hosting and D-02 frontend stack before Phase 1 implementation is authorized.
+2. D-01 hosting and D-02 frontend stack are approved; Phase 1 implementation is authorized.
 3. Resolve identity/security/email and administrator permission gates before Phase 2.
 4. Approve financial, verification and chain parameters before the corresponding dependent modules.
 

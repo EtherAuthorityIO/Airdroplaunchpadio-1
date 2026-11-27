@@ -14,3 +14,17 @@ mtime_ms = 1795758702648
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:3128922c-6f28-47c1-9358-45804301432d/c6a134b9-e86f-4848-9d9b-793ba109fb56/76eda5b4-2d83-4b0c-9f99-3298e2aaef53"
 storage_version_token = "1795758707764819"
 content_type = "text/html"
+
+[[outputs]]
+id = "iT7LwoykhuaO4wnMBOnXw"
+uri = "file://generated-artifacts/phase-1/Airdroplaunchpad-Phase-1-Review.html"
+type = "html"
+title = "Phase 1 completion report and test evidence"
+description = "Self-contained report with 45 passing tests, live checks, desktop/mobile screenshots, operations guidance and changed-file inventory."
+logical_id = "2c22ad00-b10d-4588-9de9-0c73825a4c78"
+content_hash = "sha256:2bbba88fba4016f0680f24d697a3a74c6c344afbd7b7d37665effea9e5043124"
+size = 310904
+mtime_ms = 1795760932017
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:3128922c-6f28-47c1-9358-45804301432d/2c22ad00-b10d-4588-9de9-0c73825a4c78/c927462d-b9a0-404d-a937-a6fb4cf9a169"
+storage_version_token = "1795760974407317"
+content_type = "text/html"

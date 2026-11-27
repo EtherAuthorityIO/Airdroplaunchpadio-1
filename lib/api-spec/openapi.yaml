@@ -3,7 +3,7 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Airdroplaunchpad.io Phase 1 foundation API. These endpoints report actual service readiness, not product or campaign availability.
 servers:
   - url: /api
     description: Base API path
@@ -11,6 +11,49 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /health/live:
+    get:
+      operationId: getLiveness
+      tags: [health]
+      summary: Process liveness
+      responses:
+        "200":
+          description: Process is accepting requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /health/ready:
+    get:
+      operationId: getReadiness
+      tags: [health]
+      summary: Database and environment readiness
+      responses:
+        "200":
+          description: Database, migration and environment checks passed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoundationStatus"
+        "503":
+          description: A required dependency or environment check failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoundationStatus"
+  /foundation:
+    get:
+      operationId: getFoundationStatus
+      tags: [health]
+      summary: Current technical foundation status
+      description: Safe public operational summary with no secrets, account data, internal errors or fabricated statistics. A degraded response remains readable to the foundation page.
+      responses:
+        "200":
+          description: Real readiness results, including dependency failures
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoundationStatus"
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +69,60 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    FoundationStatus:
+      type: object
+      additionalProperties: false
+      required: [application, phase, status, checkedAt, environment, checks, documentationUrl]
+      properties:
+        application:
+          type: string
+          enum: [Airdroplaunchpad.io]
+        phase:
+          type: string
+          enum: [Foundation]
+        status:
+          type: string
+          enum: [ready, not_ready]
+        checkedAt:
+          type: string
+          format: date-time
+        environment:
+          type: string
+          enum: [development, staging, production]
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/FoundationCheck"
+        documentationUrl:
+          type: string
+          enum: [/api/docs]
+    FoundationCheck:
+      type: object
+      additionalProperties: false
+      required: [id, label, status, message]
+      properties:
+        id:
+          type: string
+          enum: [api, database, migrations, isolation]
+        label:
+          type: string
+        status:
+          type: string
+          enum: [passed, failed]
+        message:
+          type: string
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: {type: string}
+            message: {type: string}
+            requestId: {type: string}
     HealthStatus:
       type: object
       properties:

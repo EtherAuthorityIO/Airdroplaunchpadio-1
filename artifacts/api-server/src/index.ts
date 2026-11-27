@@ -1,25 +1,46 @@
-import app from "./app";
+import { createApp } from "./app";
 import { logger } from "./lib/logger";
+import { readConfig } from "./lib/config";
+import { createReadinessProbe } from "./lib/readiness";
+import { pool } from "@workspace/db";
+import type { ApiDocument } from "./lib/api-documentation";
 
-const rawPort = process.env["PORT"];
+declare const __OPENAPI_DOCUMENT__: ApiDocument;
 
-if (!rawPort) {
-  throw new Error(
-    "PORT environment variable is required but was not provided.",
-  );
-}
+const config = readConfig(process.env);
+let draining = false;
+const app = createApp({
+  config,
+  probe: createReadinessProbe(config.environment, () => draining),
+  openApiDocument: __OPENAPI_DOCUMENT__,
+});
 
-const port = Number(rawPort);
-
-if (Number.isNaN(port) || port <= 0) {
-  throw new Error(`Invalid PORT value: "${rawPort}"`);
-}
-
-app.listen(port, (err) => {
+const server = app.listen(config.port, "0.0.0.0", (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
     process.exit(1);
   }
 
-  logger.info({ port }, "Server listening");
+  logger.info({ port: config.port, environment: config.environment }, "Server listening");
 });
+
+server.requestTimeout = 15_000;
+server.headersTimeout = 10_000;
+server.keepAliveTimeout = 5_000;
+
+async function shutdown(signal: string): Promise<void> {
+  if (draining) return;
+  draining = true;
+  logger.info({ signal }, "Draining requests");
+  const timer = setTimeout(() => process.exit(1), config.shutdownTimeoutMs);
+  timer.unref();
+  server.close(async () => {
+    await pool.end();
+    clearTimeout(timer);
+    logger.info("Shutdown complete");
+  });
+  server.closeIdleConnections();
+}
+
+process.on("SIGTERM", () => { void shutdown("SIGTERM"); });
+process.on("SIGINT", () => { void shutdown("SIGINT"); });

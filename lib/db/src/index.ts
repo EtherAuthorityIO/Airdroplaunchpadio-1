@@ -10,7 +10,16 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 10,
+  connectionTimeoutMillis: 3_000,
+  idleTimeoutMillis: 10_000,
+  statement_timeout: 3_000,
+  query_timeout: 3_500,
+  application_name: "airdroplaunchpad-api",
+});
 export const db = drizzle(pool, { schema });
 
 export * from "./schema";
+export * from "./migration-guard";

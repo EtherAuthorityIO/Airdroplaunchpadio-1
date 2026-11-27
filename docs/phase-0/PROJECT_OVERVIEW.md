@@ -2,7 +2,7 @@
 
 **Tagline:** Discover. Participate. Earn.  
 **Baseline status:** ACCEPTED — user selected “Accept baseline only” on 2026-11-27.  
-**Scope authorized:** Phase 0 only. No application implementation, deployment, purchases, contracts, or movement of funds is authorized.
+**Scope of this document package:** Phase 0 documentation. The user subsequently approved the hosting/framework choices and authorized Phase 1 foundation work only. Publication, purchases, real contracts/funds and later phases remain unauthorized.
 
 ## 1. Authority and evidence
 
@@ -45,8 +45,8 @@ The end product includes the public website and all three panels. A landing page
 |---|---|
 | Current work | Requirements, rules, traceability, architecture, entity/relationship design, API boundaries, roadmap, and pending decisions |
 | Not being implemented now | UI, auth, schema/migrations, integrations, campaign/reward engines, wallets, contracts, deployments |
-| Proposed stack | React/Vite + TypeScript frontend, Node/Express modular backend, PostgreSQL; subject to approval against the source's proposed Next.js stack |
-| Hosting mismatch | The source requires independent VPS/cloud/Docker deployment. Independent self-hosted deployment is not offered in this work. A Replit-hosted alternative has not been approved. See D-01 |
+| Approved foundation stack | React/Vite + TypeScript frontend, Node/Express modular backend and PostgreSQL; explicitly approved instead of the source's suggested Next.js frontend |
+| Approved hosting change | The user explicitly approved Replit-hosted delivery in place of independent VPS/cloud/Docker hosting. See D-01 |
 | External dependencies | Email, social APIs/bots, RPCs, contracts, wallet compatibility, monitoring, legal review; none configured or represented as working |
 | Prior implementation | No product code intentionally reused or assumed correct |
 
@@ -64,6 +64,6 @@ The end product includes the public website and all three panels. A landing page
 
 ## 6. Acceptance responsibility
 
-The user accepted the Phase 0 documentation baseline only on 2026-11-27. All pending decisions remain OPEN with their blocking phases recorded. Technical proposals, a hosting alternative and later implementation were not approved by this acceptance. Each later phase must demonstrate its criteria and receive acceptance before dependent phases are declared complete.
+The user accepted the Phase 0 documentation baseline only on 2026-11-27. That acceptance did not approve technical proposals or implementation. Their subsequent “Approve and start Phase 1” answer separately approved D-01/D-02 and authorized Phase 1. Other decisions remain open as recorded in the register. Each phase must demonstrate its criteria and receive acceptance before dependent phases are declared complete.
 
 No later phase is complete because a scaffold exists, a page renders, or a build succeeds.

@@ -1,12 +1,12 @@
 # Proposed System Architecture
 
-**Decision status:** proposal, not approved implementation. Hosting, frontend framework, identity provider and external dependencies remain open.
+**Decision status:** the user subsequently approved Replit hosting and React/Vite + Node/Express + PostgreSQL for Phase 1. Other domain/module designs remain proposals; identity provider and external dependencies remain open.
 
 ## 1. Repository observations and reuse policy
 
 The visible starter has a pnpm/TypeScript workspace, Express API service, PostgreSQL/Drizzle library, OpenAPI/codegen libraries and a component sandbox. These are scaffolding, not accepted product capabilities. Only the package manifest, repository guide and directory inventory were inspected for Phase 0; no product, security or runtime review is claimed. No prior product implementation was deliberately reused.
 
-The proposed implementation uses the existing workspace conventions to reduce unnecessary replacement: a React/Vite web artifact, a Node/Express modular monolith, PostgreSQL/Drizzle migrations, and OpenAPI-generated request/response/client validation. The source instead **proposes** Next.js. D-02 must approve the choice; Next.js is not silently discarded.
+The implementation uses the existing workspace conventions to reduce unnecessary replacement: a React/Vite web artifact, a Node/Express modular monolith, PostgreSQL/Drizzle migrations, and OpenAPI-generated request/response/client validation. The source instead **proposes** Next.js. The user explicitly approved the alternative through D-02; Next.js was not silently discarded.
 
 ## 2. Context and trust boundaries
 
@@ -90,7 +90,7 @@ Development, staging and production must have isolated databases, secrets, stora
 
 Health endpoints distinguish liveness and readiness without leaking secrets. Structured request/job logs use correlation IDs, redaction and access restrictions. Metrics cover errors/latency, queue delay/retries, provider delivery/verification failures, pending claims/indexing lag, reconciliation mismatches and security events.
 
-No resource sizes, service subscriptions, SLO numbers, RPO/RTO values or retention periods are invented. D-01 and D-14/D-15 gate operational commitments. Docker/Nginx/Ubuntu VPS deployment in the source is not offered here; this proposal does not equate Replit hosting with that requirement.
+No business SLO numbers, RPO/RTO values or sensitive-audit retention periods are invented. D-14/D-15 gate those commitments. The user approved D-01 to replace Docker/Nginx/Ubuntu VPS hosting with Replit delivery; this is an explicit scope change, not an equivalence claim. Technical timeout/pool settings are documented foundation defaults, not promised operating targets.
 
 ## 9. Phase dependency conflicts to manage openly
 

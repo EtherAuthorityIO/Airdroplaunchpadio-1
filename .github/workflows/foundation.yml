@@ -1,0 +1,50 @@
+name: Foundation checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Disposable CI test fixture only; not a deployment or a container run in Replit.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: airdrop_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: development
+      NODE_ENV: test
+      # Passwordless loopback connection to the disposable CI fixture, not a secret or live database.
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/airdrop_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.26.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run verify:foundation
+      - name: Generated contracts must be committed
+        run: git diff --exit-code -- lib/api-client-react/src/generated lib/api-zod/src/generated
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foundation-verification
+          path: generated-artifacts/phase-1/
+      # No automatic publication: production requires the user's explicit authorization.

@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Airdroplaunchpad.io"
+description = "Airdroplaunchpad.io's approved React/Vite frontend. Phase 1 provides the technical foundation with real service and database readiness; campaign and account features are not part of this phase."
+version = "1.0.0"
+id = "artifacts/airdroplaunchpad"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21411
+
+[services.development]
+run = "pnpm --filter @workspace/airdroplaunchpad run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/airdroplaunchpad", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/airdroplaunchpad/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21411"
+BASE_PATH = "/"
