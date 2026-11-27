@@ -17,6 +17,13 @@ A crypto campaign platform for participants, project owners and administrators. 
 - Required Tasks must be backend-verified for referral qualification; Optional Tasks do not block it. Referral rewards draw only from the platform ALT pool, never project reward funds.
 - No fabricated statistics, balances, email/social verification or blockchain success; claims require genuine final indexed evidence. Never request user private keys or seed phrases.
 
+## Drop Connect requirements revision
+
+- The user explicitly selected “Update the existing project” for the new Drop Connect requirements. This revises the existing Airdroplaunchpad.io product; do not create a separate product or discard the accepted Phase 1 foundation.
+- Revision source: `attached_assets/Pasted--DROP-CONNECT-PROJECT-DEVELOPMENT-REQUIREMENTS-Project-_1795762698814.txt`.
+- Reconcile the revision before later implementation: it specifies exactly three panels, website/Android/iOS delivery, DCT and ALC naming, campaign-funded five-level referrals and 15 blockchain networks including TRON. Earlier conflicting panel/funding/token requirements are historical, not instructions to silently override this revision.
+- Clarification is required for Super Admin placement within the three-panel model, partial claims versus one successful claim, and whether DCT/ALC are distinct tokens. Do not invent these decisions or treat the scope confirmation as approval to start all development phases.
+
 ## Mandatory development and completion requirements
 
 For every development step, the following requirements are mandatory:
