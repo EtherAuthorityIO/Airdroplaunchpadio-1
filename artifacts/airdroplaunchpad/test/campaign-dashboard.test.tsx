@@ -6,11 +6,53 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   queryKey: vi.fn(() => ['/api/projects']),
   refetch: vi.fn(),
+  progress: vi.fn(),
+  completeHook: vi.fn(),
+  complete: vi.fn(),
+  invalidate: vi.fn(),
+  walletSave: vi.fn(),
+  walletRequestOtp: vi.fn(),
+  walletVerifyOtp: vi.fn(),
+  walletList: vi.fn(),
+  walletQueryKey: vi.fn(() => ['/api/account/wallets']),
+  blockchainQueryKey: vi.fn(() => ['/api/blockchain/networks']),
 }));
 
-vi.mock('@workspace/api-client-react', () => ({
+vi.mock('@workspace/api-client-react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@workspace/api-client-react')>()),
   useListPublicProjects: mocks.list,
   getListPublicProjectsQueryKey: mocks.queryKey,
+  useGetCampaignTaskProgress: mocks.progress,
+  getGetCampaignTaskProgressQueryKey: (campaignId: string) => [`/api/project-desk/campaigns/${campaignId}/task-progress`],
+  useCompleteCampaignTask: mocks.completeHook,
+  useGetBlockchainNetworks: () => ({
+    data: { items: [
+      { id: 'ethereum', name: 'Ethereum', family: 'evm', chainId: '1', addressFormat: 'evm_hex', integrationStatus: 'configuration_required' },
+      { id: 'polygon-pos', name: 'Polygon PoS', family: 'evm', chainId: '137', addressFormat: 'evm_hex', integrationStatus: 'configuration_required' },
+    ] },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  getGetBlockchainNetworksQueryKey: mocks.blockchainQueryKey,
+  useListAccountWallets: () => ({
+    data: { items: [] },
+    isLoading: false,
+    isError: false,
+    refetch: mocks.walletList,
+  }),
+  getListAccountWalletsQueryKey: mocks.walletQueryKey,
+  useSaveAccountWallet: () => ({ mutateAsync: mocks.walletSave, isPending: false }),
+  useRequestWalletAddressChangeOtp: () => ({ mutateAsync: mocks.walletRequestOtp, isPending: false }),
+  useVerifyWalletAddressChangeOtp: () => ({ mutateAsync: mocks.walletVerifyOtp, isPending: false }),
+}));
+
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
+}));
+
+vi.mock('@clerk/react', () => ({
+  useUser: () => ({ user: { id: 'test-user' } }),
 }));
 
 const campaign = (id: string, startsAt: string, endsAt: string) => ({
@@ -21,7 +63,7 @@ const campaign = (id: string, startsAt: string, endsAt: string) => ({
   endsAt,
   network: id === 'upcoming' ? 'Polygon' : 'Ethereum',
   tokenSymbol: 'ALC',
-  tasks: [{ type: 'other', name: 'Follow project', instructions: 'Follow the official account.', url: null, rewardAmount: '12', required: true }],
+  tasks: [{ id: `${id}-task-1`, type: 'other', name: 'Follow project', instructions: 'Follow the official account.', url: 'https://example.test/social', rewardAmount: '12', required: true }],
   referralRewardDetails: 'Earn 2 ALC for each qualified referral.',
   tokenDistributionDetails: 'Rewards are distributed within 30 days.',
   gasPayer: 'project_owner',
@@ -41,7 +83,7 @@ const projects = {
     network: 'Ethereum',
     smartContractDetails: 'Verified contract.',
     website: 'https://example.test',
-    socialLinks: {},
+    socialLinks: [{ label: 'Telegram', url: 'https://t.me/example' }],
     additionalInformation: '',
     campaigns: [
       campaign('active', '2030-01-10T00:00:00.000Z', '2030-01-20T00:00:00.000Z'),
@@ -60,6 +102,29 @@ beforeEach(() => {
     isError: false,
     refetch: mocks.refetch,
   });
+  mocks.progress.mockReturnValue({
+    data: {
+      campaignId: 'active',
+      tasks: [{ taskId: 'active-task-1', completedAt: '2030-01-15T00:00:00.000Z' }],
+      completedCount: 1,
+      earnedReward: '12',
+      tokenSymbol: 'ALC',
+    },
+    isLoading: false,
+    isError: false,
+    refetch: mocks.refetch,
+  });
+  mocks.complete.mockImplementation((variables, callbacks) => {
+    callbacks?.onSuccess?.({
+      campaignId: variables.campaignId,
+      taskId: variables.taskId,
+      completedAt: '2030-01-15T00:00:00.000Z',
+      rewardAmount: '12',
+      tokenSymbol: 'ALC',
+      newlyCompleted: true,
+    });
+  });
+  mocks.completeHook.mockReturnValue({ mutate: mocks.complete, isPending: false });
 });
 
 test('loads approved public campaigns with regular refresh and separates each time window', () => {
@@ -104,6 +169,53 @@ test('the campaign countdown disappears after its end time and details show conf
   expect(screen.getByTestId('distribution-details-active')).toHaveTextContent('within 30 days');
   expect(screen.queryByTestId('countdown-campaign-active')).not.toBeInTheDocument();
   expect(screen.getByTestId('button-back-campaign-active')).toHaveAttribute('href', '/panel/user');
+  expect(screen.getByTestId('status-task-active-task-1')).toHaveTextContent('Completed');
+  expect(screen.getByTestId('task-reward-summary-active')).toHaveTextContent('12 ALC');
+  expect(screen.getByTestId('link-project-social-project-1-0')).toHaveAttribute('href', 'https://t.me/example');
+});
+
+test('task link clicks persist through the completion mutation and keep project links visible', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2030-01-15T00:00:00.000Z'));
+  render(<CampaignDashboard campaignId="active" />);
+  await act(async () => {
+    fireEvent.click(screen.getByTestId('link-task-reference-active-0'));
+    await Promise.resolve();
+  });
+
+  expect(mocks.complete).toHaveBeenCalledWith(
+    { campaignId: 'active', taskId: 'active-task-1' },
+    expect.objectContaining({ onSuccess: expect.any(Function), onError: expect.any(Function) }),
+  );
+  expect(screen.getByTestId('status-task-action-success')).toHaveTextContent('Task action recorded');
+  expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['/api/project-desk/campaigns/active/task-progress', 'test-user'] });
+  expect(screen.getByTestId('link-task-reference-active-0')).toHaveAttribute('href', 'https://example.test/social');
+  expect(screen.getByTestId('link-project-social-project-1-0')).toBeVisible();
+});
+
+test('task progress errors show the actual message and allow a retry', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2030-01-15T00:00:00.000Z'));
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  mocks.complete.mockImplementationOnce((_variables, callbacks) => {
+    callbacks?.onError?.(new Error('Campaign is no longer accepting task completions.'));
+  });
+  render(<CampaignDashboard campaignId="active" />);
+  fireEvent.click(screen.getByTestId('link-task-reference-active-0'));
+
+  expect(screen.getByTestId('status-task-action-error')).toHaveTextContent('Campaign is no longer accepting task completions.');
+  await act(async () => {
+    fireEvent.click(screen.getByTestId('button-copy-task-action-error'));
+    await Promise.resolve();
+  });
+  expect(writeText).toHaveBeenCalledWith('Campaign is no longer accepting task completions.');
+  expect(screen.getByTestId('button-copy-task-action-error')).toHaveTextContent('Copied');
+  await act(async () => {
+    fireEvent.click(screen.getByTestId('button-retry-task-action'));
+    await Promise.resolve();
+  });
+  expect(screen.getByTestId('status-task-action-success')).toBeVisible();
 });
 
 test('an upcoming countdown changes from campaign start to campaign end when it opens', () => {

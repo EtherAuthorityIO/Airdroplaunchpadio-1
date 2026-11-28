@@ -9,6 +9,7 @@ import accountRouter from "./account";
 import notificationsRouter from "./notifications";
 import adminEmailRouter from "./admin-email";
 import projectDeskRouter from "./project-desk";
+import blockchainRouter from "./blockchain";
 
 export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRouter {
   const router: IRouter = Router();
@@ -20,6 +21,7 @@ export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRou
   router.use(notificationsRouter);
   router.use(adminEmailRouter);
   router.use(projectDeskRouter);
+  router.use(blockchainRouter);
   router.use(createFoundationRouter(probe));
   router.get("/openapi.json", (_req, res) => { res.json(document); });
   router.get("/docs", (_req, res) => { res.type("html").send(renderApiDocumentation(document)); });

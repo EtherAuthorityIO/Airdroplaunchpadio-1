@@ -5,7 +5,7 @@
  * Drop Connect API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
-import type { CampaignTaskInput } from './campaignTaskInput';
+import type { CampaignTaskPublic } from './campaignTaskPublic';
 import type { ProjectCampaignPublicGasPayer } from './projectCampaignPublicGasPayer';
 
 export interface ProjectCampaignPublic {
@@ -16,7 +16,7 @@ export interface ProjectCampaignPublic {
   endsAt: Date;
   network: string;
   tokenSymbol: string;
-  tasks: CampaignTaskInput[];
+  tasks: CampaignTaskPublic[];
   /** @nullable */
   referralRewardDetails: string | null;
   tokenDistributionDetails: string;

@@ -5,6 +5,57 @@
  * Drop Connect API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+export type BlockchainNetworkFamily = typeof BlockchainNetworkFamily[keyof typeof BlockchainNetworkFamily];
+
+
+export const BlockchainNetworkFamily = {
+  evm: 'evm',
+  solana: 'solana',
+  tron: 'tron',
+  hyperliquid: 'hyperliquid',
+  bitcoin_utxo: 'bitcoin_utxo',
+  stellar: 'stellar',
+  near: 'near',
+} as const;
+
+export type BlockchainNetworkAddressFormat = typeof BlockchainNetworkAddressFormat[keyof typeof BlockchainNetworkAddressFormat];
+
+
+export const BlockchainNetworkAddressFormat = {
+  evm_hex: 'evm_hex',
+  solana_base58: 'solana_base58',
+  tron_base58: 'tron_base58',
+  network_specific: 'network_specific',
+  bitcoin_script: 'bitcoin_script',
+  stellar_strkey: 'stellar_strkey',
+  near_account: 'near_account',
+} as const;
+
+export type BlockchainNetworkIntegrationStatus = typeof BlockchainNetworkIntegrationStatus[keyof typeof BlockchainNetworkIntegrationStatus];
+
+
+export const BlockchainNetworkIntegrationStatus = {
+  configuration_required: 'configuration_required',
+} as const;
+
+export interface BlockchainNetwork {
+  id: string;
+  name: string;
+  family: BlockchainNetworkFamily;
+  /** @nullable */
+  chainId: string | null;
+  addressFormat: BlockchainNetworkAddressFormat;
+  integrationStatus: BlockchainNetworkIntegrationStatus;
+}
+
+export interface BlockchainNetworkList {
+  /**
+     * @minItems 15
+     * @maxItems 15
+     */
+  items: BlockchainNetwork[];
+}
+
 export type FoundationStatusApplication = typeof FoundationStatusApplication[keyof typeof FoundationStatusApplication];
 
 
@@ -144,6 +195,42 @@ export interface AccountProfile {
   emailVerifiedAt: string;
   marketingSubscribed: boolean;
   registeredAt: string;
+}
+
+export interface AccountWallet {
+  id: string;
+  networkId: string;
+  networkName: string;
+  address: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AccountWalletList {
+  items: AccountWallet[];
+}
+
+export interface AccountWalletInput {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  address: string;
+}
+
+export interface AccountWalletResponse {
+  wallet: AccountWallet;
+}
+
+export interface WalletAddressChangeOtpResponse {
+  message: string;
+  expiresAt: string;
+  resendAvailableAt: string;
+}
+
+export interface VerifyWalletAddressChangeOtpInput {
+  /** @pattern ^[0-9]{6}$ */
+  code: string;
 }
 
 export interface EmailPreferencesInput {
@@ -322,6 +409,68 @@ export interface ProjectList {
   items: ProjectRecord[];
 }
 
+export type CampaignTaskPublicType = typeof CampaignTaskPublicType[keyof typeof CampaignTaskPublicType];
+
+
+export const CampaignTaskPublicType = {
+  telegram_channel: 'telegram_channel',
+  telegram_group: 'telegram_group',
+  x: 'x',
+  instagram: 'instagram',
+  facebook: 'facebook',
+  medium: 'medium',
+  youtube: 'youtube',
+  daily_tapping: 'daily_tapping',
+  discord: 'discord',
+  tiktok: 'tiktok',
+  website_visit: 'website_visit',
+  other: 'other',
+} as const;
+
+export interface CampaignTaskPublic {
+  id: string;
+  type: CampaignTaskPublicType;
+  name: string;
+  instructions: string;
+  /** @nullable */
+  url: string | null;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAmount: string;
+  required: boolean;
+}
+
+export type ProjectCampaignPublicGasPayer = typeof ProjectCampaignPublicGasPayer[keyof typeof ProjectCampaignPublicGasPayer];
+
+
+export const ProjectCampaignPublicGasPayer = {
+  project_owner: 'project_owner',
+  user: 'user',
+} as const;
+
+export interface ProjectCampaignPublic {
+  id: string;
+  name: string;
+  description: string;
+  startsAt: string;
+  endsAt: string;
+  network: string;
+  tokenSymbol: string;
+  tasks: CampaignTaskPublic[];
+  /** @nullable */
+  referralRewardDetails: string | null;
+  tokenDistributionDetails: string;
+  gasPayer: ProjectCampaignPublicGasPayer;
+}
+
+export type PublicProject = ProjectInput & {
+  id: string;
+  campaigns: ProjectCampaignPublic[];
+};
+
+export interface PublicProjectList {
+  items: PublicProject[];
+}
+
 export type CampaignTaskInputType = typeof CampaignTaskInputType[keyof typeof CampaignTaskInputType];
 
 
@@ -341,6 +490,7 @@ export const CampaignTaskInputType = {
 } as const;
 
 export interface CampaignTaskInput {
+  id?: string;
   type: CampaignTaskInputType;
   /**
      * @minLength 2
@@ -365,36 +515,30 @@ export interface CampaignTaskInput {
   required: boolean;
 }
 
-export type ProjectCampaignPublicGasPayer = typeof ProjectCampaignPublicGasPayer[keyof typeof ProjectCampaignPublicGasPayer];
-
-
-export const ProjectCampaignPublicGasPayer = {
-  project_owner: 'project_owner',
-  user: 'user',
-} as const;
-
-export interface ProjectCampaignPublic {
-  id: string;
-  name: string;
-  description: string;
-  startsAt: string;
-  endsAt: string;
-  network: string;
-  tokenSymbol: string;
-  tasks: CampaignTaskInput[];
+export interface CampaignTaskProgressItem {
+  taskId: string;
   /** @nullable */
-  referralRewardDetails: string | null;
-  tokenDistributionDetails: string;
-  gasPayer: ProjectCampaignPublicGasPayer;
+  completedAt: string | null;
 }
 
-export type PublicProject = ProjectInput & {
-  id: string;
-  campaigns: ProjectCampaignPublic[];
-};
+export interface CampaignTaskProgressResponse {
+  campaignId: string;
+  tasks: CampaignTaskProgressItem[];
+  /** @minimum 0 */
+  completedCount: number;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  earnedReward: string;
+  tokenSymbol: string;
+}
 
-export interface PublicProjectList {
-  items: PublicProject[];
+export interface CampaignTaskCompletionResponse {
+  campaignId: string;
+  taskId: string;
+  completedAt: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAmount: string;
+  tokenSymbol: string;
+  newlyCompleted: boolean;
 }
 
 export type ProjectCampaignInputGasPayer = typeof ProjectCampaignInputGasPayer[keyof typeof ProjectCampaignInputGasPayer];
@@ -423,6 +567,11 @@ export interface ProjectCampaignInput {
      * @maxLength 100
      */
   network: string;
+  /**
+     * @maxLength 256
+     * @nullable
+     */
+  campaignContractAddress?: string | null;
   /** @maxItems 50 */
   tasks: CampaignTaskInput[];
   /**

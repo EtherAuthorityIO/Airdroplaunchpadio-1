@@ -36,6 +36,7 @@ export type ProjectPublicSnapshot = {
   additionalInformation: string | null;
 };
 export type CampaignTaskConfig = {
+  id: string;
   type: string;
   name: string;
   instructions: string;
@@ -103,6 +104,7 @@ export const projectCampaigns = pgTable("project_campaigns", {
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
   endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
   network: text("network").notNull(),
+  campaignContractAddress: text("campaign_contract_address"),
   tokenSymbol: text("token_symbol").notNull(),
   tasks: jsonb("tasks").$type<CampaignTaskConfig[]>().notNull().default(sql`'[]'::jsonb`),
   referralRewardDetails: text("referral_reward_details"),

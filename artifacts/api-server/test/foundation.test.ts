@@ -108,6 +108,13 @@ test("healthy readiness and foundation summary match contracts", async () => {
     assert.ok(!Number.isNaN(Date.parse(response.body.checkedAt)));
   }
 });
+test("public blockchain catalog lists 15 distinct networks without claiming readiness", async () => {
+  const response = await request(app).get("/api/blockchain/networks").expect(200);
+  assert.equal(response.body.items.length, 15);
+  assert.equal(new Set(response.body.items.map((network: { id: string }) => network.id)).size, 15);
+  assert.ok(response.body.items.every((network: { integrationStatus: string }) => network.integrationStatus === "configuration_required"));
+  assert.ok(response.body.items.every((network: Record<string, unknown>) => !("rpcUrl" in network) && !("contractAddress" in network)));
+});
 test("panel access endpoint rejects an unauthenticated browser session", async () => {
   const response = await request(app).post("/api/auth/panel-access").send({ panel: "user" }).expect(401);
   assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
@@ -116,6 +123,7 @@ test("panel access endpoint rejects an unauthenticated browser session", async (
 test("account, inbox, and administrator email endpoints require an authenticated session", async () => {
   for (const path of [
     "/api/account/profile",
+    "/api/account/wallets",
     "/api/notifications",
     "/api/admin/activity",
     "/api/admin/email/status",
@@ -126,14 +134,26 @@ test("account, inbox, and administrator email endpoints require an authenticated
     const response = await request(app).get(path).expect(401);
     assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
   }
+  for (const [method, path] of [
+    ["put", "/api/account/wallets/ethereum"],
+    ["post", "/api/account/wallets/ethereum/change-otp"],
+    ["post", "/api/account/wallets/ethereum/change-otp/verify"],
+  ] as const) {
+    const response = await request(app)[method](path).send({ address: "0x000000000000000000000000000000000000dead", code: "123456" }).expect(401);
+    assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
+  }
 });
 test("Project Desk and Admin project-management endpoints require an authenticated session", async () => {
   const projectId = "00000000-0000-4000-8000-000000000000";
+  const campaignId = "00000000-0000-4000-8000-000000000001";
+  const taskId = "00000000-0000-4000-8000-000000000002";
   const protectedRoutes: Array<["get" | "post" | "patch", string]> = [
     ["get", "/api/project-desk/owner-access"],
     ["get", "/api/project-desk/projects"],
     ["post", "/api/project-desk/projects"],
     ["get", `/api/project-desk/projects/${projectId}/campaigns`],
+    ["get", `/api/project-desk/campaigns/${campaignId}/task-progress`],
+    ["post", `/api/project-desk/campaigns/${campaignId}/tasks/${taskId}/completion`],
     ["get", "/api/admin/project-desk/owner-requests"],
     ["get", "/api/admin/project-desk/projects"],
     ["get", "/api/admin/project-desk/campaigns"],

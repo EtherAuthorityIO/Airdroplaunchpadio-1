@@ -1,0 +1,19 @@
+const TOKEN_SCALE = 10n ** 18n;
+const TOKEN_AMOUNT_PATTERN = /^\d+(?:\.\d{1,18})?$/;
+
+export function isValidTokenAmount(value: string): boolean {
+  return TOKEN_AMOUNT_PATTERN.test(value);
+}
+
+export function sumTokenAmounts(values: readonly string[]): string {
+  const total = values.reduce((sum, value) => {
+    if (!isValidTokenAmount(value)) {
+      throw new RangeError('Token rewards must be non-negative amounts with at most 18 decimal places.');
+    }
+    const [whole, fraction = ''] = value.split('.');
+    return sum + BigInt(whole) * TOKEN_SCALE + BigInt(fraction.padEnd(18, '0') || '0');
+  }, 0n);
+  const whole = total / TOKEN_SCALE;
+  const fraction = (total % TOKEN_SCALE).toString().padStart(18, '0').replace(/0+$/, '');
+  return fraction ? `${whole}.${fraction}` : whole.toString();
+}

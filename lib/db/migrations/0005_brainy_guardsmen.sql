@@ -1,0 +1,1 @@
+ALTER TABLE "project_campaigns" ADD COLUMN "campaign_contract_address" text;

@@ -7,13 +7,27 @@
  */
 
 export * from './accountProfile';
+export * from './accountWallet';
+export * from './accountWalletInput';
+export * from './accountWalletList';
+export * from './accountWalletResponse';
 export * from './adminActivityItem';
 export * from './adminActivityList';
 export * from './adminProjectOwnerRequests';
 export * from './apiError';
 export * from './apiErrorError';
+export * from './blockchainNetwork';
+export * from './blockchainNetworkAddressFormat';
+export * from './blockchainNetworkFamily';
+export * from './blockchainNetworkIntegrationStatus';
+export * from './blockchainNetworkList';
+export * from './campaignTaskCompletionResponse';
 export * from './campaignTaskInput';
 export * from './campaignTaskInputType';
+export * from './campaignTaskProgressItem';
+export * from './campaignTaskProgressResponse';
+export * from './campaignTaskPublic';
+export * from './campaignTaskPublicType';
 export * from './emailCampaign';
 export * from './emailCampaignAudience';
 export * from './emailCampaignCategory';
@@ -83,3 +97,5 @@ export * from './signupEmailOtpRequest';
 export * from './signupEmailOtpRequestResponse';
 export * from './signupEmailOtpVerified';
 export * from './signupEmailOtpVerify';
+export * from './verifyWalletAddressChangeOtpInput';
+export * from './walletAddressChangeOtpResponse';

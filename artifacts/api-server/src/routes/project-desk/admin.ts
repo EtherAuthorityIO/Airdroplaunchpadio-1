@@ -38,6 +38,8 @@ import {
 import { campaignRecord, campaignSnapshot, projectAssetPath, projectRecord, projectSnapshot } from "../../lib/project-desk";
 import { isValidProjectImage } from "../../lib/project-asset-storage";
 import { requireAdmin } from "../../lib/authz";
+import { normalizeCampaignTasks } from "../../lib/campaign-tasks";
+import { getBlockchainNetwork } from "../../lib/blockchain";
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
@@ -140,6 +142,8 @@ router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promis
   const parsed = AdminUpdateProjectBody.safeParse(req.body);
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT", "Complete the required project fields.");
+  const network = getBlockchainNetwork(parsed.data.network);
+  if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
   if (!projectAssetPath(params.data.projectId, parsed.data.logoPath) || !projectAssetPath(params.data.projectId, parsed.data.bannerPath)) {
     throw new HttpError(400, "INVALID_PROJECT_ASSET", "Project images must use this project's private storage.");
   }
@@ -147,6 +151,7 @@ router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promis
   if (!existing) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   const next = {
     ...parsed.data,
+    network: network.name,
     logoPath: parsed.data.logoPath ?? null,
     bannerPath: parsed.data.bannerPath ?? null,
     additionalInformation: parsed.data.additionalInformation ?? null,
@@ -288,6 +293,8 @@ router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Prom
   if (new Date(parsed.data.endsAt).getTime() <= new Date(parsed.data.startsAt).getTime()) {
     throw new HttpError(400, "INVALID_CAMPAIGN_DATES", "Campaign end time must be after its start time.");
   }
+  const network = getBlockchainNetwork(parsed.data.network);
+  if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
   const [existing] = await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1);
   if (!existing) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
   const [project] = await db.select({ tokenSymbol: projects.tokenSymbol }).from(projects)
@@ -296,10 +303,12 @@ router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Prom
   const updated = await db.transaction(async (tx) => {
     const [saved] = await tx.update(projectCampaigns).set({
       ...parsed.data,
+      network: network.name,
       startsAt: new Date(parsed.data.startsAt),
       endsAt: new Date(parsed.data.endsAt),
+      campaignContractAddress: parsed.data.campaignContractAddress?.trim() || null,
       tokenSymbol: project.tokenSymbol,
-      tasks: parsed.data.tasks.map((task) => ({ ...task, url: task.url ?? null })),
+      tasks: normalizeCampaignTasks(parsed.data.tasks, existing.tasks),
       referralRewardDetails: parsed.data.referralRewardDetails ?? null,
       status: "review_pending",
       reviewReason: null,

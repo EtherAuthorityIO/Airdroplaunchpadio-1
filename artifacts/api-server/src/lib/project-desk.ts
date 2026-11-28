@@ -47,6 +47,7 @@ export function campaignInputFromRow(campaign: ProjectCampaign) {
     startsAt: campaign.startsAt.toISOString(),
     endsAt: campaign.endsAt.toISOString(),
     network: campaign.network,
+    campaignContractAddress: campaign.campaignContractAddress,
     tasks: campaign.tasks,
     referralRewardDetails: campaign.referralRewardDetails,
     tokenDistributionDetails: campaign.tokenDistributionDetails,

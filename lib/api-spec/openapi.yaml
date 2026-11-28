@@ -18,7 +18,22 @@ tags:
     description: Role-protected user registry and outbound email controls
   - name: projectDesk
     description: Project-owner applications, listings, campaign drafts and Admin review
+  - name: blockchain
+    description: Supported blockchain network catalog and integration readiness
 paths:
+  /blockchain/networks:
+    get:
+      operationId: getBlockchainNetworks
+      tags: [blockchain]
+      summary: List supported blockchain networks
+      description: Returns supported network metadata and adapter readiness; it does not imply RPC connectivity or transaction support.
+      responses:
+        "200":
+          description: Supported networks and their integration status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockchainNetworkList"
   /health/live:
     get:
       operationId: getLiveness
@@ -225,6 +240,171 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /account/wallets:
+    get:
+      operationId: listAccountWallets
+      tags: [account]
+      summary: List the signed-in user's saved wallet addresses
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Wallets saved by the signed-in user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountWalletList"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /account/wallets/{networkId}:
+    put:
+      operationId: saveAccountWallet
+      tags: [account]
+      summary: Save the initial wallet address for one blockchain network
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: networkId
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountWalletInput"
+      responses:
+        "200":
+          description: Wallet address saved or unchanged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountWalletResponse"
+        "400":
+          description: Wallet address is invalid for this network
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Blockchain network is not supported
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "409":
+          description: A saved address can only be changed after email OTP verification
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /account/wallets/{networkId}/change-otp:
+    post:
+      operationId: requestWalletAddressChangeOtp
+      tags: [account]
+      summary: Send an email OTP before changing a saved wallet address
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: networkId
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountWalletInput"
+      responses:
+        "200":
+          description: Change code sent to the verified account email
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletAddressChangeOtpResponse"
+        "400":
+          description: Wallet address is invalid for this network
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Blockchain network is not supported
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "409":
+          description: There is no saved address to change
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "429":
+          description: OTP requests are rate limited
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "503":
+          description: Email delivery is unavailable
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /account/wallets/{networkId}/change-otp/verify:
+    post:
+      operationId: verifyWalletAddressChangeOtp
+      tags: [account]
+      summary: Verify the email OTP and replace one saved wallet address
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: networkId
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyWalletAddressChangeOtpInput"
+      responses:
+        "200":
+          description: New address saved after successful email verification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountWalletResponse"
+        "400":
+          description: Code is invalid or expired
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Blockchain network is not supported
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "429":
+          description: Verification is temporarily rate limited
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
   /notifications:
     get:
       operationId: listMyNotifications
@@ -1049,6 +1229,85 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /project-desk/campaigns/{campaignId}/task-progress:
+    get:
+      operationId: getCampaignTaskProgress
+      tags: [projectDesk]
+      summary: Get the signed-in user's saved task progress for an approved campaign
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Progress and earned task rewards from the approved campaign snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignTaskProgressResponse"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /project-desk/campaigns/{campaignId}/tasks/{taskId}/completion:
+    post:
+      operationId: completeCampaignTask
+      tags: [projectDesk]
+      summary: Record the signed-in user's click on a task action
+      description: Records the click event only. It does not verify that the user followed, subscribed, or posted on an external platform.
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Task progress saved; repeat clicks return the existing completion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignTaskCompletionResponse"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign or task is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Campaign is not currently available for task completion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /admin/project-desk/projects:
     get:
       operationId: listAdminProjects
@@ -1417,6 +1676,33 @@ components:
       in: cookie
       name: __session
   schemas:
+    BlockchainNetwork:
+      type: object
+      additionalProperties: false
+      required: [id, name, family, chainId, addressFormat, integrationStatus]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        family:
+          type: string
+          enum: [evm, solana, tron, hyperliquid, bitcoin_utxo, stellar, near]
+        chainId: {type: ["string", "null"]}
+        addressFormat:
+          type: string
+          enum: [evm_hex, solana_base58, tron_base58, network_specific, bitcoin_script, stellar_strkey, near_account]
+        integrationStatus:
+          type: string
+          enum: [configuration_required]
+    BlockchainNetworkList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 15
+          maxItems: 15
+          items: {$ref: "#/components/schemas/BlockchainNetwork"}
     FoundationStatus:
       type: object
       additionalProperties: false
@@ -1518,6 +1804,51 @@ components:
         registeredAt:
           type: string
           format: date-time
+    AccountWallet:
+      type: object
+      additionalProperties: false
+      required: [id, networkId, networkName, address, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        networkId: {type: string}
+        networkName: {type: string}
+        address: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    AccountWalletList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/AccountWallet"}
+    AccountWalletInput:
+      type: object
+      additionalProperties: false
+      required: [address]
+      properties:
+        address: {type: string, minLength: 1, maxLength: 128}
+    AccountWalletResponse:
+      type: object
+      additionalProperties: false
+      required: [wallet]
+      properties:
+        wallet: {$ref: "#/components/schemas/AccountWallet"}
+    WalletAddressChangeOtpResponse:
+      type: object
+      additionalProperties: false
+      required: [message, expiresAt, resendAvailableAt]
+      properties:
+        message: {type: string}
+        expiresAt: {type: string, format: date-time}
+        resendAvailableAt: {type: string, format: date-time}
+    VerifyWalletAddressChangeOtpInput:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: {type: string, pattern: "^[0-9]{6}$"}
     EmailPreferencesInput:
       type: object
       additionalProperties: false
@@ -1672,6 +2003,7 @@ components:
       additionalProperties: false
       required: [type, name, instructions, rewardAmount, required]
       properties:
+        id: {type: string, format: uuid}
         type:
           type: string
           enum: [telegram_channel, telegram_group, x, instagram, facebook, medium, youtube, daily_tapping, discord, tiktok, website_visit, other]
@@ -1680,6 +2012,50 @@ components:
         url: {type: ["string", "null"], format: uri, maxLength: 2048}
         rewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$", maxLength: 40}
         required: {type: boolean}
+    CampaignTaskPublic:
+      type: object
+      additionalProperties: false
+      required: [id, type, name, instructions, url, rewardAmount, required]
+      properties:
+        id: {type: string, format: uuid}
+        type:
+          type: string
+          enum: [telegram_channel, telegram_group, x, instagram, facebook, medium, youtube, daily_tapping, discord, tiktok, website_visit, other]
+        name: {type: string}
+        instructions: {type: string}
+        url: {type: ["string", "null"], format: uri}
+        rewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        required: {type: boolean}
+    CampaignTaskProgressItem:
+      type: object
+      additionalProperties: false
+      required: [taskId, completedAt]
+      properties:
+        taskId: {type: string, format: uuid}
+        completedAt: {type: ["string", "null"], format: date-time}
+    CampaignTaskProgressResponse:
+      type: object
+      additionalProperties: false
+      required: [campaignId, tasks, completedCount, earnedReward, tokenSymbol]
+      properties:
+        campaignId: {type: string, format: uuid}
+        tasks:
+          type: array
+          items: {$ref: "#/components/schemas/CampaignTaskProgressItem"}
+        completedCount: {type: integer, minimum: 0}
+        earnedReward: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        tokenSymbol: {type: string}
+    CampaignTaskCompletionResponse:
+      type: object
+      additionalProperties: false
+      required: [campaignId, taskId, completedAt, rewardAmount, tokenSymbol, newlyCompleted]
+      properties:
+        campaignId: {type: string, format: uuid}
+        taskId: {type: string, format: uuid}
+        completedAt: {type: string, format: date-time}
+        rewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        tokenSymbol: {type: string}
+        newlyCompleted: {type: boolean}
     ProjectCampaignInput:
       type: object
       additionalProperties: false
@@ -1690,6 +2066,7 @@ components:
         startsAt: {type: string, format: date-time}
         endsAt: {type: string, format: date-time}
         network: {type: string, minLength: 1, maxLength: 100}
+        campaignContractAddress: {type: ["string", "null"], maxLength: 256}
         tasks:
           type: array
           maxItems: 50
@@ -1768,7 +2145,7 @@ components:
         tokenSymbol: {type: string}
         tasks:
           type: array
-          items: {$ref: "#/components/schemas/CampaignTaskInput"}
+          items: {$ref: "#/components/schemas/CampaignTaskPublic"}
         referralRewardDetails: {type: ["string", "null"]}
         tokenDistributionDetails: {type: string}
         gasPayer: {type: string, enum: [project_owner, user]}

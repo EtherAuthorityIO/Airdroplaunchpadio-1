@@ -151,6 +151,29 @@ export async function sendSignupOtpEmail(
   if (!response.ok) throw new ResendDeliveryError(response.status, classifyError(response.status, body));
 }
 
+export async function sendWalletAddressChangeOtpEmail(
+  settings: EmailSetting,
+  recipient: string,
+  code: string,
+  networkName: string,
+  pendingAddress: string,
+): Promise<void> {
+  const response = await connectors.proxy("resend", "/emails", {
+    method: "POST",
+    headers: { "Idempotency-Key": `drop-connect-wallet-otp-${randomUUID()}` },
+    body: {
+      from: formatFrom(settings),
+      to: recipient,
+      subject: `Confirm your ${networkName} wallet change`,
+      text: `Your Drop Connect code to change the saved ${networkName} wallet is ${code}. It expires in 10 minutes. New address: ${pendingAddress}. If you did not request this change, ignore this email and keep your current wallet.`,
+      html: `<p>Your Drop Connect code to change the saved <strong>${escapeHtml(networkName)}</strong> wallet is:</p><p style="font-size:24px;font-weight:700;letter-spacing:6px">${escapeHtml(code)}</p><p>New address: <code>${escapeHtml(pendingAddress)}</code></p><p>It expires in 10 minutes. If you did not request this change, ignore this email and keep your current wallet.</p>`,
+      ...(settings.replyToEmail ? { reply_to: settings.replyToEmail } : {}),
+    },
+  });
+  const body = await readJson(response);
+  if (!response.ok) throw new ResendDeliveryError(response.status, classifyError(response.status, body));
+}
+
 export async function sendResendBatch(
   settings: EmailSetting,
   messages: EmailToSend[],

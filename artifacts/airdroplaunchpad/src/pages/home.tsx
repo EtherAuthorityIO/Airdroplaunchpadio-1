@@ -132,7 +132,8 @@ export default function Home() {
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground">
             Use one account to enter the User Panel, Project Desk, or Admin Panel. The server checks access for each
-            destination. Campaign, wallet, and reward features are not active yet; the status below reports live service readiness.
+            destination. Campaign tasks and network configuration are available in the signed-in panels. Browser wallet
+            addresses can be connected and saved; on-chain reward transfers are not enabled. The status below reports live service readiness.
           </p>
         </section>
 

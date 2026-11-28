@@ -45,6 +45,8 @@ import {
   projectAssetPath,
   projectRecord,
 } from "../../lib/project-desk";
+import { normalizeCampaignTasks } from "../../lib/campaign-tasks";
+import { getBlockchainNetwork } from "../../lib/blockchain";
 import { createProjectAssetUpload, isValidProjectImage } from "../../lib/project-asset-storage";
 import { HttpError } from "../../middlewares/errors";
 
@@ -69,20 +71,30 @@ function requiredCampaign(campaign: typeof projectCampaigns.$inferSelect | undef
 }
 
 function projectValues(input: ReturnType<typeof CreateProjectBody.parse>) {
+  const network = getBlockchainNetwork(input.network);
+  if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
   return {
     ...input,
+    network: network.name,
     logoPath: input.logoPath ?? null,
     bannerPath: input.bannerPath ?? null,
     additionalInformation: input.additionalInformation ?? null,
   };
 }
 
-function campaignValues(input: ReturnType<typeof CreateProjectCampaignBody.parse>) {
+function campaignValues(
+  input: ReturnType<typeof CreateProjectCampaignBody.parse>,
+  existingTasks: typeof projectCampaigns.$inferSelect["tasks"] = [],
+) {
+  const network = getBlockchainNetwork(input.network);
+  if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
   return {
     ...input,
+    network: network.name,
     startsAt: new Date(input.startsAt),
     endsAt: new Date(input.endsAt),
-    tasks: input.tasks.map((task) => ({ ...task, url: task.url ?? null })),
+    campaignContractAddress: input.campaignContractAddress?.trim() || null,
+    tasks: normalizeCampaignTasks(input.tasks, existingTasks),
     referralRewardDetails: input.referralRewardDetails ?? null,
   };
 }
@@ -371,7 +383,7 @@ router.patch("/project-desk/campaigns/:campaignId", async (req, res): Promise<vo
     )).limit(1);
   requiredProject(project);
   const updateValues = {
-    ...campaignValues(parsed.data),
+    ...campaignValues(parsed.data, campaign.tasks),
     tokenSymbol: project.tokenSymbol,
     status: campaign.publishedSnapshot ? "review_pending" : "draft",
     reviewReason: null,

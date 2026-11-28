@@ -113,5 +113,6 @@ test('keeps panel access behind the shared login and exposes only Project Listin
   }
   expect(screen.getByTestId('link-login')).toHaveAttribute('href', '/login');
   expect(screen.getByTestId('link-project-listing')).toHaveAttribute('href', '/login?panel=project_desk');
-  expect(screen.getByText(/campaign, wallet, and reward features are not active yet/i)).toBeVisible();
+  expect(screen.getByText(/browser wallet addresses can be connected and saved/i)).toBeVisible();
+  expect(screen.getByText(/on-chain reward transfers are not enabled/i)).toBeVisible();
 });

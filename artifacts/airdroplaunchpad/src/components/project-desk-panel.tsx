@@ -1,13 +1,14 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowUpRight, Check, FileCheck2, FolderKanban, ImagePlus, LoaderCircle, Plus, ShieldCheck, UploadCloud } from 'lucide-react';
 import {
   getGetMyProjectQueryKey, getGetProjectOwnerAccessQueryKey, getListMyProjectsQueryKey, getListMyProjectCampaignsQueryKey,
   useCreateProject, useCreateProjectCampaign, useGetProjectOwnerAccess, useListMyProjectCampaigns, useListMyProjects,
-  useRequestProjectAssetUploadUrl, useRequestProjectOwnerAccess, useSubmitProjectCampaignForReview, useSubmitProjectForReview,
+  useGetBlockchainNetworks, useRequestProjectAssetUploadUrl, useRequestProjectOwnerAccess, useSubmitProjectCampaignForReview, useSubmitProjectForReview,
   useUpdateMyProject, useUpdateProjectCampaign,
 } from '@workspace/api-client-react';
 import type { ProjectCampaignInput, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
+import { isValidTokenAmount, sumTokenAmounts } from '@/lib/token-amount';
 
 const control = 'mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15';
 const labelStyle = 'block text-xs font-semibold text-muted-foreground';
@@ -26,6 +27,8 @@ type ListingFormProps = {
 };
 
 export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingFormProps) {
+  const networkCatalog = useGetBlockchainNetworks();
+  const [selectedNetwork, setSelectedNetwork] = useState(initial?.network ?? '');
   const [socialLinks, setSocialLinks] = useState<ProjectSocialLink[]>(initial?.socialLinks ?? []);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
@@ -52,6 +55,10 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
     };
     if (data.socialLinks.some((link) => !/^https?:\/\//i.test(link.url))) {
       setError('Social links need a complete https:// or http:// address.');
+      return;
+    }
+    if (!networkCatalog.data?.items.some((network) => network.name === data.network)) {
+      setError('Choose one of the supported blockchain networks.');
       return;
     }
     setError('');
@@ -92,7 +99,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
         {field('tokenName', 'Token name', true)}
         {field('tokenSymbol', 'Token symbol', true)}
         {field('tokenContractAddress', 'Contract address', true)}
-        {field('network', 'Network', true, 'text', 'e.g. Ethereum')}
+        <label className={labelStyle}>Network<select name="network" required value={selectedNetwork} onChange={(event) => setSelectedNetwork(event.target.value)} data-testid="select-project-network" className={control}><option value="" disabled>Select a supported network</option>{initial?.network && !networkCatalog.data?.items.some((network) => network.name === initial.network) && <option value={initial.network} disabled>{initial.network} — select a supported network</option>}{networkCatalog.data?.items.map((network) => <option value={network.name} key={network.id}>{network.name}</option>)}</select>{networkCatalog.isError && <span role="alert" className="mt-1 block text-[11px] text-destructive">Network options could not load. <button type="button" onClick={() => networkCatalog.refetch()} className="underline">Retry</button></span>}</label>
         <label className={`${labelStyle} sm:col-span-2`}>Token details<textarea name="tokenDetails" required minLength={10} maxLength={10000} defaultValue={initial?.tokenDetails ?? ''} className={`${control} min-h-20`} placeholder="Utility, supply, and other token information" /></label>
         <label className={`${labelStyle} sm:col-span-2`}>Smart-contract details<textarea name="smartContractDetails" required minLength={10} maxLength={10000} defaultValue={initial?.smartContractDetails ?? ''} className={`${control} min-h-20`} placeholder="Audit status, verification, and relevant contract notes" /></label>
       </div>
@@ -103,13 +110,20 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
     </section>
     <label className={labelStyle}>Additional information <span className="font-normal">(optional)</span><textarea name="additionalInformation" maxLength={5000} defaultValue={initial?.additionalInformation ?? ''} className={`${control} min-h-20`} placeholder="Anything else reviewers should know" /></label>
     {error && <p role="alert" className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"><AlertCircle className="h-4 w-4 shrink-0" />{error}</p>}
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="max-w-lg text-[11px] leading-5 text-muted-foreground">Any edit to an approved listing returns for review. The currently approved version remains public until the revised listing is approved.</p><button type="submit" disabled={busy} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving listing…' : 'Save listing'}</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="max-w-lg text-[11px] leading-5 text-muted-foreground">Any edit to an approved listing returns for review. The currently approved version remains public until the revised listing is approved.</p><button type="submit" disabled={busy || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving listing…' : 'Save listing'}</button></div>
   </form>;
 }
 
-export function CampaignConfigurationForm({ initial, busy, onSubmit }: { initial?: ProjectCampaignInput | null; busy?: boolean; onSubmit: (data: ProjectCampaignSubmission) => void }) {
+export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', busy, onSubmit }: { initial?: ProjectCampaignInput | null; tokenSymbol?: string; busy?: boolean; onSubmit: (data: ProjectCampaignSubmission) => void }) {
+  const networkCatalog = useGetBlockchainNetworks();
+  const [selectedNetwork, setSelectedNetwork] = useState(initial?.network ?? '');
   const [tasks, setTasks] = useState(initial?.tasks ?? []);
   const [error, setError] = useState('');
+  const rewardsComplete = tasks.length > 0 && tasks.every((task) => isValidTokenAmount(task.rewardAmount.trim()));
+  const totalTaskReward = useMemo(
+    () => rewardsComplete ? sumTokenAmounts(tasks.map((task) => task.rewardAmount.trim())) : null,
+    [rewardsComplete, tasks],
+  );
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -130,6 +144,10 @@ export function CampaignConfigurationForm({ initial, busy, onSubmit }: { initial
       setError('Add at least one complete campaign task with its reward before saving.');
       return;
     }
+    if (!networkCatalog.data?.items.some((network) => network.name === String(form.get('network') ?? '').trim())) {
+      setError('Choose one of the supported blockchain networks.');
+      return;
+    }
     if (configuredTasks.some((task) => !/^[0-9]+(?:\.[0-9]{1,18})?$/.test(task.rewardAmount))) {
       setError('Each task reward must be a non-negative amount with up to 18 decimal places.');
       return;
@@ -146,6 +164,7 @@ export function CampaignConfigurationForm({ initial, busy, onSubmit }: { initial
       startsAt: startsAt.toISOString(),
       endsAt: endsAt.toISOString(),
       network: String(form.get('network') ?? '').trim(),
+      campaignContractAddress: String(form.get('campaignContractAddress') ?? '').trim() || null,
       tasks: configuredTasks,
       referralRewardDetails,
       tokenDistributionDetails: String(form.get('tokenDistributionDetails') ?? '').trim(),
@@ -155,7 +174,7 @@ export function CampaignConfigurationForm({ initial, busy, onSubmit }: { initial
   return <form onSubmit={submit} className="space-y-5" data-testid="form-campaign">
     <div className="grid gap-4 sm:grid-cols-2">
       <label className={labelStyle}>Campaign name<input name="name" required minLength={2} maxLength={120} defaultValue={initial?.name ?? ''} className={control} /></label>
-      <label className={labelStyle}>Network<input name="network" required defaultValue={initial?.network ?? ''} placeholder="e.g. Arbitrum" className={control} /></label>
+      <label className={labelStyle}>Network<select name="network" required value={selectedNetwork} onChange={(event) => setSelectedNetwork(event.target.value)} data-testid="select-campaign-network" className={control}><option value="" disabled>Select a supported network</option>{initial?.network && !networkCatalog.data?.items.some((network) => network.name === initial.network) && <option value={initial.network} disabled>{initial.network} — select a supported network</option>}{networkCatalog.data?.items.map((network) => <option value={network.name} key={network.id}>{network.name}</option>)}</select>{networkCatalog.isError && <span role="alert" className="mt-1 block text-[11px] text-destructive">Network options could not load. <button type="button" onClick={() => networkCatalog.refetch()} className="underline">Retry</button></span>}</label>
       <label className={labelStyle}>Campaign description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} className={`${control} min-h-24 sm:col-span-2`} placeholder="Tell participants what the campaign is about" /></label>
       <label className={labelStyle}>Starts<input name="startsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.startsAt)} className={control} /></label>
       <label className={labelStyle}>Ends<input name="endsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.endsAt)} className={control} /></label>
@@ -163,23 +182,31 @@ export function CampaignConfigurationForm({ initial, busy, onSubmit }: { initial
     <section className="rounded-xl border border-border/80 p-4">
        <div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-bold">Participation tasks</h3><p className="text-[11px] text-muted-foreground">Each task includes instructions, reward, and whether it is required.</p></div><button type="button" onClick={() => setTasks((items) => items.length < 50 ? [...items, { type: 'other', name: '', instructions: '', url: null, rewardAmount: '', required: true }] : items)} disabled={tasks.length >= 50} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-40"><Plus className="h-3.5 w-3.5" />Add task</button></div>
       {tasks.length === 0 && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">No tasks yet. Add a task to define how participants qualify.</p>}
-      <div className="space-y-3">{tasks.map((task, index) => <div key={index} className="rounded-lg bg-background/70 p-3">
+      <div className="space-y-3">{tasks.map((task, index) => <div key={task.id ?? index} className="rounded-lg bg-background/70 p-3">
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_.7fr_auto]">
           <select aria-label={`Task ${index + 1} type`} className={control} value={task.type} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, type: e.target.value as typeof task.type } : item))}>{['telegram_channel','telegram_group','x','instagram','facebook','medium','youtube','daily_tapping','discord','tiktok','website_visit','other'].map((type) => <option key={type} value={type}>{type.replaceAll('_', ' ')}</option>)}</select>
           <input aria-label={`Task ${index + 1} name`} className={control} placeholder="Task name" value={task.name} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} required />
-           <input aria-label={`Task ${index + 1} reward`} className={control} inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" placeholder="Token reward" value={task.rewardAmount} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, rewardAmount: e.target.value } : item))} required />
+          <input aria-label={`Task ${index + 1} reward`} data-testid={`input-task-reward-${index}`} className={control} inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" placeholder="Token reward" value={task.rewardAmount} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, rewardAmount: e.target.value } : item))} required />
           <button type="button" aria-label={`Remove task ${index + 1}`} onClick={() => setTasks((items) => items.filter((_, i) => i !== index))} className="rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-secondary">Remove</button>
         </div>
         <div className="mt-2 grid gap-2 sm:grid-cols-2"><textarea aria-label={`Task ${index + 1} instructions`} className={`${control} min-h-16`} placeholder="Instructions" value={task.instructions} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, instructions: e.target.value } : item))} required /><div className="space-y-2"><input aria-label={`Task ${index + 1} link`} className={control} type="url" placeholder="Task link (optional)" value={task.url ?? ''} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, url: e.target.value || null } : item))} /><label className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><input type="checkbox" checked={task.required} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, required: e.target.checked } : item))} />Required to qualify</label></div></div>
       </div>)}</div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/15 bg-primary/[.035] px-3 py-2.5" data-testid="total-task-reward">
+        <span className="text-xs font-semibold">Total task rewards</span>
+        <span className="font-mono text-sm font-bold text-primary" aria-live="polite">{totalTaskReward === null ? 'Enter valid rewards' : `${totalTaskReward} ${tokenSymbol}`}</span>
+      </div>
     </section>
     <div className="grid gap-4 sm:grid-cols-2">
       <label className={labelStyle}>Referral rewards<textarea name="referralRewardDetails" required minLength={1} maxLength={5000} defaultValue={initial?.referralRewardDetails ?? ''} className={`${control} min-h-20`} placeholder="Describe rewards, or state that no referral rewards are offered." /></label>
       <label className={labelStyle}>Token distribution details<textarea name="tokenDistributionDetails" required minLength={10} maxLength={5000} defaultValue={initial?.tokenDistributionDetails ?? ''} className={`${control} min-h-20`} placeholder="Allocation, vesting, and delivery schedule" /></label>
        <label className={labelStyle}>Gas payer<select name="gasPayer" required defaultValue={initial?.gasPayer ?? ''} className={control}><option value="" disabled>Select gas payer</option><option value="project_owner">Project owner</option><option value="user">Participant</option></select></label>
     </div>
+    <section className="rounded-xl border border-border/80 bg-background/50 p-4" data-testid="section-campaign-contract">
+      <div className="mb-3"><h3 className="text-sm font-bold">Campaign smart contract</h3><p className="mt-1 text-[11px] text-muted-foreground">Attach the campaign contract address after deployment. Leave blank until a real address is supplied; this configuration does not submit or verify transactions.</p></div>
+      <label className={labelStyle}>Campaign contract address <span className="font-normal">(optional)</span><input name="campaignContractAddress" type="text" maxLength={256} defaultValue={initial?.campaignContractAddress ?? ''} placeholder="Not attached yet" data-testid="input-campaign-contract-address" className={control} /></label>
+    </section>
     {error && <p role="alert" data-testid="alert-campaign-form" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{error}</p>}
-    <button type="submit" disabled={busy} data-testid="button-save-campaign" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving campaign…' : 'Save campaign configuration'}</button>
+    <button type="submit" disabled={busy || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-campaign" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving campaign…' : 'Save campaign configuration'}</button>
   </form>;
 }
 
@@ -299,10 +326,10 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
             <p className="mt-4 text-sm leading-6 text-muted-foreground">{activeProject.description}</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-lg bg-background/70 p-3"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Listing version</p><p className="mt-1 text-sm font-semibold">{activeProject.version} <span className="font-normal text-muted-foreground">· approved {activeProject.approvedVersion}</span></p></div><div className="rounded-lg bg-background/70 p-3"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Submitted</p><p className="mt-1 text-sm font-semibold">{dateText(activeProject.submittedAt)}</p></div></div>
              <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => setEditor('project')} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">Edit listing</button>{activeProject.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this project listing to Admin for review?')) submitReview.mutate({ projectId: activeProject.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Listing submitted for Admin review.'); }, onError: () => setFeedback('Could not submit this listing. Save complete project details and try again.') }); }} disabled={submitReview.isPending || activeProject.isLocked} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50"><FileCheck2 className="h-3.5 w-3.5" />Submit for review</button>}</div>
              <div className="mt-7 border-t border-border/70 pt-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Campaigns</p><h4 className="mt-1 text-base font-bold">Campaign configurations</h4></div><button onClick={() => { setActiveCampaignId(null); setEditor('campaign'); }} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-3.5 w-3.5" />Add campaign</button></div>
-               {campaignList.isLoading ? <div role="status" className="mt-4 space-y-2"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : campaignList.isError ? <p className="mt-4 text-xs text-destructive">Campaigns could not load. <button onClick={() => campaignList.refetch()} className="underline">Retry</button></p> : campaignList.data?.items.length ? <div className="mt-3 divide-y divide-border/70 rounded-lg border border-border/70">{campaignList.data.items.map((campaign) => <div key={campaign.id} className="flex flex-wrap items-center justify-between gap-3 p-3"><div><p className="text-sm font-semibold">{campaign.name}</p><p className="mt-1 font-mono text-[10px] text-muted-foreground">{campaign.network} · {campaign.status.replace('_', ' ')}</p>{(activeProject.isLocked || campaign.isLocked) && <p className="mt-1 text-[10px] font-semibold text-rose-800">{campaign.isLocked ? 'Locked by Admin' : 'Unavailable while the project is locked'}</p>}{campaign.reviewReason && <p className="mt-1 text-[10px] text-rose-800">{campaign.reviewReason}</p>}</div><div className="flex gap-2"><button onClick={() => { setActiveCampaignId(campaign.id); setEditor('campaign'); }} disabled={activeProject.isLocked || campaign.isLocked} title={campaign.isLocked || activeProject.isLocked ? 'This campaign cannot be edited while it is locked.' : undefined} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">Edit</button>{campaign.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this campaign configuration for Admin review?')) submitCampaignReview.mutate({ campaignId: campaign.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Campaign submitted for review.'); }, onError: () => setFeedback('Could not submit this campaign for review.') }); }} disabled={submitCampaignReview.isPending || activeProject.isLocked || campaign.isLocked} className="rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-semibold text-primary-foreground disabled:opacity-50">Submit review</button>}</div></div>)}</div> : <p className="mt-4 rounded-lg bg-muted/60 p-4 text-center text-xs text-muted-foreground">No campaign configuration yet.</p>}
+           {campaignList.isLoading ? <div role="status" className="mt-4 space-y-2"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : campaignList.isError ? <p className="mt-4 text-xs text-destructive">Campaigns could not load. <button onClick={() => campaignList.refetch()} className="underline">Retry</button></p> : campaignList.data?.items.length ? <div className="mt-3 divide-y divide-border/70 rounded-lg border border-border/70">{campaignList.data.items.map((campaign) => <div key={campaign.id} className="flex flex-wrap items-center justify-between gap-3 p-3"><div><p className="text-sm font-semibold">{campaign.name}</p><p className="mt-1 font-mono text-[10px] text-muted-foreground">{campaign.network} · {campaign.status.replace('_', ' ')}</p><p className="mt-1 break-all text-[10px] text-muted-foreground">Campaign contract: <span className="font-mono text-foreground">{campaign.campaignContractAddress ?? 'Not attached yet'}</span></p>{(activeProject.isLocked || campaign.isLocked) && <p className="mt-1 text-[10px] font-semibold text-rose-800">{campaign.isLocked ? 'Locked by Admin' : 'Unavailable while the project is locked'}</p>}{campaign.reviewReason && <p className="mt-1 text-[10px] text-rose-800">{campaign.reviewReason}</p>}</div><div className="flex gap-2"><button onClick={() => { setActiveCampaignId(campaign.id); setEditor('campaign'); }} disabled={activeProject.isLocked || campaign.isLocked} title={campaign.isLocked || activeProject.isLocked ? 'This campaign cannot be edited while it is locked.' : undefined} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">Edit</button>{campaign.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this campaign configuration for Admin review?')) submitCampaignReview.mutate({ campaignId: campaign.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Campaign submitted for review.'); }, onError: () => setFeedback('Could not submit this campaign for review.') }); }} disabled={submitCampaignReview.isPending || activeProject.isLocked || campaign.isLocked} className="rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-semibold text-primary-foreground disabled:opacity-50">Submit review</button>}</div></div>)}</div> : <p className="mt-4 rounded-lg bg-muted/60 p-4 text-center text-xs text-muted-foreground">No campaign configuration yet.</p>}
             </div>
           </>}
-          {editor === 'campaign' && activeProject && <><div className="mb-5 flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeCampaignId ? 'Edit campaign' : 'New campaign'} · {activeProject.name}</p><h3 className="font-display mt-1 text-xl font-bold">Campaign setup</h3><p className="mt-1 text-xs text-muted-foreground">Campaign edits also require Admin review before publication.</p></div><button onClick={() => setEditor(null)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Cancel</button></div><CampaignConfigurationForm key={activeCampaignId ?? 'new-campaign'} initial={campaignList.data?.items.find((item) => item.id === activeCampaignId)} busy={createCampaign.isPending || updateCampaign.isPending} onSubmit={saveCampaign} /></>}
+          {editor === 'campaign' && activeProject && <><div className="mb-5 flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeCampaignId ? 'Edit campaign' : 'New campaign'} · {activeProject.name}</p><h3 className="font-display mt-1 text-xl font-bold">Campaign setup</h3><p className="mt-1 text-xs text-muted-foreground">Campaign edits also require Admin review before publication.</p></div><button onClick={() => setEditor(null)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Cancel</button></div><CampaignConfigurationForm key={activeCampaignId ?? 'new-campaign'} initial={campaignList.data?.items.find((item) => item.id === activeCampaignId)} tokenSymbol={activeProject.tokenSymbol} busy={createCampaign.isPending || updateCampaign.isPending} onSubmit={saveCampaign} /></>}
         </div>
       </div>}
     {feedback && <div role="status" className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-primary"><Check className="h-4 w-4 shrink-0" />{feedback}<button aria-label="Dismiss message" onClick={() => setFeedback('')} className="ml-auto text-xs underline">Dismiss</button></div>}

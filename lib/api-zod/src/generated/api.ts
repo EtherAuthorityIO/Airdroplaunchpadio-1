@@ -9,6 +9,27 @@ import * as zod from 'zod';
 
 
 /**
+ * Returns supported network metadata and adapter readiness; it does not imply RPC connectivity or transaction support.
+ * @summary List supported blockchain networks
+ */
+export const getBlockchainNetworksResponseItemsMin = 15;
+export const getBlockchainNetworksResponseItemsMax = 15;
+
+
+
+export const GetBlockchainNetworksResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "family": zod.enum(['evm', 'solana', 'tron', 'hyperliquid', 'bitcoin_utxo', 'stellar', 'near']),
+  "chainId": zod.string().nullable(),
+  "addressFormat": zod.enum(['evm_hex', 'solana_base58', 'tron_base58', 'network_specific', 'bitcoin_script', 'stellar_strkey', 'near_account']),
+  "integrationStatus": zod.enum(['configuration_required'])
+})).min(getBlockchainNetworksResponseItemsMin).max(getBlockchainNetworksResponseItemsMax)
+})
+
+
+/**
  * @summary Process liveness
  */
 export const GetLivenessResponse = zod.object({
@@ -136,6 +157,96 @@ export const UpdateEmailPreferencesBody = zod.object({
 export const UpdateEmailPreferencesResponse = zod.object({
   "marketingSubscribed": zod.boolean(),
   "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List the signed-in user's saved wallet addresses
+ */
+export const ListAccountWalletsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "networkId": zod.string(),
+  "networkName": zod.string(),
+  "address": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Save the initial wallet address for one blockchain network
+ */
+export const SaveAccountWalletParams = zod.object({
+  "networkId": zod.coerce.string()
+})
+
+export const saveAccountWalletBodyAddressMax = 128;
+
+
+
+export const SaveAccountWalletBody = zod.object({
+  "address": zod.string().min(1).max(saveAccountWalletBodyAddressMax)
+})
+
+export const SaveAccountWalletResponse = zod.object({
+  "wallet": zod.object({
+  "id": zod.uuid(),
+  "networkId": zod.string(),
+  "networkName": zod.string(),
+  "address": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Send an email OTP before changing a saved wallet address
+ */
+export const RequestWalletAddressChangeOtpParams = zod.object({
+  "networkId": zod.coerce.string()
+})
+
+export const requestWalletAddressChangeOtpBodyAddressMax = 128;
+
+
+
+export const RequestWalletAddressChangeOtpBody = zod.object({
+  "address": zod.string().min(1).max(requestWalletAddressChangeOtpBodyAddressMax)
+})
+
+export const RequestWalletAddressChangeOtpResponse = zod.object({
+  "message": zod.string(),
+  "expiresAt": zod.coerce.date(),
+  "resendAvailableAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Verify the email OTP and replace one saved wallet address
+ */
+export const VerifyWalletAddressChangeOtpParams = zod.object({
+  "networkId": zod.coerce.string()
+})
+
+export const verifyWalletAddressChangeOtpBodyCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const VerifyWalletAddressChangeOtpBody = zod.object({
+  "code": zod.string().regex(verifyWalletAddressChangeOtpBodyCodeRegExp)
+})
+
+export const VerifyWalletAddressChangeOtpResponse = zod.object({
+  "wallet": zod.object({
+  "id": zod.uuid(),
+  "networkId": zod.string(),
+  "networkName": zod.string(),
+  "address": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
 })
 
 
@@ -933,6 +1044,8 @@ export const listMyProjectCampaignsResponseItemsItemOneDescriptionMax = 10000;
 
 export const listMyProjectCampaignsResponseItemsItemOneNetworkMax = 100;
 
+export const listMyProjectCampaignsResponseItemsItemOneCampaignContractAddressMax = 256;
+
 export const listMyProjectCampaignsResponseItemsItemOneTasksItemNameMin = 2;
 export const listMyProjectCampaignsResponseItemsItemOneTasksItemNameMax = 120;
 
@@ -960,7 +1073,9 @@ export const ListMyProjectCampaignsResponse = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(listMyProjectCampaignsResponseItemsItemOneNetworkMax),
+  "campaignContractAddress": zod.string().max(listMyProjectCampaignsResponseItemsItemOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(listMyProjectCampaignsResponseItemsItemOneTasksItemNameMin).max(listMyProjectCampaignsResponseItemsItemOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(listMyProjectCampaignsResponseItemsItemOneTasksItemInstructionsMax),
@@ -998,6 +1113,8 @@ export const createProjectCampaignBodyOneDescriptionMin = 20;
 export const createProjectCampaignBodyOneDescriptionMax = 10000;
 
 export const createProjectCampaignBodyOneNetworkMax = 100;
+
+export const createProjectCampaignBodyOneCampaignContractAddressMax = 256;
 
 export const createProjectCampaignBodyOneTasksItemNameMin = 2;
 export const createProjectCampaignBodyOneTasksItemNameMax = 120;
@@ -1040,7 +1157,9 @@ export const CreateProjectCampaignBody = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(createProjectCampaignBodyOneNetworkMax),
+  "campaignContractAddress": zod.string().max(createProjectCampaignBodyOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(createProjectCampaignBodyOneTasksItemNameMin).max(createProjectCampaignBodyOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(createProjectCampaignBodyOneTasksItemInstructionsMax),
@@ -1054,6 +1173,7 @@ export const CreateProjectCampaignBody = zod.object({
 }).and(zod.object({
   "referralRewardDetails": zod.string().min(1).max(createProjectCampaignBodyTwoReferralRewardDetailsMax),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(createProjectCampaignBodyTwoTasksItemNameMin).max(createProjectCampaignBodyTwoTasksItemNameMax),
   "instructions": zod.string().min(1).max(createProjectCampaignBodyTwoTasksItemInstructionsMax),
@@ -1070,6 +1190,8 @@ export const createProjectCampaignResponseOneDescriptionMin = 20;
 export const createProjectCampaignResponseOneDescriptionMax = 10000;
 
 export const createProjectCampaignResponseOneNetworkMax = 100;
+
+export const createProjectCampaignResponseOneCampaignContractAddressMax = 256;
 
 export const createProjectCampaignResponseOneTasksItemNameMin = 2;
 export const createProjectCampaignResponseOneTasksItemNameMax = 120;
@@ -1097,7 +1219,9 @@ export const CreateProjectCampaignResponse = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(createProjectCampaignResponseOneNetworkMax),
+  "campaignContractAddress": zod.string().max(createProjectCampaignResponseOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(createProjectCampaignResponseOneTasksItemNameMin).max(createProjectCampaignResponseOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(createProjectCampaignResponseOneTasksItemInstructionsMax),
@@ -1161,6 +1285,8 @@ export const updateProjectCampaignBodyOneDescriptionMax = 10000;
 
 export const updateProjectCampaignBodyOneNetworkMax = 100;
 
+export const updateProjectCampaignBodyOneCampaignContractAddressMax = 256;
+
 export const updateProjectCampaignBodyOneTasksItemNameMin = 2;
 export const updateProjectCampaignBodyOneTasksItemNameMax = 120;
 
@@ -1202,7 +1328,9 @@ export const UpdateProjectCampaignBody = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(updateProjectCampaignBodyOneNetworkMax),
+  "campaignContractAddress": zod.string().max(updateProjectCampaignBodyOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(updateProjectCampaignBodyOneTasksItemNameMin).max(updateProjectCampaignBodyOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(updateProjectCampaignBodyOneTasksItemInstructionsMax),
@@ -1216,6 +1344,7 @@ export const UpdateProjectCampaignBody = zod.object({
 }).and(zod.object({
   "referralRewardDetails": zod.string().min(1).max(updateProjectCampaignBodyTwoReferralRewardDetailsMax),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(updateProjectCampaignBodyTwoTasksItemNameMin).max(updateProjectCampaignBodyTwoTasksItemNameMax),
   "instructions": zod.string().min(1).max(updateProjectCampaignBodyTwoTasksItemInstructionsMax),
@@ -1232,6 +1361,8 @@ export const updateProjectCampaignResponseOneDescriptionMin = 20;
 export const updateProjectCampaignResponseOneDescriptionMax = 10000;
 
 export const updateProjectCampaignResponseOneNetworkMax = 100;
+
+export const updateProjectCampaignResponseOneCampaignContractAddressMax = 256;
 
 export const updateProjectCampaignResponseOneTasksItemNameMin = 2;
 export const updateProjectCampaignResponseOneTasksItemNameMax = 120;
@@ -1259,7 +1390,9 @@ export const UpdateProjectCampaignResponse = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(updateProjectCampaignResponseOneNetworkMax),
+  "campaignContractAddress": zod.string().max(updateProjectCampaignResponseOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(updateProjectCampaignResponseOneTasksItemNameMin).max(updateProjectCampaignResponseOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(updateProjectCampaignResponseOneTasksItemInstructionsMax),
@@ -1297,6 +1430,8 @@ export const submitProjectCampaignForReviewResponseOneDescriptionMax = 10000;
 
 export const submitProjectCampaignForReviewResponseOneNetworkMax = 100;
 
+export const submitProjectCampaignForReviewResponseOneCampaignContractAddressMax = 256;
+
 export const submitProjectCampaignForReviewResponseOneTasksItemNameMin = 2;
 export const submitProjectCampaignForReviewResponseOneTasksItemNameMax = 120;
 
@@ -1323,7 +1458,9 @@ export const SubmitProjectCampaignForReviewResponse = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(submitProjectCampaignForReviewResponseOneNetworkMax),
+  "campaignContractAddress": zod.string().max(submitProjectCampaignForReviewResponseOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(submitProjectCampaignForReviewResponseOneTasksItemNameMin).max(submitProjectCampaignForReviewResponseOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(submitProjectCampaignForReviewResponseOneTasksItemInstructionsMax),
@@ -1344,6 +1481,52 @@ export const SubmitProjectCampaignForReviewResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
+
+
+/**
+ * @summary Get the signed-in user's saved task progress for an approved campaign
+ */
+export const GetCampaignTaskProgressParams = zod.object({
+  "campaignId": zod.uuid()
+})
+
+export const getCampaignTaskProgressResponseCompletedCountMin = 0;
+
+export const getCampaignTaskProgressResponseEarnedRewardRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+
+
+export const GetCampaignTaskProgressResponse = zod.object({
+  "campaignId": zod.uuid(),
+  "tasks": zod.array(zod.object({
+  "taskId": zod.uuid(),
+  "completedAt": zod.coerce.date().nullable()
+})),
+  "completedCount": zod.int().min(getCampaignTaskProgressResponseCompletedCountMin),
+  "earnedReward": zod.string().regex(getCampaignTaskProgressResponseEarnedRewardRegExp),
+  "tokenSymbol": zod.string()
+})
+
+
+/**
+ * Records the click event only. It does not verify that the user followed, subscribed, or posted on an external platform.
+ * @summary Record the signed-in user's click on a task action
+ */
+export const CompleteCampaignTaskParams = zod.object({
+  "campaignId": zod.uuid(),
+  "taskId": zod.uuid()
+})
+
+export const completeCampaignTaskResponseRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+
+
+export const CompleteCampaignTaskResponse = zod.object({
+  "campaignId": zod.uuid(),
+  "taskId": zod.uuid(),
+  "completedAt": zod.coerce.date(),
+  "rewardAmount": zod.string().regex(completeCampaignTaskResponseRewardAmountRegExp),
+  "tokenSymbol": zod.string(),
+  "newlyCompleted": zod.boolean()
+})
 
 
 /**
@@ -1724,6 +1907,8 @@ export const listAdminProjectCampaignsResponseItemsItemOneDescriptionMax = 10000
 
 export const listAdminProjectCampaignsResponseItemsItemOneNetworkMax = 100;
 
+export const listAdminProjectCampaignsResponseItemsItemOneCampaignContractAddressMax = 256;
+
 export const listAdminProjectCampaignsResponseItemsItemOneTasksItemNameMin = 2;
 export const listAdminProjectCampaignsResponseItemsItemOneTasksItemNameMax = 120;
 
@@ -1751,7 +1936,9 @@ export const ListAdminProjectCampaignsResponse = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(listAdminProjectCampaignsResponseItemsItemOneNetworkMax),
+  "campaignContractAddress": zod.string().max(listAdminProjectCampaignsResponseItemsItemOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(listAdminProjectCampaignsResponseItemsItemOneTasksItemNameMin).max(listAdminProjectCampaignsResponseItemsItemOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(listAdminProjectCampaignsResponseItemsItemOneTasksItemInstructionsMax),
@@ -1789,6 +1976,8 @@ export const adminUpdateProjectCampaignBodyOneDescriptionMin = 20;
 export const adminUpdateProjectCampaignBodyOneDescriptionMax = 10000;
 
 export const adminUpdateProjectCampaignBodyOneNetworkMax = 100;
+
+export const adminUpdateProjectCampaignBodyOneCampaignContractAddressMax = 256;
 
 export const adminUpdateProjectCampaignBodyOneTasksItemNameMin = 2;
 export const adminUpdateProjectCampaignBodyOneTasksItemNameMax = 120;
@@ -1831,7 +2020,9 @@ export const AdminUpdateProjectCampaignBody = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(adminUpdateProjectCampaignBodyOneNetworkMax),
+  "campaignContractAddress": zod.string().max(adminUpdateProjectCampaignBodyOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(adminUpdateProjectCampaignBodyOneTasksItemNameMin).max(adminUpdateProjectCampaignBodyOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(adminUpdateProjectCampaignBodyOneTasksItemInstructionsMax),
@@ -1845,6 +2036,7 @@ export const AdminUpdateProjectCampaignBody = zod.object({
 }).and(zod.object({
   "referralRewardDetails": zod.string().min(1).max(adminUpdateProjectCampaignBodyTwoReferralRewardDetailsMax),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(adminUpdateProjectCampaignBodyTwoTasksItemNameMin).max(adminUpdateProjectCampaignBodyTwoTasksItemNameMax),
   "instructions": zod.string().min(1).max(adminUpdateProjectCampaignBodyTwoTasksItemInstructionsMax),
@@ -1861,6 +2053,8 @@ export const adminUpdateProjectCampaignResponseOneDescriptionMin = 20;
 export const adminUpdateProjectCampaignResponseOneDescriptionMax = 10000;
 
 export const adminUpdateProjectCampaignResponseOneNetworkMax = 100;
+
+export const adminUpdateProjectCampaignResponseOneCampaignContractAddressMax = 256;
 
 export const adminUpdateProjectCampaignResponseOneTasksItemNameMin = 2;
 export const adminUpdateProjectCampaignResponseOneTasksItemNameMax = 120;
@@ -1888,7 +2082,9 @@ export const AdminUpdateProjectCampaignResponse = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(adminUpdateProjectCampaignResponseOneNetworkMax),
+  "campaignContractAddress": zod.string().max(adminUpdateProjectCampaignResponseOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(adminUpdateProjectCampaignResponseOneTasksItemNameMin).max(adminUpdateProjectCampaignResponseOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(adminUpdateProjectCampaignResponseOneTasksItemInstructionsMax),
@@ -1935,6 +2131,8 @@ export const reviewProjectCampaignResponseOneDescriptionMax = 10000;
 
 export const reviewProjectCampaignResponseOneNetworkMax = 100;
 
+export const reviewProjectCampaignResponseOneCampaignContractAddressMax = 256;
+
 export const reviewProjectCampaignResponseOneTasksItemNameMin = 2;
 export const reviewProjectCampaignResponseOneTasksItemNameMax = 120;
 
@@ -1961,7 +2159,9 @@ export const ReviewProjectCampaignResponse = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(reviewProjectCampaignResponseOneNetworkMax),
+  "campaignContractAddress": zod.string().max(reviewProjectCampaignResponseOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(reviewProjectCampaignResponseOneTasksItemNameMin).max(reviewProjectCampaignResponseOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(reviewProjectCampaignResponseOneTasksItemInstructionsMax),
@@ -2004,6 +2204,8 @@ export const updateProjectCampaignControlsResponseOneDescriptionMax = 10000;
 
 export const updateProjectCampaignControlsResponseOneNetworkMax = 100;
 
+export const updateProjectCampaignControlsResponseOneCampaignContractAddressMax = 256;
+
 export const updateProjectCampaignControlsResponseOneTasksItemNameMin = 2;
 export const updateProjectCampaignControlsResponseOneTasksItemNameMax = 120;
 
@@ -2030,7 +2232,9 @@ export const UpdateProjectCampaignControlsResponse = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(updateProjectCampaignControlsResponseOneNetworkMax),
+  "campaignContractAddress": zod.string().max(updateProjectCampaignControlsResponseOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
   "name": zod.string().min(updateProjectCampaignControlsResponseOneTasksItemNameMin).max(updateProjectCampaignControlsResponseOneTasksItemNameMax),
   "instructions": zod.string().min(1).max(updateProjectCampaignControlsResponseOneTasksItemInstructionsMax),
@@ -2090,16 +2294,6 @@ export const listPublicProjectsResponseItemsItemOneSocialLinksMax = 20;
 
 export const listPublicProjectsResponseItemsItemOneAdditionalInformationMax = 5000;
 
-export const listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemNameMin = 2;
-export const listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemNameMax = 120;
-
-export const listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemInstructionsMax = 5000;
-
-export const listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemUrlMax = 2048;
-
-export const listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemRewardAmountMax = 40;
-
-
 export const listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
@@ -2132,11 +2326,12 @@ export const ListPublicProjectsResponse = zod.object({
   "network": zod.string(),
   "tokenSymbol": zod.string(),
   "tasks": zod.array(zod.object({
+  "id": zod.uuid(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
-  "name": zod.string().min(listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemNameMin).max(listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemNameMax),
-  "instructions": zod.string().min(1).max(listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemInstructionsMax),
-  "url": zod.url().max(listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemUrlMax).nullish(),
-  "rewardAmount": zod.string().max(listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemRewardAmountMax).regex(listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemRewardAmountRegExp),
+  "name": zod.string(),
+  "instructions": zod.string(),
+  "url": zod.url().nullable(),
+  "rewardAmount": zod.string().regex(listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemRewardAmountRegExp),
   "required": zod.boolean()
 })),
   "referralRewardDetails": zod.string().nullable(),

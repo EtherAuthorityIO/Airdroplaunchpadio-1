@@ -29,6 +29,27 @@
       "when": 1795792617983,
       "tag": "0003_great_hedge_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795838615786,
+      "tag": "0004_lyrical_giant_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795840867361,
+      "tag": "0005_brainy_guardsmen",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795841736173,
+      "tag": "0006_brainy_living_mummy",
+      "breakpoints": true
     }
   ]
 }

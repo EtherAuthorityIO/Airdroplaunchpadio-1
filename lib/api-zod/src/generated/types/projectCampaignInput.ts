@@ -26,6 +26,11 @@ export interface ProjectCampaignInput {
      * @maxLength 100
      */
   network: string;
+  /**
+     * @maxLength 256
+     * @nullable
+     */
+  campaignContractAddress?: string | null;
   /** @maxItems 50 */
   tasks: CampaignTaskInput[];
   /**

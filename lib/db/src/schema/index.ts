@@ -21,3 +21,5 @@ export * from "./foundation";
 export * from "./auth-user";
 export * from "./communications";
 export * from "./project-desk";
+export * from "./campaign-task-progress";
+export * from "./wallets";

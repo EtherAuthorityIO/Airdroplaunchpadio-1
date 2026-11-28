@@ -82,6 +82,12 @@
   },
   "dependencies": {
     "@clerk/react": "^6.19.7",
-    "@clerk/themes": "^2.4.57"
+    "@clerk/themes": "^2.4.57",
+    "@near-wallet-selector/core": "^10.1.4",
+    "@near-wallet-selector/meteor-wallet": "^10.1.4",
+    "@near-wallet-selector/modal-ui": "^10.1.4",
+    "@near-wallet-selector/my-near-wallet": "^10.1.4",
+    "@stellar/freighter-api": "^6.0.1",
+    "near-api-js": "^6.5.1"
   }
 }

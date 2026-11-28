@@ -26,9 +26,15 @@ import type {
 
 import type {
   AccountProfile,
+  AccountWalletInput,
+  AccountWalletList,
+  AccountWalletResponse,
   AdminActivityList,
   AdminProjectOwnerRequests,
   ApiError,
+  BlockchainNetworkList,
+  CampaignTaskCompletionResponse,
+  CampaignTaskProgressResponse,
   EmailCampaign,
   EmailCampaignInput,
   EmailCampaignList,
@@ -62,7 +68,9 @@ import type {
   SignupEmailOtpRequest,
   SignupEmailOtpRequestResponse,
   SignupEmailOtpVerified,
-  SignupEmailOtpVerify
+  SignupEmailOtpVerify,
+  VerifyWalletAddressChangeOtpInput,
+  WalletAddressChangeOtpResponse
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -91,6 +99,108 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetBlockchainNetworksUrl = () => {
+
+
+
+
+  return `/api/blockchain/networks`
+}
+
+/**
+ * Returns supported network metadata and adapter readiness; it does not imply RPC connectivity or transaction support.
+ * @summary List supported blockchain networks
+ */
+export const getBlockchainNetworks = async ( options?: Parameters<typeof customFetch>[1]): Promise<BlockchainNetworkList> => {
+
+  return customFetch<BlockchainNetworkList>(getGetBlockchainNetworksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBlockchainNetworksQueryKey = () => {
+    return [
+    `/api/blockchain/networks`
+    ] as const;
+    }
+
+
+export const getGetBlockchainNetworksQueryOptions = <TData = Awaited<ReturnType<typeof getBlockchainNetworks>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBlockchainNetworks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBlockchainNetworksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBlockchainNetworks>>> = ({ signal }) => getBlockchainNetworks({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBlockchainNetworks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBlockchainNetworksQueryResult = NonNullable<Awaited<ReturnType<typeof getBlockchainNetworks>>>
+export type GetBlockchainNetworksQueryError = ErrorType<unknown>
+
+
+export function useGetBlockchainNetworks<TData = Awaited<ReturnType<typeof getBlockchainNetworks>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBlockchainNetworks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBlockchainNetworks>>,
+          TError,
+          Awaited<ReturnType<typeof getBlockchainNetworks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBlockchainNetworks<TData = Awaited<ReturnType<typeof getBlockchainNetworks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBlockchainNetworks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBlockchainNetworks>>,
+          TError,
+          Awaited<ReturnType<typeof getBlockchainNetworks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBlockchainNetworks<TData = Awaited<ReturnType<typeof getBlockchainNetworks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBlockchainNetworks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List supported blockchain networks
+ */
+
+export function useGetBlockchainNetworks<TData = Awaited<ReturnType<typeof getBlockchainNetworks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBlockchainNetworks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBlockchainNetworksQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetLivenessUrl = () => {
 
@@ -950,6 +1060,374 @@ export const useUpdateEmailPreferences = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getUpdateEmailPreferencesMutationOptions(options), queryClient);
+    }
+
+export const getListAccountWalletsUrl = () => {
+
+
+
+
+  return `/api/account/wallets`
+}
+
+/**
+ * @summary List the signed-in user's saved wallet addresses
+ */
+export const listAccountWallets = async ( options?: Parameters<typeof customFetch>[1]): Promise<AccountWalletList> => {
+
+  return customFetch<AccountWalletList>(getListAccountWalletsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAccountWalletsQueryKey = () => {
+    return [
+    `/api/account/wallets`
+    ] as const;
+    }
+
+
+export const getListAccountWalletsQueryOptions = <TData = Awaited<ReturnType<typeof listAccountWallets>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountWallets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAccountWalletsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccountWallets>>> = ({ signal }) => listAccountWallets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAccountWallets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAccountWalletsQueryResult = NonNullable<Awaited<ReturnType<typeof listAccountWallets>>>
+export type ListAccountWalletsQueryError = ErrorType<ApiError>
+
+
+export function useListAccountWallets<TData = Awaited<ReturnType<typeof listAccountWallets>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountWallets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountWallets>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountWallets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAccountWallets<TData = Awaited<ReturnType<typeof listAccountWallets>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountWallets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountWallets>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountWallets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAccountWallets<TData = Awaited<ReturnType<typeof listAccountWallets>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountWallets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List the signed-in user's saved wallet addresses
+ */
+
+export function useListAccountWallets<TData = Awaited<ReturnType<typeof listAccountWallets>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountWallets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAccountWalletsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveAccountWalletUrl = (networkId: string,) => {
+
+
+
+
+  return `/api/account/wallets/${networkId}`
+}
+
+/**
+ * @summary Save the initial wallet address for one blockchain network
+ */
+export const saveAccountWallet = async (networkId: string,
+    accountWalletInput: AccountWalletInput, options?: Parameters<typeof customFetch>[1]): Promise<AccountWalletResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AccountWalletResponse>(getSaveAccountWalletUrl(networkId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(accountWalletInput)
+  }
+);}
+
+
+
+
+
+export const getSaveAccountWalletMutationKey = () => ['saveAccountWallet'] as const;
+
+export const getSaveAccountWalletMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAccountWallet>>, TError,SaveAccountWalletMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveAccountWallet>>, TError,SaveAccountWalletMutationVariables, TContext> => {
+
+const mutationKey = getSaveAccountWalletMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveAccountWallet>>, SaveAccountWalletMutationVariables> = (props) => {
+          const {networkId,data} = props ?? {};
+
+          return  saveAccountWallet(networkId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveAccountWalletMutationResult = NonNullable<Awaited<ReturnType<typeof saveAccountWallet>>>
+    export type SaveAccountWalletMutationBody = BodyType<AccountWalletInput>
+    export type SaveAccountWalletMutationError = ErrorType<ApiError>
+    export type SaveAccountWalletMutationVariables = {networkId: string;data: BodyType<AccountWalletInput>}
+
+    /**
+ * @summary Save the initial wallet address for one blockchain network
+ */
+export const useSaveAccountWallet = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAccountWallet>>, TError,SaveAccountWalletMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveAccountWallet>>,
+        TError,
+        SaveAccountWalletMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveAccountWalletMutationOptions(options), queryClient);
+    }
+
+export const getRequestWalletAddressChangeOtpUrl = (networkId: string,) => {
+
+
+
+
+  return `/api/account/wallets/${networkId}/change-otp`
+}
+
+/**
+ * @summary Send an email OTP before changing a saved wallet address
+ */
+export const requestWalletAddressChangeOtp = async (networkId: string,
+    accountWalletInput: AccountWalletInput, options?: Parameters<typeof customFetch>[1]): Promise<WalletAddressChangeOtpResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WalletAddressChangeOtpResponse>(getRequestWalletAddressChangeOtpUrl(networkId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(accountWalletInput)
+  }
+);}
+
+
+
+
+
+export const getRequestWalletAddressChangeOtpMutationKey = () => ['requestWalletAddressChangeOtp'] as const;
+
+export const getRequestWalletAddressChangeOtpMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestWalletAddressChangeOtp>>, TError,RequestWalletAddressChangeOtpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestWalletAddressChangeOtp>>, TError,RequestWalletAddressChangeOtpMutationVariables, TContext> => {
+
+const mutationKey = getRequestWalletAddressChangeOtpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestWalletAddressChangeOtp>>, RequestWalletAddressChangeOtpMutationVariables> = (props) => {
+          const {networkId,data} = props ?? {};
+
+          return  requestWalletAddressChangeOtp(networkId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestWalletAddressChangeOtpMutationResult = NonNullable<Awaited<ReturnType<typeof requestWalletAddressChangeOtp>>>
+    export type RequestWalletAddressChangeOtpMutationBody = BodyType<AccountWalletInput>
+    export type RequestWalletAddressChangeOtpMutationError = ErrorType<ApiError>
+    export type RequestWalletAddressChangeOtpMutationVariables = {networkId: string;data: BodyType<AccountWalletInput>}
+
+    /**
+ * @summary Send an email OTP before changing a saved wallet address
+ */
+export const useRequestWalletAddressChangeOtp = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestWalletAddressChangeOtp>>, TError,RequestWalletAddressChangeOtpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestWalletAddressChangeOtp>>,
+        TError,
+        RequestWalletAddressChangeOtpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestWalletAddressChangeOtpMutationOptions(options), queryClient);
+    }
+
+export const getVerifyWalletAddressChangeOtpUrl = (networkId: string,) => {
+
+
+
+
+  return `/api/account/wallets/${networkId}/change-otp/verify`
+}
+
+/**
+ * @summary Verify the email OTP and replace one saved wallet address
+ */
+export const verifyWalletAddressChangeOtp = async (networkId: string,
+    verifyWalletAddressChangeOtpInput: VerifyWalletAddressChangeOtpInput, options?: Parameters<typeof customFetch>[1]): Promise<AccountWalletResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AccountWalletResponse>(getVerifyWalletAddressChangeOtpUrl(networkId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(verifyWalletAddressChangeOtpInput)
+  }
+);}
+
+
+
+
+
+export const getVerifyWalletAddressChangeOtpMutationKey = () => ['verifyWalletAddressChangeOtp'] as const;
+
+export const getVerifyWalletAddressChangeOtpMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyWalletAddressChangeOtp>>, TError,VerifyWalletAddressChangeOtpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyWalletAddressChangeOtp>>, TError,VerifyWalletAddressChangeOtpMutationVariables, TContext> => {
+
+const mutationKey = getVerifyWalletAddressChangeOtpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyWalletAddressChangeOtp>>, VerifyWalletAddressChangeOtpMutationVariables> = (props) => {
+          const {networkId,data} = props ?? {};
+
+          return  verifyWalletAddressChangeOtp(networkId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyWalletAddressChangeOtpMutationResult = NonNullable<Awaited<ReturnType<typeof verifyWalletAddressChangeOtp>>>
+    export type VerifyWalletAddressChangeOtpMutationBody = BodyType<VerifyWalletAddressChangeOtpInput>
+    export type VerifyWalletAddressChangeOtpMutationError = ErrorType<ApiError>
+    export type VerifyWalletAddressChangeOtpMutationVariables = {networkId: string;data: BodyType<VerifyWalletAddressChangeOtpInput>}
+
+    /**
+ * @summary Verify the email OTP and replace one saved wallet address
+ */
+export const useVerifyWalletAddressChangeOtp = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyWalletAddressChangeOtp>>, TError,VerifyWalletAddressChangeOtpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyWalletAddressChangeOtp>>,
+        TError,
+        VerifyWalletAddressChangeOtpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyWalletAddressChangeOtpMutationOptions(options), queryClient);
     }
 
 export const getListMyNotificationsUrl = () => {
@@ -3161,6 +3639,184 @@ export const useSubmitProjectCampaignForReview = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getSubmitProjectCampaignForReviewMutationOptions(options), queryClient);
+    }
+
+export const getGetCampaignTaskProgressUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/project-desk/campaigns/${campaignId}/task-progress`
+}
+
+/**
+ * @summary Get the signed-in user's saved task progress for an approved campaign
+ */
+export const getCampaignTaskProgress = async (campaignId: string, options?: Parameters<typeof customFetch>[1]): Promise<CampaignTaskProgressResponse> => {
+
+  return customFetch<CampaignTaskProgressResponse>(getGetCampaignTaskProgressUrl(campaignId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCampaignTaskProgressQueryKey = (campaignId: string,) => {
+    return [
+    `/api/project-desk/campaigns/${campaignId}/task-progress`
+    ] as const;
+    }
+
+
+export const getGetCampaignTaskProgressQueryOptions = <TData = Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError = ErrorType<ApiError>>(campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCampaignTaskProgressQueryKey(campaignId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCampaignTaskProgress>>> = ({ signal }) => getCampaignTaskProgress(campaignId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: campaignId !== null && campaignId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCampaignTaskProgressQueryResult = NonNullable<Awaited<ReturnType<typeof getCampaignTaskProgress>>>
+export type GetCampaignTaskProgressQueryError = ErrorType<ApiError>
+
+
+export function useGetCampaignTaskProgress<TData = Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCampaignTaskProgress>>,
+          TError,
+          Awaited<ReturnType<typeof getCampaignTaskProgress>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCampaignTaskProgress<TData = Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCampaignTaskProgress>>,
+          TError,
+          Awaited<ReturnType<typeof getCampaignTaskProgress>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCampaignTaskProgress<TData = Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the signed-in user's saved task progress for an approved campaign
+ */
+
+export function useGetCampaignTaskProgress<TData = Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignTaskProgress>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCampaignTaskProgressQueryOptions(campaignId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCompleteCampaignTaskUrl = (campaignId: string,
+    taskId: string,) => {
+
+
+
+
+  return `/api/project-desk/campaigns/${campaignId}/tasks/${taskId}/completion`
+}
+
+/**
+ * Records the click event only. It does not verify that the user followed, subscribed, or posted on an external platform.
+ * @summary Record the signed-in user's click on a task action
+ */
+export const completeCampaignTask = async (campaignId: string,
+    taskId: string, options?: Parameters<typeof customFetch>[1]): Promise<CampaignTaskCompletionResponse> => {
+
+  return customFetch<CampaignTaskCompletionResponse>(getCompleteCampaignTaskUrl(campaignId,taskId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteCampaignTaskMutationKey = () => ['completeCampaignTask'] as const;
+
+export const getCompleteCampaignTaskMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeCampaignTask>>, TError,CompleteCampaignTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeCampaignTask>>, TError,CompleteCampaignTaskMutationVariables, TContext> => {
+
+const mutationKey = getCompleteCampaignTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeCampaignTask>>, CompleteCampaignTaskMutationVariables> = (props) => {
+          const {campaignId,taskId} = props ?? {};
+
+          return  completeCampaignTask(campaignId,taskId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteCampaignTaskMutationResult = NonNullable<Awaited<ReturnType<typeof completeCampaignTask>>>
+
+    export type CompleteCampaignTaskMutationError = ErrorType<ApiError>
+    export type CompleteCampaignTaskMutationVariables = {campaignId: string;taskId: string}
+
+    /**
+ * @summary Record the signed-in user's click on a task action
+ */
+export const useCompleteCampaignTask = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeCampaignTask>>, TError,CompleteCampaignTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeCampaignTask>>,
+        TError,
+        CompleteCampaignTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteCampaignTaskMutationOptions(options), queryClient);
     }
 
 export const getListAdminProjectsUrl = () => {

@@ -17,6 +17,7 @@ import UserEmailPanel from '@/components/user-email-panel';
 import AdminEmailPanel from '@/components/admin-email-panel';
 import ProjectDeskPanel from '@/components/project-desk-panel';
 import AdminProjectDeskPanel from '@/components/admin-project-desk-panel';
+import AdminBlockchainPanel from '@/components/admin-blockchain-panel';
 import SignupOtpGate from '@/components/signup-otp-gate';
 
 type PanelKey = 'user' | 'project_desk' | 'admin';
@@ -302,7 +303,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           </button>
         </div>
         {panel === 'user' && <UserEmailPanel campaignId={campaignId} />}
-        {panel === 'admin' && <><AdminProjectDeskPanel /><AdminEmailPanel /></>}
+        {panel === 'admin' && <><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminEmailPanel /></>}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
         <Link href="/login" data-testid="link-switch-panel" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
           Choose another panel

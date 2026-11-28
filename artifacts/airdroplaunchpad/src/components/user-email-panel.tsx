@@ -3,6 +3,7 @@ import { useGetAccountProfile, useListMyNotifications, useMarkNotificationRead, 
 import { Bell, Check, CheckCheck, Mail, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import CampaignDashboard from '@/components/campaign-dashboard';
+import WalletManagementPanel from '@/components/wallet-management-panel';
 
 function dateLabel(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
@@ -63,6 +64,8 @@ export default function UserEmailPanel({ campaignId }: { campaignId?: string } =
             </div>
           </div>}
       </section>
+
+      <WalletManagementPanel />
 
       <section className="rounded-2xl border border-card-border bg-card">
         <div className="flex items-center justify-between gap-3 border-b border-border/80 p-5 sm:p-6">

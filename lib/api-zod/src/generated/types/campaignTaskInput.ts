@@ -8,6 +8,7 @@
 import type { CampaignTaskInputType } from './campaignTaskInputType';
 
 export interface CampaignTaskInput {
+  id?: string;
   type: CampaignTaskInputType;
   /**
      * @minLength 2
