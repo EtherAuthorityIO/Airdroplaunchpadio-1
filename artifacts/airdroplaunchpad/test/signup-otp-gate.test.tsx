@@ -54,6 +54,14 @@ test('explains that temporary preview codes appear in API logs without exposing 
   expect(screen.getByTestId('status-signup-otp')).not.toHaveTextContent(/[0-9]{6}/);
 });
 
+test('can recover an already signed-in account using its fixed primary email', () => {
+  render(<SignupOtpGate onVerified={vi.fn()} initialEmail="member@example.com" readOnlyEmail />);
+
+  expect(screen.getByTestId('input-signup-otp-email')).toHaveValue('member@example.com');
+  expect(screen.getByTestId('input-signup-otp-email')).toHaveAttribute('readonly');
+  expect(screen.queryByTestId('button-change-signup-email')).not.toBeInTheDocument();
+});
+
 test('requires six numeric digits and calls onVerified only after server verification succeeds', () => {
   let resolveRequest: ((response: { message: string }) => void) | undefined;
   mocks.request.mockImplementation((_variables, handlers) => {

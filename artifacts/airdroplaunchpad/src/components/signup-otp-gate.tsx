@@ -5,14 +5,16 @@ import { Input } from '@/components/ui/input';
 
 type SignupOtpGateProps = {
   onVerified: (email: string) => void;
+  initialEmail?: string;
+  readOnlyEmail?: boolean;
 };
 
 const GENERIC_REQUEST_SUCCESS = 'If this email can be used to create an account, a code will be sent shortly.';
 
-export default function SignupOtpGate({ onVerified }: SignupOtpGateProps) {
+export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyEmail = false }: SignupOtpGateProps) {
   const requestOtp = useRequestSignupEmailOtp();
   const verifyOtp = useVerifySignupEmailOtp();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState('');
   const [stage, setStage] = useState<'email' | 'code'>('email');
   const [message, setMessage] = useState('');
@@ -110,6 +112,7 @@ export default function SignupOtpGate({ onVerified }: SignupOtpGateProps) {
                 autoComplete="email"
                 required
                 maxLength={254}
+                readOnly={readOnlyEmail}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="you@example.com"
@@ -160,7 +163,7 @@ export default function SignupOtpGate({ onVerified }: SignupOtpGateProps) {
             {verifyOtp.isPending ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Checking code</> : <>Confirm email<ShieldCheck className="h-4 w-4" aria-hidden="true" /></>}
           </button>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-            <button type="button" disabled={requestOtp.isPending} onClick={() => { setStage('email'); setCode(''); setMessage(''); }} data-testid="button-change-signup-email" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Change email</button>
+            {!readOnlyEmail && <button type="button" disabled={requestOtp.isPending} onClick={() => { setStage('email'); setCode(''); setMessage(''); }} data-testid="button-change-signup-email" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Change email</button>}
             <button type="button" disabled={requestOtp.isPending} onClick={resendCode} data-testid="button-resend-signup-otp" className="text-xs font-semibold text-primary underline-offset-4 hover:underline">{requestOtp.isPending ? 'Requesting…' : 'Send a new code'}</button>
           </div>
         </form>

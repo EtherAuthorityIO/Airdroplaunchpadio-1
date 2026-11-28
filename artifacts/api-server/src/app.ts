@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type Request } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
@@ -17,6 +17,20 @@ import {
   clerkProxyMiddleware,
   getClerkProxyHost,
 } from "./middlewares/clerkProxyMiddleware";
+
+function isSameHostOrigin(req: Request, origin: string): boolean {
+  try {
+    const parsed = new URL(origin);
+    if (!["http:", "https:"].includes(parsed.protocol) || parsed.origin !== origin) return false;
+    const hosts = [
+      req.get("host"),
+      req.get("x-forwarded-host")?.split(",")[0]?.trim(),
+    ].filter((host): host is string => Boolean(host));
+    return hosts.some((host) => parsed.host.toLowerCase() === host.toLowerCase());
+  } catch {
+    return false;
+  }
+}
 
 export function createApp(options: {
   config: RuntimeConfig;
@@ -64,16 +78,20 @@ export function createApp(options: {
     next();
   });
   app.use(helmet());
-  app.use(cors({
-    origin(origin, callback) {
-      if (!origin || options.config.allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new HttpError(403, "ORIGIN_FORBIDDEN", "This request origin is not allowed."));
-      }
-    },
-    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "OPTIONS"],
-    credentials: true,
+  app.use(cors((req, callback) => {
+    const origin = req.get("origin");
+    const sameHostDevelopmentOrigin = options.config.environment === "development"
+      && origin !== undefined
+      && isSameHostOrigin(req, origin);
+    if (!origin || options.config.allowedOrigins.includes(origin) || sameHostDevelopmentOrigin) {
+      callback(null, {
+        origin: origin ?? false,
+        methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "OPTIONS"],
+        credentials: true,
+      });
+      return;
+    }
+    callback(new HttpError(403, "ORIGIN_FORBIDDEN", "This request origin is not allowed."));
   }));
   app.use(express.json({ limit: "32kb", strict: true }));
   app.use(express.urlencoded({ extended: false, limit: "32kb" }));

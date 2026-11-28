@@ -20,6 +20,7 @@ import AdminProjectDeskPanel from '@/components/admin-project-desk-panel';
 import OfficialCampaignAdmin from '@/components/official-campaign-admin';
 import AdminBlockchainPanel from '@/components/admin-blockchain-panel';
 import SignupOtpGate from '@/components/signup-otp-gate';
+import { panelAccessFailureFrom, type PanelAccessFailure } from '@/lib/panel-access-error';
 
 type PanelKey = 'user' | 'project_desk' | 'admin';
 type LoginPanel = 'user' | 'owner' | 'admin';
@@ -252,7 +253,8 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
   const [, setLocation] = useLocation();
   const access = useCheckPanelAccess();
   const started = useRef(false);
-  const [failure, setFailure] = useState<'denied' | 'service' | null>(null);
+  const [failure, setFailure] = useState<PanelAccessFailure | null>(null);
+  const [allowed, setAllowed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const { user } = useUser();
   const { signOut } = useClerk();
@@ -277,38 +279,57 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           setFailure('denied');
           return;
         }
+        setAllowed(true);
+        setFailure(null);
         if (redirectOnSuccess) setLocation(panelPath(panel));
       },
       onError: (error) => {
-        const errorCode = typeof error === 'object' && error !== null
-          && 'data' in error && typeof error.data === 'object' && error.data !== null
-          && 'error' in error.data && typeof error.data.error === 'object' && error.data.error !== null
-          && 'code' in error.data.error
-          ? String(error.data.error.code)
-          : null;
-        if (errorCode === 'PANEL_ACCESS_DENIED') {
+        const accessFailure = panelAccessFailureFrom(error);
+        if (accessFailure === 'denied') {
           try {
             window.sessionStorage.removeItem(referralStorageKey);
           } catch {
             // Storage may be disabled.
           }
         }
-        const status = typeof error === 'object' && error !== null && 'status' in error
-          ? Number(error.status)
-          : null;
-        setFailure(status === 403 ? 'denied' : 'service');
+        setFailure(accessFailure);
       },
     });
   }, [access.mutate, attempt, isLoaded, isSignedIn, panel, redirectOnSuccess, setLocation]);
 
-  if (!isLoaded || access.isPending || (redirectOnSuccess && !failure)) {
+  if (!isLoaded || access.isPending || (!allowed && !failure)) {
     return <AuthLoading label="Checking your account access…" />;
   }
   if (!isSignedIn) return null;
   if (failure === 'denied') return <AccessDenied panel={panel} />;
+  if (failure === 'signup_otp') {
+    return (
+      <AuthPageFrame>
+        <section className="space-y-5 rounded-2xl border border-card-border bg-card p-6 shadow-sm sm:p-8" data-testid="section-signup-otp-recovery">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Finish account setup</p>
+            <h1 className="font-display mt-2 text-2xl font-bold">Confirm your email</h1>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">You are signed in, but Drop Connect still needs its signup email check. Request and verify a code here; we will then retry User Panel access.</p>
+          </div>
+          <SignupOtpGate
+            initialEmail={user?.primaryEmailAddress?.emailAddress ?? ''}
+            readOnlyEmail
+            onVerified={() => {
+              started.current = false;
+              setAllowed(false);
+              setFailure(null);
+              setAttempt((current) => current + 1);
+            }}
+          />
+          <Link href="/login" data-testid="link-recovery-panel-choices" className="inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">Return to panel choices</Link>
+        </section>
+      </AuthPageFrame>
+    );
+  }
   if (failure === 'service') {
     return <AccessCheckFailed onRetry={() => {
       started.current = false;
+      setAllowed(false);
       setFailure(null);
       setAttempt((current) => current + 1);
     }} />;

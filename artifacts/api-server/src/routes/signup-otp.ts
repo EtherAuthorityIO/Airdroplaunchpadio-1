@@ -161,6 +161,7 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
   try {
     if (senderVerified && settings) {
       await sendSignupOtpEmail(settings, parsed.data.email.trim().toLowerCase(), code);
+      if (developmentLogMode) logDevelopmentOtp();
     } else {
       logDevelopmentOtp();
     }

@@ -217,6 +217,34 @@ test("unlisted origins are denied and not reflected", async () => {
   assert.equal(response.body.error.code, "ORIGIN_FORBIDDEN");
   assert.equal(response.headers["access-control-allow-origin"], undefined);
 });
+test("same-host browser requests are allowed in development when no explicit origins are configured", async () => {
+  const response = await request(app).post("/api/auth/panel-access")
+    .set("Host", "drop-connect-preview.invalid")
+    .set("Origin", "http://drop-connect-preview.invalid")
+    .send({ panel: "user" })
+    .expect(401);
+  assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
+  assert.equal(response.headers["access-control-allow-origin"], "http://drop-connect-preview.invalid");
+  assert.equal(response.headers["access-control-allow-credentials"], "true");
+});
+test("same-host CORS fallback is never enabled outside development", async () => {
+  const production = createApp({
+    config: { ...config, environment: "production", allowedOrigins: [] },
+    probe: async () => evaluateReadiness("production", {
+      connected: true,
+      schemaVersion: 7,
+      databaseEnvironment: "production",
+    }),
+    openApiDocument: document,
+    requestLogger: silent,
+  });
+  const response = await request(production).post("/api/auth/panel-access")
+    .set("Host", "drop-connect-preview.invalid")
+    .set("Origin", "http://drop-connect-preview.invalid")
+    .send({ panel: "user" })
+    .expect(403);
+  assert.equal(response.body.error.code, "ORIGIN_FORBIDDEN");
+});
 test("explicitly approved origins receive the correct CORS header", async () => {
   const allowed = createApp({
     config: { ...config, allowedOrigins: ["https://allowed.invalid"] },
