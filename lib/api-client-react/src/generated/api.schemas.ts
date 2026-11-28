@@ -515,6 +515,116 @@ export interface CampaignTaskInput {
   required: boolean;
 }
 
+export type CampaignClaimTaskStatus = typeof CampaignClaimTaskStatus[keyof typeof CampaignClaimTaskStatus];
+
+
+export const CampaignClaimTaskStatus = {
+  incomplete: 'incomplete',
+  available: 'available',
+  processing: 'processing',
+  claimed: 'claimed',
+} as const;
+
+export interface CampaignClaimTask {
+  taskId: string;
+  taskName: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAmount: string;
+  /** @nullable */
+  completedAt: string | null;
+  status: CampaignClaimTaskStatus;
+}
+
+export type CampaignClaimStatusResponseGasPayer = typeof CampaignClaimStatusResponseGasPayer[keyof typeof CampaignClaimStatusResponseGasPayer];
+
+
+export const CampaignClaimStatusResponseGasPayer = {
+  project_owner: 'project_owner',
+  user: 'user',
+} as const;
+
+export type CampaignClaimStatusResponseBlockReasonCode = typeof CampaignClaimStatusResponseBlockReasonCode[keyof typeof CampaignClaimStatusResponseBlockReasonCode];
+
+
+export const CampaignClaimStatusResponseBlockReasonCode = {
+  wallet_required: 'wallet_required',
+  no_eligible_rewards: 'no_eligible_rewards',
+  attempt_limit_reached: 'attempt_limit_reached',
+  contract_not_configured: 'contract_not_configured',
+  blockchain_integration_required: 'blockchain_integration_required',
+} as const;
+
+export type CampaignClaimAttemptStatus = typeof CampaignClaimAttemptStatus[keyof typeof CampaignClaimAttemptStatus];
+
+
+export const CampaignClaimAttemptStatus = {
+  awaiting_signature: 'awaiting_signature',
+  submitted: 'submitted',
+  verifying: 'verifying',
+  verified: 'verified',
+  failed: 'failed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface CampaignClaimAttempt {
+  id: string;
+  /**
+     * @minimum 1
+     * @maximum 2
+     */
+  attemptNumber: number;
+  status: CampaignClaimAttemptStatus;
+  /** @nullable */
+  transactionHash: string | null;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAmount: string;
+  createdAt: string;
+  /** @nullable */
+  verifiedAt: string | null;
+}
+
+export interface CampaignClaimStatusResponse {
+  campaignId: string;
+  networkId: string;
+  network: string;
+  tokenSymbol: string;
+  gasPayer: CampaignClaimStatusResponseGasPayer;
+  /** @nullable */
+  walletAddress: string | null;
+  tasks: CampaignClaimTask[];
+  /** @minimum 0 */
+  completedCount: number;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  completedReward: string;
+  /** @minimum 0 */
+  eligibleCount: number;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  eligibleReward: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  processingReward: string;
+  /** @minimum 0 */
+  claimedCount: number;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  claimedReward: string;
+  maxAttempts: 2;
+  /**
+     * @minimum 0
+     * @maximum 2
+     */
+  attemptsUsed: number;
+  /**
+     * @minimum 0
+     * @maximum 2
+     */
+  attemptsRemaining: number;
+  attempts: CampaignClaimAttempt[];
+  contractConfigured: boolean;
+  transactionReady: boolean;
+  blockReasonCode: CampaignClaimStatusResponseBlockReasonCode;
+  blockReason: string;
+  gasFeeDisplay: string;
+}
+
 export interface CampaignTaskProgressItem {
   taskId: string;
   /** @nullable */

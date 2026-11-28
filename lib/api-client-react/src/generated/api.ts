@@ -33,6 +33,7 @@ import type {
   AdminProjectOwnerRequests,
   ApiError,
   BlockchainNetworkList,
+  CampaignClaimStatusResponse,
   CampaignTaskCompletionResponse,
   CampaignTaskProgressResponse,
   EmailCampaign,
@@ -3640,6 +3641,108 @@ export const useSubmitProjectCampaignForReview = <TError = ErrorType<ApiError>,
       > => {
       return useMutation(getSubmitProjectCampaignForReviewMutationOptions(options), queryClient);
     }
+
+export const getGetCampaignClaimStatusUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/project-desk/campaigns/${campaignId}/claim-status`
+}
+
+/**
+ * Returns backend-calculated partial-claim eligibility and wallet attempt limits. It does not submit a blockchain transaction.
+ * @summary Get eligible and previously claimed rewards for the signed-in user
+ */
+export const getCampaignClaimStatus = async (campaignId: string, options?: Parameters<typeof customFetch>[1]): Promise<CampaignClaimStatusResponse> => {
+
+  return customFetch<CampaignClaimStatusResponse>(getGetCampaignClaimStatusUrl(campaignId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCampaignClaimStatusQueryKey = (campaignId: string,) => {
+    return [
+    `/api/project-desk/campaigns/${campaignId}/claim-status`
+    ] as const;
+    }
+
+
+export const getGetCampaignClaimStatusQueryOptions = <TData = Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError = ErrorType<ApiError>>(campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCampaignClaimStatusQueryKey(campaignId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCampaignClaimStatus>>> = ({ signal }) => getCampaignClaimStatus(campaignId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: campaignId !== null && campaignId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCampaignClaimStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getCampaignClaimStatus>>>
+export type GetCampaignClaimStatusQueryError = ErrorType<ApiError>
+
+
+export function useGetCampaignClaimStatus<TData = Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCampaignClaimStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getCampaignClaimStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCampaignClaimStatus<TData = Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCampaignClaimStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getCampaignClaimStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCampaignClaimStatus<TData = Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get eligible and previously claimed rewards for the signed-in user
+ */
+
+export function useGetCampaignClaimStatus<TData = Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignClaimStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCampaignClaimStatusQueryOptions(campaignId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetCampaignTaskProgressUrl = (campaignId: string,) => {
 

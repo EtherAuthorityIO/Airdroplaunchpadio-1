@@ -1484,6 +1484,77 @@ export const SubmitProjectCampaignForReviewResponse = zod.object({
 
 
 /**
+ * Returns backend-calculated partial-claim eligibility and wallet attempt limits. It does not submit a blockchain transaction.
+ * @summary Get eligible and previously claimed rewards for the signed-in user
+ */
+export const GetCampaignClaimStatusParams = zod.object({
+  "campaignId": zod.uuid()
+})
+
+export const getCampaignClaimStatusResponseTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignClaimStatusResponseCompletedCountMin = 0;
+
+export const getCampaignClaimStatusResponseCompletedRewardRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignClaimStatusResponseEligibleCountMin = 0;
+
+export const getCampaignClaimStatusResponseEligibleRewardRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignClaimStatusResponseProcessingRewardRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignClaimStatusResponseClaimedCountMin = 0;
+
+export const getCampaignClaimStatusResponseClaimedRewardRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignClaimStatusResponseAttemptsUsedMin = 0;
+export const getCampaignClaimStatusResponseAttemptsUsedMax = 2;
+
+export const getCampaignClaimStatusResponseAttemptsRemainingMin = 0;
+export const getCampaignClaimStatusResponseAttemptsRemainingMax = 2;
+
+export const getCampaignClaimStatusResponseAttemptsItemAttemptNumberMax = 2;
+
+export const getCampaignClaimStatusResponseAttemptsItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+
+
+export const GetCampaignClaimStatusResponse = zod.object({
+  "campaignId": zod.uuid(),
+  "networkId": zod.string(),
+  "network": zod.string(),
+  "tokenSymbol": zod.string(),
+  "gasPayer": zod.enum(['project_owner', 'user']),
+  "walletAddress": zod.string().nullable(),
+  "tasks": zod.array(zod.object({
+  "taskId": zod.uuid(),
+  "taskName": zod.string(),
+  "rewardAmount": zod.string().regex(getCampaignClaimStatusResponseTasksItemRewardAmountRegExp),
+  "completedAt": zod.coerce.date().nullable(),
+  "status": zod.enum(['incomplete', 'available', 'processing', 'claimed'])
+})),
+  "completedCount": zod.int().min(getCampaignClaimStatusResponseCompletedCountMin),
+  "completedReward": zod.string().regex(getCampaignClaimStatusResponseCompletedRewardRegExp),
+  "eligibleCount": zod.int().min(getCampaignClaimStatusResponseEligibleCountMin),
+  "eligibleReward": zod.string().regex(getCampaignClaimStatusResponseEligibleRewardRegExp),
+  "processingReward": zod.string().regex(getCampaignClaimStatusResponseProcessingRewardRegExp),
+  "claimedCount": zod.int().min(getCampaignClaimStatusResponseClaimedCountMin),
+  "claimedReward": zod.string().regex(getCampaignClaimStatusResponseClaimedRewardRegExp),
+  "maxAttempts": zod.literal(2),
+  "attemptsUsed": zod.int().min(getCampaignClaimStatusResponseAttemptsUsedMin).max(getCampaignClaimStatusResponseAttemptsUsedMax),
+  "attemptsRemaining": zod.int().min(getCampaignClaimStatusResponseAttemptsRemainingMin).max(getCampaignClaimStatusResponseAttemptsRemainingMax),
+  "attempts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "attemptNumber": zod.int().min(1).max(getCampaignClaimStatusResponseAttemptsItemAttemptNumberMax),
+  "status": zod.enum(['awaiting_signature', 'submitted', 'verifying', 'verified', 'failed', 'cancelled']),
+  "transactionHash": zod.string().nullable(),
+  "rewardAmount": zod.string().regex(getCampaignClaimStatusResponseAttemptsItemRewardAmountRegExp),
+  "createdAt": zod.coerce.date(),
+  "verifiedAt": zod.coerce.date().nullable()
+})),
+  "contractConfigured": zod.boolean(),
+  "transactionReady": zod.boolean(),
+  "blockReasonCode": zod.enum(['wallet_required', 'no_eligible_rewards', 'attempt_limit_reached', 'contract_not_configured', 'blockchain_integration_required']),
+  "blockReason": zod.string(),
+  "gasFeeDisplay": zod.string()
+})
+
+
+/**
  * @summary Get the signed-in user's saved task progress for an approved campaign
  */
 export const GetCampaignTaskProgressParams = zod.object({

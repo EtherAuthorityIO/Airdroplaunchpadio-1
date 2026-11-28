@@ -15,6 +15,7 @@ import { SiDiscord, SiFacebook, SiInstagram, SiMedium, SiTelegram, SiTiktok, SiX
 import type { IconType } from 'react-icons';
 import { sumTokenAmounts } from '@/lib/token-amount';
 import WalletManagementPanel from '@/components/wallet-management-panel';
+import CampaignClaimPanel from '@/components/campaign-claim-panel';
 
 type CampaignStatus = 'active' | 'upcoming' | 'completed';
 type CampaignEntry = { project: PublicProject; campaign: ProjectCampaignPublic; status: CampaignStatus };
@@ -178,7 +179,7 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
               <span className="font-mono text-[10px] text-muted-foreground">{campaign.tasks.length} configured</span>
             </div>
             {isPage && progress.data && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/15 bg-primary/[.035] px-4 py-3" data-testid={`task-reward-summary-${campaign.id}`}>
-              <div><p className="text-xs font-semibold">Your eligible task rewards</p><p className="mt-1 font-mono text-lg font-bold text-primary">{progress.data.earnedReward} {progress.data.tokenSymbol}</p><p className="mt-1 text-[10px] text-muted-foreground">{totalConfiguredRewards} {campaign.tokenSymbol} total task rewards configured</p><p className="mt-1 text-[10px] text-muted-foreground">Task progress is recorded here; no token claim or transfer is processed.</p></div>
+              <div><p className="text-xs font-semibold">Your completed task rewards</p><p className="mt-1 font-mono text-lg font-bold text-primary">{progress.data.earnedReward} {progress.data.tokenSymbol}</p><p className="mt-1 text-[10px] text-muted-foreground">{totalConfiguredRewards} {campaign.tokenSymbol} total task rewards configured</p><p className="mt-1 text-[10px] text-muted-foreground">Task progress is saved by the server. Claim success requires blockchain verification.</p></div>
               <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground">{progress.data.completedCount} / {campaign.tasks.length} complete</span>
             </div>}
             {isPage && progress.isLoading && <p role="status" className="mb-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground" data-testid="status-task-progress-loading">Loading your saved task progress…</p>}
@@ -213,6 +214,7 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
             </div>}
             {isPage && completeTask.isPending && <p role="status" className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground" data-testid="status-task-action-saving"><LoaderCircle className="h-3.5 w-3.5 animate-spin" />Saving task progress…</p>}
           </section>
+          {isPage && <CampaignClaimPanel campaignId={campaign.id} />}
           <section aria-labelledby={`project-links-title-${campaign.id}`} className="rounded-xl border border-border/80 bg-background/50 p-4" data-testid={`project-links-${campaign.id}`}>
             <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Official channels</p><h3 id={`project-links-title-${campaign.id}`} className="font-display mt-1 text-base font-bold">Project links</h3></div>
             <div className="mt-3 flex flex-wrap gap-2">

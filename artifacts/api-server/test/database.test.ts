@@ -9,7 +9,7 @@ after(async () => { await pool.end(); });
 
 test("migration guard allows only a clean or correctly bound development installation", () => {
   assert.doesNotThrow(() => assertDevelopmentInstallation(undefined));
-  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 4 }));
+  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 5 }));
 });
 
 test("migration guard accepts older development schemas for an ordered upgrade", () => {
@@ -18,9 +18,9 @@ test("migration guard accepts older development schemas for an ordered upgrade",
 
 test("migration guard rejects foreign environments and future schemas before DDL", () => {
   for (const installation of [
-    { environment: "production", schema_version: 4 },
-    { environment: "staging", schema_version: 4 },
-    { environment: "development", schema_version: 5 },
+    { environment: "production", schema_version: 5 },
+    { environment: "staging", schema_version: 5 },
+    { environment: "development", schema_version: 6 },
   ]) {
     assert.throws(() => assertDevelopmentInstallation(installation), /identity/);
   }
@@ -28,7 +28,7 @@ test("migration guard rejects foreign environments and future schemas before DDL
 test("real development database has the required installation and binding", async () => {
   const observed = await observeDatabase();
   assert.equal(observed.connected, true);
-  assert.equal(observed.schemaVersion, 4);
+  assert.equal(observed.schemaVersion, 5);
   assert.equal(observed.databaseEnvironment, "development");
   assert.equal(evaluateReadiness("development", observed).status, "ready");
   assert.equal(evaluateReadiness("production", observed).status, "not_ready");
@@ -104,9 +104,9 @@ test("versioned migrations install cleanly and constraints reject invalid record
     );
     assert.equal(savedContract.rows[0].campaign_contract_address, "campaign-contract-address");
 
-    await client.query("INSERT INTO foundation_installation (id, schema_version, environment) VALUES ($1,$2,$3)", ["primary", 4, "development"]);
+    await client.query("INSERT INTO foundation_installation (id, schema_version, environment) VALUES ($1,$2,$3)", ["primary", 5, "development"]);
     const result = await client.query("SELECT schema_version, environment, installed_at FROM foundation_installation WHERE id=$1", ["primary"]);
-    assert.equal(result.rows[0].schema_version, 4);
+    assert.equal(result.rows[0].schema_version, 5);
     assert.ok(result.rows[0].installed_at instanceof Date);
     await client.query(
       "INSERT INTO app_users (clerk_user_id, email, normalized_email, email_verified_at) VALUES ($1,$2,$3,now())",
@@ -124,10 +124,55 @@ test("versioned migrations install cleanly and constraints reject invalid record
     await client.query("ROLLBACK TO SAVEPOINT duplicate_email");
 
     const taskId = backfilled.rows[0].published_snapshot.tasks[0].id;
-    await client.query(
-      "INSERT INTO campaign_task_completions (campaign_id, user_clerk_id, task_id) VALUES ($1,$2,$3)",
+    const firstCompletion = await client.query<{ id: string }>(
+      "INSERT INTO campaign_task_completions (campaign_id, user_clerk_id, task_id) VALUES ($1,$2,$3) RETURNING id",
       [legacyCampaignId, "legacy-owner", taskId],
     );
+    const claimTaskSnapshot = JSON.stringify([{ taskId, completionId: firstCompletion.rows[0].id, rewardAmount: "2.5" }]);
+    const failedAttempt = await client.query<{ id: string }>(
+      `INSERT INTO campaign_claim_attempts (
+        campaign_id, clerk_user_id, network_id, wallet_address, wallet_identity, attempt_number,
+        task_snapshot, reward_amount, token_symbol, gas_payer, status
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11) RETURNING id`,
+      [
+        legacyCampaignId, "legacy-owner", "ethereum", "0x000000000000000000000000000000000000dEaD",
+        "0x000000000000000000000000000000000000dead", 1, claimTaskSnapshot, "2.5", "LEG", "user", "failed",
+      ],
+    );
+    const verifiedAttempt = await client.query<{ id: string }>(
+      `INSERT INTO campaign_claim_attempts (
+        campaign_id, clerk_user_id, network_id, wallet_address, wallet_identity, attempt_number,
+        task_snapshot, reward_amount, token_symbol, gas_payer, status, transaction_hash, verified_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12,now()) RETURNING id`,
+      [
+        legacyCampaignId, "legacy-owner", "ethereum", "0x000000000000000000000000000000000000dEaD",
+        "0x000000000000000000000000000000000000dead", 2, claimTaskSnapshot, "2.5", "LEG", "user", "verified", "0xabc123",
+      ],
+    );
+    await client.query(
+      "INSERT INTO campaign_claim_task_items (attempt_id, completion_id, task_id, reward_amount, status) VALUES ($1,$2,$3,$4,$5)",
+      [verifiedAttempt.rows[0].id, firstCompletion.rows[0].id, taskId, "2.5", "claimed"],
+    );
+    await client.query("SAVEPOINT duplicate_wallet_claim_attempt");
+    await assert.rejects(client.query(
+      `INSERT INTO campaign_claim_attempts (
+        campaign_id, clerk_user_id, network_id, wallet_address, wallet_identity, attempt_number,
+        task_snapshot, reward_amount, token_symbol, gas_payer, status
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11)`,
+      [
+        legacyCampaignId, "legacy-owner", "ethereum", "0x000000000000000000000000000000000000dEaD",
+        "0x000000000000000000000000000000000000dead", 3, claimTaskSnapshot, "2.5", "LEG", "user", "failed",
+      ],
+    ), (error: { code?: string; constraint?: string }) =>
+      error.code === "23514" && error.constraint === "campaign_claim_attempt_number_valid");
+    await client.query("ROLLBACK TO SAVEPOINT duplicate_wallet_claim_attempt");
+    await client.query("SAVEPOINT duplicate_wallet_claimed_task");
+    await assert.rejects(client.query(
+      "INSERT INTO campaign_claim_task_items (attempt_id, completion_id, task_id, reward_amount, status) VALUES ($1,$2,$3,$4,$5)",
+      [failedAttempt.rows[0].id, firstCompletion.rows[0].id, taskId, "2.5", "reserved"],
+    ), (error: { code?: string; constraint?: string }) =>
+      error.code === "23505" && error.constraint === "campaign_claim_completion_active_unique");
+    await client.query("ROLLBACK TO SAVEPOINT duplicate_wallet_claimed_task");
     await client.query("SAVEPOINT duplicate_task_completion");
     await assert.rejects(
       client.query(

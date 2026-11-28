@@ -19,7 +19,7 @@ const document: ApiDocument = {
   info: { title: "Api", version: "0.1.0", description: "Foundation API" },
   paths: { "/health/live": { get: { summary: "Liveness", responses: { "200": {} } } } },
 };
-const healthy = { connected: true, schemaVersion: 4, databaseEnvironment: "development" };
+const healthy = { connected: true, schemaVersion: 5, databaseEnvironment: "development" };
 const silent = pino({ level: "silent" });
 const app = createApp({
   config, probe: async () => evaluateReadiness("development", healthy),
@@ -73,7 +73,7 @@ test("database outage never reports readiness", () => {
   assert.equal(result.checks.find((check) => check.id === "database")?.status, "failed");
 });
 test("missing installation and incompatible schema versions fail closed", () => {
-  for (const schemaVersion of [null, 0, 1, 5]) {
+  for (const schemaVersion of [null, 0, 1, 6]) {
     const result = evaluateReadiness("development", { ...healthy, schemaVersion });
     assert.equal(result.status, "not_ready");
     assert.equal(result.checks.find((check) => check.id === "migrations")?.status, "failed");
@@ -153,6 +153,7 @@ test("Project Desk and Admin project-management endpoints require an authenticat
     ["post", "/api/project-desk/projects"],
     ["get", `/api/project-desk/projects/${projectId}/campaigns`],
     ["get", `/api/project-desk/campaigns/${campaignId}/task-progress`],
+    ["get", `/api/project-desk/campaigns/${campaignId}/claim-status`],
     ["post", `/api/project-desk/campaigns/${campaignId}/tasks/${taskId}/completion`],
     ["get", "/api/admin/project-desk/owner-requests"],
     ["get", "/api/admin/project-desk/projects"],

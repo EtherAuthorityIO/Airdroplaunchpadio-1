@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   queryKey: vi.fn(() => ['/api/projects']),
   refetch: vi.fn(),
   progress: vi.fn(),
+  claimStatus: vi.fn(),
   completeHook: vi.fn(),
   complete: vi.fn(),
   invalidate: vi.fn(),
@@ -24,6 +25,8 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => ({
   getListPublicProjectsQueryKey: mocks.queryKey,
   useGetCampaignTaskProgress: mocks.progress,
   getGetCampaignTaskProgressQueryKey: (campaignId: string) => [`/api/project-desk/campaigns/${campaignId}/task-progress`],
+  useGetCampaignClaimStatus: mocks.claimStatus,
+  getGetCampaignClaimStatusQueryKey: (campaignId: string) => [`/api/project-desk/campaigns/${campaignId}/claim-status`],
   useCompleteCampaignTask: mocks.completeHook,
   useGetBlockchainNetworks: () => ({
     data: { items: [
@@ -114,6 +117,42 @@ beforeEach(() => {
     isError: false,
     refetch: mocks.refetch,
   });
+  mocks.claimStatus.mockReturnValue({
+    data: {
+      campaignId: 'active',
+      networkId: 'ethereum',
+      network: 'Ethereum',
+      tokenSymbol: 'ALC',
+      gasPayer: 'project_owner',
+      walletAddress: null,
+      tasks: [{
+        taskId: 'active-task-1',
+        taskName: 'Follow project',
+        rewardAmount: '12',
+        completedAt: '2030-01-15T00:00:00.000Z',
+        status: 'available',
+      }],
+      completedCount: 1,
+      completedReward: '12',
+      eligibleCount: 1,
+      eligibleReward: '12',
+      processingReward: '0',
+      claimedCount: 0,
+      claimedReward: '0',
+      maxAttempts: 2,
+      attemptsUsed: 0,
+      attemptsRemaining: 2,
+      attempts: [],
+      contractConfigured: false,
+      transactionReady: false,
+      blockReasonCode: 'wallet_required',
+      blockReason: 'Connect a Ethereum wallet to prepare a claim.',
+      gasFeeDisplay: 'The project owner pays the network fee.',
+    },
+    isLoading: false,
+    isError: false,
+    refetch: mocks.refetch,
+  });
   mocks.complete.mockImplementation((variables, callbacks) => {
     callbacks?.onSuccess?.({
       campaignId: variables.campaignId,
@@ -171,6 +210,11 @@ test('the campaign countdown disappears after its end time and details show conf
   expect(screen.getByTestId('button-back-campaign-active')).toHaveAttribute('href', '/panel/user');
   expect(screen.getByTestId('status-task-active-task-1')).toHaveTextContent('Completed');
   expect(screen.getByTestId('task-reward-summary-active')).toHaveTextContent('12 ALC');
+  expect(screen.getByTestId('claim-panel-active')).toBeVisible();
+  expect(screen.getByTestId('claim-eligible-reward-active')).toHaveTextContent('12 ALC');
+  expect(screen.getByTestId('claim-attempts-active')).toHaveTextContent('0/2 attempts used');
+  expect(screen.getByTestId('claim-blocked-active')).toHaveTextContent('No transaction was sent');
+  expect(screen.getByTestId('button-claim-disabled-active')).toBeDisabled();
   expect(screen.getByTestId('link-project-social-project-1-0')).toHaveAttribute('href', 'https://t.me/example');
 });
 
@@ -216,6 +260,36 @@ test('task progress errors show the actual message and allow a retry', async () 
     await Promise.resolve();
   });
   expect(screen.getByTestId('status-task-action-success')).toBeVisible();
+});
+
+test('claim status errors show readable details with retry and copy actions', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  const requestId = 'claim-status-request-123';
+  mocks.claimStatus.mockReturnValue({
+    data: undefined,
+    isLoading: false,
+    isError: true,
+    error: {
+      message: 'Request failed',
+      data: { error: { code: 'CLAIM_STATUS_UNAVAILABLE', message: 'Claim status could not load.', requestId } },
+    },
+    refetch: mocks.refetch,
+  });
+  render(<CampaignDashboard campaignId="active" />);
+
+  expect(screen.getByTestId('claim-panel-error-active')).toHaveTextContent('Claim status could not load.');
+  expect(screen.getByTestId('claim-panel-error-active')).toHaveTextContent(requestId);
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Copy details' }));
+    await Promise.resolve();
+  });
+  expect(writeText).toHaveBeenCalledWith(expect.stringContaining(requestId));
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await Promise.resolve();
+  });
+  expect(mocks.refetch).toHaveBeenCalled();
 });
 
 test('an upcoming countdown changes from campaign start to campaign end when it opens', () => {

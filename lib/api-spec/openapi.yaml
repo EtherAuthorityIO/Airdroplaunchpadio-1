@@ -1229,6 +1229,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /project-desk/campaigns/{campaignId}/claim-status:
+    get:
+      operationId: getCampaignClaimStatus
+      tags: [projectDesk]
+      summary: Get eligible and previously claimed rewards for the signed-in user
+      description: Returns backend-calculated partial-claim eligibility and wallet attempt limits. It does not submit a blockchain transaction.
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Claim eligibility, wallet, gas arrangement, and transaction readiness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignClaimStatusResponse"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /project-desk/campaigns/{campaignId}/task-progress:
     get:
       operationId: getCampaignTaskProgress
@@ -2026,6 +2060,68 @@ components:
         url: {type: ["string", "null"], format: uri}
         rewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
         required: {type: boolean}
+    CampaignClaimTask:
+      type: object
+      additionalProperties: false
+      required: [taskId, taskName, rewardAmount, completedAt, status]
+      properties:
+        taskId: {type: string, format: uuid}
+        taskName: {type: string}
+        rewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        completedAt: {type: ["string", "null"], format: date-time}
+        status:
+          type: string
+          enum: [incomplete, available, processing, claimed]
+    CampaignClaimStatusResponse:
+      type: object
+      additionalProperties: false
+      required: [campaignId, networkId, network, tokenSymbol, gasPayer, walletAddress, tasks, completedCount, completedReward, eligibleCount, eligibleReward, processingReward, claimedCount, claimedReward, maxAttempts, attemptsUsed, attemptsRemaining, attempts, contractConfigured, transactionReady, blockReasonCode, blockReason, gasFeeDisplay]
+      properties:
+        campaignId: {type: string, format: uuid}
+        networkId: {type: string}
+        network: {type: string}
+        tokenSymbol: {type: string}
+        gasPayer:
+          type: string
+          enum: [project_owner, user]
+        walletAddress: {type: ["string", "null"]}
+        tasks:
+          type: array
+          items: {$ref: "#/components/schemas/CampaignClaimTask"}
+        completedCount: {type: integer, minimum: 0}
+        completedReward: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        eligibleCount: {type: integer, minimum: 0}
+        eligibleReward: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        processingReward: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        claimedCount: {type: integer, minimum: 0}
+        claimedReward: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        maxAttempts: {type: integer, const: 2}
+        attemptsUsed: {type: integer, minimum: 0, maximum: 2}
+        attemptsRemaining: {type: integer, minimum: 0, maximum: 2}
+        attempts:
+          type: array
+          items: {$ref: "#/components/schemas/CampaignClaimAttempt"}
+        contractConfigured: {type: boolean}
+        transactionReady: {type: boolean}
+        blockReasonCode:
+          type: string
+          enum: [wallet_required, no_eligible_rewards, attempt_limit_reached, contract_not_configured, blockchain_integration_required]
+        blockReason: {type: string}
+        gasFeeDisplay: {type: string}
+    CampaignClaimAttempt:
+      type: object
+      additionalProperties: false
+      required: [id, attemptNumber, status, transactionHash, rewardAmount, createdAt, verifiedAt]
+      properties:
+        id: {type: string, format: uuid}
+        attemptNumber: {type: integer, minimum: 1, maximum: 2}
+        status:
+          type: string
+          enum: [awaiting_signature, submitted, verifying, verified, failed, cancelled]
+        transactionHash: {type: ["string", "null"]}
+        rewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        createdAt: {type: string, format: date-time}
+        verifiedAt: {type: ["string", "null"], format: date-time}
     CampaignTaskProgressItem:
       type: object
       additionalProperties: false
