@@ -5,6 +5,7 @@ import { createReadinessProbe } from "./lib/readiness";
 import { pool } from "@workspace/db";
 import type { ApiDocument } from "./lib/api-documentation";
 import { startEmailWorker } from "./lib/email-worker";
+import { startCampaignFundingMonitor } from "./lib/campaign-funding-worker";
 
 declare const __OPENAPI_DOCUMENT__: ApiDocument;
 
@@ -25,6 +26,7 @@ const server = app.listen(config.port, "0.0.0.0", (err) => {
   logger.info({ port: config.port, environment: config.environment }, "Server listening");
 });
 const stopEmailWorker = startEmailWorker();
+const stopCampaignFundingMonitor = startCampaignFundingMonitor();
 
 server.requestTimeout = 15_000;
 server.headersTimeout = 10_000;
@@ -38,6 +40,7 @@ async function shutdown(signal: string): Promise<void> {
   timer.unref();
   server.close(async () => {
     stopEmailWorker();
+    stopCampaignFundingMonitor();
     await pool.end();
     clearTimeout(timer);
     logger.info("Shutdown complete");

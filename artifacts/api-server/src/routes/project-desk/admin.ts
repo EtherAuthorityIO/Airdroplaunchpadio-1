@@ -29,6 +29,7 @@ import {
 import {
   adminActivity,
   appUsers,
+  campaignFundingMonitor,
   db,
   inAppNotifications,
   projectCampaigns,
@@ -350,11 +351,17 @@ router.post("/admin/project-desk/campaigns/:campaignId/review", async (req, res)
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Manage the official ALC campaign in its separate Admin section.");
   }
   if (campaign.status !== "review_pending") throw new HttpError(409, "CAMPAIGN_NOT_PENDING", "Only a submitted campaign can be reviewed.");
+  const [funding] = await db.select().from(campaignFundingMonitor)
+    .where(eq(campaignFundingMonitor.campaignId, campaign.id))
+    .limit(1);
+  if (parsed.data.decision === "approve" && funding?.completedAt && funding.balanceStatus !== "connected") {
+    throw new HttpError(409, "CAMPAIGN_FUNDING_NOT_RESTORED", "This campaign exhausted its funding. A live balance check must confirm enough tokens before Admin can re-enable it.");
+  }
   const updatedAt = new Date();
   const updated = await db.transaction(async (tx) => {
     const [saved] = await tx.update(projectCampaigns).set(parsed.data.decision === "approve" ? {
       status: "approved",
-      isEnabled: true,
+      isEnabled: funding?.completedAt ? false : true,
       reviewReason: null,
       reviewedBy: admin.clerkUserId,
       reviewedAt: updatedAt,
@@ -408,6 +415,12 @@ router.patch("/admin/project-desk/campaigns/:campaignId/controls", async (req, r
   if (parsed.data.isEnabled === true && !campaign.publishedSnapshot) {
     throw new HttpError(409, "CAMPAIGN_NOT_APPROVED", "A campaign must be approved before it can be enabled.");
   }
+  const [funding] = await db.select().from(campaignFundingMonitor)
+    .where(eq(campaignFundingMonitor.campaignId, campaign.id))
+    .limit(1);
+  if (parsed.data.isEnabled === true && funding?.completedAt && funding.balanceStatus !== "connected") {
+    throw new HttpError(409, "CAMPAIGN_FUNDING_NOT_RESTORED", "A live balance check must confirm enough tokens before this exhausted campaign can be enabled.");
+  }
   const updated = await db.transaction(async (tx) => {
     const [saved] = await tx.update(projectCampaigns).set({ ...parsed.data, updatedAt: new Date() })
       .where(and(
@@ -415,6 +428,10 @@ router.patch("/admin/project-desk/campaigns/:campaignId/controls", async (req, r
         eq(projectCampaigns.updatedAt, campaign.updatedAt),
       )).returning();
     if (!saved) return null;
+    if (parsed.data.isEnabled === true && funding?.completedAt) {
+      await tx.update(campaignFundingMonitor).set({ completedAt: null, updatedAt: new Date() })
+        .where(eq(campaignFundingMonitor.campaignId, campaign.id));
+    }
     await tx.insert(adminActivity).values({
       actorUserId: admin.clerkUserId,
       action: "campaign_controls_updated",

@@ -1327,6 +1327,58 @@ export const CreateProjectCampaignResponse = zod.object({
 
 
 /**
+ * @summary Get token funding requirements and available campaign balance
+ */
+export const GetCampaignFundingParams = zod.object({
+  "campaignId": zod.uuid()
+})
+
+export const getCampaignFundingResponseCampaignContractAddressMax = 256;
+
+export const getCampaignFundingResponseTokenContractAddressMax = 256;
+
+export const getCampaignFundingResponseTaskRewardAllocationPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseReferralRewardAllocationPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseTotalFundingRequiredPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseReservedTaskRewardsRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseAccruedReferralLiabilityRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseReservedTokenBalanceRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseTotalDepositedTokensRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseTotalAllocatedTokensRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseTotalDistributedTokensRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseCurrentContractTokenBalanceRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseRemainingTokenBalanceRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getCampaignFundingResponseTotalPossibleEligibleUsersRegExp = new RegExp('^[0-9]+$');
+
+
+export const GetCampaignFundingResponse = zod.object({
+  "campaignId": zod.uuid(),
+  "projectId": zod.uuid(),
+  "network": zod.string(),
+  "tokenSymbol": zod.string(),
+  "campaignContractAddress": zod.string().max(getCampaignFundingResponseCampaignContractAddressMax).nullable(),
+  "tokenContractAddress": zod.string().max(getCampaignFundingResponseTokenContractAddressMax),
+  "taskRewardAllocationPerParticipant": zod.string().regex(getCampaignFundingResponseTaskRewardAllocationPerParticipantRegExp),
+  "referralRewardAllocationPerParticipant": zod.string().regex(getCampaignFundingResponseReferralRewardAllocationPerParticipantRegExp),
+  "totalFundingRequiredPerParticipant": zod.string().regex(getCampaignFundingResponseTotalFundingRequiredPerParticipantRegExp),
+  "reservedTaskRewards": zod.string().regex(getCampaignFundingResponseReservedTaskRewardsRegExp),
+  "accruedReferralLiability": zod.string().regex(getCampaignFundingResponseAccruedReferralLiabilityRegExp),
+  "reservedTokenBalance": zod.string().regex(getCampaignFundingResponseReservedTokenBalanceRegExp),
+  "totalDepositedTokens": zod.string().regex(getCampaignFundingResponseTotalDepositedTokensRegExp).nullable(),
+  "totalAllocatedTokens": zod.string().regex(getCampaignFundingResponseTotalAllocatedTokensRegExp),
+  "totalDistributedTokens": zod.string().regex(getCampaignFundingResponseTotalDistributedTokensRegExp),
+  "currentContractTokenBalance": zod.string().regex(getCampaignFundingResponseCurrentContractTokenBalanceRegExp).nullable(),
+  "remainingTokenBalance": zod.string().regex(getCampaignFundingResponseRemainingTokenBalanceRegExp).nullable(),
+  "totalPossibleEligibleUsers": zod.string().regex(getCampaignFundingResponseTotalPossibleEligibleUsersRegExp).nullable(),
+  "monitorStatus": zod.enum(['not_configured', 'connected', 'low', 'exhausted', 'read_failed']),
+  "gasFundingStatus": zod.enum(['not_applicable', 'unknown', 'sufficient', 'required']),
+  "balanceSourceStatus": zod.enum(['contract_not_attached', 'token_contract_not_configured', 'network_integration_required', 'balance_read_failed', 'connected']),
+  "balanceCheckedAt": zod.coerce.date().nullable(),
+  "completedAt": zod.coerce.date().nullable()
+})
+
+
+/**
  * @summary Request a private signed upload URL for project media
  */
 export const RequestProjectAssetUploadUrlParams = zod.object({
@@ -2490,7 +2542,9 @@ export const GetOfficialCampaignResponse = zod.object({
   "referralRewardAmount": zod.string().regex(getOfficialCampaignResponseCampaignOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().nullable(),
   "tokenDistributionDetails": zod.string(),
-  "gasPayer": zod.enum(['project_owner', 'user'])
+  "gasPayer": zod.enum(['project_owner', 'user']),
+  "status": zod.enum(['active', 'upcoming', 'completed']),
+  "fundingExhausted": zod.boolean()
 }),zod.null()]),
   "isEnabled": zod.boolean(),
   "status": zod.enum(['unconfigured', 'active', 'upcoming', 'completed', 'paused']),
@@ -3028,7 +3082,9 @@ export const ListPublicProjectsResponse = zod.object({
   "referralRewardAmount": zod.string().regex(listPublicProjectsResponseItemsItemTwoCampaignsItemReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().nullable(),
   "tokenDistributionDetails": zod.string(),
-  "gasPayer": zod.enum(['project_owner', 'user'])
+  "gasPayer": zod.enum(['project_owner', 'user']),
+  "status": zod.enum(['active', 'upcoming', 'completed']),
+  "fundingExhausted": zod.boolean()
 }))
 })))
 })

@@ -1121,6 +1121,45 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /project-desk/campaigns/{campaignId}/funding:
+    get:
+      operationId: getCampaignFunding
+      tags: [projectDesk]
+      summary: Get token funding requirements and available campaign balance
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Backend-calculated campaign allocation and balance summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignFundingSummary"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Project Desk access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /project-desk/projects/{projectId}/assets/upload-url:
     post:
       operationId: requestProjectAssetUploadUrl
@@ -2499,6 +2538,63 @@ components:
             reviewReason: {type: ["string", "null"]}
             createdAt: {type: string, format: date-time}
             updatedAt: {type: string, format: date-time}
+    CampaignFundingSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - campaignId
+        - projectId
+        - network
+        - tokenSymbol
+        - campaignContractAddress
+        - tokenContractAddress
+        - taskRewardAllocationPerParticipant
+        - referralRewardAllocationPerParticipant
+        - totalFundingRequiredPerParticipant
+        - reservedTaskRewards
+        - accruedReferralLiability
+        - reservedTokenBalance
+        - totalDepositedTokens
+        - totalAllocatedTokens
+        - totalDistributedTokens
+        - currentContractTokenBalance
+        - remainingTokenBalance
+        - totalPossibleEligibleUsers
+        - monitorStatus
+        - gasFundingStatus
+        - balanceSourceStatus
+        - balanceCheckedAt
+        - completedAt
+      properties:
+        campaignId: {type: string, format: uuid}
+        projectId: {type: string, format: uuid}
+        network: {type: string}
+        tokenSymbol: {type: string}
+        campaignContractAddress: {type: ["string", "null"], maxLength: 256}
+        tokenContractAddress: {type: string, maxLength: 256}
+        taskRewardAllocationPerParticipant: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        referralRewardAllocationPerParticipant: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        totalFundingRequiredPerParticipant: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        reservedTaskRewards: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        accruedReferralLiability: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        reservedTokenBalance: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        totalDepositedTokens: {type: ["string", "null"], pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        totalAllocatedTokens: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        totalDistributedTokens: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        currentContractTokenBalance: {type: ["string", "null"], pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        remainingTokenBalance: {type: ["string", "null"], pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        totalPossibleEligibleUsers: {type: ["string", "null"], pattern: "^[0-9]+$"}
+        monitorStatus:
+          type: string
+          enum: [not_configured, connected, low, exhausted, read_failed]
+        gasFundingStatus:
+          type: string
+          enum: [not_applicable, unknown, sufficient, required]
+        balanceSourceStatus:
+          type: string
+          enum: [contract_not_attached, token_contract_not_configured, network_integration_required, balance_read_failed, connected]
+        balanceCheckedAt: {type: ["string", "null"], format: date-time}
+        completedAt: {type: ["string", "null"], format: date-time}
     ProjectCampaignList:
       type: object
       additionalProperties: false
@@ -2510,7 +2606,7 @@ components:
     ProjectCampaignPublic:
       type: object
       additionalProperties: false
-      required: [id, name, description, startsAt, endsAt, network, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer]
+      required: [id, name, description, startsAt, endsAt, network, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer, status, fundingExhausted]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -2526,6 +2622,8 @@ components:
         referralRewardDetails: {type: ["string", "null"]}
         tokenDistributionDetails: {type: string}
         gasPayer: {type: string, enum: [project_owner, user]}
+        status: {type: string, enum: [active, upcoming, completed]}
+        fundingExhausted: {type: boolean}
     OfficialCampaignAnnouncement:
       type: object
       additionalProperties: false

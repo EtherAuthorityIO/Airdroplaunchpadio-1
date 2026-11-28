@@ -34,6 +34,7 @@ import type {
   ApiError,
   BlockchainNetworkList,
   CampaignClaimStatusResponse,
+  CampaignFundingSummary,
   CampaignTaskCompletionResponse,
   CampaignTaskProgressResponse,
   EmailCampaign,
@@ -3498,6 +3499,107 @@ export const useCreateProjectCampaign = <TError = ErrorType<ApiError>,
       > => {
       return useMutation(getCreateProjectCampaignMutationOptions(options), queryClient);
     }
+
+export const getGetCampaignFundingUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/project-desk/campaigns/${campaignId}/funding`
+}
+
+/**
+ * @summary Get token funding requirements and available campaign balance
+ */
+export const getCampaignFunding = async (campaignId: string, options?: Parameters<typeof customFetch>[1]): Promise<CampaignFundingSummary> => {
+
+  return customFetch<CampaignFundingSummary>(getGetCampaignFundingUrl(campaignId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCampaignFundingQueryKey = (campaignId: string,) => {
+    return [
+    `/api/project-desk/campaigns/${campaignId}/funding`
+    ] as const;
+    }
+
+
+export const getGetCampaignFundingQueryOptions = <TData = Awaited<ReturnType<typeof getCampaignFunding>>, TError = ErrorType<ApiError>>(campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignFunding>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCampaignFundingQueryKey(campaignId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCampaignFunding>>> = ({ signal }) => getCampaignFunding(campaignId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: campaignId !== null && campaignId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCampaignFunding>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCampaignFundingQueryResult = NonNullable<Awaited<ReturnType<typeof getCampaignFunding>>>
+export type GetCampaignFundingQueryError = ErrorType<ApiError>
+
+
+export function useGetCampaignFunding<TData = Awaited<ReturnType<typeof getCampaignFunding>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignFunding>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCampaignFunding>>,
+          TError,
+          Awaited<ReturnType<typeof getCampaignFunding>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCampaignFunding<TData = Awaited<ReturnType<typeof getCampaignFunding>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignFunding>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCampaignFunding>>,
+          TError,
+          Awaited<ReturnType<typeof getCampaignFunding>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCampaignFunding<TData = Awaited<ReturnType<typeof getCampaignFunding>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignFunding>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get token funding requirements and available campaign balance
+ */
+
+export function useGetCampaignFunding<TData = Awaited<ReturnType<typeof getCampaignFunding>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCampaignFunding>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCampaignFundingQueryOptions(campaignId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getRequestProjectAssetUploadUrlUrl = (projectId: string,) => {
 

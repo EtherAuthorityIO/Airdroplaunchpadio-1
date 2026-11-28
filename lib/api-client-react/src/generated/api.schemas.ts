@@ -531,6 +531,15 @@ export const ProjectCampaignPublicGasPayer = {
   user: 'user',
 } as const;
 
+export type ProjectCampaignPublicStatus = typeof ProjectCampaignPublicStatus[keyof typeof ProjectCampaignPublicStatus];
+
+
+export const ProjectCampaignPublicStatus = {
+  active: 'active',
+  upcoming: 'upcoming',
+  completed: 'completed',
+} as const;
+
 export interface ProjectCampaignPublic {
   id: string;
   name: string;
@@ -546,6 +555,8 @@ export interface ProjectCampaignPublic {
   referralRewardDetails: string | null;
   tokenDistributionDetails: string;
   gasPayer: ProjectCampaignPublicGasPayer;
+  status: ProjectCampaignPublicStatus;
+  fundingExhausted: boolean;
 }
 
 export type PublicProject = ProjectInput & {
@@ -849,6 +860,95 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
   createdAt: string;
   updatedAt: string;
 });
+
+export type CampaignFundingSummaryMonitorStatus = typeof CampaignFundingSummaryMonitorStatus[keyof typeof CampaignFundingSummaryMonitorStatus];
+
+
+export const CampaignFundingSummaryMonitorStatus = {
+  not_configured: 'not_configured',
+  connected: 'connected',
+  low: 'low',
+  exhausted: 'exhausted',
+  read_failed: 'read_failed',
+} as const;
+
+export type CampaignFundingSummaryGasFundingStatus = typeof CampaignFundingSummaryGasFundingStatus[keyof typeof CampaignFundingSummaryGasFundingStatus];
+
+
+export const CampaignFundingSummaryGasFundingStatus = {
+  not_applicable: 'not_applicable',
+  unknown: 'unknown',
+  sufficient: 'sufficient',
+  required: 'required',
+} as const;
+
+export type CampaignFundingSummaryBalanceSourceStatus = typeof CampaignFundingSummaryBalanceSourceStatus[keyof typeof CampaignFundingSummaryBalanceSourceStatus];
+
+
+export const CampaignFundingSummaryBalanceSourceStatus = {
+  contract_not_attached: 'contract_not_attached',
+  token_contract_not_configured: 'token_contract_not_configured',
+  network_integration_required: 'network_integration_required',
+  balance_read_failed: 'balance_read_failed',
+  connected: 'connected',
+} as const;
+
+export interface CampaignFundingSummary {
+  campaignId: string;
+  projectId: string;
+  network: string;
+  tokenSymbol: string;
+  /**
+     * @maxLength 256
+     * @nullable
+     */
+  campaignContractAddress: string | null;
+  /** @maxLength 256 */
+  tokenContractAddress: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  taskRewardAllocationPerParticipant: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  referralRewardAllocationPerParticipant: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  totalFundingRequiredPerParticipant: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  reservedTaskRewards: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  accruedReferralLiability: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  reservedTokenBalance: string;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  totalDepositedTokens: string | null;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  totalAllocatedTokens: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  totalDistributedTokens: string;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  currentContractTokenBalance: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  remainingTokenBalance: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  totalPossibleEligibleUsers: string | null;
+  monitorStatus: CampaignFundingSummaryMonitorStatus;
+  gasFundingStatus: CampaignFundingSummaryGasFundingStatus;
+  balanceSourceStatus: CampaignFundingSummaryBalanceSourceStatus;
+  /** @nullable */
+  balanceCheckedAt: string | null;
+  /** @nullable */
+  completedAt: string | null;
+}
 
 export interface ProjectCampaignList {
   items: ProjectCampaignRecord[];

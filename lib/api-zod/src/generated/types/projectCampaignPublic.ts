@@ -7,6 +7,7 @@
  */
 import type { CampaignTaskPublic } from './campaignTaskPublic';
 import type { ProjectCampaignPublicGasPayer } from './projectCampaignPublicGasPayer';
+import type { ProjectCampaignPublicStatus } from './projectCampaignPublicStatus';
 
 export interface ProjectCampaignPublic {
   id: string;
@@ -23,4 +24,6 @@ export interface ProjectCampaignPublic {
   referralRewardDetails: string | null;
   tokenDistributionDetails: string;
   gasPayer: ProjectCampaignPublicGasPayer;
+  status: ProjectCampaignPublicStatus;
+  fundingExhausted: boolean;
 }

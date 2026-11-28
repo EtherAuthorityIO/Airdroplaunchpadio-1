@@ -9,7 +9,7 @@ after(async () => { await pool.end(); });
 
 test("migration guard allows only a clean or correctly bound development installation", () => {
   assert.doesNotThrow(() => assertDevelopmentInstallation(undefined));
-  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 7 }));
+  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 8 }));
 });
 
 test("migration guard accepts older development schemas for an ordered upgrade", () => {
@@ -18,9 +18,9 @@ test("migration guard accepts older development schemas for an ordered upgrade",
 
 test("migration guard rejects foreign environments and future schemas before DDL", () => {
   for (const installation of [
-    { environment: "production", schema_version: 7 },
-    { environment: "staging", schema_version: 7 },
-    { environment: "development", schema_version: 8 },
+    { environment: "production", schema_version: 8 },
+    { environment: "staging", schema_version: 8 },
+    { environment: "development", schema_version: 9 },
   ]) {
     assert.throws(() => assertDevelopmentInstallation(installation), /identity/);
   }
@@ -28,7 +28,7 @@ test("migration guard rejects foreign environments and future schemas before DDL
 test("real development database has the required installation and binding", async () => {
   const observed = await observeDatabase();
   assert.equal(observed.connected, true);
-  assert.equal(observed.schemaVersion, 7);
+  assert.equal(observed.schemaVersion, 8);
   assert.equal(observed.databaseEnvironment, "development");
   assert.equal(evaluateReadiness("development", observed).status, "ready");
   assert.equal(evaluateReadiness("production", observed).status, "not_ready");
@@ -158,9 +158,32 @@ test("versioned migrations install cleanly and constraints reject invalid record
     );
     assert.equal(savedContract.rows[0].campaign_contract_address, "campaign-contract-address");
 
-    await client.query("INSERT INTO foundation_installation (id, schema_version, environment) VALUES ($1,$2,$3)", ["primary", 7, "development"]);
+    await client.query(
+      `INSERT INTO campaign_funding_monitor (
+        campaign_id, total_deposited_tokens, total_allocated_tokens, total_distributed_tokens,
+        current_contract_token_balance, reserved_token_balance, remaining_token_balance,
+        estimated_remaining_participants, balance_status, gas_funding_status
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [legacyCampaignId, "100", "25", "10", "90", "5", "85", "34", "low", "required"],
+    );
+    const fundingSnapshot = await client.query<{
+      balance_status: string;
+      estimated_remaining_participants: string;
+      gas_funding_status: string;
+    }>("SELECT balance_status, estimated_remaining_participants, gas_funding_status FROM campaign_funding_monitor WHERE campaign_id=$1", [legacyCampaignId]);
+    assert.equal(fundingSnapshot.rows[0].balance_status, "low");
+    assert.equal(fundingSnapshot.rows[0].estimated_remaining_participants, "34");
+    assert.equal(fundingSnapshot.rows[0].gas_funding_status, "required");
+    await client.query("SAVEPOINT invalid_funding_monitor_status");
+    await assert.rejects(
+      client.query("UPDATE campaign_funding_monitor SET balance_status='healthy' WHERE campaign_id=$1", [legacyCampaignId]),
+      (error: { code?: string; constraint?: string }) => error.code === "23514" && error.constraint === "campaign_funding_monitor_balance_status_valid",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT invalid_funding_monitor_status");
+
+    await client.query("INSERT INTO foundation_installation (id, schema_version, environment) VALUES ($1,$2,$3)", ["primary", 8, "development"]);
     const result = await client.query("SELECT schema_version, environment, installed_at FROM foundation_installation WHERE id=$1", ["primary"]);
-    assert.equal(result.rows[0].schema_version, 7);
+    assert.equal(result.rows[0].schema_version, 8);
     assert.ok(result.rows[0].installed_at instanceof Date);
     await client.query(
       "INSERT INTO app_users (clerk_user_id, email, normalized_email, email_verified_at) VALUES ($1,$2,$3,now())",

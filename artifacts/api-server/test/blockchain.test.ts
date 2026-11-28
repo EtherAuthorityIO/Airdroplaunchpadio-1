@@ -4,6 +4,7 @@ import {
   BLOCKCHAIN_NETWORKS,
   BlockchainAdapterUnavailable,
   getBlockchainNetwork,
+  registerBlockchainAdapter,
   requireBlockchainAdapter,
 } from "../src/lib/blockchain";
 
@@ -53,4 +54,31 @@ test("unconfigured networks cannot report transaction verification", async () =>
     assert.match(error.message, /No transaction was submitted or verified/);
     return true;
   });
+});
+
+test("a network adapter can be registered and safely removed for live integrations", async () => {
+  const adapter = {
+    networkId: "ethereum" as const,
+    readNativeBalance: async () => "0",
+    readTokenBalance: async () => "0",
+    verifyTransaction: async () => "pending" as const,
+    readCampaignFundingMetrics: async () => ({
+      totalDepositedTokens: "1000",
+      totalAllocatedTokens: "700",
+      totalDistributedTokens: "100",
+      gasFundingStatus: "sufficient" as const,
+    }),
+  };
+  const unregister = registerBlockchainAdapter(adapter);
+  try {
+    assert.equal(requireBlockchainAdapter("ethereum"), adapter);
+    assert.equal((await adapter.readCampaignFundingMetrics({
+      campaignContractAddress: "provided-contract",
+      tokenContractAddress: "provided-token",
+    })).totalDepositedTokens, "1000");
+    assert.throws(() => registerBlockchainAdapter({ ...adapter }), /already registered/);
+  } finally {
+    unregister();
+  }
+  assert.throws(() => requireBlockchainAdapter("ethereum"), BlockchainAdapterUnavailable);
 });

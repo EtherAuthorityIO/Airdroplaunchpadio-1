@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import { and, desc, eq } from "drizzle-orm";
 import {
+  GetCampaignFundingParams,
+  GetCampaignFundingResponse,
   CreateProjectBody,
   CreateProjectCampaignBody,
   CreateProjectCampaignParams,
@@ -33,6 +35,11 @@ import {
   appUsers,
   db,
   inAppNotifications,
+  campaignFundingMonitor,
+  campaignClaimAttempts,
+  campaignClaimTaskItems,
+  campaignReferralRewards,
+  campaignTaskCompletions,
   projectCampaigns,
   projectOwnerRequests,
   projects,
@@ -46,7 +53,11 @@ import {
   projectRecord,
 } from "../../lib/project-desk";
 import { normalizeCampaignTasks } from "../../lib/campaign-tasks";
-import { getBlockchainNetwork } from "../../lib/blockchain";
+import { publishedCampaignTasks, sumTokenAmounts } from "../../lib/campaign-tasks";
+import { calculateCampaignFunding } from "../../lib/campaign-funding";
+import {
+  getBlockchainNetwork,
+} from "../../lib/blockchain";
 import { createProjectAssetUpload, isValidProjectImage } from "../../lib/project-asset-storage";
 import { HttpError } from "../../middlewares/errors";
 
@@ -328,6 +339,128 @@ router.get("/project-desk/projects/:projectId/campaigns", async (req, res): Prom
     .where(eq(projectCampaigns.projectId, params.data.projectId))
     .orderBy(desc(projectCampaigns.createdAt));
   res.json(ListMyProjectCampaignsResponse.parse({ items: rows.map(campaignRecord) }));
+});
+
+router.get("/project-desk/campaigns/:campaignId/funding", async (req, res): Promise<void> => {
+  const account = await requireProjectDesk(req);
+  const params = GetCampaignFundingParams.safeParse(req.params);
+  if (!params.success) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign funding is unavailable.");
+
+  const campaignWhere = account.role === "super_admin"
+    ? eq(projectCampaigns.id, params.data.campaignId)
+    : and(
+      eq(projectCampaigns.id, params.data.campaignId),
+      eq(projectCampaigns.ownerUserId, account.clerkUserId),
+    );
+  const [campaign] = await db.select().from(projectCampaigns).where(campaignWhere).limit(1);
+  if (!campaign || campaign.isOfficial || !campaign.projectId) {
+    throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign funding is unavailable.");
+  }
+
+  const [project] = await db.select().from(projects)
+    .where(eq(projects.id, campaign.projectId))
+    .limit(1);
+  if (!project) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign funding is unavailable.");
+
+  const [claimRows, referralRows, completionRows, monitorRows] = await Promise.all([
+    db.select({
+      status: campaignClaimTaskItems.status,
+      rewardAmount: campaignClaimTaskItems.rewardAmount,
+      attemptStatus: campaignClaimAttempts.status,
+    })
+      .from(campaignClaimTaskItems)
+      .innerJoin(campaignClaimAttempts, eq(campaignClaimTaskItems.attemptId, campaignClaimAttempts.id))
+      .where(eq(campaignClaimAttempts.campaignId, campaign.id)),
+    db.select({
+      status: campaignReferralRewards.status,
+      rewardAmount: campaignReferralRewards.rewardAmount,
+    })
+      .from(campaignReferralRewards)
+      .where(eq(campaignReferralRewards.campaignId, campaign.id)),
+    db.select({ taskId: campaignTaskCompletions.taskId })
+      .from(campaignTaskCompletions)
+      .where(eq(campaignTaskCompletions.campaignId, campaign.id)),
+    db.select().from(campaignFundingMonitor)
+      .where(eq(campaignFundingMonitor.campaignId, campaign.id))
+      .limit(1),
+  ]);
+
+  const monitor = monitorRows[0];
+  const published = campaign.publishedSnapshot;
+  const tasks = published
+    ? publishedCampaignTasks(published)
+    : campaign.tasks;
+  const snapshotReferralRewardAmount = published?.referralRewardAmount;
+  const referralRewardAmount = typeof snapshotReferralRewardAmount === "string"
+    && /^\d+(?:\.\d{1,18})?$/.test(snapshotReferralRewardAmount)
+    ? snapshotReferralRewardAmount
+    : campaign.referralRewardAmount;
+  const contractAddress = typeof published?.campaignContractAddress === "string"
+    ? published.campaignContractAddress.trim() || null
+    : campaign.campaignContractAddress?.trim() || null;
+  const network = typeof published?.network === "string" ? published.network : campaign.network;
+  const tokenSymbol = typeof published?.tokenSymbol === "string" ? published.tokenSymbol : campaign.tokenSymbol;
+  const publishedTokenContract = project.publishedSnapshot?.tokenContractAddress;
+  const tokenContractAddress = typeof publishedTokenContract === "string"
+    ? publishedTokenContract.trim()
+    : project.tokenContractAddress.trim();
+  const currentContractTokenBalance = monitor?.currentContractTokenBalance ?? null;
+  let balanceSourceStatus:
+    | "contract_not_attached"
+    | "token_contract_not_configured"
+    | "network_integration_required"
+    | "balance_read_failed"
+    | "connected" = !contractAddress
+      ? "contract_not_attached"
+      : !tokenContractAddress
+        ? "token_contract_not_configured"
+        : monitor?.balanceStatus === "read_failed"
+          ? "balance_read_failed"
+          : monitor?.balanceStatus === "connected" || monitor?.balanceStatus === "low" || monitor?.balanceStatus === "exhausted"
+            ? "connected"
+            : "network_integration_required";
+
+  const calculated = calculateCampaignFunding({
+    tasks,
+    referralRewardAmount,
+    reservedTaskRewards: claimRows.filter((row) => row.status === "reserved").map((row) => row.rewardAmount),
+    accruedReferralLiabilities: referralRows.filter((row) => row.status === "accrued").map((row) => row.rewardAmount),
+    currentContractTokenBalance,
+  });
+  const publishedRewardByTask = new Map(tasks.map((task) => [task.id, task.rewardAmount]));
+  const recordedTaskAllocation = sumTokenAmounts(completionRows.flatMap((completion) => {
+    const reward = publishedRewardByTask.get(completion.taskId);
+    return reward === undefined ? [] : [reward];
+  }));
+  const totalAllocatedTokens = sumTokenAmounts([
+    recordedTaskAllocation,
+    sumTokenAmounts(referralRows.map((row) => row.rewardAmount)),
+  ]);
+  const totalDistributedTokens = sumTokenAmounts(claimRows
+    .filter((row) => row.status === "claimed" && row.attemptStatus === "verified")
+    .map((row) => row.rewardAmount));
+  const balanceCheckedAt = monitor?.lastCheckedAt?.toISOString() ?? null;
+
+  res.json(GetCampaignFundingResponse.parse({
+    campaignId: campaign.id,
+    projectId: project.id,
+    network,
+    tokenSymbol,
+    campaignContractAddress: contractAddress,
+    tokenContractAddress,
+    ...calculated,
+    totalDepositedTokens: monitor?.totalDepositedTokens ?? null,
+    totalAllocatedTokens,
+    totalDistributedTokens,
+    currentContractTokenBalance,
+    monitorStatus: monitor?.balanceStatus ?? "not_configured",
+    gasFundingStatus: campaign.gasPayer === "project_owner"
+      ? monitor?.gasFundingStatus ?? "unknown"
+      : "not_applicable",
+    balanceSourceStatus,
+    balanceCheckedAt,
+    completedAt: monitor?.completedAt?.toISOString() ?? null,
+  }));
 });
 
 router.post("/project-desk/projects/:projectId/campaigns", async (req, res): Promise<void> => {

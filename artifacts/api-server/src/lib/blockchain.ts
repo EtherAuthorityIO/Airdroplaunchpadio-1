@@ -52,6 +52,15 @@ export interface BlockchainAdapter {
   readNativeBalance(address: string): Promise<string>;
   readTokenBalance(contractAddress: string, address: string): Promise<string>;
   verifyTransaction(transactionHash: string): Promise<"pending" | "confirmed" | "failed">;
+  readCampaignFundingMetrics?(input: {
+    campaignContractAddress: string;
+    tokenContractAddress: string;
+  }): Promise<{
+    totalDepositedTokens: string | null;
+    totalAllocatedTokens: string | null;
+    totalDistributedTokens: string | null;
+    gasFundingStatus: "sufficient" | "required" | "unknown";
+  }>;
 }
 
 export class BlockchainAdapterUnavailable extends Error {
@@ -64,6 +73,18 @@ export class BlockchainAdapterUnavailable extends Error {
 }
 
 const adapters: Partial<Record<BlockchainNetworkId, BlockchainAdapter>> = {};
+
+export function registerBlockchainAdapter(adapter: BlockchainAdapter): () => void {
+  const network = getBlockchainNetwork(adapter.networkId);
+  if (!network) throw new Error(`Unsupported blockchain network: ${adapter.networkId}`);
+  if (adapters[network.id] && adapters[network.id] !== adapter) {
+    throw new Error(`A blockchain adapter is already registered for ${network.name}.`);
+  }
+  adapters[network.id] = adapter;
+  return () => {
+    if (adapters[network.id] === adapter) delete adapters[network.id];
+  };
+}
 
 export function requireBlockchainAdapter(networkNameOrId: string): BlockchainAdapter {
   const network = getBlockchainNetwork(networkNameOrId);

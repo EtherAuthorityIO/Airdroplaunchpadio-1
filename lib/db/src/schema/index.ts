@@ -26,3 +26,4 @@ export * from "./campaign-claims";
 export * from "./wallets";
 export * from "./referrals";
 export * from "./official-campaign";
+export * from "./campaign-funding-monitor";

@@ -1,11 +1,11 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { getAuth } from "@clerk/express";
 import {
   GetProjectAssetParams,
   ListPublicProjectsResponse,
 } from "@workspace/api-zod";
-import { db, projectCampaigns, projects } from "@workspace/db";
+import { campaignFundingMonitor, db, projectCampaigns, projects } from "@workspace/db";
 import { createProjectAssetReadUrl } from "../../lib/project-asset-storage";
 import { requireAccount } from "../../lib/authz";
 import { HttpError } from "../../middlewares/errors";
@@ -26,28 +26,41 @@ router.get("/projects", async (_req, res): Promise<void> => {
     .orderBy(desc(projects.updatedAt));
   const projectIds = rows.map((project) => project.id);
   const approvedCampaignRows = projectIds.length
-    ? await db.select().from(projectCampaigns).where(and(
+    ? await db.select({
+      campaign: projectCampaigns,
+      completedAt: campaignFundingMonitor.completedAt,
+    }).from(projectCampaigns)
+      .leftJoin(campaignFundingMonitor, eq(campaignFundingMonitor.campaignId, projectCampaigns.id))
+      .where(and(
       inArray(projectCampaigns.projectId, projectIds),
       eq(projectCampaigns.isOfficial, false),
-      eq(projectCampaigns.isEnabled, true),
+      or(
+        eq(projectCampaigns.isEnabled, true),
+        isNotNull(campaignFundingMonitor.completedAt),
+      ),
       eq(projectCampaigns.isLocked, false),
       // Keep the last approved snapshot visible while an edited revision is pending or rejected.
       isNotNull(projectCampaigns.publishedSnapshot),
     )).orderBy(desc(projectCampaigns.updatedAt))
     : [];
   const campaignsByProject = new Map<string, typeof approvedCampaignRows>();
-  for (const campaign of approvedCampaignRows) {
+  for (const row of approvedCampaignRows) {
+    const campaign = row.campaign;
     if (!campaign.projectId) continue;
     const group = campaignsByProject.get(campaign.projectId) ?? [];
-    group.push(campaign);
+    group.push(row);
     campaignsByProject.set(campaign.projectId, group);
   }
   res.json(ListPublicProjectsResponse.parse({
     items: rows.flatMap((project) => {
       if (!project.publishedSnapshot) return [];
-      const campaigns = (campaignsByProject.get(project.id) ?? []).flatMap((campaign) => {
+      const campaigns = (campaignsByProject.get(project.id) ?? []).flatMap((campaignRow) => {
+        const campaign = campaignRow.campaign;
         if (!campaign.publishedSnapshot) return [];
         const snapshot = campaign.publishedSnapshot as Record<string, unknown>;
+        const start = typeof snapshot.startsAt === "string" ? Date.parse(snapshot.startsAt) : Number.NaN;
+        const end = typeof snapshot.endsAt === "string" ? Date.parse(snapshot.endsAt) : Number.NaN;
+        const status = campaignFundingStatus(campaignRow.completedAt, start, end);
         return [{
           id: campaign.id,
           name: snapshot.name,
@@ -61,12 +74,26 @@ router.get("/projects", async (_req, res): Promise<void> => {
           referralRewardDetails: snapshot.referralRewardDetails ?? null,
           tokenDistributionDetails: snapshot.tokenDistributionDetails,
           gasPayer: snapshot.gasPayer,
+          status,
+          fundingExhausted: Boolean(campaignRow.completedAt),
         }];
       });
       return [{ id: project.id, ...project.publishedSnapshot, campaigns }];
     }),
   }));
 });
+
+export function campaignFundingStatus(
+  completedAt: Date | null,
+  start: number,
+  end: number,
+): "active" | "upcoming" | "completed" {
+  if (completedAt) return "completed";
+  const now = Date.now();
+  if (Number.isFinite(end) && now >= end) return "completed";
+  if (Number.isFinite(start) && now < start) return "upcoming";
+  return "active";
+}
 
 router.get("/projects/:projectId/assets/:assetKind", async (req, res): Promise<void> => {
   const params = GetProjectAssetParams.safeParse(req.params);

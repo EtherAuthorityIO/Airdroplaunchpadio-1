@@ -15,6 +15,7 @@ import {
 } from "@workspace/api-zod";
 import {
   adminActivity,
+  campaignFundingMonitor,
   db,
   officialCampaignAnnouncements,
   officialCampaignSettings,
@@ -99,8 +100,9 @@ function campaignSnapshot(campaign: ProjectCampaign) {
   };
 }
 
-function statusFor(campaign: ProjectCampaign | null): "unconfigured" | "active" | "upcoming" | "completed" | "paused" {
+function statusFor(campaign: ProjectCampaign | null, completedAt: Date | null): "unconfigured" | "active" | "upcoming" | "completed" | "paused" {
   if (!campaign) return "unconfigured";
+  if (completedAt) return "completed";
   if (!campaign.isEnabled || campaign.isLocked || !campaign.publishedSnapshot) return "paused";
   const now = Date.now();
   if (now >= campaign.endsAt.getTime()) return "completed";
@@ -108,9 +110,16 @@ function statusFor(campaign: ProjectCampaign | null): "unconfigured" | "active" 
   return "active";
 }
 
-function publicCampaign(campaign: ProjectCampaign | null) {
+function publicCampaign(campaign: ProjectCampaign | null, fundingExhausted: boolean) {
   if (!campaign?.publishedSnapshot) return null;
   const snapshot = campaign.publishedSnapshot;
+  const startsAt = new Date(snapshot.startsAt as string);
+  const endsAt = new Date(snapshot.endsAt as string);
+  const status = fundingExhausted || Date.now() >= endsAt.getTime()
+    ? "completed"
+    : Date.now() < startsAt.getTime()
+      ? "upcoming"
+      : "active";
   return {
     id: campaign.id,
     name: OFFICIAL_CAMPAIGN_NAME,
@@ -124,6 +133,8 @@ function publicCampaign(campaign: ProjectCampaign | null) {
     referralRewardDetails: snapshot.referralRewardDetails ?? null,
     tokenDistributionDetails: snapshot.tokenDistributionDetails,
     gasPayer: snapshot.gasPayer,
+    status,
+    fundingExhausted,
   };
 }
 
@@ -157,13 +168,17 @@ async function adminResponse() {
 router.get("/official-campaign", async (_req, res): Promise<void> => {
   const settings = await getSettings();
   const campaign = await getCampaign(settings.campaignId);
+  const [funding] = campaign
+    ? await db.select({ completedAt: campaignFundingMonitor.completedAt }).from(campaignFundingMonitor)
+      .where(eq(campaignFundingMonitor.campaignId, campaign.id)).limit(1)
+    : [];
   const announcements = await getAnnouncements(false);
   res.json(GetOfficialCampaignResponse.parse({
     name: OFFICIAL_CAMPAIGN_NAME,
     tokenSymbol: OFFICIAL_TOKEN_SYMBOL,
-    campaign: publicCampaign(campaign),
+    campaign: publicCampaign(campaign, Boolean(funding?.completedAt)),
     isEnabled: Boolean(campaign?.isEnabled && !campaign.isLocked),
-    status: statusFor(campaign),
+    status: statusFor(campaign, funding?.completedAt ?? null),
     website: settings.website.trim() || null,
     socialLinks: settings.socialLinks,
     announcements: announcements.map(announcementRecord),
@@ -326,6 +341,12 @@ router.patch("/admin/official-campaign/controls", async (req, res): Promise<void
   if (parsed.data.isEnabled && campaign.endsAt.getTime() <= Date.now()) {
     throw new HttpError(409, "OFFICIAL_CAMPAIGN_DATES_EXPIRED", "Update the campaign end time before enabling this expired campaign.");
   }
+  const [funding] = await db.select().from(campaignFundingMonitor)
+    .where(eq(campaignFundingMonitor.campaignId, campaign.id))
+    .limit(1);
+  if (parsed.data.isEnabled && funding?.completedAt && funding.balanceStatus !== "connected") {
+    throw new HttpError(409, "CAMPAIGN_FUNDING_NOT_RESTORED", "The official campaign cannot be enabled until a live funding check confirms enough tokens for at least one eligible participant.");
+  }
   const updatedAt = new Date();
   const saved = await db.transaction(async (tx) => {
     const [updated] = await tx.update(projectCampaigns).set({
@@ -337,6 +358,10 @@ router.patch("/admin/official-campaign/controls", async (req, res): Promise<void
       eq(projectCampaigns.updatedAt, campaign.updatedAt),
     )).returning();
     if (!updated) return null;
+    if (parsed.data.isEnabled && funding?.completedAt) {
+      await tx.update(campaignFundingMonitor).set({ completedAt: null, updatedAt })
+        .where(eq(campaignFundingMonitor.campaignId, campaign.id));
+    }
     await tx.insert(adminActivity).values({
       actorUserId: admin.clerkUserId,
       action: parsed.data.isEnabled ? "official_campaign_enabled" : "official_campaign_paused",

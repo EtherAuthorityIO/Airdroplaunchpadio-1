@@ -5,6 +5,9 @@ const actionLabels: Record<string, string> = {
   email_settings_updated: 'Updated email sender settings',
   email_campaign_queued: 'Queued an email campaign',
   email_campaign_retry_queued: 'Queued a retry for failed deliveries',
+  campaign_funding_balance_low: 'Campaign balance fell below one full participant allocation',
+  campaign_funding_exhausted: 'Campaign automatically completed after its distribution balance was exhausted',
+  campaign_gas_funding_required: 'Campaign needs additional owner-paid gas funding',
 };
 
 function readableAction(action: string) {
@@ -70,7 +73,7 @@ export default function AdminActivityFeed() {
                     <p className="text-sm font-semibold">{readableAction(entry.action)}</p>
                     <time dateTime={entry.createdAt} className="font-mono text-[10px] text-muted-foreground">{timestamp(entry.createdAt)}</time>
                   </div>
-                  <p className="mt-1 break-all text-xs text-muted-foreground">{entry.actorEmail ?? 'Actor unavailable'}</p>
+                  <p className="mt-1 break-all text-xs text-muted-foreground">{entry.actorEmail ?? (entry.action.startsWith('campaign_funding_') || entry.action === 'campaign_gas_funding_required' ? 'Automated funding monitor' : 'Actor unavailable')}</p>
                   {entry.targetId && <p className="mt-2 break-all text-[10px] text-muted-foreground"><span className="font-semibold uppercase tracking-wide">Target</span><span className="mx-1.5">·</span><span className="font-mono">{entry.targetId}</span></p>}
                 </div>
               </article>
