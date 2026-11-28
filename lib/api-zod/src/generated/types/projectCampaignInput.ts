@@ -34,6 +34,11 @@ export interface ProjectCampaignInput {
   /** @maxItems 50 */
   tasks: CampaignTaskInput[];
   /**
+     * @maxLength 40
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  referralRewardAmount: string;
+  /**
      * @maxLength 5000
      * @nullable
      */

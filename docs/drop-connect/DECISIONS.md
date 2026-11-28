@@ -32,10 +32,18 @@ Do not create another decision task to select the identity provider, email provi
 
 | Gate | Needed owner decision/input | Blocks / legacy reference |
 |---|---|---|
-| G-04 | Official campaign required-task definition/revision; zero-required behavior; anonymous discovery visibility; disabled/expired/unavailable campaign and gate revocation/resume treatment | DC-03/04/15/18; D-09/D-10/D-21 |
+| G-04 | Official campaign required-task definition/revision; zero-required behavior; disabled/expired/unavailable campaign gate revocation/resume treatment | DC-03/04/15/18; D-09/D-10/D-21 |
 | G-05 | Stable batch/entitlement definition; counted-attempt event including wallet cancel/pre-broadcast error; broadcast/timeout/replacement handling; max unresolved execution; precise rounding/expiry/corrections | DC-11/12/13; D-11/D-12/D-22 |
-| G-06 | Referral amount basis (per earned task, user, campaign budget or other explicitly approved unit), qualifying ancestors/task events, missing uplines, dust/rounding, payout/caps/corrections and insufficient funding | DC-07/14/16; D-07/D-10/D-11/D-12 |
+| G-06 | Actual referral-token settlement, corrections, caps, and funding for accrued liabilities | DC-07/14/16; D-07/D-10/D-11/D-12 |
 | G-07 | Solvency/capacity formula including referral liabilities and gas, low-balance threshold, exhaustion/completed transition, replenishment/resume, stale-observation limits and monitoring operations | DC-06/08/09/16; D-09/D-12/D-15/D-19 |
+
+## Confirmed referral reward rule
+
+- The configured referral amount is the total allocation for one referred participant, once per campaign.
+- Qualification occurs when that participant first records a positive eligible campaign task reward.
+- Divide the configured total into five equal level shares. Missing ancestors' shares are not reassigned.
+- Any sub-unit remainder from division stays undistributed.
+- The application records accrued obligations only. It does not claim to send tokens or verify a referral transfer until the campaign contract and settlement rules are supplied.
 | G-08 | Final fifteen networks: retain five named, approve other ten; per-network IDs/testnets/wallets/RPCs, finality/reorg/indexing, supported gas mechanism, actual supplied/audited token/distribution contract metadata and capabilities | DC-09/10/11/12/17; D-08/D-12/D-13 |
 | G-09 | Supported social verification/OAuth/bot/API permissions/terms/quotas, explicit click-only vs genuine social task, permitted evidence review, daily tapping timezone/occurrence/limits and revocation effects | DC-03/07/14; D-06/D-10/D-17 |
 | G-10 | Automatic rank precedence and ties, permitted comparable benefit metric across assets, manual order rules, report metric/date/export definitions | DC-04/08/18; D-19 |
@@ -51,8 +59,9 @@ The ALC symbol is settled for planning, but supply, network, asset identity, dec
 ## Ambiguities reconciled without pretending new approval
 
 - **Click and reward:** clicking updates actual visit/progress feedback; a follow/join reward needs genuine configured verification. Missing access is unavailable, not success. Any click-only reward definition needs explicit configuration.
-- **Public and gated discovery:** public activity is required before login; the source also gates the user's ordinary project listings. Anonymous campaign-detail visibility must be settled separately, not guessed from the popup requirement.
-- **Permanent official campaign vs date/status:** preserve its identity and highlighted location; do not infer that “permanent” overrides its Admin dates/disable controls.
+- **Public and gated discovery:** approved project-owner campaigns appear in public discovery below the official campaign as requested; sign-in is still required to record task actions or claim.
+- **Permanent official campaign vs date/status:** preserve the separate Airdrop Launchpad / ALC identity and highlighted location. Admin dates determine active/upcoming/completed status. A disabled campaign remains highlighted as paused, and task completion/claims are blocked until re-enabled.
+- **Official campaign setup:** Admin must supply its network, campaign dates, tasks/links/rewards, distribution terms, and any real contract address before enabling it. Do not seed invented addresses, token rates, campaign links, rewards, or dates.
 - **Two attempts vs infrastructure retry:** transport replay/status polling must not create another transaction or reset the batch. What consumes a counted attempt is G-05.
 - **Reward comparison:** a greater numeric token quantity does not establish greater economic benefit across different assets. G-10 selects a truthful order metric.
 - **“Actual error” vs privacy:** disclose actual safe error category/reference; raw secrets/stack/private data remain restricted.

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PanelAccessResponsePanel } from './panelAccessResponsePanel';
+import type { PanelAccessResponseReferralAttribution } from './panelAccessResponseReferralAttribution';
 import type { PanelAccessResponseRole } from './panelAccessResponseRole';
 import type { PanelAccessResponseStatus } from './panelAccessResponseStatus';
 
@@ -14,4 +15,5 @@ export interface PanelAccessResponse {
   role: PanelAccessResponseRole;
   status: PanelAccessResponseStatus;
   allowed: boolean;
+  referralAttribution: PanelAccessResponseReferralAttribution;
 }

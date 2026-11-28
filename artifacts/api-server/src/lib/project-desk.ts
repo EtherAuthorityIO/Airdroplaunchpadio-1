@@ -49,6 +49,7 @@ export function campaignInputFromRow(campaign: ProjectCampaign) {
     network: campaign.network,
     campaignContractAddress: campaign.campaignContractAddress,
     tasks: campaign.tasks,
+    referralRewardAmount: campaign.referralRewardAmount,
     referralRewardDetails: campaign.referralRewardDetails,
     tokenDistributionDetails: campaign.tokenDistributionDetails,
     gasPayer: campaign.gasPayer as "project_owner" | "user",

@@ -11,17 +11,19 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
-import Home from '@/pages/home';
+import Home from '@/pages/launchpad-home';
 import LoginPage from '@/pages/login';
 import UserEmailPanel from '@/components/user-email-panel';
 import AdminEmailPanel from '@/components/admin-email-panel';
 import ProjectDeskPanel from '@/components/project-desk-panel';
 import AdminProjectDeskPanel from '@/components/admin-project-desk-panel';
+import OfficialCampaignAdmin from '@/components/official-campaign-admin';
 import AdminBlockchainPanel from '@/components/admin-blockchain-panel';
 import SignupOtpGate from '@/components/signup-otp-gate';
 
 type PanelKey = 'user' | 'project_desk' | 'admin';
 type LoginPanel = 'user' | 'owner' | 'admin';
+const referralStorageKey = 'drop-connect-referral-code';
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -43,6 +45,29 @@ function stripBase(path: string): string {
 
 function readPanel(value: string | null): PanelKey | null {
   return value === 'user' || value === 'project_desk' || value === 'admin' ? value : null;
+}
+
+function storedReferralCode(): string | undefined {
+  try {
+    const value = window.sessionStorage.getItem(referralStorageKey);
+    return value && /^[A-Za-z0-9_-]{12,32}$/.test(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function ReferralCodeCapture() {
+  const [location] = useLocation();
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('ref')?.trim();
+    if (!code || !/^[A-Za-z0-9_-]{12,32}$/.test(code)) return;
+    try {
+      window.sessionStorage.setItem(referralStorageKey, code);
+    } catch {
+      // Referral attribution is optional; registration remains available without storage.
+    }
+  }, [location]);
+  return null;
 }
 
 function panelPath(panel: PanelKey): string {
@@ -69,8 +94,6 @@ function ClerkQueryClientCacheInvalidator() {
 }
 
 function HomeRedirect() {
-  const { isLoaded, isSignedIn } = useAuth();
-  if (isLoaded && isSignedIn) return <Redirect to={panelPath('user')} />;
   return <Home />;
 }
 
@@ -242,8 +265,14 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
     }
     if (started.current) return;
     started.current = true;
-    access.mutate({ data: { panel } }, {
+    const referralCode = storedReferralCode();
+    access.mutate({ data: { panel, ...(referralCode ? { referralCode } : {}) } }, {
       onSuccess: (result) => {
+        try {
+          window.sessionStorage.removeItem(referralStorageKey);
+        } catch {
+          // Storage may be disabled; the server still prevents late attribution.
+        }
         if (!result.allowed) {
           setFailure('denied');
           return;
@@ -251,6 +280,19 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
         if (redirectOnSuccess) setLocation(panelPath(panel));
       },
       onError: (error) => {
+        const errorCode = typeof error === 'object' && error !== null
+          && 'data' in error && typeof error.data === 'object' && error.data !== null
+          && 'error' in error.data && typeof error.data.error === 'object' && error.data.error !== null
+          && 'code' in error.data.error
+          ? String(error.data.error.code)
+          : null;
+        if (errorCode === 'PANEL_ACCESS_DENIED') {
+          try {
+            window.sessionStorage.removeItem(referralStorageKey);
+          } catch {
+            // Storage may be disabled.
+          }
+        }
         const status = typeof error === 'object' && error !== null && 'status' in error
           ? Number(error.status)
           : null;
@@ -280,7 +322,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
 
   return (
     <main className="min-h-[100dvh] bg-background px-5 py-10 sm:px-8">
-      <section className={`mx-auto rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-8 ${panel !== 'user' ? 'max-w-7xl' : 'max-w-3xl'}`} data-testid={`section-panel-${panel}`}>
+      <section className={`mx-auto rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-8 ${panel !== 'user' ? 'max-w-7xl' : 'max-w-6xl'}`} data-testid={`section-panel-${panel}`}>
         <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
           <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
         </div>
@@ -303,7 +345,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           </button>
         </div>
         {panel === 'user' && <UserEmailPanel campaignId={campaignId} />}
-        {panel === 'admin' && <><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminEmailPanel /></>}
+        {panel === 'admin' && <><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminEmailPanel /></>}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
         <Link href="/login" data-testid="link-switch-panel" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
           Choose another panel
@@ -382,6 +424,8 @@ function ClerkRoutes() {
   const [, setLocation] = useLocation();
 
   return (
+    <>
+    <ReferralCodeCapture />
     <ClerkProvider
       publishableKey={clerkPubKey}
       proxyUrl={clerkProxyUrl}
@@ -426,6 +470,7 @@ function ClerkRoutes() {
         </Show>
       </QueryClientProvider>
     </ClerkProvider>
+    </>
   );
 }
 

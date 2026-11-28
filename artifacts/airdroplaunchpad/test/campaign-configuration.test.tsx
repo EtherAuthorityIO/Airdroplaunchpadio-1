@@ -26,6 +26,7 @@ const initial = {
   startsAt: '2030-01-01T00:00:00.000Z',
   endsAt: '2030-02-01T00:00:00.000Z',
   network: 'Ethereum',
+  referralRewardAmount: '250',
   tasks: [
     { id: 'task-one', type: 'telegram_channel' as const, name: 'Join Telegram', instructions: 'Join the channel.', url: 'https://t.me/example', rewardAmount: '0.1', required: true },
     { id: 'task-two', type: 'daily_tapping' as const, name: 'Daily tap', instructions: 'Tap once each day.', url: null, rewardAmount: '0.200000000000000001', required: false },
@@ -50,6 +51,16 @@ test('campaign setup automatically sums task rewards at full token precision', (
   expect(screen.getByTestId('total-task-reward')).toHaveTextContent('Enter valid rewards');
 });
 
+test('campaign setup shows the equal referral allocation for all five levels', () => {
+  render(<CampaignConfigurationForm initial={initial} tokenSymbol="ALC" onSubmit={vi.fn()} />);
+  expect(screen.getByLabelText('Referral allocation per qualified participant')).toHaveValue('250');
+  expect(screen.getByTestId('referral-split-preview')).toHaveTextContent('250');
+  for (let level = 1; level <= 5; level += 1) {
+    expect(screen.getByText(`Level ${level}`)).toBeInTheDocument();
+  }
+  expect(screen.getAllByText('50 ALC').length).toBeGreaterThanOrEqual(5);
+});
+
 test('campaign setup saves a supported network and optional contract address', () => {
   const onSubmit = vi.fn();
   render(<CampaignConfigurationForm initial={initial} tokenSymbol="ALC" onSubmit={onSubmit} />);
@@ -60,6 +71,7 @@ test('campaign setup saves a supported network and optional contract address', (
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
     network: 'Base',
     campaignContractAddress: '0x1234',
+    referralRewardAmount: '250',
   }));
 });
 

@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  numeric,
   text,
   timestamp,
   uniqueIndex,
@@ -97,8 +98,9 @@ export const projects = pgTable("projects", {
 
 export const projectCampaigns = pgTable("project_campaigns", {
   id: uuid("id").primaryKey().defaultRandom(),
-  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  projectId: uuid("project_id").references(() => projects.id, { onDelete: "cascade" }),
   ownerUserId: text("owner_user_id").notNull().references(() => appUsers.clerkUserId, { onDelete: "restrict" }),
+  isOfficial: boolean("is_official").notNull().default(false),
   name: text("name").notNull(),
   description: text("description").notNull(),
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
@@ -107,6 +109,7 @@ export const projectCampaigns = pgTable("project_campaigns", {
   campaignContractAddress: text("campaign_contract_address"),
   tokenSymbol: text("token_symbol").notNull(),
   tasks: jsonb("tasks").$type<CampaignTaskConfig[]>().notNull().default(sql`'[]'::jsonb`),
+  referralRewardAmount: numeric("referral_reward_amount", { precision: 78, scale: 18 }).notNull().default("0"),
   referralRewardDetails: text("referral_reward_details"),
   tokenDistributionDetails: text("token_distribution_details").notNull(),
   gasPayer: text("gas_payer").notNull(),
@@ -123,6 +126,9 @@ export const projectCampaigns = pgTable("project_campaigns", {
 }, (table) => [
   check("project_campaign_status_valid", sql`${table.status} IN ('draft', 'review_pending', 'approved', 'rejected')`),
   check("project_campaign_gas_payer_valid", sql`${table.gasPayer} IN ('project_owner', 'user')`),
+  check("project_campaign_referral_reward_nonnegative", sql`${table.referralRewardAmount} >= 0`),
+  check("project_campaign_scope_valid", sql`(${table.isOfficial} = true AND ${table.projectId} IS NULL) OR (${table.isOfficial} = false AND ${table.projectId} IS NOT NULL)`),
+  uniqueIndex("project_campaign_single_official_idx").on(table.isOfficial).where(sql`${table.isOfficial} = true`),
   index("project_campaigns_project_idx").on(table.projectId, table.createdAt),
   index("project_campaigns_owner_idx").on(table.ownerUserId, table.createdAt),
   index("project_campaigns_public_idx").on(table.isEnabled, table.isLocked, table.status, table.startsAt, table.endsAt),

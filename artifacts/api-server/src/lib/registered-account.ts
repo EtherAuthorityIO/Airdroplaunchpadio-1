@@ -9,6 +9,7 @@ import {
 import { HttpError } from "../middlewares/errors";
 import { normalizeEmailAddress } from "./email-address";
 import { isConfiguredSuperAdminEmail } from "./super-admin-bootstrap";
+import { attachReferralAttribution, ensureReferralLink } from "./referral-profile";
 
 export interface VerifiedPrimaryEmail {
   email: string;
@@ -32,7 +33,10 @@ export async function getVerifiedPrimaryEmail(userId: string): Promise<VerifiedP
   };
 }
 
-export async function syncRegisteredAccount(userId: string): Promise<AppUser> {
+export async function syncRegisteredAccount(
+  userId: string,
+  referralCode?: string,
+): Promise<{ account: AppUser; referralAttribution: "none" | "attached" | "not_applied" }> {
   const verified = await getVerifiedPrimaryEmail(userId);
   try {
     return await db.transaction(async (tx) => {
@@ -53,7 +57,11 @@ export async function syncRegisteredAccount(userId: string): Promise<AppUser> {
           .where(eq(appUsers.clerkUserId, userId))
           .returning();
         if (!updated) throw new HttpError(500, "ACCOUNT_UNAVAILABLE", "Your account could not be opened.");
-        return updated;
+        await ensureReferralLink(tx, userId);
+        return {
+          account: updated,
+          referralAttribution: referralCode ? "not_applied" : "none",
+        };
       }
 
       const [challenge] = await tx.select().from(signupEmailOtpChallenges)
@@ -82,10 +90,12 @@ export async function syncRegisteredAccount(userId: string): Promise<AppUser> {
         throw new HttpError(409, "EMAIL_ALREADY_REGISTERED", "A verified account already exists for this email.");
       }
 
+      await ensureReferralLink(tx, userId);
+      const referralAttribution = await attachReferralAttribution(tx, userId, referralCode);
       await tx.update(signupEmailOtpChallenges)
         .set({ consumedAt: new Date() })
         .where(eq(signupEmailOtpChallenges.id, challenge.id));
-      return registered;
+      return { account: registered, referralAttribution };
     });
   } catch (error) {
     if (error instanceof HttpError) throw error;

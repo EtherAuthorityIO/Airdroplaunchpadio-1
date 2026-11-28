@@ -1,0 +1,1 @@
+ALTER TABLE "project_campaigns" ADD CONSTRAINT "project_campaign_referral_reward_nonnegative" CHECK ("project_campaigns"."referral_reward_amount" >= 0);

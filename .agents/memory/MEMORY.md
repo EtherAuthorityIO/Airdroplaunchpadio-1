@@ -2,3 +2,4 @@
 - [Project Desk approval policy](project-desk-approval.md) — owner access requires Admin approval; edits to approved listings return for review while the prior approved version stays public.
 - [Wallet address case rules](wallet-address-case-rules.md) — compare EVM and Bitcoin bech32 case-insensitively; keep Base58 and Stellar StrKey addresses case-sensitive.
 - [Partial claim attempt policy](partial-claim-attempt-policy.md) — keep completed, unpaid task rewards eligible for later partial claims, with at most two attempts per campaign and wallet.
+- [Five-level referral accrual](five-level-referral-accrual.md) — Drop Connect pays one equal five-level entitlement per referred user and campaign after their first positive task reward; absent shares stay undistributed.

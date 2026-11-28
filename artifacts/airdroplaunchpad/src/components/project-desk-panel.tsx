@@ -8,7 +8,7 @@ import {
   useUpdateMyProject, useUpdateProjectCampaign,
 } from '@workspace/api-client-react';
 import type { ProjectCampaignInput, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
-import { isValidTokenAmount, sumTokenAmounts } from '@/lib/token-amount';
+import { isValidTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@/lib/token-amount';
 
 const control = 'mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15';
 const labelStyle = 'block text-xs font-semibold text-muted-foreground';
@@ -114,11 +114,15 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   </form>;
 }
 
-export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', busy, onSubmit }: { initial?: ProjectCampaignInput | null; tokenSymbol?: string; busy?: boolean; onSubmit: (data: ProjectCampaignSubmission) => void }) {
+export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', busy, fixedCampaignName, onSubmit }: { initial?: ProjectCampaignInput | null; tokenSymbol?: string; busy?: boolean; fixedCampaignName?: string; onSubmit: (data: ProjectCampaignSubmission) => void }) {
   const networkCatalog = useGetBlockchainNetworks();
   const [selectedNetwork, setSelectedNetwork] = useState(initial?.network ?? '');
   const [tasks, setTasks] = useState(initial?.tasks ?? []);
+  const [referralRewardAmount, setReferralRewardAmount] = useState(initial?.referralRewardAmount ?? '0');
   const [error, setError] = useState('');
+  const referralSplit = isValidTokenAmount(referralRewardAmount.trim())
+    ? splitTokenAmountIntoFive(referralRewardAmount.trim())
+    : null;
   const rewardsComplete = tasks.length > 0 && tasks.every((task) => isValidTokenAmount(task.rewardAmount.trim()));
   const totalTaskReward = useMemo(
     () => rewardsComplete ? sumTokenAmounts(tasks.map((task) => task.rewardAmount.trim())) : null,
@@ -153,8 +157,8 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       return;
     }
     const referralRewardDetails = String(form.get('referralRewardDetails') ?? '').trim();
-    if (!referralRewardDetails) {
-      setError('Enter the referral reward or state that this campaign has no referral rewards.');
+    if (!isValidTokenAmount(referralRewardAmount.trim())) {
+      setError('Referral allocation must be a non-negative amount with up to 18 decimal places.');
       return;
     }
     setError('');
@@ -166,14 +170,15 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       network: String(form.get('network') ?? '').trim(),
       campaignContractAddress: String(form.get('campaignContractAddress') ?? '').trim() || null,
       tasks: configuredTasks,
-      referralRewardDetails,
+      referralRewardAmount: referralRewardAmount.trim(),
+      referralRewardDetails: referralRewardDetails || null,
       tokenDistributionDetails: String(form.get('tokenDistributionDetails') ?? '').trim(),
       gasPayer: String(form.get('gasPayer') ?? '') as ProjectCampaignSubmission['gasPayer'],
     });
   };
   return <form onSubmit={submit} className="space-y-5" data-testid="form-campaign">
     <div className="grid gap-4 sm:grid-cols-2">
-      <label className={labelStyle}>Campaign name<input name="name" required minLength={2} maxLength={120} defaultValue={initial?.name ?? ''} className={control} /></label>
+      <label className={labelStyle}>Campaign name<input name="name" required minLength={2} maxLength={120} readOnly={Boolean(fixedCampaignName)} defaultValue={fixedCampaignName ?? initial?.name ?? ''} className={control} /></label>
       <label className={labelStyle}>Network<select name="network" required value={selectedNetwork} onChange={(event) => setSelectedNetwork(event.target.value)} data-testid="select-campaign-network" className={control}><option value="" disabled>Select a supported network</option>{initial?.network && !networkCatalog.data?.items.some((network) => network.name === initial.network) && <option value={initial.network} disabled>{initial.network} — select a supported network</option>}{networkCatalog.data?.items.map((network) => <option value={network.name} key={network.id}>{network.name}</option>)}</select>{networkCatalog.isError && <span role="alert" className="mt-1 block text-[11px] text-destructive">Network options could not load. <button type="button" onClick={() => networkCatalog.refetch()} className="underline">Retry</button></span>}</label>
       <label className={labelStyle}>Campaign description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} className={`${control} min-h-24 sm:col-span-2`} placeholder="Tell participants what the campaign is about" /></label>
       <label className={labelStyle}>Starts<input name="startsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.startsAt)} className={control} /></label>
@@ -197,7 +202,26 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       </div>
     </section>
     <div className="grid gap-4 sm:grid-cols-2">
-      <label className={labelStyle}>Referral rewards<textarea name="referralRewardDetails" required minLength={1} maxLength={5000} defaultValue={initial?.referralRewardDetails ?? ''} className={`${control} min-h-20`} placeholder="Describe rewards, or state that no referral rewards are offered." /></label>
+      <div className="space-y-3">
+        <label className={labelStyle}>Referral allocation per qualified participant<input name="referralRewardAmount" type="text" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" value={referralRewardAmount} onChange={(event) => setReferralRewardAmount(event.target.value)} className={control} aria-describedby="referral-split-note" /></label>
+        <div className="rounded-xl border border-[#d6e4db] bg-[#f2f7f1] p-3" data-testid="referral-split-preview" aria-live="polite">
+          <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.14em] text-[#607a6f]">Five-level equal split</p><p id="referral-split-note" className="mt-1 text-[10px] leading-4 text-[#607a6f]">One total allocation, split once when this participant first earns an eligible task reward.</p></div><span className="rounded-full bg-white px-2 py-1 font-mono text-[9px] text-[#176b64]">5 levels</span></div>
+           {referralSplit ? <>
+             <div className="mt-3 grid grid-cols-2 gap-2">
+             <div className="rounded-lg bg-white px-3 py-2"><p className="text-[9px] text-[#71837d]">Per level</p><p className="mt-1 break-all font-mono text-xs font-semibold text-[#214944]">{referralSplit.perLevel} {tokenSymbol}</p></div>
+             <div className="rounded-lg bg-white px-3 py-2"><p className="text-[9px] text-[#71837d]">Undistributed remainder</p><p className="mt-1 break-all font-mono text-xs font-semibold text-[#214944]">{referralSplit.undistributedRemainder} {tokenSymbol}</p></div>
+             </div>
+             <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-5" aria-label="Referral token allocation by level">
+               {Array.from({ length: 5 }, (_, index) => <div key={index} className="rounded-lg bg-white px-2.5 py-2">
+                 <p className="text-[9px] text-[#71837d]">Level {index + 1}</p>
+                 <p className="mt-1 break-all font-mono text-[10px] font-semibold text-[#214944]">{referralSplit.perLevel} {tokenSymbol}</p>
+               </div>)}
+             </div>
+           </> : <p className="mt-2 text-[10px] text-destructive">Enter a valid non-negative amount with up to 18 decimal places.</p>}
+          <p className="mt-2 text-[10px] leading-4 text-[#71837d]">Missing-level shares remain undistributed. These are accrued referral liabilities, not transfers. Task rewards are configured separately.</p>
+        </div>
+      </div>
+      <label className={labelStyle}>Referral reward details <span className="font-normal">(optional notes)</span><textarea name="referralRewardDetails" maxLength={5000} defaultValue={initial?.referralRewardDetails ?? ''} className={`${control} min-h-20`} placeholder="Add optional information about referral terms." /></label>
       <label className={labelStyle}>Token distribution details<textarea name="tokenDistributionDetails" required minLength={10} maxLength={5000} defaultValue={initial?.tokenDistributionDetails ?? ''} className={`${control} min-h-20`} placeholder="Allocation, vesting, and delivery schedule" /></label>
        <label className={labelStyle}>Gas payer<select name="gasPayer" required defaultValue={initial?.gasPayer ?? ''} className={control}><option value="" disabled>Select gas payer</option><option value="project_owner">Project owner</option><option value="user">Participant</option></select></label>
     </div>

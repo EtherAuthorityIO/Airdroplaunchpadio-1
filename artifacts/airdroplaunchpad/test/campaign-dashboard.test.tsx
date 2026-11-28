@@ -4,6 +4,8 @@ import CampaignDashboard from '../src/components/campaign-dashboard';
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
+  official: vi.fn(),
+  officialQueryKey: vi.fn(() => ['/api/official-campaign']),
   queryKey: vi.fn(() => ['/api/projects']),
   refetch: vi.fn(),
   progress: vi.fn(),
@@ -22,6 +24,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@workspace/api-client-react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@workspace/api-client-react')>()),
   useListPublicProjects: mocks.list,
+  useGetOfficialCampaign: mocks.official,
+  getGetOfficialCampaignQueryKey: mocks.officialQueryKey,
   getListPublicProjectsQueryKey: mocks.queryKey,
   useGetCampaignTaskProgress: mocks.progress,
   getGetCampaignTaskProgressQueryKey: (campaignId: string) => [`/api/project-desk/campaigns/${campaignId}/task-progress`],
@@ -105,6 +109,21 @@ beforeEach(() => {
     isError: false,
     refetch: mocks.refetch,
   });
+  mocks.official.mockReturnValue({
+    data: {
+      name: 'Airdrop Launchpad',
+      tokenSymbol: 'ALC',
+      campaign: null,
+      isEnabled: true,
+      status: 'unconfigured',
+      website: null,
+      socialLinks: [],
+      announcements: [],
+    },
+    isLoading: false,
+    isError: false,
+    refetch: mocks.refetch,
+  });
   mocks.progress.mockReturnValue({
     data: {
       campaignId: 'active',
@@ -171,6 +190,8 @@ test('loads approved public campaigns with regular refresh and separates each ti
   vi.setSystemTime(new Date('2030-01-15T00:00:00.000Z'));
   render(<CampaignDashboard />);
 
+  expect(screen.getByTestId('status-official-campaign')).toHaveTextContent('setup required');
+  expect(screen.getByTestId('text-official-setup-required')).toBeVisible();
   expect(mocks.list).toHaveBeenCalledWith({
     query: { queryKey: ['/api/projects'], refetchInterval: 30000 },
   });
@@ -186,6 +207,79 @@ test('loads approved public campaigns with regular refresh and separates each ti
   fireEvent.click(screen.getByTestId('tab-campaign-completed'));
   expect(screen.getByTestId('card-campaign-completed')).toBeVisible();
   expect(screen.queryByTestId('countdown-campaign-completed')).not.toBeInTheDocument();
+});
+
+test('pins the permanent ALC campaign above owner listings and shows its public news', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2030-01-15T00:00:00.000Z'));
+  mocks.official.mockReturnValue({
+    data: {
+      name: 'Airdrop Launchpad',
+      tokenSymbol: 'ALC',
+      campaign: campaign('official-campaign', '2030-01-10T00:00:00.000Z', '2030-01-20T00:00:00.000Z'),
+      isEnabled: true,
+      status: 'active',
+      website: 'https://launchpad.example.test',
+      socialLinks: [{ label: 'Telegram', url: 'https://t.me/launchpad' }],
+      announcements: [{
+        id: 'announcement-1',
+        title: 'Official campaign update',
+        body: 'The configured campaign is open.',
+        isPublished: true,
+        publishedAt: '2030-01-14T00:00:00.000Z',
+        createdAt: '2030-01-14T00:00:00.000Z',
+      }],
+    },
+    isLoading: false,
+    isError: false,
+    refetch: mocks.refetch,
+  });
+  render(<CampaignDashboard />);
+
+  const officialRow = screen.getByTestId('row-official-campaign');
+  const ownerCampaign = screen.getByTestId('card-campaign-active');
+  expect(officialRow).toHaveTextContent('Airdrop Launchpad');
+  expect(officialRow).toHaveTextContent('/ALC');
+  expect(officialRow).toHaveTextContent('Official campaign update');
+  expect(officialRow).toHaveAttribute('data-testid', 'row-official-campaign');
+  expect(officialRow.compareDocumentPosition(ownerCampaign) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByTestId('link-official-campaign-detail')).toHaveAttribute('href', '/panel/user/campaign/official-campaign');
+});
+
+test('official campaign detail reuses task and claim panels and blocks progress while paused', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2030-01-15T00:00:00.000Z'));
+  const officialCampaign = {
+    ...campaign('official-campaign', '2030-01-10T00:00:00.000Z', '2030-01-20T00:00:00.000Z'),
+    name: 'Airdrop Launchpad',
+    tokenSymbol: 'ALC',
+  };
+  mocks.official.mockReturnValue({
+    data: {
+      name: 'Airdrop Launchpad',
+      tokenSymbol: 'ALC',
+      campaign: officialCampaign,
+      isEnabled: false,
+      status: 'paused',
+      website: null,
+      socialLinks: [],
+      announcements: [],
+    },
+    isLoading: false,
+    isError: false,
+    refetch: mocks.refetch,
+  });
+  render(<CampaignDashboard campaignId="official-campaign" />);
+
+  expect(screen.getByTestId('page-campaign-detail-official-campaign')).toBeVisible();
+  expect(screen.getByTestId('task-campaign-official-campaign-0')).toHaveTextContent('12 ALC');
+  expect(screen.getByTestId('status-official-campaign-paused')).toBeVisible();
+  expect(screen.getByTestId('notice-official-campaign-paused')).toHaveTextContent('progress and claims are unavailable');
+  expect(screen.queryByTestId('claim-panel-official-campaign')).not.toBeInTheDocument();
+  expect(screen.queryByTestId('countdown-campaign-official-campaign')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId('link-task-reference-official-campaign-0'));
+  expect(mocks.complete).not.toHaveBeenCalled();
 });
 
 test('the campaign countdown disappears after its end time and details show configured rewards', () => {

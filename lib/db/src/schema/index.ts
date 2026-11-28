@@ -24,3 +24,5 @@ export * from "./project-desk";
 export * from "./campaign-task-progress";
 export * from "./campaign-claims";
 export * from "./wallets";
+export * from "./referrals";
+export * from "./official-campaign";

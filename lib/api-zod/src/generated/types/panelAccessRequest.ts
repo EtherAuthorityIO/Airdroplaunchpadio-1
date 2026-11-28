@@ -9,4 +9,6 @@ import type { PanelAccessRequestPanel } from './panelAccessRequestPanel';
 
 export interface PanelAccessRequest {
   panel: PanelAccessRequestPanel;
+  /** @pattern ^[A-Za-z0-9_-]{12,32}$ */
+  referralCode?: string;
 }

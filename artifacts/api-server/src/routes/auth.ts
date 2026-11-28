@@ -34,7 +34,8 @@ router.post("/auth/panel-access", async (req, res): Promise<void> => {
     return;
   }
 
-  const appUser = await syncRegisteredAccount(userId);
+  const synced = await syncRegisteredAccount(userId, parsed.data.referralCode);
+  const appUser = synced.account;
 
   if (appUser.status !== "active" || !panelAccessForUser(appUser, parsed.data.panel)) {
     res.status(403).json({
@@ -52,6 +53,7 @@ router.post("/auth/panel-access", async (req, res): Promise<void> => {
     role: appUser.role,
     status: appUser.status,
     allowed: true,
+    referralAttribution: synced.referralAttribution,
   }));
 });
 

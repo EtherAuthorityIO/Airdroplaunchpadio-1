@@ -154,6 +154,8 @@ export const PanelAccessRequestPanel = {
 
 export interface PanelAccessRequest {
   panel: PanelAccessRequestPanel;
+  /** @pattern ^[A-Za-z0-9_-]{12,32}$ */
+  referralCode?: string;
 }
 
 export type PanelAccessResponsePanel = typeof PanelAccessResponsePanel[keyof typeof PanelAccessResponsePanel];
@@ -183,11 +185,93 @@ export const PanelAccessResponseStatus = {
   suspended: 'suspended',
 } as const;
 
+export type PanelAccessResponseReferralAttribution = typeof PanelAccessResponseReferralAttribution[keyof typeof PanelAccessResponseReferralAttribution];
+
+
+export const PanelAccessResponseReferralAttribution = {
+  none: 'none',
+  attached: 'attached',
+  not_applied: 'not_applied',
+} as const;
+
 export interface PanelAccessResponse {
   panel: PanelAccessResponsePanel;
   role: PanelAccessResponseRole;
   status: PanelAccessResponseStatus;
   allowed: boolean;
+  referralAttribution: PanelAccessResponseReferralAttribution;
+}
+
+export interface ReferralLevelSummary {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  level: number;
+  /** @minimum 0 */
+  referralCount: number;
+}
+
+export interface ReferralNetworkMember {
+  memberCode: string;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  level: number;
+  joinedAt: string;
+}
+
+export type ReferralRewardRecordStatus = typeof ReferralRewardRecordStatus[keyof typeof ReferralRewardRecordStatus];
+
+
+export const ReferralRewardRecordStatus = {
+  accrued: 'accrued',
+} as const;
+
+export interface ReferralRewardRecord {
+  id: string;
+  campaignId: string;
+  campaignName: string;
+  referredMemberCode: string;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  level: number;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAmount: string;
+  tokenSymbol: string;
+  status: ReferralRewardRecordStatus;
+  createdAt: string;
+}
+
+export interface ReferralRewardTotal {
+  tokenSymbol: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  accruedAmount: string;
+}
+
+export interface ReferralDashboardResponse {
+  referralCode: string;
+  /** @minimum 0 */
+  totalReferrals: number;
+  /**
+     * @minItems 5
+     * @maxItems 5
+     */
+  levels: ReferralLevelSummary[];
+  /** @maxItems 50 */
+  members: ReferralNetworkMember[];
+  /** @minimum 0 */
+  membersTotal: number;
+  membersHasMore: boolean;
+  /** @maxItems 50 */
+  rewards: ReferralRewardRecord[];
+  /** @minimum 0 */
+  rewardsTotal: number;
+  rewardsHasMore: boolean;
+  totals: ReferralRewardTotal[];
 }
 
 export interface AccountProfile {
@@ -456,6 +540,8 @@ export interface ProjectCampaignPublic {
   network: string;
   tokenSymbol: string;
   tasks: CampaignTaskPublic[];
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  referralRewardAmount: string;
   /** @nullable */
   referralRewardDetails: string | null;
   tokenDistributionDetails: string;
@@ -685,6 +771,11 @@ export interface ProjectCampaignInput {
   /** @maxItems 50 */
   tasks: CampaignTaskInput[];
   /**
+     * @maxLength 40
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  referralRewardAmount: string;
+  /**
      * @maxLength 5000
      * @nullable
      */
@@ -697,18 +788,18 @@ export interface ProjectCampaignInput {
   gasPayer: ProjectCampaignInputGasPayer;
 }
 
-export type ProjectCampaignSubmission = ProjectCampaignInput & {
+export type ProjectCampaignSubmission = ProjectCampaignInput & ({
   /**
-     * @minLength 1
      * @maxLength 5000
+     * @nullable
      */
-  referralRewardDetails: string;
+  referralRewardDetails?: string | null;
   /**
      * @minItems 1
      * @maxItems 50
      */
   tasks?: CampaignTaskInput[];
-};
+});
 
 export type ProjectAssetUploadInputAssetKind = typeof ProjectAssetUploadInputAssetKind[keyof typeof ProjectAssetUploadInputAssetKind];
 
@@ -761,6 +852,125 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
 
 export interface ProjectCampaignList {
   items: ProjectCampaignRecord[];
+}
+
+export interface OfficialCampaignAnnouncement {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 3000
+     */
+  body: string;
+  isPublished: boolean;
+  /** @nullable */
+  publishedAt: string | null;
+  createdAt: string;
+}
+
+export type OfficialCampaignPublicResponseName = typeof OfficialCampaignPublicResponseName[keyof typeof OfficialCampaignPublicResponseName];
+
+
+export const OfficialCampaignPublicResponseName = {
+  Airdrop_Launchpad: 'Airdrop Launchpad',
+} as const;
+
+export type OfficialCampaignPublicResponseTokenSymbol = typeof OfficialCampaignPublicResponseTokenSymbol[keyof typeof OfficialCampaignPublicResponseTokenSymbol];
+
+
+export const OfficialCampaignPublicResponseTokenSymbol = {
+  ALC: 'ALC',
+} as const;
+
+export type OfficialCampaignPublicResponseStatus = typeof OfficialCampaignPublicResponseStatus[keyof typeof OfficialCampaignPublicResponseStatus];
+
+
+export const OfficialCampaignPublicResponseStatus = {
+  unconfigured: 'unconfigured',
+  active: 'active',
+  upcoming: 'upcoming',
+  completed: 'completed',
+  paused: 'paused',
+} as const;
+
+export interface OfficialCampaignPublicResponse {
+  name: OfficialCampaignPublicResponseName;
+  tokenSymbol: OfficialCampaignPublicResponseTokenSymbol;
+  campaign: ProjectCampaignPublic | null;
+  isEnabled: boolean;
+  status: OfficialCampaignPublicResponseStatus;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  website: string | null;
+  socialLinks: ProjectSocialLink[];
+  announcements: OfficialCampaignAnnouncement[];
+}
+
+export type OfficialCampaignAdminConfig = ProjectCampaignInput & ({
+  id: string;
+  status: 'draft' | 'review_pending' | 'approved' | 'rejected';
+  isEnabled: boolean;
+  isLocked: boolean;
+});
+
+export type OfficialCampaignAdminResponseName = typeof OfficialCampaignAdminResponseName[keyof typeof OfficialCampaignAdminResponseName];
+
+
+export const OfficialCampaignAdminResponseName = {
+  Airdrop_Launchpad: 'Airdrop Launchpad',
+} as const;
+
+export type OfficialCampaignAdminResponseTokenSymbol = typeof OfficialCampaignAdminResponseTokenSymbol[keyof typeof OfficialCampaignAdminResponseTokenSymbol];
+
+
+export const OfficialCampaignAdminResponseTokenSymbol = {
+  ALC: 'ALC',
+} as const;
+
+export interface OfficialCampaignAdminResponse {
+  name: OfficialCampaignAdminResponseName;
+  tokenSymbol: OfficialCampaignAdminResponseTokenSymbol;
+  campaign: OfficialCampaignAdminConfig | null;
+  isEnabled: boolean;
+  /** @maxLength 2048 */
+  website: string;
+  socialLinks: ProjectSocialLink[];
+  announcements: OfficialCampaignAnnouncement[];
+}
+
+export interface OfficialCampaignUpdateInput {
+  campaign: ProjectCampaignSubmission;
+  /** @maxLength 2048 */
+  website: string;
+  /** @maxItems 20 */
+  socialLinks: ProjectSocialLink[];
+}
+
+export interface OfficialCampaignControlsInput {
+  isEnabled: boolean;
+}
+
+export interface OfficialCampaignAnnouncementInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 3000
+     */
+  body: string;
+}
+
+export interface OfficialCampaignAnnouncementControlsInput {
+  isPublished: boolean;
 }
 
 export type ProjectReviewInputDecision = typeof ProjectReviewInputDecision[keyof typeof ProjectReviewInputDecision];

@@ -17,3 +17,25 @@ export function sumTokenAmounts(values: readonly string[]): string {
   const fraction = (total % TOKEN_SCALE).toString().padStart(18, '0').replace(/0+$/, '');
   return fraction ? `${whole}.${fraction}` : whole.toString();
 }
+
+export function splitTokenAmountIntoFive(value: string): {
+  perLevel: string;
+  undistributedRemainder: string;
+} {
+  if (!isValidTokenAmount(value)) {
+    throw new RangeError('Token rewards must be non-negative amounts with at most 18 decimal places.');
+  }
+  const [whole, fraction = ''] = value.split('.');
+  const units = BigInt(whole) * TOKEN_SCALE + BigInt(fraction.padEnd(18, '0') || '0');
+  const perLevelUnits = units / 5n;
+  const remainderUnits = units % 5n;
+  const format = (amount: bigint) => {
+    const integer = amount / TOKEN_SCALE;
+    const decimal = (amount % TOKEN_SCALE).toString().padStart(18, '0').replace(/0+$/, '');
+    return decimal ? `${integer}.${decimal}` : integer.toString();
+  };
+  return {
+    perLevel: format(perLevelUnits),
+    undistributedRemainder: format(remainderUnits),
+  };
+}

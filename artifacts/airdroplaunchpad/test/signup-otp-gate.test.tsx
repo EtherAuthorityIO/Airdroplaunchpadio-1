@@ -16,7 +16,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-test('requests a code through the generated hook and keeps the response generic', () => {
+test('shows only a safe message after requesting a code', () => {
   let resolveRequest: ((response: { message: string }) => void) | undefined;
   mocks.request.mockImplementation((_variables, handlers) => {
     resolveRequest = handlers.onSuccess;
@@ -33,6 +33,25 @@ test('requests a code through the generated hook and keeps the response generic'
   );
   expect(screen.getByTestId('status-signup-otp')).not.toHaveTextContent('Provider response');
   expect(screen.getByTestId('input-signup-otp-code')).toBeVisible();
+});
+
+test('explains that temporary preview codes appear in API logs without exposing a code', () => {
+  let resolveRequest: ((response: { message: string }) => void) | undefined;
+  mocks.request.mockImplementation((_variables, handlers) => {
+    resolveRequest = handlers.onSuccess;
+  });
+  render(<SignupOtpGate onVerified={vi.fn()} />);
+  fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'Member@Example.com' } });
+  fireEvent.submit(screen.getByTestId('button-request-signup-otp').closest('form')!);
+  act(() => resolveRequest?.({
+    message: 'If this address can be registered, the temporary code will appear in the API Server development log.',
+  }));
+  expect(screen.getByTestId('status-signup-otp')).toHaveTextContent(
+    'check the API Server development log',
+  );
+  expect(screen.getByTestId('status-signup-otp')).toHaveTextContent('expires in 10 minutes');
+  expect(screen.getByTestId('input-signup-otp-code')).toBeVisible();
+  expect(screen.getByTestId('status-signup-otp')).not.toHaveTextContent(/[0-9]{6}/);
 });
 
 test('requires six numeric digits and calls onVerified only after server verification succeeds', () => {

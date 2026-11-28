@@ -28,6 +28,7 @@ router.get("/projects", async (_req, res): Promise<void> => {
   const approvedCampaignRows = projectIds.length
     ? await db.select().from(projectCampaigns).where(and(
       inArray(projectCampaigns.projectId, projectIds),
+      eq(projectCampaigns.isOfficial, false),
       eq(projectCampaigns.isEnabled, true),
       eq(projectCampaigns.isLocked, false),
       // Keep the last approved snapshot visible while an edited revision is pending or rejected.
@@ -36,6 +37,7 @@ router.get("/projects", async (_req, res): Promise<void> => {
     : [];
   const campaignsByProject = new Map<string, typeof approvedCampaignRows>();
   for (const campaign of approvedCampaignRows) {
+    if (!campaign.projectId) continue;
     const group = campaignsByProject.get(campaign.projectId) ?? [];
     group.push(campaign);
     campaignsByProject.set(campaign.projectId, group);
@@ -55,6 +57,7 @@ router.get("/projects", async (_req, res): Promise<void> => {
           network: snapshot.network,
           tokenSymbol: snapshot.tokenSymbol,
           tasks: snapshot.tasks,
+          referralRewardAmount: snapshot.referralRewardAmount ?? "0",
           referralRewardDetails: snapshot.referralRewardDetails ?? null,
           tokenDistributionDetails: snapshot.tokenDistributionDetails,
           gasPayer: snapshot.gasPayer,

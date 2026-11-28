@@ -17,6 +17,8 @@ export interface ProjectCampaignPublic {
   network: string;
   tokenSymbol: string;
   tasks: CampaignTaskPublic[];
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  referralRewardAmount: string;
   /** @nullable */
   referralRewardDetails: string | null;
   tokenDistributionDetails: string;

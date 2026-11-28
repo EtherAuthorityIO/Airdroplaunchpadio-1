@@ -9,7 +9,7 @@ after(async () => { await pool.end(); });
 
 test("migration guard allows only a clean or correctly bound development installation", () => {
   assert.doesNotThrow(() => assertDevelopmentInstallation(undefined));
-  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 5 }));
+  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 7 }));
 });
 
 test("migration guard accepts older development schemas for an ordered upgrade", () => {
@@ -18,9 +18,9 @@ test("migration guard accepts older development schemas for an ordered upgrade",
 
 test("migration guard rejects foreign environments and future schemas before DDL", () => {
   for (const installation of [
-    { environment: "production", schema_version: 5 },
-    { environment: "staging", schema_version: 5 },
-    { environment: "development", schema_version: 6 },
+    { environment: "production", schema_version: 7 },
+    { environment: "staging", schema_version: 7 },
+    { environment: "development", schema_version: 8 },
   ]) {
     assert.throws(() => assertDevelopmentInstallation(installation), /identity/);
   }
@@ -28,7 +28,7 @@ test("migration guard rejects foreign environments and future schemas before DDL
 test("real development database has the required installation and binding", async () => {
   const observed = await observeDatabase();
   assert.equal(observed.connected, true);
-  assert.equal(observed.schemaVersion, 5);
+  assert.equal(observed.schemaVersion, 7);
   assert.equal(observed.databaseEnvironment, "development");
   assert.equal(evaluateReadiness("development", observed).status, "ready");
   assert.equal(evaluateReadiness("production", observed).status, "not_ready");
@@ -97,6 +97,60 @@ test("versioned migrations install cleanly and constraints reject invalid record
     assert.equal(backfilled.rows[0].published_snapshot.tasks[0].id, backfilled.rows[0].tasks[0].id);
     assert.equal(backfilled.rows[0].published_snapshot.tasks[0].url, null);
     assert.equal(backfilled.rows[0].campaign_contract_address, null);
+    const officialSetting = await client.query<{
+      id: string;
+      campaign_id: string | null;
+      website: string;
+      social_links: unknown[];
+    }>("SELECT id, campaign_id, website, social_links FROM official_campaign_settings WHERE id='primary'");
+    assert.equal(officialSetting.rows.length, 1);
+    assert.equal(officialSetting.rows[0].campaign_id, null);
+    assert.equal(officialSetting.rows[0].website, "");
+    assert.deepEqual(officialSetting.rows[0].social_links, []);
+
+    const officialTasks = [{
+      id: "a6b0eef8-13cf-45e1-85d0-fbe34fb4eaf8",
+      type: "other",
+      name: "Official campaign action",
+      instructions: "Complete the action configured by Admin.",
+      url: null,
+      rewardAmount: "0",
+      required: true,
+    }];
+    const officialCampaign = await client.query<{ id: string }>(
+      `INSERT INTO project_campaigns (
+        project_id, owner_user_id, is_official, name, description, starts_at, ends_at, network,
+        token_symbol, tasks, token_distribution_details, gas_payer, status, published_snapshot
+      ) VALUES (
+        NULL, $1, true, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, 'approved', $11::jsonb
+      ) RETURNING id`,
+      [
+        "legacy-owner", "Airdrop Launchpad", "Official Drop Connect promotional campaign.",
+        "2030-01-01T00:00:00.000Z", "2030-02-01T00:00:00.000Z", "Ethereum",
+        "ALC", JSON.stringify(officialTasks), "Tokens require an attached campaign contract.",
+        "user", JSON.stringify({ tasks: officialTasks }),
+      ],
+    );
+    await client.query("UPDATE official_campaign_settings SET campaign_id=$1 WHERE id='primary'", [officialCampaign.rows[0].id]);
+    const linkedSetting = await client.query<{ campaign_id: string }>(
+      "SELECT campaign_id FROM official_campaign_settings WHERE id='primary'",
+    );
+    assert.equal(linkedSetting.rows[0].campaign_id, officialCampaign.rows[0].id);
+    await client.query("SAVEPOINT duplicate_official_campaign");
+    await assert.rejects(
+      client.query(
+        `INSERT INTO project_campaigns (
+          project_id, owner_user_id, is_official, name, description, starts_at, ends_at, network,
+          token_symbol, tasks, token_distribution_details, gas_payer
+        ) VALUES (NULL, $1, true, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10)`,
+        [
+          "legacy-owner", "Duplicate Official", "This campaign must not be duplicated.",
+          "2030-01-01T00:00:00.000Z", "2030-02-01T00:00:00.000Z", "Ethereum",
+          "ALC", JSON.stringify(officialTasks), "No token contract is attached.", "user",
+        ],
+      ),
+    );
+    await client.query("ROLLBACK TO SAVEPOINT duplicate_official_campaign");
     await client.query("UPDATE project_campaigns SET campaign_contract_address=$1 WHERE id=$2", ["campaign-contract-address", legacyCampaignId]);
     const savedContract = await client.query<{ campaign_contract_address: string }>(
       "SELECT campaign_contract_address FROM project_campaigns WHERE id=$1",
@@ -104,9 +158,9 @@ test("versioned migrations install cleanly and constraints reject invalid record
     );
     assert.equal(savedContract.rows[0].campaign_contract_address, "campaign-contract-address");
 
-    await client.query("INSERT INTO foundation_installation (id, schema_version, environment) VALUES ($1,$2,$3)", ["primary", 5, "development"]);
+    await client.query("INSERT INTO foundation_installation (id, schema_version, environment) VALUES ($1,$2,$3)", ["primary", 7, "development"]);
     const result = await client.query("SELECT schema_version, environment, installed_at FROM foundation_installation WHERE id=$1", ["primary"]);
-    assert.equal(result.rows[0].schema_version, 5);
+    assert.equal(result.rows[0].schema_version, 7);
     assert.ok(result.rows[0].installed_at instanceof Date);
     await client.query(
       "INSERT INTO app_users (clerk_user_id, email, normalized_email, email_verified_at) VALUES ($1,$2,$3,now())",
@@ -187,6 +241,93 @@ test("versioned migrations install cleanly and constraints reject invalid record
       "INSERT INTO app_users (clerk_user_id, email, normalized_email, email_verified_at) VALUES ($1,$2,$3,now())",
       ["other-user", "other-user@example.org", "other-user@example.org"],
     );
+    for (const userId of ["ref-level-1", "ref-level-2", "ref-level-3", "ref-level-4", "ref-level-5"]) {
+      const email = `${userId}@example.org`;
+      await client.query(
+        "INSERT INTO app_users (clerk_user_id, email, normalized_email, email_verified_at) VALUES ($1,$2,$3,now())",
+        [userId, email, email],
+      );
+    }
+    for (const [userId, code] of [
+      ["legacy-owner", "legacy-referral-code"],
+      ["other-user", "other-referral-code"],
+      ["ref-level-1", "referral-level-1"],
+      ["ref-level-2", "referral-level-2"],
+      ["ref-level-3", "referral-level-3"],
+      ["ref-level-4", "referral-level-4"],
+      ["ref-level-5", "referral-level-5"],
+    ]) {
+      await client.query("INSERT INTO referral_links (owner_user_id, code) VALUES ($1,$2)", [userId, code]);
+    }
+    for (const [referredUserId, referrerUserId, code] of [
+      ["other-user", "legacy-owner", "legacy-referral-code"],
+      ["ref-level-1", "legacy-owner", "legacy-referral-code"],
+      ["ref-level-2", "ref-level-1", "referral-level-1"],
+      ["ref-level-3", "ref-level-2", "referral-level-2"],
+      ["ref-level-4", "ref-level-3", "referral-level-3"],
+      ["ref-level-5", "ref-level-4", "referral-level-4"],
+    ]) {
+      await client.query(
+        "INSERT INTO referral_relationships (referred_user_id, referrer_user_id, referral_code) VALUES ($1,$2,$3)",
+        [referredUserId, referrerUserId, code],
+      );
+    }
+    const directInvites = await client.query<{ total: number }>(
+      "SELECT COUNT(*)::int AS total FROM referral_relationships WHERE referrer_user_id=$1",
+      ["legacy-owner"],
+    );
+    assert.equal(directInvites.rows[0].total, 2);
+    await client.query("SAVEPOINT referral_self_edge");
+    await assert.rejects(
+      client.query(
+        "INSERT INTO referral_relationships (referred_user_id, referrer_user_id, referral_code) VALUES ($1,$1,$2)",
+        ["other-user", "other-referral-code"],
+      ),
+      (error: { code?: string; constraint?: string }) =>
+        error.code === "23514" && error.constraint === "referral_relationship_no_self",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT referral_self_edge");
+
+    const referredCompletion = await client.query<{ id: string }>(
+      "INSERT INTO campaign_task_completions (campaign_id, user_clerk_id, task_id) VALUES ($1,$2,$3) RETURNING id",
+      [legacyCampaignId, "ref-level-5", taskId],
+    );
+    for (const [level, beneficiaryUserId] of [
+      [1, "ref-level-4"],
+      [2, "ref-level-3"],
+      [3, "ref-level-2"],
+      [4, "ref-level-1"],
+      [5, "legacy-owner"],
+    ]) {
+      await client.query(
+        `INSERT INTO campaign_referral_rewards (
+          campaign_id, referred_user_id, beneficiary_user_id, source_completion_id,
+          level, reward_amount, token_symbol, status
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [legacyCampaignId, "ref-level-5", beneficiaryUserId, referredCompletion.rows[0].id, level, "50", "LEG", "accrued"],
+      );
+    }
+    const referralTotal = await client.query<{ total: string; count: number }>(
+      `SELECT SUM(reward_amount)::text AS total, COUNT(*)::int AS count
+       FROM campaign_referral_rewards WHERE campaign_id=$1 AND referred_user_id=$2`,
+      [legacyCampaignId, "ref-level-5"],
+    );
+    assert.equal(referralTotal.rows[0].total, "250.000000000000000000");
+    assert.equal(referralTotal.rows[0].count, 5);
+    await client.query("SAVEPOINT referral_duplicate_reward");
+    await assert.rejects(
+      client.query(
+        `INSERT INTO campaign_referral_rewards (
+          campaign_id, referred_user_id, beneficiary_user_id, source_completion_id,
+          level, reward_amount, token_symbol, status
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [legacyCampaignId, "ref-level-5", "ref-level-4", referredCompletion.rows[0].id, 1, "50", "LEG", "accrued"],
+      ),
+      (error: { code?: string; constraint?: string }) =>
+        error.code === "23505" && error.constraint === "campaign_referral_reward_per_user_level_unique",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT referral_duplicate_reward");
+
     await client.query(
       "INSERT INTO campaign_task_completions (campaign_id, user_clerk_id, task_id) VALUES ($1,$2,$3)",
       [legacyCampaignId, "other-user", taskId],
@@ -195,7 +336,7 @@ test("versioned migrations install cleanly and constraints reject invalid record
       "SELECT user_clerk_id FROM campaign_task_completions WHERE campaign_id=$1 AND task_id=$2",
       [legacyCampaignId, taskId],
     );
-    assert.equal(isolatedProgress.rowCount, 2);
+    assert.equal(isolatedProgress.rowCount, 3);
     const otherCampaign = await client.query<{ id: string }>(
       `INSERT INTO project_campaigns (
         project_id, owner_user_id, name, description, starts_at, ends_at, network,

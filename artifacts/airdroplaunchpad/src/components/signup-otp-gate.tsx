@@ -23,12 +23,15 @@ export default function SignupOtpGate({ onVerified }: SignupOtpGateProps) {
   const requestCode = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage('');
+    setRequestComplete(false);
     requestOtp.mutate({ data: { email: normalizedEmail } }, {
-      onSuccess: () => {
+      onSuccess: (result) => {
         setRequestComplete(true);
         setStage('code');
         setCode('');
-        setMessage(GENERIC_REQUEST_SUCCESS);
+        setMessage(result.message === 'If this address can be registered, the temporary code will appear in the API Server development log.'
+          ? 'For this preview, check the API Server development log for your temporary six-digit code. It expires in 10 minutes.'
+          : GENERIC_REQUEST_SUCCESS);
       },
       onError: () => {
         // Never surface provider or account-specific details at the signup boundary.
@@ -39,6 +42,7 @@ export default function SignupOtpGate({ onVerified }: SignupOtpGateProps) {
 
   const verifyCode = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setRequestComplete(false);
     setMessage('');
     setVerificationFailed(false);
     if (!/^[0-9]{6}$/.test(code)) {
@@ -65,10 +69,14 @@ export default function SignupOtpGate({ onVerified }: SignupOtpGateProps) {
 
   const resendCode = () => {
     setMessage('');
+    setRequestComplete(false);
     requestOtp.mutate({ data: { email: normalizedEmail } }, {
-      onSuccess: () => {
+      onSuccess: (result) => {
         setCode('');
-        setMessage(GENERIC_REQUEST_SUCCESS);
+        setRequestComplete(true);
+        setMessage(result.message === 'If this address can be registered, the temporary code will appear in the API Server development log.'
+          ? 'For this preview, check the API Server development log for your temporary six-digit code. It expires in 10 minutes.'
+          : GENERIC_REQUEST_SUCCESS);
       },
       onError: () => setMessage('We could not process that request right now. Please try again shortly.'),
     });
@@ -125,7 +133,7 @@ export default function SignupOtpGate({ onVerified }: SignupOtpGateProps) {
               <p className="mt-0.5 break-all text-sm font-semibold">{normalizedEmail}</p>
             </div>
           </div>
-          {requestComplete && message === GENERIC_REQUEST_SUCCESS && <p role="status" data-testid="status-signup-otp" className="rounded-lg border border-primary/15 bg-primary/[.04] px-3 py-2.5 text-xs leading-5 text-muted-foreground">{message}</p>}
+          {requestComplete && message && <p role="status" data-testid="status-signup-otp" className="rounded-lg border border-primary/15 bg-primary/[.04] px-3 py-2.5 text-xs leading-5 text-muted-foreground">{message}</p>}
           <label htmlFor="signup-otp-code" className="block text-xs font-semibold text-foreground">
             Verification code
             <Input
@@ -146,7 +154,7 @@ export default function SignupOtpGate({ onVerified }: SignupOtpGateProps) {
               className="mt-2 h-12 bg-background text-center font-mono text-xl tracking-[.42em]"
             />
           </label>
-          {message && message !== GENERIC_REQUEST_SUCCESS && <p id="signup-otp-feedback" role="alert" data-testid="status-signup-otp" className="rounded-lg border border-destructive/20 bg-destructive/[.04] px-3 py-2.5 text-xs leading-5 text-destructive">{message}</p>}
+          {message && message !== GENERIC_REQUEST_SUCCESS && !requestComplete && <p id="signup-otp-feedback" role="alert" data-testid="status-signup-otp" className="rounded-lg border border-destructive/20 bg-destructive/[.04] px-3 py-2.5 text-xs leading-5 text-destructive">{message}</p>}
           {message === 'Email confirmed. Continue to secure account setup.' && <p role="status" data-testid="status-signup-otp-success" className="inline-flex items-center gap-2 text-xs font-semibold text-primary"><CheckCircle2 className="h-4 w-4" />Email confirmed</p>}
           <button type="submit" disabled={code.length !== 6 || verifyOtp.isPending} data-testid="button-verify-signup-otp" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55">
             {verifyOtp.isPending ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Checking code</> : <>Confirm email<ShieldCheck className="h-4 w-4" aria-hidden="true" /></>}

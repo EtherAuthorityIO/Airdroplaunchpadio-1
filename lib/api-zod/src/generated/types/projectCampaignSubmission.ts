@@ -8,15 +8,15 @@
 import type { CampaignTaskInput } from './campaignTaskInput';
 import type { ProjectCampaignInput } from './projectCampaignInput';
 
-export type ProjectCampaignSubmission = ProjectCampaignInput & {
+export type ProjectCampaignSubmission = ProjectCampaignInput & ({
   /**
-     * @minLength 1
      * @maxLength 5000
+     * @nullable
      */
-  referralRewardDetails: string;
+  referralRewardDetails?: string | null;
   /**
      * @minItems 1
      * @maxItems 50
      */
   tasks?: CampaignTaskInput[];
-};
+});

@@ -1,7 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Project } from "@workspace/db";
-import { CreateProjectCampaignBody, CreateProjectCampaignResponse } from "@workspace/api-zod";
+import {
+  CreateProjectCampaignBody,
+  CreateProjectCampaignResponse,
+  GetAdminOfficialCampaignResponse,
+  GetOfficialCampaignResponse,
+  SaveAdminOfficialCampaignBody,
+} from "@workspace/api-zod";
 import { isCompleteProject, projectAssetPath } from "../src/lib/project-desk";
 import { isValidProjectImageMetadata } from "../src/lib/project-asset-storage";
 
@@ -40,6 +46,7 @@ test("campaigns require at least one task with a valid reward", () => {
     startsAt: "2030-01-01T00:00:00.000Z",
     endsAt: "2030-02-01T00:00:00.000Z",
     network: "Ethereum",
+    referralRewardAmount: "0",
     tasks: [],
     tokenDistributionDetails: "Rewards are delivered after the campaign review.",
     gasPayer: "project_owner",
@@ -58,6 +65,11 @@ test("campaigns require at least one task with a valid reward", () => {
   assert.equal(CreateProjectCampaignBody.safeParse({
     ...campaign,
     tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", rewardAmount: "1", required: true }],
+  }).success, true);
+  assert.equal(CreateProjectCampaignBody.safeParse({
+    ...campaign,
+    referralRewardAmount: undefined,
+    tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", rewardAmount: "1", required: true }],
   }).success, false);
 });
 
@@ -69,6 +81,7 @@ test("legacy campaign records remain readable when earlier drafts have no tasks"
     endsAt: "2030-02-01T00:00:00.000Z",
     network: "Ethereum",
     tasks: [],
+    referralRewardAmount: "0",
     referralRewardDetails: null,
     tokenDistributionDetails: "Distribution details are still being prepared.",
     gasPayer: "project_owner",
@@ -80,6 +93,64 @@ test("legacy campaign records remain readable when earlier drafts have no tasks"
     reviewReason: null,
     createdAt: "2029-12-01T00:00:00.000Z",
     updatedAt: "2029-12-01T00:00:00.000Z",
+  }).success, true);
+});
+
+test("official ALC campaign configuration and public response keep a fixed identity", () => {
+  const campaign = {
+    name: "Airdrop Launchpad",
+    description: "Official Drop Connect promotional campaign configuration.",
+    startsAt: "2030-01-01T00:00:00.000Z",
+    endsAt: "2030-02-01T00:00:00.000Z",
+    network: "Ethereum",
+    campaignContractAddress: null,
+    tasks: [{
+      type: "other",
+      name: "Official campaign action",
+      instructions: "Complete the action configured by Admin.",
+      url: null,
+      rewardAmount: "0",
+      required: true,
+    }],
+    referralRewardAmount: "0",
+    referralRewardDetails: null,
+    tokenDistributionDetails: "Token distribution requires a configured campaign contract.",
+    gasPayer: "user",
+  };
+  assert.equal(SaveAdminOfficialCampaignBody.safeParse({
+    campaign,
+    website: "",
+    socialLinks: [],
+  }).success, true);
+  assert.equal(SaveAdminOfficialCampaignBody.safeParse({
+    campaign: { ...campaign, tasks: [] },
+    website: "",
+    socialLinks: [],
+  }).success, false);
+
+  const publicResponse = {
+    name: "Airdrop Launchpad",
+    tokenSymbol: "ALC",
+    campaign: null,
+    isEnabled: false,
+    status: "unconfigured",
+    website: null,
+    socialLinks: [],
+    announcements: [],
+  };
+  assert.equal(GetOfficialCampaignResponse.safeParse(publicResponse).success, true);
+  assert.equal(GetOfficialCampaignResponse.safeParse({
+    ...publicResponse,
+    tokenSymbol: "FAKE",
+  }).success, false);
+  assert.equal(GetAdminOfficialCampaignResponse.safeParse({
+    name: "Airdrop Launchpad",
+    tokenSymbol: "ALC",
+    campaign: null,
+    isEnabled: false,
+    website: "",
+    socialLinks: [],
+    announcements: [],
   }).success, true);
 });
 

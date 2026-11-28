@@ -50,6 +50,13 @@ import type {
   ListAdminEmailRecipientsParams,
   NotificationList,
   NotificationReadResponse,
+  OfficialCampaignAdminResponse,
+  OfficialCampaignAnnouncement,
+  OfficialCampaignAnnouncementControlsInput,
+  OfficialCampaignAnnouncementInput,
+  OfficialCampaignControlsInput,
+  OfficialCampaignPublicResponse,
+  OfficialCampaignUpdateInput,
   PanelAccessRequest,
   PanelAccessResponse,
   ProjectAssetUploadInput,
@@ -66,6 +73,7 @@ import type {
   ProjectRecord,
   ProjectReviewInput,
   PublicProjectList,
+  ReferralDashboardResponse,
   SignupEmailOtpRequest,
   SignupEmailOtpRequestResponse,
   SignupEmailOtpVerified,
@@ -975,12 +983,113 @@ export function useGetAccountProfile<TData = Awaited<ReturnType<typeof getAccoun
 
 
 
+export const getGetReferralDashboardUrl = () => {
+
+
+
+
+  return `/api/account/referrals`
+}
+
+/**
+ * @summary Get the signed-in user's referral network and reward history
+ */
+export const getReferralDashboard = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReferralDashboardResponse> => {
+
+  return customFetch<ReferralDashboardResponse>(getGetReferralDashboardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReferralDashboardQueryKey = () => {
+    return [
+    `/api/account/referrals`
+    ] as const;
+    }
+
+
+export const getGetReferralDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getReferralDashboard>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReferralDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReferralDashboardQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReferralDashboard>>> = ({ signal }) => getReferralDashboard({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReferralDashboard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetReferralDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof getReferralDashboard>>>
+export type GetReferralDashboardQueryError = ErrorType<ApiError>
+
+
+export function useGetReferralDashboard<TData = Awaited<ReturnType<typeof getReferralDashboard>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReferralDashboard>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReferralDashboard>>,
+          TError,
+          Awaited<ReturnType<typeof getReferralDashboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReferralDashboard<TData = Awaited<ReturnType<typeof getReferralDashboard>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReferralDashboard>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReferralDashboard>>,
+          TError,
+          Awaited<ReturnType<typeof getReferralDashboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReferralDashboard<TData = Awaited<ReturnType<typeof getReferralDashboard>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReferralDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the signed-in user's referral network and reward history
+ */
+
+export function useGetReferralDashboard<TData = Awaited<ReturnType<typeof getReferralDashboard>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReferralDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetReferralDashboardQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getUpdateEmailPreferencesUrl = () => {
 
 
 
 
-  return `/api/account/profile`
+  return `/api/account/referrals`
 }
 
 /**
@@ -4656,6 +4765,561 @@ export const useUpdateProjectCampaignControls = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getUpdateProjectCampaignControlsMutationOptions(options), queryClient);
+    }
+
+export const getGetOfficialCampaignUrl = () => {
+
+
+
+
+  return `/api/official-campaign`
+}
+
+/**
+ * @summary Get the official Airdrop Launchpad campaign
+ */
+export const getOfficialCampaign = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficialCampaignPublicResponse> => {
+
+  return customFetch<OfficialCampaignPublicResponse>(getGetOfficialCampaignUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOfficialCampaignQueryKey = () => {
+    return [
+    `/api/official-campaign`
+    ] as const;
+    }
+
+
+export const getGetOfficialCampaignQueryOptions = <TData = Awaited<ReturnType<typeof getOfficialCampaign>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficialCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOfficialCampaignQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOfficialCampaign>>> = ({ signal }) => getOfficialCampaign({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOfficialCampaign>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOfficialCampaignQueryResult = NonNullable<Awaited<ReturnType<typeof getOfficialCampaign>>>
+export type GetOfficialCampaignQueryError = ErrorType<unknown>
+
+
+export function useGetOfficialCampaign<TData = Awaited<ReturnType<typeof getOfficialCampaign>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficialCampaign>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOfficialCampaign>>,
+          TError,
+          Awaited<ReturnType<typeof getOfficialCampaign>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOfficialCampaign<TData = Awaited<ReturnType<typeof getOfficialCampaign>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficialCampaign>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOfficialCampaign>>,
+          TError,
+          Awaited<ReturnType<typeof getOfficialCampaign>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOfficialCampaign<TData = Awaited<ReturnType<typeof getOfficialCampaign>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficialCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the official Airdrop Launchpad campaign
+ */
+
+export function useGetOfficialCampaign<TData = Awaited<ReturnType<typeof getOfficialCampaign>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficialCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOfficialCampaignQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminOfficialCampaignUrl = () => {
+
+
+
+
+  return `/api/admin/official-campaign`
+}
+
+/**
+ * @summary Get official campaign settings for Admin
+ */
+export const getAdminOfficialCampaign = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficialCampaignAdminResponse> => {
+
+  return customFetch<OfficialCampaignAdminResponse>(getGetAdminOfficialCampaignUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminOfficialCampaignQueryKey = () => {
+    return [
+    `/api/admin/official-campaign`
+    ] as const;
+    }
+
+
+export const getGetAdminOfficialCampaignQueryOptions = <TData = Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminOfficialCampaignQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminOfficialCampaign>>> = ({ signal }) => getAdminOfficialCampaign({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminOfficialCampaignQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminOfficialCampaign>>>
+export type GetAdminOfficialCampaignQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminOfficialCampaign<TData = Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminOfficialCampaign>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminOfficialCampaign>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminOfficialCampaign<TData = Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminOfficialCampaign>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminOfficialCampaign>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminOfficialCampaign<TData = Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get official campaign settings for Admin
+ */
+
+export function useGetAdminOfficialCampaign<TData = Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminOfficialCampaignQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveAdminOfficialCampaignUrl = () => {
+
+
+
+
+  return `/api/admin/official-campaign`
+}
+
+/**
+ * @summary Create or update the official ALC campaign configuration
+ */
+export const saveAdminOfficialCampaign = async (officialCampaignUpdateInput: OfficialCampaignUpdateInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialCampaignAdminResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialCampaignAdminResponse>(getSaveAdminOfficialCampaignUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialCampaignUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getSaveAdminOfficialCampaignMutationKey = () => ['saveAdminOfficialCampaign'] as const;
+
+export const getSaveAdminOfficialCampaignMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAdminOfficialCampaign>>, TError,SaveAdminOfficialCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveAdminOfficialCampaign>>, TError,SaveAdminOfficialCampaignMutationVariables, TContext> => {
+
+const mutationKey = getSaveAdminOfficialCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveAdminOfficialCampaign>>, SaveAdminOfficialCampaignMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveAdminOfficialCampaign(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveAdminOfficialCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof saveAdminOfficialCampaign>>>
+    export type SaveAdminOfficialCampaignMutationBody = BodyType<OfficialCampaignUpdateInput>
+    export type SaveAdminOfficialCampaignMutationError = ErrorType<ApiError>
+    export type SaveAdminOfficialCampaignMutationVariables = {data: BodyType<OfficialCampaignUpdateInput>}
+
+    /**
+ * @summary Create or update the official ALC campaign configuration
+ */
+export const useSaveAdminOfficialCampaign = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAdminOfficialCampaign>>, TError,SaveAdminOfficialCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveAdminOfficialCampaign>>,
+        TError,
+        SaveAdminOfficialCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveAdminOfficialCampaignMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminOfficialCampaignControlsUrl = () => {
+
+
+
+
+  return `/api/admin/official-campaign/controls`
+}
+
+/**
+ * @summary Enable or pause the permanent official campaign
+ */
+export const updateAdminOfficialCampaignControls = async (officialCampaignControlsInput: OfficialCampaignControlsInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialCampaignAdminResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialCampaignAdminResponse>(getUpdateAdminOfficialCampaignControlsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialCampaignControlsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminOfficialCampaignControlsMutationKey = () => ['updateAdminOfficialCampaignControls'] as const;
+
+export const getUpdateAdminOfficialCampaignControlsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialCampaignControls>>, TError,UpdateAdminOfficialCampaignControlsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialCampaignControls>>, TError,UpdateAdminOfficialCampaignControlsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminOfficialCampaignControlsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminOfficialCampaignControls>>, UpdateAdminOfficialCampaignControlsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminOfficialCampaignControls(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminOfficialCampaignControlsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminOfficialCampaignControls>>>
+    export type UpdateAdminOfficialCampaignControlsMutationBody = BodyType<OfficialCampaignControlsInput>
+    export type UpdateAdminOfficialCampaignControlsMutationError = ErrorType<ApiError>
+    export type UpdateAdminOfficialCampaignControlsMutationVariables = {data: BodyType<OfficialCampaignControlsInput>}
+
+    /**
+ * @summary Enable or pause the permanent official campaign
+ */
+export const useUpdateAdminOfficialCampaignControls = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialCampaignControls>>, TError,UpdateAdminOfficialCampaignControlsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminOfficialCampaignControls>>,
+        TError,
+        UpdateAdminOfficialCampaignControlsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminOfficialCampaignControlsMutationOptions(options), queryClient);
+    }
+
+export const getPublishOfficialCampaignAnnouncementUrl = () => {
+
+
+
+
+  return `/api/admin/official-campaign/announcements`
+}
+
+/**
+ * @summary Publish a news item in the official campaign
+ */
+export const publishOfficialCampaignAnnouncement = async (officialCampaignAnnouncementInput: OfficialCampaignAnnouncementInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialCampaignAnnouncement> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialCampaignAnnouncement>(getPublishOfficialCampaignAnnouncementUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialCampaignAnnouncementInput)
+  }
+);}
+
+
+
+
+
+export const getPublishOfficialCampaignAnnouncementMutationKey = () => ['publishOfficialCampaignAnnouncement'] as const;
+
+export const getPublishOfficialCampaignAnnouncementMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishOfficialCampaignAnnouncement>>, TError,PublishOfficialCampaignAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishOfficialCampaignAnnouncement>>, TError,PublishOfficialCampaignAnnouncementMutationVariables, TContext> => {
+
+const mutationKey = getPublishOfficialCampaignAnnouncementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishOfficialCampaignAnnouncement>>, PublishOfficialCampaignAnnouncementMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  publishOfficialCampaignAnnouncement(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishOfficialCampaignAnnouncementMutationResult = NonNullable<Awaited<ReturnType<typeof publishOfficialCampaignAnnouncement>>>
+    export type PublishOfficialCampaignAnnouncementMutationBody = BodyType<OfficialCampaignAnnouncementInput>
+    export type PublishOfficialCampaignAnnouncementMutationError = ErrorType<ApiError>
+    export type PublishOfficialCampaignAnnouncementMutationVariables = {data: BodyType<OfficialCampaignAnnouncementInput>}
+
+    /**
+ * @summary Publish a news item in the official campaign
+ */
+export const usePublishOfficialCampaignAnnouncement = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishOfficialCampaignAnnouncement>>, TError,PublishOfficialCampaignAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publishOfficialCampaignAnnouncement>>,
+        TError,
+        PublishOfficialCampaignAnnouncementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublishOfficialCampaignAnnouncementMutationOptions(options), queryClient);
+    }
+
+export const getUpdateOfficialCampaignAnnouncementUrl = (announcementId: string,) => {
+
+
+
+
+  return `/api/admin/official-campaign/announcements/${announcementId}`
+}
+
+/**
+ * @summary Publish or hide an official campaign announcement
+ */
+export const updateOfficialCampaignAnnouncement = async (announcementId: string,
+    officialCampaignAnnouncementControlsInput: OfficialCampaignAnnouncementControlsInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialCampaignAnnouncement> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialCampaignAnnouncement>(getUpdateOfficialCampaignAnnouncementUrl(announcementId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialCampaignAnnouncementControlsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateOfficialCampaignAnnouncementMutationKey = () => ['updateOfficialCampaignAnnouncement'] as const;
+
+export const getUpdateOfficialCampaignAnnouncementMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOfficialCampaignAnnouncement>>, TError,UpdateOfficialCampaignAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOfficialCampaignAnnouncement>>, TError,UpdateOfficialCampaignAnnouncementMutationVariables, TContext> => {
+
+const mutationKey = getUpdateOfficialCampaignAnnouncementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOfficialCampaignAnnouncement>>, UpdateOfficialCampaignAnnouncementMutationVariables> = (props) => {
+          const {announcementId,data} = props ?? {};
+
+          return  updateOfficialCampaignAnnouncement(announcementId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOfficialCampaignAnnouncementMutationResult = NonNullable<Awaited<ReturnType<typeof updateOfficialCampaignAnnouncement>>>
+    export type UpdateOfficialCampaignAnnouncementMutationBody = BodyType<OfficialCampaignAnnouncementControlsInput>
+    export type UpdateOfficialCampaignAnnouncementMutationError = ErrorType<ApiError>
+    export type UpdateOfficialCampaignAnnouncementMutationVariables = {announcementId: string;data: BodyType<OfficialCampaignAnnouncementControlsInput>}
+
+    /**
+ * @summary Publish or hide an official campaign announcement
+ */
+export const useUpdateOfficialCampaignAnnouncement = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOfficialCampaignAnnouncement>>, TError,UpdateOfficialCampaignAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateOfficialCampaignAnnouncement>>,
+        TError,
+        UpdateOfficialCampaignAnnouncementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateOfficialCampaignAnnouncementMutationOptions(options), queryClient);
     }
 
 export const getListPublicProjectsUrl = () => {

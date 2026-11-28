@@ -46,7 +46,7 @@ Contract replay keys/partial-entitlement semantics must enforce the same rule. A
 
 ## Referral and funding design
 
-Attribution tracks up to five ancestors with unlimited direct referrals, one approved parent and transactional cycle checks. Each qualifying source task/reward event is processed once under the approved campaign revision. Split the configured referral amount equally into five shares only after the amount's basis and asset rounding are approved. Do not convert an example into a fixed token reward.
+Attribution tracks up to five ancestors with unlimited direct referrals, one parent fixed at registration, and transactional cycle checks. The configured referral amount is one total per referred participant and campaign, triggered once by that participant's first positive eligible task reward. Split it into five equal shares; missing ancestors and any indivisible sub-unit remainder remain undistributed. Store the accrued liability against its source completion and do not describe it as transferred without a supplied and verified campaign contract.
 
 Missing ancestors, insufficient funding, revoked task verification, graph correction and remainder dust have explicit decision gates. The old all-required-tasks referral trigger is not silently imposed over the new source's eligible-task trigger; exactly which task/referred-user events qualify is G-06. The official-campaign access gate remains a separate rule.
 

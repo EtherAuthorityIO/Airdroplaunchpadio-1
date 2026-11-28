@@ -24,5 +24,8 @@ timeoutMs = 20000
 [userenv.shared]
 SUPER_ADMIN_EMAIL = "finkpaltu@gmail.com"
 
+[userenv.development]
+DEV_SIGNUP_OTP_LOG = "true"
+
 [nix]
 channel = "stable-25_05"

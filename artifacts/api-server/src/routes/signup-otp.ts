@@ -21,6 +21,7 @@ import {
   normalizeEmailAddress,
   safeEqualHex,
 } from "../lib/email-address";
+import { isDevelopmentSignupOtpLogEnabled } from "../lib/signup-otp-mode";
 import { getResendStatus, sendSignupOtpEmail } from "../lib/resend";
 
 const router: IRouter = Router();
@@ -69,6 +70,7 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
   const secret = otpSecret();
   const now = new Date();
   const keys = rateKeys(parsed.data.email, req.ip ?? "", secret);
+  const developmentLogMode = isDevelopmentSignupOtpLogEnabled(process.env);
   await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${keys.ipHash}))`);
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${keys.accountKeyHash}))`);
@@ -105,21 +107,22 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
     });
   });
 
-  const responseBody = RequestSignupEmailOtpResponse.parse({
+  const genericResponseBody = RequestSignupEmailOtpResponse.parse({
     message: "If this address can be registered, a verification code will be sent.",
   });
   const [settings] = await db.select().from(emailSettings).limit(1);
-  if (!settings?.senderEmail || !settings.senderName) {
-    throw new HttpError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification is not configured.");
+  let senderVerified = false;
+  if (settings?.senderEmail && settings.senderName) {
+    const provider = await getResendStatus(settings);
+    senderVerified = provider.senderVerified;
   }
-  const provider = await getResendStatus(settings);
-  if (!provider.senderVerified) {
+  if (!senderVerified && !developmentLogMode) {
     throw new HttpError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification is not configured.");
   }
   const [registered] = await db.select({ clerkUserId: appUsers.clerkUserId }).from(appUsers)
     .where(eq(appUsers.normalizedEmail, keys.normalizedEmail)).limit(1);
   if (registered) {
-    res.status(202).json(responseBody);
+    res.status(202).json(genericResponseBody);
     return;
   }
 
@@ -147,14 +150,35 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
     },
   });
 
+  let usedDevelopmentLog = false;
+  const logDevelopmentOtp = () => {
+    usedDevelopmentLog = true;
+    req.log.warn(
+      { otpCode: code, expiresAt: expiresAt.toISOString() },
+      "Temporary development signup OTP; available only in API Server logs",
+    );
+  };
   try {
-    await sendSignupOtpEmail(settings, parsed.data.email.trim().toLowerCase(), code);
+    if (senderVerified && settings) {
+      await sendSignupOtpEmail(settings, parsed.data.email.trim().toLowerCase(), code);
+    } else {
+      logDevelopmentOtp();
+    }
   } catch {
-    await db.delete(signupEmailOtpChallenges)
-      .where(eq(signupEmailOtpChallenges.normalizedEmail, keys.normalizedEmail));
-    throw new HttpError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification could not be delivered.");
+    if (developmentLogMode) {
+      logDevelopmentOtp();
+    } else {
+      await db.delete(signupEmailOtpChallenges)
+        .where(eq(signupEmailOtpChallenges.normalizedEmail, keys.normalizedEmail));
+      throw new HttpError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification could not be delivered.");
+    }
   }
 
+  const responseBody = RequestSignupEmailOtpResponse.parse({
+    message: usedDevelopmentLog
+      ? "If this address can be registered, the temporary code will appear in the API Server development log."
+      : genericResponseBody.message,
+  });
   res.status(202).json(responseBody);
 });
 

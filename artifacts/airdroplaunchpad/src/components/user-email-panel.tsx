@@ -4,6 +4,7 @@ import { Bell, Check, CheckCheck, Mail, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import CampaignDashboard from '@/components/campaign-dashboard';
 import WalletManagementPanel from '@/components/wallet-management-panel';
+import ReferralDashboard from '@/components/referral-dashboard';
 
 function dateLabel(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
@@ -39,6 +40,7 @@ export default function UserEmailPanel({ campaignId }: { campaignId?: string } =
   return (
     <div className="mt-8 space-y-6" data-testid="section-user-email">
       <CampaignDashboard />
+      <ReferralDashboard />
       <section className="overflow-hidden rounded-2xl border border-card-border bg-card">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/80 p-5 sm:p-6">
           <div className="flex items-start gap-3">

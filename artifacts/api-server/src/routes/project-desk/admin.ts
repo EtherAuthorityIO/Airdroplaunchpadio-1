@@ -280,7 +280,10 @@ router.patch("/admin/project-desk/projects/:projectId/controls", async (req, res
 
 router.get("/admin/project-desk/campaigns", async (req, res): Promise<void> => {
   await requireAdmin(req);
-  const rows = await db.select().from(projectCampaigns).orderBy(desc(projectCampaigns.updatedAt)).limit(500);
+  const rows = await db.select().from(projectCampaigns)
+    .where(eq(projectCampaigns.isOfficial, false))
+    .orderBy(desc(projectCampaigns.updatedAt))
+    .limit(500);
   res.json(ListAdminProjectCampaignsResponse.parse({ items: rows.map(campaignRecord) }));
 });
 
@@ -297,6 +300,9 @@ router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Prom
   if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
   const [existing] = await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1);
   if (!existing) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  if (existing.isOfficial || !existing.projectId) {
+    throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Manage the official ALC campaign in its separate Admin section.");
+  }
   const [project] = await db.select({ tokenSymbol: projects.tokenSymbol }).from(projects)
     .where(eq(projects.id, existing.projectId)).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
@@ -309,6 +315,7 @@ router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Prom
       campaignContractAddress: parsed.data.campaignContractAddress?.trim() || null,
       tokenSymbol: project.tokenSymbol,
       tasks: normalizeCampaignTasks(parsed.data.tasks, existing.tasks),
+      referralRewardAmount: parsed.data.referralRewardAmount,
       referralRewardDetails: parsed.data.referralRewardDetails ?? null,
       status: "review_pending",
       reviewReason: null,
@@ -339,6 +346,9 @@ router.post("/admin/project-desk/campaigns/:campaignId/review", async (req, res)
   const reason = parsed.data.decision === "reject" ? requireRejectionReason(parsed.data.reason) : parsed.data.reason?.trim() || null;
   const [campaign] = await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1);
   if (!campaign) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  if (campaign.isOfficial || !campaign.projectId) {
+    throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Manage the official ALC campaign in its separate Admin section.");
+  }
   if (campaign.status !== "review_pending") throw new HttpError(409, "CAMPAIGN_NOT_PENDING", "Only a submitted campaign can be reviewed.");
   const updatedAt = new Date();
   const updated = await db.transaction(async (tx) => {
@@ -392,6 +402,9 @@ router.patch("/admin/project-desk/campaigns/:campaignId/controls", async (req, r
   }
   const [campaign] = await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1);
   if (!campaign) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  if (campaign.isOfficial || !campaign.projectId) {
+    throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Manage the official ALC campaign in its separate Admin section.");
+  }
   if (parsed.data.isEnabled === true && !campaign.publishedSnapshot) {
     throw new HttpError(409, "CAMPAIGN_NOT_APPROVED", "A campaign must be approved before it can be enabled.");
   }

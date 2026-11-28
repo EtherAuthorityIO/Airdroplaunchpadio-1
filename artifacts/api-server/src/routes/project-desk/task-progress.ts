@@ -13,6 +13,7 @@ import {
   campaignClaimTaskItems,
   campaignTaskCompletions,
   db,
+  officialCampaignSettings,
   projectCampaigns,
   projects,
   userWallets,
@@ -26,6 +27,10 @@ import {
 } from "../../lib/campaign-claims";
 import { getBlockchainNetwork } from "../../lib/blockchain";
 import { walletAddressIdentity } from "../../lib/wallet-address";
+import {
+  accrueReferralRewardsForTaskCompletion,
+  isPositiveReferralRewardAmount,
+} from "../../lib/referral-rewards";
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
@@ -37,6 +42,20 @@ async function visibleCampaign(campaignId: string) {
     eq(projectCampaigns.isLocked, false),
   )).limit(1);
   if (!campaign?.publishedSnapshot) {
+    throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "This approved campaign is no longer available.");
+  }
+
+  if (campaign.isOfficial) {
+    const [settings] = await db.select({ campaignId: officialCampaignSettings.campaignId })
+      .from(officialCampaignSettings)
+      .where(eq(officialCampaignSettings.id, "primary"))
+      .limit(1);
+    if (settings?.campaignId !== campaign.id) {
+      throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "This approved campaign is no longer available.");
+    }
+    return campaign;
+  }
+  if (!campaign.projectId) {
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "This approved campaign is no longer available.");
   }
 
@@ -211,61 +230,50 @@ router.post("/project-desk/campaigns/:campaignId/tasks/:taskId/completion", asyn
     throw new HttpError(404, "CAMPAIGN_TASK_NOT_FOUND", "This campaign task is no longer available.");
   }
 
-  const [existing] = await db.select().from(campaignTaskCompletions).where(and(
-    eq(campaignTaskCompletions.campaignId, campaign.id),
-    eq(campaignTaskCompletions.userClerkId, account.clerkUserId),
-    eq(campaignTaskCompletions.taskId, task.id),
-  )).limit(1);
-  if (existing) {
-    res.json(CompleteCampaignTaskResponse.parse({
-      campaignId: campaign.id,
-      taskId: task.id,
-      completedAt: existing.completedAt.toISOString(),
-      rewardAmount: task.rewardAmount,
-      tokenSymbol: campaign.tokenSymbol,
-      newlyCompleted: false,
-    }));
-    return;
-  }
-
   const now = new Date();
   if (now < campaign.startsAt || now >= campaign.endsAt) {
     throw new HttpError(409, "CAMPAIGN_NOT_ACTIVE", "This campaign is not currently accepting task completions.");
   }
 
-  const [inserted] = await db.insert(campaignTaskCompletions).values({
-    campaignId: campaign.id,
-    userClerkId: account.clerkUserId,
-    taskId: task.id,
-  }).onConflictDoNothing().returning();
-  if (inserted) {
-    res.json(CompleteCampaignTaskResponse.parse({
+  const saved = await db.transaction(async (tx) => {
+    const [inserted] = await tx.insert(campaignTaskCompletions).values({
       campaignId: campaign.id,
+      userClerkId: account.clerkUserId,
       taskId: task.id,
-      completedAt: inserted.completedAt.toISOString(),
-      rewardAmount: task.rewardAmount,
-      tokenSymbol: campaign.tokenSymbol,
-      newlyCompleted: true,
-    }));
-    return;
-  }
-
-  // A concurrent repeat click may win the unique insert after our first read.
-  const [completed] = await db.select().from(campaignTaskCompletions).where(and(
-    eq(campaignTaskCompletions.campaignId, campaign.id),
-    eq(campaignTaskCompletions.userClerkId, account.clerkUserId),
-    eq(campaignTaskCompletions.taskId, task.id),
-  )).limit(1);
-  if (!completed) {
+    }).onConflictDoNothing().returning();
+    if (!inserted) {
+      const [completed] = await tx.select().from(campaignTaskCompletions).where(and(
+        eq(campaignTaskCompletions.campaignId, campaign.id),
+        eq(campaignTaskCompletions.userClerkId, account.clerkUserId),
+        eq(campaignTaskCompletions.taskId, task.id),
+      )).limit(1);
+      return completed ? { completion: completed, newlyCompleted: false } : null;
+    }
+    const snapshotReferralAmount = (snapshot as Record<string, unknown>).referralRewardAmount;
+    const referralRewardAmount = typeof snapshotReferralAmount === "string"
+      ? snapshotReferralAmount
+      : campaign.referralRewardAmount;
+    if (isPositiveReferralRewardAmount(task.rewardAmount) && isPositiveReferralRewardAmount(referralRewardAmount)) {
+      await accrueReferralRewardsForTaskCompletion(tx, {
+        campaignId: campaign.id,
+        referredUserId: account.clerkUserId,
+        sourceCompletionId: inserted.id,
+        referralRewardAmount,
+        tokenSymbol: campaign.tokenSymbol,
+      });
+    }
+    return { completion: inserted, newlyCompleted: true };
+  });
+  if (!saved) {
     throw new HttpError(500, "CAMPAIGN_TASK_SAVE_FAILED", "Task progress could not be saved. Try again.");
   }
   res.json(CompleteCampaignTaskResponse.parse({
     campaignId: campaign.id,
     taskId: task.id,
-    completedAt: completed.completedAt.toISOString(),
+    completedAt: saved.completion.completedAt.toISOString(),
     rewardAmount: task.rewardAmount,
     tokenSymbol: campaign.tokenSymbol,
-    newlyCompleted: false,
+    newlyCompleted: saved.newlyCompleted,
   }));
 });
 

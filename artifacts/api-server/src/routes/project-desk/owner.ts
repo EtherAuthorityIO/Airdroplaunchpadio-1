@@ -95,6 +95,7 @@ function campaignValues(
     endsAt: new Date(input.endsAt),
     campaignContractAddress: input.campaignContractAddress?.trim() || null,
     tasks: normalizeCampaignTasks(input.tasks, existingTasks),
+    referralRewardAmount: input.referralRewardAmount,
     referralRewardDetails: input.referralRewardDetails ?? null,
   };
 }
@@ -373,6 +374,9 @@ router.patch("/project-desk/campaigns/:campaignId", async (req, res): Promise<vo
       eq(projectCampaigns.ownerUserId, account.clerkUserId),
     )).limit(1);
   const campaign = requiredCampaign(existing);
+  if (campaign.isOfficial || !campaign.projectId) {
+    throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "The official campaign is managed separately by Admin.");
+  }
   if (campaign.isLocked && account.role !== "super_admin") throw new HttpError(403, "CAMPAIGN_LOCKED", "This campaign is locked by Admin.");
   const [project] = account.role === "super_admin"
     ? await db.select().from(projects).where(eq(projects.id, campaign.projectId)).limit(1)
@@ -423,6 +427,9 @@ router.post("/project-desk/campaigns/:campaignId/submit", async (req, res): Prom
       eq(projectCampaigns.isLocked, false),
     )).limit(1);
   const found = requiredCampaign(campaign);
+  if (found.isOfficial || !found.projectId) {
+    throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "The official campaign is managed separately by Admin.");
+  }
   if (found.endsAt <= found.startsAt) throw new HttpError(409, "CAMPAIGN_INCOMPLETE", "Campaign end time must be after its start time.");
   if (found.publishedSnapshot && found.status === "approved") {
     throw new HttpError(409, "CAMPAIGN_ALREADY_APPROVED", "Make an edit before submitting this approved campaign again.");

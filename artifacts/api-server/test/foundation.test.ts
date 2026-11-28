@@ -19,7 +19,7 @@ const document: ApiDocument = {
   info: { title: "Api", version: "0.1.0", description: "Foundation API" },
   paths: { "/health/live": { get: { summary: "Liveness", responses: { "200": {} } } } },
 };
-const healthy = { connected: true, schemaVersion: 5, databaseEnvironment: "development" };
+const healthy = { connected: true, schemaVersion: 7, databaseEnvironment: "development" };
 const silent = pino({ level: "silent" });
 const app = createApp({
   config, probe: async () => evaluateReadiness("development", healthy),
@@ -73,7 +73,7 @@ test("database outage never reports readiness", () => {
   assert.equal(result.checks.find((check) => check.id === "database")?.status, "failed");
 });
 test("missing installation and incompatible schema versions fail closed", () => {
-  for (const schemaVersion of [null, 0, 1, 6]) {
+  for (const schemaVersion of [null, 0, 1, 8]) {
     const result = evaluateReadiness("development", { ...healthy, schemaVersion });
     assert.equal(result.status, "not_ready");
     assert.equal(result.checks.find((check) => check.id === "migrations")?.status, "failed");
@@ -124,6 +124,7 @@ test("account, inbox, and administrator email endpoints require an authenticated
   for (const path of [
     "/api/account/profile",
     "/api/account/wallets",
+    "/api/account/referrals",
     "/api/notifications",
     "/api/admin/activity",
     "/api/admin/email/status",
@@ -147,7 +148,7 @@ test("Project Desk and Admin project-management endpoints require an authenticat
   const projectId = "00000000-0000-4000-8000-000000000000";
   const campaignId = "00000000-0000-4000-8000-000000000001";
   const taskId = "00000000-0000-4000-8000-000000000002";
-  const protectedRoutes: Array<["get" | "post" | "patch", string]> = [
+  const protectedRoutes: Array<["get" | "post" | "patch" | "put", string]> = [
     ["get", "/api/project-desk/owner-access"],
     ["get", "/api/project-desk/projects"],
     ["post", "/api/project-desk/projects"],
@@ -159,19 +160,30 @@ test("Project Desk and Admin project-management endpoints require an authenticat
     ["get", "/api/admin/project-desk/projects"],
     ["get", "/api/admin/project-desk/campaigns"],
     ["patch", `/api/admin/project-desk/projects/${projectId}/controls`],
+    ["get", "/api/admin/official-campaign"],
+    ["put", "/api/admin/official-campaign"],
+    ["patch", "/api/admin/official-campaign/controls"],
+    ["post", "/api/admin/official-campaign/announcements"],
+    ["patch", `/api/admin/official-campaign/announcements/${taskId}`],
   ];
   for (const [method, path] of protectedRoutes) {
     const response = method === "get"
       ? await request(app).get(path).expect(401)
       : method === "post"
         ? await request(app).post(path).send({}).expect(401)
-        : await request(app).patch(path).send({ isLocked: true }).expect(401);
+        : method === "put"
+          ? await request(app).put(path).send({}).expect(401)
+          : await request(app).patch(path).send({ isLocked: true }).expect(401);
     assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
   }
 });
 test("approved public project listing route is available without an account", async () => {
   const response = await request(app).get("/api/projects").expect(200);
   assert.ok(Array.isArray(response.body.items));
+  const officialCampaign = await request(app).get("/api/official-campaign").expect(200);
+  assert.equal(officialCampaign.body.name, "Airdrop Launchpad");
+  assert.equal(officialCampaign.body.tokenSymbol, "ALC");
+  assert.ok(["unconfigured", "active", "upcoming", "completed", "paused"].includes(officialCampaign.body.status));
 });
 test("public signup email OTP endpoints validate input before any delivery work", async () => {
   await request(app).post("/api/auth/signup-email-otp").send({ email: "not-an-email" }).expect(400);

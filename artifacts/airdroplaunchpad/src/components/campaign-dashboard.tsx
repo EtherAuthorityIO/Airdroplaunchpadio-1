@@ -4,20 +4,22 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@clerk/react';
 import {
   getGetCampaignTaskProgressQueryKey,
+  getGetOfficialCampaignQueryKey,
   getListPublicProjectsQueryKey,
   useCompleteCampaignTask,
+  useGetOfficialCampaign,
   useGetCampaignTaskProgress,
   useListPublicProjects,
 } from '@workspace/api-client-react';
-import type { CampaignTaskPublic, ProjectCampaignPublic, PublicProject } from '@workspace/api-client-react';
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Copy, ExternalLink, Filter, Gift, LoaderCircle, Network, Search, ShieldCheck, X } from 'lucide-react';
+import type { CampaignTaskPublic, OfficialCampaignPublicResponse, ProjectCampaignPublic, PublicProject } from '@workspace/api-client-react';
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Copy, ExternalLink, Filter, Gift, LoaderCircle, Network, Search, ShieldCheck, X, Megaphone } from 'lucide-react';
 import { SiDiscord, SiFacebook, SiInstagram, SiMedium, SiTelegram, SiTiktok, SiX, SiYoutube } from 'react-icons/si';
 import type { IconType } from 'react-icons';
-import { sumTokenAmounts } from '@/lib/token-amount';
+import { isValidTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@/lib/token-amount';
 import WalletManagementPanel from '@/components/wallet-management-panel';
 import CampaignClaimPanel from '@/components/campaign-claim-panel';
 
-type CampaignStatus = 'active' | 'upcoming' | 'completed';
+type CampaignStatus = 'active' | 'upcoming' | 'completed' | 'paused';
 type CampaignEntry = { project: PublicProject; campaign: ProjectCampaignPublic; status: CampaignStatus };
 type TabKey = 'active' | 'upcoming' | 'completed';
 
@@ -49,6 +51,56 @@ function classify(campaign: ProjectCampaignPublic, now: number): CampaignStatus 
   if (now >= end) return 'completed';
   if (now >= start) return 'active';
   return 'upcoming';
+}
+
+function officialEntry(data: OfficialCampaignPublicResponse, now: number): CampaignEntry | null {
+  if (!data.campaign) return null;
+  const project = {
+    id: 'official-airdrop-launchpad',
+    name: data.name,
+    description: data.campaign.description,
+    logoPath: null,
+    bannerPath: null,
+    tokenName: data.name,
+    tokenSymbol: data.tokenSymbol,
+    tokenDetails: '',
+    tokenContractAddress: '',
+    network: data.campaign.network,
+    smartContractDetails: '',
+    website: data.website ?? '',
+    socialLinks: data.socialLinks,
+    additionalInformation: null,
+    campaigns: [data.campaign],
+  } as PublicProject;
+  const status: CampaignStatus = !data.isEnabled ? 'paused' : data.status === 'active' ? 'active' : data.status === 'upcoming' ? 'upcoming' : data.status === 'completed' ? 'completed' : classify(data.campaign, now);
+  return { project, campaign: data.campaign, status };
+}
+
+function OfficialCampaignRow({ data, now }: { data: OfficialCampaignPublicResponse; now: number }) {
+  const entry = officialEntry(data, now);
+  const status = data.status === 'unconfigured' ? 'setup required' : !data.isEnabled ? 'paused' : data.status;
+  const statusStyle = status === 'active' ? 'bg-[#e4f2ec] text-[#176b64]' : status === 'upcoming' ? 'bg-[#fbf1d8] text-[#805d08]' : status === 'paused' ? 'bg-muted text-muted-foreground' : status === 'completed' ? 'bg-muted text-muted-foreground' : 'bg-amber-50 text-amber-900';
+  return <article className="relative overflow-hidden rounded-2xl border border-[#a9c9b6] bg-[#f4f7ed] shadow-[0_12px_30px_-24px_rgba(23,107,100,.45)]" data-testid="row-official-campaign">
+    <div className="absolute inset-y-0 left-0 w-1 bg-[#176b64]" />
+    <div className="grid gap-4 p-4 pl-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-5 sm:pl-6">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#173f45] px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[.12em] text-[#f3f4e8]">Official · Drop Connect</span><span className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${statusStyle}`} data-testid="status-official-campaign">{status}</span></div>
+        <div className="mt-3 flex items-center gap-3"><span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#dcebe1] font-display text-lg font-bold text-[#176b64]">A</span><div className="min-w-0"><p className="font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">Permanent launch campaign</p><h3 className="font-display text-xl font-bold leading-tight sm:text-2xl">{data.name}<span className="ml-2 font-mono text-sm text-primary">/{data.tokenSymbol}</span></h3></div></div>
+        {entry ? <>
+          <p className="mt-3 max-w-3xl text-xs leading-5 text-muted-foreground">{entry.campaign.description}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-muted-foreground"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-primary" />{dateTime(entry.campaign.startsAt).split(',')[0]} – {dateTime(entry.campaign.endsAt).split(',')[0]}</span><span className="font-mono">{entry.campaign.network}</span>{entry.status !== 'completed' && entry.status !== 'paused' && <Countdown campaign={entry.campaign} now={now} compact />}</div>
+        </> : <p className="mt-3 max-w-3xl rounded-lg border border-amber-300/60 bg-amber-50/70 px-3 py-2.5 text-xs leading-5 text-amber-950" data-testid="text-official-setup-required"><strong>Admin setup required.</strong> Campaign dates, network, tasks, and rewards will appear here after configuration.</p>}
+        {data.announcements.length > 0 && <section className="mt-4 border-t border-[#d6e4d8] pt-3" aria-label="Official campaign announcements" data-testid="official-announcements">
+          <div className="mb-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[.13em] text-[#607a6f]"><Megaphone className="h-3.5 w-3.5" />Announcements</div>
+          <div className="space-y-2">{data.announcements.map((announcement) => <article key={announcement.id} className="rounded-lg bg-white/75 px-3 py-2" data-testid={`official-announcement-${announcement.id}`}><h4 className="text-xs font-semibold">{announcement.title}</h4><p className="mt-1 whitespace-pre-wrap text-[11px] leading-5 text-muted-foreground">{announcement.body}</p></article>)}</div>
+        </section>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        <span className="rounded-md bg-white px-2.5 py-1.5 font-mono text-[10px] font-semibold text-primary">{data.tokenSymbol}</span>
+        {entry ? <Link href={`/panel/user/campaign/${entry.campaign.id}`} data-testid="link-official-campaign-detail" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#173f45] px-3.5 text-xs font-semibold text-white transition hover:bg-[#24545a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View campaign<ArrowUpRight className="h-4 w-4" /></Link> : <span className="rounded-lg border border-[#d3dfd5] px-3 py-2 text-[11px] font-semibold text-muted-foreground">Configuration pending</span>}
+      </div>
+    </div>
+  </article>;
 }
 
 function Countdown({ campaign, now, compact = false }: { campaign: ProjectCampaignPublic; now: number; compact?: boolean }) {
@@ -165,7 +217,11 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
             <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{campaign.description}</p>
             <div className="rounded-xl border border-border/80 bg-background/70 px-3 py-2.5">
-              {status === 'completed' ? <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground"><CheckCircle2 className="h-4 w-4" />Campaign ended</span> : <Countdown campaign={campaign} now={now} />}
+              {status === 'completed'
+                ? <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground"><CheckCircle2 className="h-4 w-4" />Campaign ended</span>
+                : status === 'paused'
+                  ? <span className="text-xs font-semibold text-muted-foreground" data-testid="status-official-campaign-paused">Official campaign paused</span>
+                  : <Countdown campaign={campaign} now={now} />}
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -178,6 +234,7 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
               <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Campaign configuration</p><h3 id={`tasks-title-${campaign.id}`} className="font-display mt-1 text-lg font-bold">Tasks & rewards</h3></div>
               <span className="font-mono text-[10px] text-muted-foreground">{campaign.tasks.length} configured</span>
             </div>
+            {status === 'paused' && <p role="status" className="mb-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-xs leading-5 text-muted-foreground" data-testid="notice-official-campaign-paused">Admin has paused this official campaign. You can review its configured tasks, but progress and claims are unavailable while it is paused.</p>}
             {isPage && progress.data && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/15 bg-primary/[.035] px-4 py-3" data-testid={`task-reward-summary-${campaign.id}`}>
               <div><p className="text-xs font-semibold">Your completed task rewards</p><p className="mt-1 font-mono text-lg font-bold text-primary">{progress.data.earnedReward} {progress.data.tokenSymbol}</p><p className="mt-1 text-[10px] text-muted-foreground">{totalConfiguredRewards} {campaign.tokenSymbol} total task rewards configured</p><p className="mt-1 text-[10px] text-muted-foreground">Task progress is saved by the server. Claim success requires blockchain verification.</p></div>
               <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground">{progress.data.completedCount} / {campaign.tasks.length} complete</span>
@@ -214,11 +271,11 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
             </div>}
             {isPage && completeTask.isPending && <p role="status" className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground" data-testid="status-task-action-saving"><LoaderCircle className="h-3.5 w-3.5 animate-spin" />Saving task progress…</p>}
           </section>
-          {isPage && <CampaignClaimPanel campaignId={campaign.id} />}
+          {isPage && status !== 'paused' && <CampaignClaimPanel campaignId={campaign.id} />}
           <section aria-labelledby={`project-links-title-${campaign.id}`} className="rounded-xl border border-border/80 bg-background/50 p-4" data-testid={`project-links-${campaign.id}`}>
             <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Official channels</p><h3 id={`project-links-title-${campaign.id}`} className="font-display mt-1 text-base font-bold">Project links</h3></div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <a href={project.website} target="_blank" rel="noreferrer" data-testid={`link-project-website-${project.id}`} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold hover:border-primary/40 hover:text-primary"><ExternalLink className="h-3.5 w-3.5" />Website</a>
+              {project.website && <a href={project.website} target="_blank" rel="noreferrer" data-testid={`link-project-website-${project.id}`} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold hover:border-primary/40 hover:text-primary"><ExternalLink className="h-3.5 w-3.5" />Website</a>}
               {project.socialLinks.map((link, index) => {
                 const Icon = socialIcon(link.label);
                 return <a key={`${link.url}-${index}`} href={link.url} target="_blank" rel="noreferrer" data-testid={`link-project-social-${project.id}-${index}`} aria-label={`${link.label} official link`} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold hover:border-primary/40 hover:text-primary">
@@ -231,6 +288,17 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
           <section className="grid gap-3 sm:grid-cols-2">
             <InfoBlock title="Referral reward details" icon={ArrowUpRight} text={campaign.referralRewardDetails || 'No referral rewards are configured.'} testId={`referral-details-${campaign.id}`} />
             <InfoBlock title="Token distribution" icon={Network} text={campaign.tokenDistributionDetails} testId={`distribution-details-${campaign.id}`} />
+          </section>
+          <section className="rounded-xl border border-[#d4e2d8] bg-[#f2f7f1] p-4" data-testid={`referral-allocation-${campaign.id}`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div><p className="font-mono text-[9px] uppercase tracking-[.16em] text-[#607a6f]">Referral allocation</p><h3 className="font-display mt-1 text-base font-bold text-[#214944]">Per qualified participant</h3></div>
+              <span className="rounded-full bg-white px-2.5 py-1 font-mono text-[9px] text-[#176b64]">Accrued, not transferred</span>
+            </div>
+            {isValidTokenAmount(campaign.referralRewardAmount) ? <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="rounded-lg bg-white px-3 py-2.5"><p className="text-[9px] text-[#71837d]">Configured total</p><p className="mt-1 font-mono text-sm font-semibold text-[#214944]">{campaign.referralRewardAmount} {campaign.tokenSymbol}</p></div>
+              <div className="rounded-lg bg-white px-3 py-2.5"><p className="text-[9px] text-[#71837d]">Equal share per level</p><p className="mt-1 font-mono text-sm font-semibold text-[#214944]">{splitTokenAmountIntoFive(campaign.referralRewardAmount).perLevel} {campaign.tokenSymbol}</p></div>
+            </div> : <p className="mt-3 rounded-lg bg-white px-3 py-2 text-xs text-[#71837d]">No valid referral allocation is configured for this campaign.</p>}
+            <p className="mt-3 text-[10px] leading-5 text-[#607a6f]">The configured amount is the total across five levels, split equally once when this participant first earns an eligible task reward. Missing-level shares remain undistributed. Task rewards are separate; referral amounts shown in accounts are accrued liabilities and have not been paid or transferred.</p>
           </section>
           <p className="flex items-start gap-2 rounded-lg border border-[#d9e7e2] bg-[#f0f6f2] p-3 text-[11px] leading-5 text-[#45615b]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Campaign information shown here is the approved public configuration. Review links and requirements directly before participating.</p>
         </div>
@@ -305,6 +373,7 @@ function CampaignCard({ entry, now }: { entry: CampaignEntry; now: number }) {
 
 export default function CampaignDashboard({ campaignId }: { campaignId?: string } = {}) {
   const projectsQuery = useListPublicProjects({ query: { queryKey: getListPublicProjectsQueryKey(), refetchInterval: 30000 } });
+  const officialQuery = useGetOfficialCampaign({ query: { queryKey: getGetOfficialCampaignQueryKey(), refetchInterval: 30000 } });
   const [, setLocation] = useLocation();
   const [now, setNow] = useState(() => Date.now());
   const [selectedTab, setSelectedTab] = useState<TabKey>('active');
@@ -318,8 +387,9 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
   }, []);
 
   const entries = useMemo(() => (projectsQuery.data?.items ?? []).flatMap((project) => project.campaigns.map((campaign) => ({ project, campaign, status: classify(campaign, now) }))), [projectsQuery.data, now]);
+  const official = officialQuery.data ? officialEntry(officialQuery.data, now) : null;
   const networks = useMemo(() => Array.from(new Set(entries.map(({ campaign }) => campaign.network).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [entries]);
-  const counts = useMemo(() => entries.reduce((result, entry) => { result[entry.status] += 1; return result; }, { active: 0, upcoming: 0, completed: 0 }), [entries]);
+  const counts = useMemo(() => entries.reduce((result, entry) => { if (entry.status !== 'paused') result[entry.status] += 1; return result; }, { active: 0, upcoming: 0, completed: 0 }), [entries]);
   const filtered = useMemo(() => entries.filter(({ campaign, project, status }) => {
     const matchesTab = status === selectedTab;
     const query = search.trim().toLocaleLowerCase();
@@ -328,7 +398,10 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
   }), [entries, network, search, selectedTab]);
 
   if (campaignId) {
+    if (officialQuery.isLoading && !officialQuery.data) return <section className="mt-8" data-testid="page-official-campaign-loading"><div role="status" aria-label="Loading official campaign details" className="skeleton h-72 rounded-2xl" /></section>;
+    if (official?.campaign.id === campaignId) return <section className="mt-8" data-testid="page-campaign"><CampaignDetail entry={official} now={now} onClose={goBack} isPage /></section>;
     if (projectsQuery.isLoading) return <section className="mt-8 space-y-4" data-testid="page-campaign-loading"><div role="status" aria-label="Loading campaign details" className="skeleton h-72 rounded-2xl" /></section>;
+    if (officialQuery.isError && !entries.some((entry) => entry.campaign.id === campaignId)) return <section role="alert" className="mt-8 rounded-2xl border border-destructive/25 bg-card p-6" data-testid="page-official-campaign-error"><h2 className="text-sm font-bold">Campaign details are unavailable</h2><p className="mt-1 text-xs text-muted-foreground">The official campaign configuration could not be checked.</p><button type="button" onClick={() => officialQuery.refetch()} className="mt-3 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Retry</button></section>;
     if (projectsQuery.isError) return <section role="alert" className="mt-8 rounded-2xl border border-destructive/25 bg-card p-6" data-testid="page-campaign-error"><h2 className="text-sm font-bold">Campaign details are unavailable</h2><p className="mt-1 text-xs text-muted-foreground">The approved campaign could not be loaded.</p><div className="mt-4 flex gap-3"><button type="button" onClick={() => projectsQuery.refetch()} data-testid="button-retry-campaign-page" className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Retry</button><button type="button" onClick={goBack} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold">Back to campaigns</button></div></section>;
     const focused = entries.find((entry) => entry.campaign.id === campaignId);
     if (!focused) return <section className="mt-8 rounded-2xl border border-dashed border-border bg-card p-8 text-center" data-testid="page-campaign-not-found"><h2 className="font-display text-xl font-bold">Campaign not found</h2><p className="mt-2 text-sm text-muted-foreground">This campaign is no longer publicly available.</p><button type="button" onClick={goBack} data-testid="button-back-missing-campaign" className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Back to campaigns</button></section>;
@@ -341,9 +414,12 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
       <div className="relative max-w-2xl"><p className="font-mono text-[9px] uppercase tracking-[.2em] text-[#b5d7c8]">Drop Connect / approved campaigns</p><h2 className="font-display mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Find your next drop.</h2><p className="mt-2 max-w-xl text-xs leading-5 text-[#d0e1d8] sm:text-sm">Clear campaign windows. Published requirements. No guesswork about what is configured.</p></div>
       <div className="relative mt-5 flex flex-wrap gap-2 text-[10px] text-[#d6e5dd]"><span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[.06] px-3 py-1.5"><ShieldCheck className="h-3.5 w-3.5 text-[#b7ddc8]" />Admin-approved listings</span><span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[.06] px-3 py-1.5"><Clock3 className="h-3.5 w-3.5 text-[#e5c66a]" />Windows update live</span></div>
     </header>
+    {officialQuery.isLoading ? <div role="status" aria-label="Loading official campaign" className="skeleton h-40 rounded-2xl" data-testid="official-campaign-loading" /> :
+      officialQuery.isError && !officialQuery.data ? <div role="alert" className="rounded-xl border border-destructive/25 bg-card p-4 text-xs text-destructive" data-testid="official-campaign-error">Official campaign details could not load. <button type="button" onClick={() => officialQuery.refetch()} className="font-semibold underline">Retry</button></div> :
+      officialQuery.data && <OfficialCampaignRow data={officialQuery.data} now={now} />}
     {projectsQuery.isLoading ? <div role="status" aria-label="Loading campaigns" className="grid gap-4 sm:grid-cols-2"><div className="skeleton h-56 rounded-2xl" /><div className="skeleton h-56 rounded-2xl" /></div> :
       projectsQuery.isError ? <div role="alert" className="rounded-2xl border border-destructive/25 bg-card p-6"><div className="flex items-start gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-destructive/10 text-destructive"><AlertTriangle className="h-4 w-4" /></span><div><h3 className="text-sm font-bold">Campaign directory unavailable</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Approved listings could not be loaded. Try again in a moment.</p><button type="button" onClick={() => projectsQuery.refetch()} data-testid="button-retry-campaigns" className="mt-3 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Retry directory</button></div></div></div> :
-      entries.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-12 text-center" data-testid="empty-campaign-directory"><span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-secondary text-primary"><Filter className="h-5 w-5" /></span><h3 className="font-display mt-4 text-lg font-bold">No approved campaigns yet</h3><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted-foreground">When reviewed campaigns are published, their requirements and campaign windows will appear here.</p></div> :
+      entries.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-12 text-center" data-testid="empty-campaign-directory"><span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-secondary text-primary"><Filter className="h-5 w-5" /></span><h3 className="font-display mt-4 text-lg font-bold">No owner campaigns yet</h3><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted-foreground">Approved live owner listings will appear below the official campaign.</p></div> :
       <>
         <div className="grid grid-cols-3 gap-2 sm:gap-3" role="tablist" aria-label="Campaign status">
           {tabs.map(({ id, label, icon: Icon, hint }) => <button type="button" role="tab" aria-selected={selectedTab === id} aria-controls="campaign-results" onClick={() => setSelectedTab(id)} key={id} data-testid={`tab-campaign-${id}`} className={`rounded-xl border p-3 text-left transition-colors sm:flex sm:items-center sm:justify-between sm:px-4 ${selectedTab === id ? 'border-primary/35 bg-primary/[.055]' : 'border-border/80 bg-card hover:bg-secondary/40'}`}><span className="flex items-center gap-2"><span className={`grid h-7 w-7 place-items-center rounded-lg ${selectedTab === id ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}><Icon className="h-3.5 w-3.5" /></span><span><span className="block text-xs font-bold">{label}</span><span className="hidden text-[9px] text-muted-foreground sm:block">{hint}</span></span></span><span className="mt-2 block font-mono text-[10px] text-muted-foreground sm:mt-0">{counts[id]} <span className="hidden sm:inline">campaigns</span></span></button>)}
