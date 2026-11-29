@@ -24,6 +24,7 @@ import CommunityActivityStream from '@/components/community-activity-stream';
 import SupportPage from '@/pages/support';
 import SupportInbox from '@/components/support-inbox';
 import SignupOtpGate from '@/components/signup-otp-gate';
+import SessionRecovery from '@/components/session-recovery';
 import GlobalActionFeedback from '@/components/global-action-feedback';
 import { panelAccessFailureFrom, type PanelAccessFailure } from '@/lib/panel-access-error';
 import { emitGlobalActionError, safeErrorDetails } from '@/lib/error-feedback';
@@ -329,7 +330,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
       },
       onError: (error) => {
         const accessFailure = panelAccessFailureFrom(error);
-        if (accessFailure === 'service') setAccessErrorDetails(safeErrorDetails(error));
+        if (accessFailure === 'service' || accessFailure === 'authentication') setAccessErrorDetails(safeErrorDetails(error));
         if (accessFailure === 'denied') {
           try {
             window.sessionStorage.removeItem(referralStorageKey);
@@ -346,6 +347,9 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
     return <AuthLoading label="Checking your account access…" />;
   }
   if (!isSignedIn) return null;
+  if (failure === 'authentication') {
+    return <AuthPageFrame><SessionRecovery signInPath={`${basePath}/sign-in?panel=${panel}`} details={accessErrorDetails} /></AuthPageFrame>;
+  }
   if (failure === 'denied') return <AccessDenied panel={panel} />;
   if (failure === 'signup_otp') {
     return (
