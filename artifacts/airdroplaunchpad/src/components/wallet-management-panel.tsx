@@ -13,6 +13,7 @@ import { AlertCircle, Check, Copy, LoaderCircle, MailCheck, ShieldCheck, WalletC
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import "@near-wallet-selector/modal-ui/styles.css";
 import { connectInjectedWallet } from "@/lib/wallet-connectors";
+import { safeErrorDetails } from "@/lib/error-feedback";
 
 type Notice = { kind: "success" | "error"; text: string };
 type PendingChange = {
@@ -21,29 +22,6 @@ type PendingChange = {
   expiresAt: string;
   resendAvailableAt: string;
 };
-
-function messageFrom(error: unknown): string {
-  if (typeof error === "object" && error !== null) {
-    const record = error as {
-      data?: { error?: { code?: unknown; message?: unknown; requestId?: unknown } };
-      error?: { message?: unknown };
-      message?: unknown;
-    };
-    const apiError = record.data?.error;
-    if (typeof apiError?.message === "string" && apiError.message.trim()) {
-      const details = [
-        apiError.message,
-        typeof apiError.code === "string" ? `Code: ${apiError.code}` : "",
-        typeof apiError.requestId === "string" ? `Request ID: ${apiError.requestId}` : "",
-      ].filter(Boolean);
-      return details.join(" · ");
-    }
-    const candidate = record.error?.message ?? record.message;
-    if (typeof candidate === "string" && candidate.trim()) return candidate;
-  }
-  if (error instanceof Error && error.message) return error.message;
-  return "The wallet action could not be completed. Try again.";
-}
 
 function networkMatch(network: BlockchainNetwork, value: string): boolean {
   const normalized = value.trim().toLocaleLowerCase().replaceAll("_", " ").replaceAll("-", " ");
@@ -177,7 +155,7 @@ export default function WalletManagementPanel({
       const address = await connectInjectedWallet(selectedNetwork);
       await submitConnectedWallet(selectedNetwork, address);
     } catch (error) {
-      setNotice({ kind: "error", text: messageFrom(error) });
+      setNotice({ kind: "error", text: safeErrorDetails(error) });
     } finally {
       setConnecting(false);
     }
@@ -203,7 +181,7 @@ export default function WalletManagementPanel({
       });
       setNotice({ kind: "success", text: result.message });
     } catch (error) {
-      setNotice({ kind: "error", text: messageFrom(error) });
+      setNotice({ kind: "error", text: safeErrorDetails(error) });
     }
   };
 
@@ -223,7 +201,7 @@ export default function WalletManagementPanel({
       setOtpCode("");
       setNotice({ kind: "success", text: `${networkName} wallet address changed after email verification.` });
     } catch (error) {
-      setNotice({ kind: "error", text: messageFrom(error) });
+      setNotice({ kind: "error", text: safeErrorDetails(error) });
     }
   };
 
@@ -244,9 +222,9 @@ export default function WalletManagementPanel({
   }
 
   if (networks.isError || wallets.isError) {
-    const errorText = networks.isError ? messageFrom(networks.error) : messageFrom(wallets.error);
+    const errorText = networks.isError ? safeErrorDetails(networks.error) : safeErrorDetails(wallets.error);
     return <section role="alert" className="rounded-2xl border border-destructive/25 bg-card p-5" data-testid="panel-wallet-load-error">
-      <div className="flex items-start gap-3"><AlertCircle className="mt-0.5 h-4 w-4 text-destructive" /><div><h3 className="text-sm font-semibold">Wallet settings could not load</h3><p className="mt-1 text-xs leading-5 text-destructive">{errorText}</p><button type="button" onClick={() => { void networks.refetch(); void wallets.refetch(); }} className="mt-3 rounded-lg border border-border px-3 py-2 text-xs font-semibold">Retry</button></div></div>
+      <div className="flex items-start gap-3"><AlertCircle className="mt-0.5 h-4 w-4 text-destructive" /><div><h3 className="text-sm font-semibold">Wallet settings could not load</h3><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-destructive">{errorText}</p><button type="button" onClick={() => { void networks.refetch(); void wallets.refetch(); }} disabled={networks.isFetching || wallets.isFetching} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">{networks.isFetching || wallets.isFetching ? <LoaderCircle className="h-3 w-3 animate-spin" /> : null}{networks.isFetching || wallets.isFetching ? "Retrying…" : "Retry"}</button></div></div>
     </section>;
   }
 

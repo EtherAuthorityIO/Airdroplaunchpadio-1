@@ -136,4 +136,5 @@ test('does not continue when the server rejects a code and hides provider error 
   expect(onVerified).not.toHaveBeenCalled();
   expect(screen.getByTestId('status-signup-otp')).toHaveTextContent('That code could not be verified. Check it and try again.');
   expect(screen.getByTestId('status-signup-otp')).not.toHaveTextContent('Account does not exist');
+  expect(screen.getByRole('button', { name: 'Copy details' })).toBeInTheDocument();
 });

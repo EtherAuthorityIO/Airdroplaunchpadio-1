@@ -18,6 +18,7 @@ import type { IconType } from 'react-icons';
 import { isValidTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@/lib/token-amount';
 import WalletManagementPanel from '@/components/wallet-management-panel';
 import CampaignClaimPanel from '@/components/campaign-claim-panel';
+import { safeErrorDetails } from '@/lib/error-feedback';
 
 type CampaignStatus = 'active' | 'upcoming' | 'completed' | 'paused';
 type CampaignEntry = { project: PublicProject; campaign: ProjectCampaignPublic; status: CampaignStatus };
@@ -30,7 +31,7 @@ const tabs: { id: TabKey; label: string; icon: typeof CheckCircle2; hint: string
 ];
 
 const dateTime = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-const taskErrorText = (error: unknown) => error instanceof Error ? error.message : 'The task action could not be saved.';
+const taskErrorText = (error: unknown) => safeErrorDetails(error);
 
 function socialIcon(label: string): IconType | null {
   const normalized = label.trim().toLowerCase();
@@ -139,10 +140,12 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
   const completeTask = useCompleteCampaignTask();
   const [taskFeedback, setTaskFeedback] = useState<{ kind: 'success' | 'error'; text: string; taskId?: string } | null>(null);
   const [copiedError, setCopiedError] = useState(false);
+  const [copyErrorFeedback, setCopyErrorFeedback] = useState('');
 
   const recordTaskAction = useCallback((taskId: string) => {
     setTaskFeedback(null);
     setCopiedError(false);
+    setCopyErrorFeedback('');
     completeTask.mutate({ campaignId: campaign.id, taskId }, {
       onSuccess: async (result) => {
         await queryClient.invalidateQueries({ queryKey: progressQueryKey });
@@ -167,8 +170,10 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
     try {
       await navigator.clipboard.writeText(taskFeedback.text);
       setCopiedError(true);
+      setCopyErrorFeedback('Error details copied.');
     } catch {
       setCopiedError(false);
+      setCopyErrorFeedback('Clipboard unavailable. Select the error text above to copy it.');
     }
   };
   useEffect(() => {
@@ -268,8 +273,9 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
             {taskFeedback && <div role={taskFeedback.kind === 'error' ? 'alert' : 'status'} className={`mt-3 rounded-lg border p-3 text-xs ${taskFeedback.kind === 'error' ? 'border-destructive/30 bg-destructive/5 text-destructive' : 'border-primary/20 bg-primary/[.035] text-primary'}`} data-testid={`status-task-action-${taskFeedback.kind}`}>
               <p>{taskFeedback.text}</p>
               {taskFeedback.kind === 'error' && <div className="mt-2 flex flex-wrap gap-2">
-                {taskFeedback.taskId && <button type="button" onClick={() => recordTaskAction(taskFeedback.taskId!)} disabled={completeTask.isPending} data-testid="button-retry-task-action" className="rounded-md border border-destructive/25 px-2.5 py-1.5 font-semibold disabled:opacity-50">Retry task update</button>}
+                {taskFeedback.taskId && <button type="button" onClick={() => recordTaskAction(taskFeedback.taskId!)} disabled={completeTask.isPending} aria-busy={completeTask.isPending} data-testid="button-retry-task-action" className="inline-flex items-center gap-1.5 rounded-md border border-destructive/25 px-2.5 py-1.5 font-semibold disabled:opacity-50">{completeTask.isPending && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}{completeTask.isPending ? 'Retrying…' : 'Retry task update'}</button>}
                 <button type="button" onClick={() => void copyTaskError()} data-testid="button-copy-task-action-error" className="inline-flex items-center gap-1.5 rounded-md border border-destructive/25 px-2.5 py-1.5 font-semibold"><Copy className="h-3 w-3" />{copiedError ? 'Copied' : 'Copy details'}</button>
+                {copyErrorFeedback && <span role="status" className="basis-full text-[10px]">{copyErrorFeedback}</span>}
               </div>}
             </div>}
             {isPage && completeTask.isPending && <p role="status" className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground" data-testid="status-task-action-saving"><LoaderCircle className="h-3.5 w-3.5 animate-spin" />Saving task progress…</p>}

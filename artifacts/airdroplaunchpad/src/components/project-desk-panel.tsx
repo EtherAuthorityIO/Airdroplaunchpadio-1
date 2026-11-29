@@ -9,6 +9,9 @@ import {
 } from '@workspace/api-client-react';
 import type { ProjectCampaignInput, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
 import { isValidTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@/lib/token-amount';
+import FormErrorNotice from '@/components/form-error-notice';
+import { focusFormError } from '@/lib/form-validation';
+import { uploadSignedImage } from '@/lib/upload';
 import { CampaignFundingPanel } from '@/components/campaign-funding-panel';
 import SupportInbox from '@/components/support-inbox';
 
@@ -55,12 +58,17 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       socialLinks: socialLinks.filter((link) => link.label.trim() && link.url.trim()),
       additionalInformation: String(form.get('additionalInformation') ?? '').trim() || null,
     };
-    if (data.socialLinks.some((link) => !/^https?:\/\//i.test(link.url))) {
-      setError('Social links need a complete https:// or http:// address.');
+    const invalidSocialIndex = data.socialLinks.findIndex((link) => !/^https?:\/\//i.test(link.url));
+    if (invalidSocialIndex >= 0) {
+      const message = 'Social links need a complete https:// or http:// address.';
+      setError(message);
+      focusFormError(event.currentTarget, `[aria-label="Social link ${invalidSocialIndex + 1} URL"]`, message);
       return;
     }
     if (!networkCatalog.data?.items.some((network) => network.name === data.network)) {
-      setError('Choose one of the supported blockchain networks.');
+      const message = 'Choose one of the supported blockchain networks.';
+      setError(message);
+      focusFormError(event.currentTarget, 'select[name="network"]', message);
       return;
     }
     setError('');
@@ -74,11 +82,14 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       <input aria-label={kind === 'logo' ? 'Upload project logo' : 'Upload project banner'} data-testid={`input-project-${kind}`} className="mt-2 block w-full text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-secondary-foreground" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
         const next = event.target.files?.[0] ?? null;
         if (next && (!['image/png', 'image/jpeg', 'image/webp'].includes(next.type) || next.size > 5242880)) {
-          setError('Choose a PNG, JPG or WebP image no larger than 5 MB.');
+          const message = 'Choose a PNG, JPG or WebP image no larger than 5 MB.';
+          setError(message);
+          focusFormError(event.currentTarget.form!, `[data-testid="input-project-${kind}"]`, message);
           event.currentTarget.value = '';
           return;
         }
         setError('');
+        event.currentTarget.setCustomValidity('');
         setFile(next);
         if (!next) setPath('');
       }} />
@@ -87,7 +98,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   const field = (key: keyof ProjectInput, title: string, required = false, type = 'text', placeholder = '') => (
     <label className={labelStyle}>{title}<input name={key} type={type} required={required} defaultValue={String(initial?.[key] ?? '')} placeholder={placeholder} className={control} /></label>
   );
-  return <form onSubmit={submit} className="space-y-6" data-testid="form-project-listing">
+  return <form onSubmit={submit} onInput={() => setError('')} onChange={() => setError('')} className="space-y-6" data-testid="form-project-listing">
     <div className="grid gap-4 sm:grid-cols-2">
       {field('name', 'Project name', true, 'text', 'e.g. Meridian Protocol')}
       {field('website', 'Official website', true, 'url', 'https://')}
@@ -111,7 +122,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       {socialLinks.length > 0 ? <div className="space-y-2">{socialLinks.map((link, index) => <div key={index} className="grid gap-2 sm:grid-cols-[.6fr_1.4fr_auto]"><input aria-label={`Social link ${index + 1} label`} className={control} placeholder="X, Telegram…" value={link.label} onChange={(e) => setSocialLinks((items) => items.map((item, i) => i === index ? { ...item, label: e.target.value } : item))} /><input aria-label={`Social link ${index + 1} URL`} className={control} type="url" placeholder="https://" value={link.url} onChange={(e) => setSocialLinks((items) => items.map((item, i) => i === index ? { ...item, url: e.target.value } : item))} /><button type="button" aria-label={`Remove social link ${index + 1}`} onClick={() => setSocialLinks((items) => items.filter((_, i) => i !== index))} className="rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-secondary">Remove</button></div>)}</div> : <p className="rounded-lg bg-muted/60 px-3 py-3 text-xs text-muted-foreground">No social channels added.</p>}
     </section>
     <label className={labelStyle}>Additional information <span className="font-normal">(optional)</span><textarea name="additionalInformation" maxLength={5000} defaultValue={initial?.additionalInformation ?? ''} className={`${control} min-h-20`} placeholder="Anything else reviewers should know" /></label>
-    {error && <p role="alert" className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"><AlertCircle className="h-4 w-4 shrink-0" />{error}</p>}
+    {error && <FormErrorNotice message={error} testId="alert-project-form" />}
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="max-w-lg text-[11px] leading-5 text-muted-foreground">Any edit to an approved listing returns for review. The currently approved version remains public until the revised listing is approved.</p><button type="submit" disabled={busy || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving listing…' : 'Save listing'}</button></div>
   </form>;
 }
@@ -136,7 +147,9 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
     const startsAt = new Date(String(form.get('startsAt') ?? ''));
     const endsAt = new Date(String(form.get('endsAt') ?? ''));
     if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) || endsAt <= startsAt) {
-      setError('Choose a valid start and end time. The end must be later than the start.');
+      const message = 'Choose a valid start and end time. The end must be later than the start.';
+      setError(message);
+      focusFormError(event.currentTarget, 'input[name="endsAt"]', message);
       return;
     }
     const configuredTasks = tasks.map((task) => ({
@@ -147,20 +160,38 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       url: task.url?.trim() || null,
     })).filter((task) => task.name && task.instructions);
     if (!configuredTasks.length) {
-      setError('Add at least one complete campaign task with its reward before saving.');
+      const message = 'Add at least one complete campaign task with its reward before saving.';
+      setError(message);
+      const incompleteTask = tasks.findIndex((task) => !task.name.trim() || !task.instructions.trim());
+      focusFormError(
+        event.currentTarget,
+        incompleteTask >= 0
+          ? !tasks[incompleteTask].name.trim()
+            ? `[aria-label="Task ${incompleteTask + 1} name"]`
+            : `[aria-label="Task ${incompleteTask + 1} instructions"]`
+          : '[data-testid="button-add-campaign-task"]',
+        message,
+      );
       return;
     }
     if (!networkCatalog.data?.items.some((network) => network.name === String(form.get('network') ?? '').trim())) {
-      setError('Choose one of the supported blockchain networks.');
+      const message = 'Choose one of the supported blockchain networks.';
+      setError(message);
+      focusFormError(event.currentTarget, 'select[name="network"]', message);
       return;
     }
-    if (configuredTasks.some((task) => !/^[0-9]+(?:\.[0-9]{1,18})?$/.test(task.rewardAmount))) {
-      setError('Each task reward must be a non-negative amount with up to 18 decimal places.');
+    const invalidRewardIndex = configuredTasks.findIndex((task) => !/^[0-9]+(?:\.[0-9]{1,18})?$/.test(task.rewardAmount));
+    if (invalidRewardIndex >= 0) {
+      const message = 'Each task reward must be a non-negative amount with up to 18 decimal places.';
+      setError(message);
+      focusFormError(event.currentTarget, `[data-testid="input-task-reward-${invalidRewardIndex}"]`, message);
       return;
     }
     const referralRewardDetails = String(form.get('referralRewardDetails') ?? '').trim();
     if (!isValidTokenAmount(referralRewardAmount.trim())) {
-      setError('Referral allocation must be a non-negative amount with up to 18 decimal places.');
+      const message = 'Referral allocation must be a non-negative amount with up to 18 decimal places.';
+      setError(message);
+      focusFormError(event.currentTarget, 'input[name="referralRewardAmount"]', message);
       return;
     }
     setError('');
@@ -178,7 +209,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       gasPayer: String(form.get('gasPayer') ?? '') as ProjectCampaignSubmission['gasPayer'],
     });
   };
-  return <form onSubmit={submit} className="space-y-5" data-testid="form-campaign">
+  return <form onSubmit={submit} onInput={() => setError('')} onChange={() => setError('')} className="space-y-5" data-testid="form-campaign">
     <div className="grid gap-4 sm:grid-cols-2">
       <label className={labelStyle}>Campaign name<input name="name" required minLength={2} maxLength={120} readOnly={Boolean(fixedCampaignName)} defaultValue={fixedCampaignName ?? initial?.name ?? ''} className={control} /></label>
       <label className={labelStyle}>Network<select name="network" required value={selectedNetwork} onChange={(event) => setSelectedNetwork(event.target.value)} data-testid="select-campaign-network" className={control}><option value="" disabled>Select a supported network</option>{initial?.network && !networkCatalog.data?.items.some((network) => network.name === initial.network) && <option value={initial.network} disabled>{initial.network} — select a supported network</option>}{networkCatalog.data?.items.map((network) => <option value={network.name} key={network.id}>{network.name}</option>)}</select>{networkCatalog.isError && <span role="alert" className="mt-1 block text-[11px] text-destructive">Network options could not load. <button type="button" onClick={() => networkCatalog.refetch()} className="underline">Retry</button></span>}</label>
@@ -187,7 +218,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       <label className={labelStyle}>Ends<input name="endsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.endsAt)} className={control} /></label>
     </div>
     <section className="rounded-xl border border-border/80 p-4">
-       <div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-bold">Participation tasks</h3><p className="text-[11px] text-muted-foreground">Each task includes instructions, reward, and whether it is required.</p></div><button type="button" onClick={() => setTasks((items) => items.length < 50 ? [...items, { type: 'other', name: '', instructions: '', url: null, rewardAmount: '', required: true }] : items)} disabled={tasks.length >= 50} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-40"><Plus className="h-3.5 w-3.5" />Add task</button></div>
+       <div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-bold">Participation tasks</h3><p className="text-[11px] text-muted-foreground">Each task includes instructions, reward, and whether it is required.</p></div><button type="button" data-testid="button-add-campaign-task" onClick={() => setTasks((items) => items.length < 50 ? [...items, { type: 'other', name: '', instructions: '', url: null, rewardAmount: '', required: true }] : items)} disabled={tasks.length >= 50} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-40"><Plus className="h-3.5 w-3.5" />Add task</button></div>
       {tasks.length === 0 && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">No tasks yet. Add a task to define how participants qualify.</p>}
       <div className="space-y-3">{tasks.map((task, index) => <div key={task.id ?? index} className="rounded-lg bg-background/70 p-3">
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_.7fr_auto]">
@@ -205,7 +236,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
     </section>
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-3">
-        <label className={labelStyle}>Referral allocation per qualified participant<input name="referralRewardAmount" type="text" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" value={referralRewardAmount} onChange={(event) => setReferralRewardAmount(event.target.value)} className={control} aria-describedby="referral-split-note" /></label>
+       <label className={labelStyle}>Referral allocation per qualified participant<input name="referralRewardAmount" type="text" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" required value={referralRewardAmount} onChange={(event) => setReferralRewardAmount(event.target.value)} className={control} aria-describedby="referral-split-note" /></label>
         <div className="rounded-xl border border-[#d6e4db] bg-[#f2f7f1] p-3" data-testid="referral-split-preview" aria-live="polite">
           <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.14em] text-[#607a6f]">Five-level equal split</p><p id="referral-split-note" className="mt-1 text-[10px] leading-4 text-[#607a6f]">One total allocation, split once when this participant first earns an eligible task reward.</p></div><span className="rounded-full bg-white px-2 py-1 font-mono text-[9px] text-[#176b64]">5 levels</span></div>
            {referralSplit ? <>
@@ -231,7 +262,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       <div className="mb-3"><h3 className="text-sm font-bold">Campaign smart contract</h3><p className="mt-1 text-[11px] text-muted-foreground">Attach the campaign contract address after deployment. Leave blank until a real address is supplied; this configuration does not submit or verify transactions.</p></div>
       <label className={labelStyle}>Campaign contract address <span className="font-normal">(optional)</span><input name="campaignContractAddress" type="text" maxLength={256} defaultValue={initial?.campaignContractAddress ?? ''} placeholder="Not attached yet" data-testid="input-campaign-contract-address" className={control} /></label>
     </section>
-    {error && <p role="alert" data-testid="alert-campaign-form" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{error}</p>}
+     {error && <FormErrorNotice message={error} testId="alert-campaign-form" />}
     <button type="submit" disabled={busy || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-campaign" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving campaign…' : 'Save campaign configuration'}</button>
   </form>;
 }
@@ -275,8 +306,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
         const file = files[kind];
         if (!file) continue;
         const signed = await uploadUrl.mutateAsync({ projectId: saved.id, data: { assetKind: kind, fileName: file.name, size: file.size, contentType: file.type as 'image/png' | 'image/jpeg' | 'image/webp' } });
-        const upload = await fetch(signed.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
-        if (!upload.ok) throw new Error(`${kind} upload failed`);
+        await uploadSignedImage(signed.uploadURL, file, kind);
         finalPayload = { ...finalPayload, [kind === 'logo' ? 'logoPath' : 'bannerPath']: signed.objectPath };
       }
       if (finalPayload.logoPath !== data.logoPath || finalPayload.bannerPath !== data.bannerPath) {
@@ -313,7 +343,9 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
       setActiveCampaignId(result.id);
       setEditor(null);
       setFeedback('Campaign configuration saved. It remains private until submitted and approved.');
-    } catch { setFeedback('Campaign configuration could not be saved. Please check the required details and retry.'); }
+    } catch {
+      setFeedback('Campaign configuration could not be saved. Please check the required details and retry.');
+    }
   };
   const isSavingProject = createProject.isPending || updateProject.isPending || uploadUrl.isPending;
 
@@ -351,7 +383,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
            {activeProject && !editor && <><div className="flex flex-wrap items-start justify-between gap-4"><div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl bg-secondary font-display text-lg font-bold text-primary">{activeProject.logoPath ? <img className="h-full w-full object-cover" src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${activeProject.id}/assets/logo`} alt="" /> : activeProject.name.slice(0, 1).toUpperCase()}</span><div><p className="font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground">Project / {activeProject.network}</p><h3 className="font-display text-xl font-bold">{activeProject.name}</h3><p className="text-xs text-muted-foreground">{activeProject.tokenName} ({activeProject.tokenSymbol})</p></div></div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-secondary px-3 py-1.5 font-mono text-[10px] uppercase">{activeProject.status.replace('_', ' ')}</span>{activeProject.isLocked && <span data-testid={`status-project-locked-${activeProject.id}`} className="rounded-full bg-rose-50 px-3 py-1.5 font-mono text-[10px] uppercase text-rose-800">Locked by Admin</span>}</div></div>
             {activeProject.reviewReason && <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Admin review note: {activeProject.reviewReason}</p>}
             <p className="mt-4 text-sm leading-6 text-muted-foreground">{activeProject.description}</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-lg bg-background/70 p-3"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Listing version</p><p className="mt-1 text-sm font-semibold">{activeProject.version} <span className="font-normal text-muted-foreground">· approved {activeProject.approvedVersion}</span></p></div><div className="rounded-lg bg-background/70 p-3"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Submitted</p><p className="mt-1 text-sm font-semibold">{dateText(activeProject.submittedAt)}</p></div></div>
-             <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => setEditor('project')} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">Edit listing</button>{activeProject.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this project listing to Admin for review?')) submitReview.mutate({ projectId: activeProject.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Listing submitted for Admin review.'); }, onError: () => setFeedback('Could not submit this listing. Save complete project details and try again.') }); }} disabled={submitReview.isPending || activeProject.isLocked} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50"><FileCheck2 className="h-3.5 w-3.5" />Submit for review</button>}</div>
+             <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => setEditor('project')} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">Edit listing</button>{activeProject.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this project listing to Admin for review?')) submitReview.mutate({ projectId: activeProject.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Listing submitted for Admin review.'); }, onError: () => setFeedback('Could not submit this listing. Save complete project details and try again.') }); }} disabled={submitReview.isPending || activeProject.isLocked} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{submitReview.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <FileCheck2 className="h-3.5 w-3.5" />}{submitReview.isPending ? 'Submitting…' : 'Submit for review'}</button>}</div>
              <div className="mt-7 border-t border-border/70 pt-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Campaigns</p><h4 className="mt-1 text-base font-bold">Campaign configurations</h4></div><button onClick={() => { setActiveCampaignId(null); setEditor('campaign'); }} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-3.5 w-3.5" />Add campaign</button></div>
             {campaignList.isLoading ? <div role="status" className="mt-4 space-y-2"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : campaignList.isError ? <p className="mt-4 text-xs text-destructive">Campaigns could not load. <button onClick={() => campaignList.refetch()} className="underline">Retry</button></p> : campaignList.data?.items.length ? <div className="mt-3 divide-y divide-border/70 rounded-lg border border-border/70">{campaignList.data.items.map((campaign) => <div key={campaign.id} className="p-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -359,7 +391,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => { setActiveCampaignId(campaign.id); setEditor('campaign'); }} disabled={activeProject.isLocked || campaign.isLocked} title={campaign.isLocked || activeProject.isLocked ? 'This campaign cannot be edited while it is locked.' : undefined} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">Edit</button>
                   <button type="button" aria-expanded={fundingCampaignId === campaign.id} aria-controls={`section-campaign-funding-${campaign.id}`} data-testid={`button-campaign-funding-${campaign.id}`} onClick={() => setFundingCampaignId((current) => current === campaign.id ? null : campaign.id)} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold hover:bg-secondary">{fundingCampaignId === campaign.id ? 'Hide funding' : 'Funding details'}</button>
-                  {campaign.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this campaign configuration for Admin review?')) submitCampaignReview.mutate({ campaignId: campaign.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Campaign submitted for review.'); }, onError: () => setFeedback('Could not submit this campaign for review.') }); }} disabled={submitCampaignReview.isPending || activeProject.isLocked || campaign.isLocked} className="rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-semibold text-primary-foreground disabled:opacity-50">Submit review</button>}
+                   {campaign.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this campaign configuration for Admin review?')) submitCampaignReview.mutate({ campaignId: campaign.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Campaign submitted for review.'); }, onError: () => setFeedback('Could not submit this campaign for review.') }); }} disabled={submitCampaignReview.isPending || activeProject.isLocked || campaign.isLocked} className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-semibold text-primary-foreground disabled:opacity-50">{submitCampaignReview.isPending && <LoaderCircle className="h-3 w-3 animate-spin" />}{submitCampaignReview.isPending ? 'Submitting…' : 'Submit review'}</button>}
                 </div>
               </div>
               {fundingCampaignId === campaign.id && <CampaignFundingPanel campaignId={campaign.id} />}

@@ -2,11 +2,10 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ClerkLoading, ClerkProvider, Show, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
-import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, CircleAlert, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, CircleAlert, Copy, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
 import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { useCheckPanelAccess } from '@workspace/api-client-react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -25,7 +24,10 @@ import CommunityActivityStream from '@/components/community-activity-stream';
 import SupportPage from '@/pages/support';
 import SupportInbox from '@/components/support-inbox';
 import SignupOtpGate from '@/components/signup-otp-gate';
+import GlobalActionFeedback from '@/components/global-action-feedback';
 import { panelAccessFailureFrom, type PanelAccessFailure } from '@/lib/panel-access-error';
+import { emitGlobalActionError, safeErrorDetails } from '@/lib/error-feedback';
+import { createFeedbackQueryClient } from '@/lib/query-client';
 
 type PanelKey = 'user' | 'project_desk' | 'admin';
 type LoginPanel = 'user' | 'owner' | 'admin';
@@ -41,7 +43,7 @@ function storedRegistrationCountry(): string | undefined {
   }
 }
 
-const queryClient = new QueryClient();
+const queryClient = createFeedbackQueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -246,7 +248,16 @@ function AccessDenied({ panel }: { panel: PanelKey }) {
   );
 }
 
-function AccessCheckFailed({ onRetry }: { onRetry: () => void }) {
+function AccessCheckFailed({ onRetry, details }: { onRetry: () => void; details: string }) {
+  const [copyState, setCopyState] = useState('');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(details);
+      setCopyState('Error details copied.');
+    } catch {
+      setCopyState('Clipboard unavailable. Select the details above to copy them.');
+    }
+  };
   return (
     <AuthPageFrame>
       <section className="rounded-2xl border border-card-border bg-card p-7 shadow-sm sm:p-9" data-testid="section-access-check-error">
@@ -257,6 +268,7 @@ function AccessCheckFailed({ onRetry }: { onRetry: () => void }) {
         <p className="mt-2 text-sm leading-6 text-muted-foreground" data-testid="text-access-check-error">
           The access service did not confirm this request. No panel is shown until the server can verify it.
         </p>
+        <pre className="mt-3 whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/40 p-3 font-mono text-[10px] text-foreground" data-testid="details-access-check-error">{details}</pre>
         <button
           type="button"
           onClick={onRetry}
@@ -265,6 +277,8 @@ function AccessCheckFailed({ onRetry }: { onRetry: () => void }) {
         >
           Try again
         </button>
+        <button type="button" onClick={() => void copy()} data-testid="button-copy-access-check-error" className="ml-2 inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Copy className="h-4 w-4" />{copyState === 'Error details copied.' ? 'Copied' : 'Copy details'}</button>
+        {copyState && <p role="status" className="mt-2 text-xs text-muted-foreground">{copyState}</p>}
       </section>
     </AuthPageFrame>
   );
@@ -273,11 +287,13 @@ function AccessCheckFailed({ onRetry }: { onRetry: () => void }) {
 function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { panel: PanelKey; redirectOnSuccess?: boolean; campaignId?: string }) {
   const { isLoaded, isSignedIn } = useAuth();
   const [, setLocation] = useLocation();
-  const access = useCheckPanelAccess();
+  const access = useCheckPanelAccess({ mutation: { meta: { suppressGlobalError: true } } });
   const started = useRef(false);
   const [failure, setFailure] = useState<PanelAccessFailure | null>(null);
+  const [accessErrorDetails, setAccessErrorDetails] = useState('');
   const [allowed, setAllowed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [signOutPending, setSignOutPending] = useState(false);
   const { user } = useUser();
   const { signOut } = useClerk();
 
@@ -313,6 +329,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
       },
       onError: (error) => {
         const accessFailure = panelAccessFailureFrom(error);
+        if (accessFailure === 'service') setAccessErrorDetails(safeErrorDetails(error));
         if (accessFailure === 'denied') {
           try {
             window.sessionStorage.removeItem(referralStorageKey);
@@ -360,13 +377,24 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
     );
   }
   if (failure === 'service') {
-    return <AccessCheckFailed onRetry={() => {
+    return <AccessCheckFailed details={accessErrorDetails} onRetry={() => {
       started.current = false;
       setAllowed(false);
       setFailure(null);
+      setAccessErrorDetails('');
       setAttempt((current) => current + 1);
     }} />;
   }
+
+  const handleSignOut = async () => {
+    setSignOutPending(true);
+    try {
+      await signOut({ redirectUrl: basePath || '/' });
+    } catch (error) {
+      setSignOutPending(false);
+      emitGlobalActionError(error);
+    }
+  };
 
   const labels: Record<PanelKey, string> = {
     user: 'User Panel',
@@ -390,12 +418,13 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           </div>
           <button
             type="button"
-            onClick={() => signOut({ redirectUrl: basePath || '/' })}
+            onClick={() => void handleSignOut()}
+            disabled={signOutPending}
             data-testid="button-sign-out"
             className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            Sign out
+            {signOutPending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
+            {signOutPending ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
         {panel === 'user' && <><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
@@ -494,6 +523,7 @@ function ClerkRoutes() {
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
       <QueryClientProvider client={queryClient}>
+        <GlobalActionFeedback />
         <ClerkQueryClientCacheInvalidator />
         <ClerkLoading>
           <Home />

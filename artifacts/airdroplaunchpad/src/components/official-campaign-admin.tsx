@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowUpRight, Check, Copy, Megaphone, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, Check, Copy, LoaderCircle, Megaphone, ShieldCheck } from 'lucide-react';
 import {
   getGetAdminOfficialCampaignQueryKey,
   getGetOfficialCampaignQueryKey,
@@ -13,27 +13,9 @@ import {
 } from '@workspace/api-client-react';
 import type { OfficialCampaignAnnouncement, ProjectCampaignSubmission, ProjectSocialLink } from '@workspace/api-client-react';
 import { CampaignConfigurationForm } from '@/components/project-desk-panel';
+import { safeErrorDetails } from '@/lib/error-feedback';
 
 const field = 'mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
-
-function errorDetails(error: unknown): string {
-  if (typeof error === 'object' && error !== null) {
-    const value = error as {
-      data?: { error?: { code?: unknown; message?: unknown; requestId?: unknown } };
-      message?: unknown;
-    };
-    const apiError = value.data?.error;
-    if (typeof apiError?.message === 'string') {
-      return [
-        apiError.message,
-        typeof apiError.code === 'string' ? `Code: ${apiError.code}` : '',
-        typeof apiError.requestId === 'string' ? `Request ID: ${apiError.requestId}` : '',
-      ].filter(Boolean).join(' · ');
-    }
-    if (typeof value.message === 'string' && value.message.trim()) return value.message;
-  }
-  return 'The request failed without a readable error message.';
-}
 
 export default function OfficialCampaignAdmin() {
   const client = useQueryClient();
@@ -45,6 +27,7 @@ export default function OfficialCampaignAdmin() {
   const [socialLinks, setSocialLinks] = useState<ProjectSocialLink[] | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string; details?: string } | null>(null);
   const [copiedError, setCopiedError] = useState(false);
+  const [copyErrorMessage, setCopyErrorMessage] = useState('');
   const [announcementTitle, setAnnouncementTitle] = useState('');
   const [announcementBody, setAnnouncementBody] = useState('');
   const [website, setWebsite] = useState<string | null>(null);
@@ -56,7 +39,8 @@ export default function OfficialCampaignAdmin() {
   ]);
   const showError = (text: string, error: unknown) => {
     setCopiedError(false);
-    setFeedback({ kind: 'error', text, details: errorDetails(error) });
+    setCopyErrorMessage('');
+    setFeedback({ kind: 'error', text, details: safeErrorDetails(error) });
   };
   const save = async (campaign: ProjectCampaignSubmission) => {
     if (!admin.data) return;
@@ -113,8 +97,10 @@ export default function OfficialCampaignAdmin() {
     try {
       await navigator.clipboard.writeText([feedback.text, feedback.details].filter(Boolean).join('\n'));
       setCopiedError(true);
+      setCopyErrorMessage('Error details copied.');
     } catch {
       setCopiedError(false);
+      setCopyErrorMessage('Clipboard unavailable. Select the error details above to copy them.');
     }
   };
 
@@ -158,7 +144,7 @@ export default function OfficialCampaignAdmin() {
           </form>
           <div className="mt-5 divide-y divide-border/70 border-t border-border/70">{admin.data.announcements.map((announcement) => <article key={announcement.id} className="py-4" data-testid={`admin-official-announcement-${announcement.id}`}>
             <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-semibold">{announcement.title}</h4><span className={`rounded-full px-2 py-1 font-mono text-[9px] uppercase ${announcement.isPublished ? 'bg-emerald-50 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>{announcement.isPublished ? 'Published' : 'Hidden'}</span></div><p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-muted-foreground">{announcement.body}</p></div>
-              <button type="button" onClick={() => toggleAnnouncement(announcement)} disabled={updateAnnouncement.isPending} data-testid={`button-toggle-announcement-${announcement.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">{announcement.isPublished ? 'Hide' : 'Publish'}<ArrowUpRight className="h-3.5 w-3.5" /></button>
+               <button type="button" onClick={() => toggleAnnouncement(announcement)} disabled={updateAnnouncement.isPending} aria-busy={updateAnnouncement.isPending} data-testid={`button-toggle-announcement-${announcement.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">{updateAnnouncement.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ArrowUpRight className="h-3.5 w-3.5" />}{updateAnnouncement.isPending ? 'Updating…' : announcement.isPublished ? 'Hide' : 'Publish'}</button>
             </div>
           </article>)}</div>
           {!admin.data.announcements.length && <p className="mt-4 rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">No announcements yet.</p>}
@@ -167,6 +153,7 @@ export default function OfficialCampaignAdmin() {
           <p>{feedback.text}</p>
           {feedback.details && <p className="mt-1 break-words text-[11px]">{feedback.details}</p>}
           {feedback.kind === 'error' && <button type="button" onClick={() => void copyErrorDetails()} data-testid="button-copy-official-admin-error" className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-destructive/25 px-2.5 py-1.5 font-semibold"><Copy className="h-3 w-3" />{copiedError ? 'Copied' : 'Copy details'}</button>}
+           {feedback.kind === 'error' && copyErrorMessage && <p role="status" className="mt-1 text-[10px]">{copyErrorMessage}</p>}
         </div>}
       </div>}
   </section>;

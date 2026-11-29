@@ -2,25 +2,7 @@ import { getGetCampaignClaimStatusQueryKey, useGetCampaignClaimStatus } from "@w
 import { AlertCircle, CheckCircle2, Copy, Gift, LoaderCircle, ShieldAlert, WalletCards } from "lucide-react";
 import { useState } from "react";
 import { useUser } from "@clerk/react";
-
-function errorDetails(error: unknown): string {
-  if (typeof error === "object" && error !== null) {
-    const record = error as {
-      data?: { error?: { code?: unknown; message?: unknown; requestId?: unknown } };
-      message?: unknown;
-    };
-    const apiError = record.data?.error;
-    if (typeof apiError?.message === "string") {
-      return [
-        apiError.message,
-        typeof apiError.code === "string" ? `Code: ${apiError.code}` : "",
-        typeof apiError.requestId === "string" ? `Request ID: ${apiError.requestId}` : "",
-      ].filter(Boolean).join(" · ");
-    }
-    if (typeof record.message === "string" && record.message.trim()) return record.message;
-  }
-  return "Claim eligibility could not be loaded. Try again.";
-}
+import { safeErrorDetails } from "@/lib/error-feedback";
 
 const statusLabel = (status: string) => ({
   incomplete: "Not completed",
@@ -32,6 +14,7 @@ const statusLabel = (status: string) => ({
 export default function CampaignClaimPanel({ campaignId }: { campaignId: string }) {
   const { user } = useUser();
   const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
   const claimQueryKey = [...getGetCampaignClaimStatusQueryKey(campaignId), user?.id ?? "signed-out"];
   const claimStatus = useGetCampaignClaimStatus(campaignId, {
     query: { enabled: Boolean(user?.id), queryKey: claimQueryKey },
@@ -51,7 +34,7 @@ export default function CampaignClaimPanel({ campaignId }: { campaignId: string 
   }
 
   if (claimStatus.isError || !claimStatus.data) {
-    const message = errorDetails(claimStatus.error);
+    const message = safeErrorDetails(claimStatus.error);
     return <section role="alert" className="rounded-xl border border-destructive/25 bg-destructive/[.035] p-4 text-destructive" data-testid={`claim-panel-error-${campaignId}`}>
       <div className="flex items-start gap-3">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -59,11 +42,18 @@ export default function CampaignClaimPanel({ campaignId }: { campaignId: string 
           <h3 className="text-sm font-semibold">Claim eligibility could not load</h3>
           <p className="mt-1 break-words text-xs leading-5">{message}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => { void claimStatus.refetch(); }} className="rounded-md border border-destructive/25 px-2.5 py-1.5 text-xs font-semibold">Retry</button>
+            <button type="button" onClick={() => { void claimStatus.refetch(); }} disabled={claimStatus.isFetching} aria-busy={claimStatus.isFetching} className="inline-flex items-center gap-1.5 rounded-md border border-destructive/25 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50">{claimStatus.isFetching && <LoaderCircle className="h-3 w-3 animate-spin" />}{claimStatus.isFetching ? "Retrying…" : "Retry"}</button>
             <button type="button" onClick={() => {
-              void navigator.clipboard.writeText(message).then(() => setCopied(true)).catch(() => setCopied(false));
+              void navigator.clipboard.writeText(message).then(() => {
+                setCopied(true);
+                setCopyStatus("Error details copied.");
+              }).catch(() => {
+                setCopied(false);
+                setCopyStatus("Clipboard unavailable. Select the error details above to copy them.");
+              });
             }} className="inline-flex items-center gap-1.5 rounded-md border border-destructive/25 px-2.5 py-1.5 text-xs font-semibold"><Copy className="h-3 w-3" />{copied ? "Copied" : "Copy details"}</button>
           </div>
+          {copyStatus && <p role="status" className="mt-2 text-[10px]">{copyStatus}</p>}
         </div>
       </div>
     </section>;

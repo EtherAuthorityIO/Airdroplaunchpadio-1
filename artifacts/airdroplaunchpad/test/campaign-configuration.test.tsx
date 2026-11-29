@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
-import { CampaignConfigurationForm } from '../src/components/project-desk-panel';
+import { CampaignConfigurationForm, ProjectListingForm } from '../src/components/project-desk-panel';
 
 const networkNames = vi.hoisted(() => [
   'Ethereum', 'Solana', 'Base', 'TRON', 'BNB Smart Chain', 'Hyperliquid', 'Bitcoin',
@@ -82,4 +82,40 @@ test('campaign setup stores no invented contract address when none is attached',
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
     campaignContractAddress: null,
   }));
+});
+
+test('invalid campaign dates focus the relevant field and expose a copyable validation message', () => {
+  const onSubmit = vi.fn();
+  render(<CampaignConfigurationForm initial={initial} tokenSymbol="ALC" onSubmit={onSubmit} />);
+  const endDate = screen.getByLabelText('Ends');
+  fireEvent.change(endDate, { target: { value: '2029-12-01T00:00' } });
+  fireEvent.submit(screen.getByTestId('form-campaign'));
+
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(endDate).toHaveFocus();
+  expect(screen.getByTestId('alert-campaign-form')).toHaveTextContent('The end must be later than the start');
+  expect(screen.getByRole('button', { name: 'Copy details' })).toBeInTheDocument();
+});
+
+test('an empty campaign task list directs the owner to add a task', () => {
+  const onSubmit = vi.fn();
+  render(<CampaignConfigurationForm initial={{ ...initial, tasks: [] }} tokenSymbol="ALC" onSubmit={onSubmit} />);
+  fireEvent.submit(screen.getByTestId('form-campaign'));
+
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByTestId('button-add-campaign-task')).toHaveFocus();
+  expect(screen.getByTestId('alert-campaign-form')).toHaveTextContent('Add at least one complete campaign task');
+});
+
+test('invalid project social links focus the URL field and show a copyable message', () => {
+  render(<ProjectListingForm onSubmit={vi.fn()} />);
+  fireEvent.click(screen.getByTestId('button-add-social-link'));
+  fireEvent.change(screen.getByLabelText('Social link 1 label'), { target: { value: 'X' } });
+  const socialUrl = screen.getByLabelText('Social link 1 URL');
+  fireEvent.change(socialUrl, { target: { value: 'not-a-complete-url' } });
+  fireEvent.submit(screen.getByTestId('form-project-listing'));
+
+  expect(socialUrl).toHaveFocus();
+  expect(screen.getByTestId('alert-project-form')).toHaveTextContent('complete https:// or http:// address');
+  expect(screen.getByRole('button', { name: 'Copy details' })).toBeInTheDocument();
 });

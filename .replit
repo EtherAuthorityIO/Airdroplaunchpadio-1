@@ -29,3 +29,6 @@ DEV_SIGNUP_OTP_LOG = "true"
 
 [nix]
 channel = "stable-25_05"
+
+[objectStorage]
+defaultBucketID = "replit-objstore-b5a87dbf-b58e-4ae3-a4f6-4eb5c4ce1e59"

@@ -4,6 +4,9 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from 'react';
+import { useState } from 'react';
+import { Copy, RefreshCw } from 'lucide-react';
+import { safeErrorDetails } from '@/lib/error-feedback';
 
 export interface ErrorFallbackProps {
   error: Error;
@@ -36,31 +39,38 @@ function toError(value: unknown): Error {
 }
 
 function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
+  const [copyState, setCopyState] = useState('');
+  const details = safeErrorDetails(error);
+  const copyDetails = async () => {
+    try {
+      await navigator.clipboard.writeText(details);
+      setCopyState('Error details copied.');
+    } catch {
+      setCopyState('Clipboard access failed. Select the error details to copy them.');
+    }
+  };
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 p-6">
-      <div className="max-w-lg w-full text-center">
-        <h1 className="text-xl font-semibold text-gray-900">
+    <main role="alert" aria-live="assertive" className="min-h-[100dvh] w-full flex items-center justify-center bg-background p-6" data-testid="global-error-boundary">
+      <section className="w-full max-w-lg rounded-2xl border border-destructive/25 bg-card p-6 shadow-xl sm:p-8">
+        <div className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-destructive/10 text-destructive" aria-hidden="true">!</span>
+          <div>
+            <h1 className="font-display text-xl font-bold text-foreground">
           Something went wrong
-        </h1>
-        <p className="mt-2 text-sm text-gray-600">
-          This part of the app hit an error. The rest of the app is still
-          running.
-        </p>
-        {/* Dev only: messages can carry API responses and other internals. */}
-        {import.meta.env.DEV ? (
-          <pre className="mt-4 overflow-x-auto rounded bg-gray-100 p-3 text-left text-xs text-gray-800">
-            {error.message || String(error)}
-          </pre>
-        ) : null}
-        <button
-          type="button"
-          onClick={resetError}
-          className="mt-4 rounded bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700"
-        >
-          Try again
-        </button>
-      </div>
-    </div>
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              This page hit an error. The rest of the app may still be available. Review the safe error summary, then retry or return to the previous page.
+            </p>
+          </div>
+        </div>
+        <pre className="mt-4 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/40 p-3 text-left font-mono text-xs text-foreground" data-testid="global-error-details">{details}</pre>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={resetError} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="button-retry-global-error"><RefreshCw className="h-4 w-4" />Try again</button>
+          <button type="button" onClick={() => void copyDetails()} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="button-copy-global-error"><Copy className="h-4 w-4" />{copyState === 'Error details copied.' ? 'Copied' : 'Copy details'}</button>
+        </div>
+        {copyState && <p role="status" className="mt-2 text-xs text-muted-foreground">{copyState}</p>}
+      </section>
+    </main>
   );
 }
 

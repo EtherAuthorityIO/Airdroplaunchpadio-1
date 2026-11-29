@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useRequestSignupEmailOtp, useVerifySignupEmailOtp } from '@workspace/api-client-react';
-import { ArrowLeft, CheckCircle2, KeyRound, LoaderCircle, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Copy, KeyRound, LoaderCircle, Mail, ShieldCheck } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { countryOptions } from '@/lib/country-options';
 
@@ -13,8 +13,9 @@ type SignupOtpGateProps = {
 const GENERIC_REQUEST_SUCCESS = 'If this email can be used to create an account, a code will be sent shortly.';
 
 export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyEmail = false }: SignupOtpGateProps) {
-  const requestOtp = useRequestSignupEmailOtp();
-  const verifyOtp = useVerifySignupEmailOtp();
+  const privacySafeMutation = { meta: { suppressGlobalError: true } };
+  const requestOtp = useRequestSignupEmailOtp({ mutation: privacySafeMutation });
+  const verifyOtp = useVerifySignupEmailOtp({ mutation: privacySafeMutation });
   const [email, setEmail] = useState(initialEmail);
   const [countryCode, setCountryCode] = useState('');
   const [code, setCode] = useState('');
@@ -22,11 +23,25 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
   const [message, setMessage] = useState('');
   const [requestComplete, setRequestComplete] = useState(false);
   const [verificationFailed, setVerificationFailed] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const normalizedEmail = email.trim().toLowerCase();
+  const copyFeedback = async () => {
+    if (!message) return;
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied(true);
+    } catch {
+      setMessage(`${message} (Clipboard unavailable; select this message to copy it.)`);
+    }
+  };
   const requestCode = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage('');
+    setHasError(false);
+    setCopied(false);
+    setVerificationFailed(false);
     setRequestComplete(false);
     requestOtp.mutate({ data: { email: normalizedEmail } }, {
       onSuccess: (result) => {
@@ -39,6 +54,7 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
       },
       onError: () => {
         // Never surface provider or account-specific details at the signup boundary.
+        setHasError(true);
         setMessage('We could not process that request right now. Please try again shortly.');
       },
     });
@@ -48,8 +64,11 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
     event.preventDefault();
     setRequestComplete(false);
     setMessage('');
+    setHasError(false);
+    setCopied(false);
     setVerificationFailed(false);
     if (!/^[0-9]{6}$/.test(code)) {
+      setHasError(true);
       setMessage('Enter the six-digit code from your email.');
       setVerificationFailed(true);
       return;
@@ -62,10 +81,12 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
           return;
         }
         setVerificationFailed(true);
+        setHasError(true);
         setMessage('That code could not be verified. Check it and try again.');
       },
       onError: () => {
         setVerificationFailed(true);
+        setHasError(true);
         setMessage('That code could not be verified. Check it and try again.');
       },
     });
@@ -73,6 +94,9 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
 
   const resendCode = () => {
     setMessage('');
+    setHasError(false);
+    setCopied(false);
+    setVerificationFailed(false);
     setRequestComplete(false);
     requestOtp.mutate({ data: { email: normalizedEmail } }, {
       onSuccess: (result) => {
@@ -82,7 +106,10 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
           ? 'For this preview, check the API Server development log for your temporary six-digit code. It expires in 10 minutes.'
           : GENERIC_REQUEST_SUCCESS);
       },
-      onError: () => setMessage('We could not process that request right now. Please try again shortly.'),
+      onError: () => {
+        setHasError(true);
+        setMessage('We could not process that request right now. Please try again shortly.');
+      },
     });
   };
 
@@ -141,7 +168,7 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
           <button type="submit" disabled={!normalizedEmail || !countryCode || requestOtp.isPending} data-testid="button-request-signup-otp" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55">
             {requestOtp.isPending ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Requesting code</> : <>Email me a code<Mail className="h-4 w-4" aria-hidden="true" /></>}
           </button>
-          {message && <p role="status" data-testid="status-signup-otp" className="rounded-lg border border-border bg-background px-3 py-2.5 text-xs leading-5 text-muted-foreground">{message}</p>}
+          {message && <div role={hasError ? 'alert' : 'status'} data-testid="status-signup-otp" className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2.5 text-xs leading-5 ${hasError ? 'border-destructive/20 bg-destructive/[.04] text-destructive' : 'border-border bg-background text-muted-foreground'}`}><span className="min-w-0 flex-1">{message}</span>{hasError && <button type="button" onClick={() => void copyFeedback()} className="inline-flex items-center gap-1 rounded-md border border-current/20 px-2 py-1 font-semibold"><Copy className="h-3 w-3" />{copied ? 'Copied' : 'Copy details'}</button>}</div>}
           <p className="text-center text-[10px] leading-5 text-muted-foreground">For privacy, the response does not confirm whether this address is registered.</p>
         </form>
       ) : (
@@ -166,7 +193,15 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
               maxLength={6}
               required
               value={code}
-              onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              onChange={(event) => {
+                setCode(event.target.value.replace(/\D/g, '').slice(0, 6));
+                if (hasError) {
+                  setHasError(false);
+                  setVerificationFailed(false);
+                  setMessage('');
+                  setCopied(false);
+                }
+              }}
               placeholder="000000"
               data-testid="input-signup-otp-code"
               aria-describedby={message && message !== GENERIC_REQUEST_SUCCESS ? 'signup-otp-feedback' : undefined}
@@ -174,13 +209,13 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
               className="mt-2 h-12 bg-background text-center font-mono text-xl tracking-[.42em]"
             />
           </label>
-          {message && message !== GENERIC_REQUEST_SUCCESS && !requestComplete && <p id="signup-otp-feedback" role="alert" data-testid="status-signup-otp" className="rounded-lg border border-destructive/20 bg-destructive/[.04] px-3 py-2.5 text-xs leading-5 text-destructive">{message}</p>}
+          {message && message !== GENERIC_REQUEST_SUCCESS && !requestComplete && <div id="signup-otp-feedback" role={hasError ? 'alert' : 'status'} data-testid="status-signup-otp" className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2.5 text-xs leading-5 ${hasError ? 'border-destructive/20 bg-destructive/[.04] text-destructive' : 'border-primary/15 bg-primary/[.04] text-primary'}`}><span className="min-w-0 flex-1">{message}</span>{hasError && <button type="button" onClick={() => void copyFeedback()} className="inline-flex items-center gap-1 rounded-md border border-current/20 px-2 py-1 font-semibold"><Copy className="h-3 w-3" />{copied ? 'Copied' : 'Copy details'}</button>}</div>}
           {message === 'Email confirmed. Continue to secure account setup.' && <p role="status" data-testid="status-signup-otp-success" className="inline-flex items-center gap-2 text-xs font-semibold text-primary"><CheckCircle2 className="h-4 w-4" />Email confirmed</p>}
           <button type="submit" disabled={code.length !== 6 || verifyOtp.isPending} data-testid="button-verify-signup-otp" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55">
             {verifyOtp.isPending ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Checking code</> : <>Confirm email<ShieldCheck className="h-4 w-4" aria-hidden="true" /></>}
           </button>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-            {!readOnlyEmail && <button type="button" disabled={requestOtp.isPending} onClick={() => { setStage('email'); setCode(''); setMessage(''); }} data-testid="button-change-signup-email" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Change email</button>}
+            {!readOnlyEmail && <button type="button" disabled={requestOtp.isPending} onClick={() => { setStage('email'); setCode(''); setMessage(''); setHasError(false); setVerificationFailed(false); setCopied(false); }} data-testid="button-change-signup-email" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Change email</button>}
             <button type="button" disabled={requestOtp.isPending} onClick={resendCode} data-testid="button-resend-signup-otp" className="text-xs font-semibold text-primary underline-offset-4 hover:underline">{requestOtp.isPending ? 'Requesting…' : 'Send a new code'}</button>
           </div>
         </form>

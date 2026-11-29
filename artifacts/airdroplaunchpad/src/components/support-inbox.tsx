@@ -8,6 +8,7 @@ import {
 } from '@workspace/api-client-react';
 import type { SupportConversation, SupportConversationInputCategory } from '@workspace/api-client-react';
 import QueryErrorNotice from '@/components/query-error-notice';
+import { safeErrorDetails } from '@/lib/error-feedback';
 
 const card = 'rounded-2xl border border-card-border bg-card shadow-sm';
 const input = 'w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring';
@@ -15,7 +16,7 @@ const categoryNames: Record<SupportConversationInputCategory, string> = {
   airdrop: 'Airdrop participation', referral: 'Referral rewards', project: 'Project listing', other: 'Other',
 };
 const readableDate = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
+const errorText = (error: unknown) => safeErrorDetails(error);
 
 type ProjectSupportContext = {
   projectId: string;
@@ -129,7 +130,7 @@ export default function SupportInbox({ admin = false, projectContext, startInCom
     <div className="grid min-h-[420px] lg:grid-cols-[minmax(240px,.7fr)_minmax(0,1.3fr)]">
       <aside className="border-b border-border/70 lg:border-b-0 lg:border-r" aria-label="Support conversation history">
         {conversations.isLoading ? <div role="status" className="space-y-3 p-4"><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-20 rounded-xl" /></div>
-          : conversations.isError ? <div className="p-4"><QueryErrorNotice title="Conversation history could not load." error={conversations.error} onRetry={() => void conversations.refetch()} /></div>
+          : conversations.isError ? <div className="p-4"><QueryErrorNotice title="Conversation history could not load." error={conversations.error} onRetry={() => conversations.refetch()} /></div>
             : conversations.data?.items.length ? <div className="divide-y divide-border/70">{conversations.data.items.map((conversation) => <button key={conversation.id} type="button" onClick={() => { setSelected(conversation); setCompose(false); setFeedback(''); }} aria-current={selected?.id === conversation.id ? 'true' : undefined} className={`w-full p-4 text-left transition hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${selected?.id === conversation.id ? 'bg-primary/[.06]' : ''}`} data-testid={`button-support-thread-${conversation.id}`}>
               <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{conversation.subject}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></span>
               <span className="mt-2 flex flex-wrap items-center gap-2"><span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[9px] uppercase text-muted-foreground">{conversation.status}</span><span className="font-mono text-[9px] text-muted-foreground">{categoryNames[conversation.category]}</span></span>
@@ -156,7 +157,7 @@ export default function SupportInbox({ admin = false, projectContext, startInCom
           </div>
           <div className="flex-1 space-y-3 overflow-y-auto py-4" aria-live="polite">
             {messages.isLoading ? <div role="status" className="space-y-3"><div className="skeleton h-16 rounded-xl" /><div className="skeleton h-20 rounded-xl" /></div>
-               : messages.isError ? <QueryErrorNotice title="Messages could not load." error={messages.error} onRetry={() => void messages.refetch()} />
+                : messages.isError ? <QueryErrorNotice title="Messages could not load." error={messages.error} onRetry={() => messages.refetch()} />
                 : !messages.data?.items.length ? <p className="text-xs text-muted-foreground">No messages are available in this conversation.</p>
                   : messages.data.items.map((message) => <article key={message.id} className={`max-w-[92%] rounded-xl border p-3 ${message.senderRole === 'admin' || message.senderRole === 'super_admin' ? 'ml-auto border-primary/20 bg-primary/[.06]' : 'border-border/70 bg-background'}`} data-testid={`support-message-${message.id}`}>
                     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><p className="text-[10px] font-bold">{message.senderEmail ?? (message.senderRole === 'admin' || message.senderRole === 'super_admin' ? 'Drop Connect support' : 'Account member')}<span className="ml-2 font-mono font-normal uppercase text-muted-foreground">{message.senderRole.replace('_', ' ')}</span></p><time className="font-mono text-[9px] text-muted-foreground">{readableDate(message.createdAt)}</time></div>
