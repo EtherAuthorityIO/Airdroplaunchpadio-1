@@ -27,3 +27,6 @@ export * from "./wallets";
 export * from "./referrals";
 export * from "./official-campaign";
 export * from "./campaign-funding-monitor";
+export * from "./community-activity";
+export * from "./admin-controls";
+export * from "./support";

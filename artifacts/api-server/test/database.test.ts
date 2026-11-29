@@ -9,7 +9,7 @@ after(async () => { await pool.end(); });
 
 test("migration guard allows only a clean or correctly bound development installation", () => {
   assert.doesNotThrow(() => assertDevelopmentInstallation(undefined));
-  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 8 }));
+  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 10 }));
 });
 
 test("migration guard accepts older development schemas for an ordered upgrade", () => {
@@ -18,9 +18,9 @@ test("migration guard accepts older development schemas for an ordered upgrade",
 
 test("migration guard rejects foreign environments and future schemas before DDL", () => {
   for (const installation of [
-    { environment: "production", schema_version: 8 },
-    { environment: "staging", schema_version: 8 },
-    { environment: "development", schema_version: 9 },
+    { environment: "production", schema_version: 10 },
+    { environment: "staging", schema_version: 10 },
+    { environment: "development", schema_version: 11 },
   ]) {
     assert.throws(() => assertDevelopmentInstallation(installation), /identity/);
   }
@@ -28,7 +28,7 @@ test("migration guard rejects foreign environments and future schemas before DDL
 test("real development database has the required installation and binding", async () => {
   const observed = await observeDatabase();
   assert.equal(observed.connected, true);
-  assert.equal(observed.schemaVersion, 8);
+  assert.equal(observed.schemaVersion, 10);
   assert.equal(observed.databaseEnvironment, "development");
   assert.equal(evaluateReadiness("development", observed).status, "ready");
   assert.equal(evaluateReadiness("production", observed).status, "not_ready");
@@ -181,14 +181,31 @@ test("versioned migrations install cleanly and constraints reject invalid record
     );
     await client.query("ROLLBACK TO SAVEPOINT invalid_funding_monitor_status");
 
-    await client.query("INSERT INTO foundation_installation (id, schema_version, environment) VALUES ($1,$2,$3)", ["primary", 8, "development"]);
+    await client.query("INSERT INTO foundation_installation (id, schema_version, environment) VALUES ($1,$2,$3)", ["primary", 10, "development"]);
     const result = await client.query("SELECT schema_version, environment, installed_at FROM foundation_installation WHERE id=$1", ["primary"]);
-    assert.equal(result.rows[0].schema_version, 8);
+    assert.equal(result.rows[0].schema_version, 10);
     assert.ok(result.rows[0].installed_at instanceof Date);
     await client.query(
       "INSERT INTO app_users (clerk_user_id, email, normalized_email, email_verified_at) VALUES ($1,$2,$3,now())",
       ["clerk-user-a", "example@gmail.com", "example@gmail.com"],
     );
+    await client.query("UPDATE app_users SET country_name='India' WHERE clerk_user_id='clerk-user-a'");
+    const storedCountry = await client.query("SELECT country_name FROM app_users WHERE clerk_user_id='clerk-user-a'");
+    assert.equal(storedCountry.rows[0].country_name, "India");
+    await client.query("SAVEPOINT invalid_community_rate");
+    await assert.rejects(
+      client.query("INSERT INTO community_activity_settings (id, notifications_per_minute) VALUES ('primary', 4)"),
+      (error: { code?: string; constraint?: string }) =>
+        error.code === "23514" && error.constraint === "community_activity_settings_rate_valid",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT invalid_community_rate");
+    await client.query("SAVEPOINT invalid_community_event");
+    await assert.rejects(
+      client.query("INSERT INTO community_activities (event_type) VALUES ('simulated_claim')"),
+      (error: { code?: string; constraint?: string }) =>
+        error.code === "23514" && error.constraint === "community_activity_type_valid",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT invalid_community_event");
     await client.query("SAVEPOINT duplicate_email");
     await assert.rejects(
       client.query(

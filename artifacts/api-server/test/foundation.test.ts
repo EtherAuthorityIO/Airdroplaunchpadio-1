@@ -19,7 +19,7 @@ const document: ApiDocument = {
   info: { title: "Api", version: "0.1.0", description: "Foundation API" },
   paths: { "/health/live": { get: { summary: "Liveness", responses: { "200": {} } } } },
 };
-const healthy = { connected: true, schemaVersion: 8, databaseEnvironment: "development" };
+const healthy = { connected: true, schemaVersion: 10, databaseEnvironment: "development" };
 const silent = pino({ level: "silent" });
 const app = createApp({
   config, probe: async () => evaluateReadiness("development", healthy),
@@ -131,6 +131,12 @@ test("account, inbox, and administrator email endpoints require an authenticated
     "/api/admin/email/settings",
     "/api/admin/email/recipients",
     "/api/admin/email/campaigns",
+    "/api/admin/overview",
+    "/api/admin/reports/campaigns",
+    "/api/admin/users",
+    "/api/admin/campaign-order",
+    "/api/admin/footer-settings",
+    "/api/support/conversations",
   ]) {
     const response = await request(app).get(path).expect(401);
     assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
@@ -160,6 +166,14 @@ test("Project Desk and Admin project-management endpoints require an authenticat
     ["get", "/api/admin/project-desk/owner-requests"],
     ["get", "/api/admin/project-desk/projects"],
     ["get", "/api/admin/project-desk/campaigns"],
+    ["patch", "/api/admin/users/member-1/status"],
+    ["patch", "/api/admin/users/member-1/role"],
+    ["put", "/api/admin/campaign-order"],
+    ["put", "/api/admin/footer-settings"],
+    ["post", "/api/support/conversations"],
+    ["get", `/api/support/conversations/${campaignId}/messages`],
+    ["post", `/api/support/conversations/${campaignId}/messages`],
+    ["patch", `/api/admin/support/conversations/${campaignId}/status`],
     ["patch", `/api/admin/project-desk/projects/${projectId}/controls`],
     ["get", "/api/admin/official-campaign"],
     ["put", "/api/admin/official-campaign"],
@@ -228,12 +242,36 @@ test("same-host browser requests are allowed in development when no explicit ori
   assert.equal(response.headers["access-control-allow-origin"], "http://drop-connect-preview.invalid");
   assert.equal(response.headers["access-control-allow-credentials"], "true");
 });
+test("public footer returns only configured links and keeps support actions available", async () => {
+  const response = await request(app).get("/api/site/footer-settings").expect(200);
+  assert.ok(Array.isArray(response.body.socialLinks));
+  assert.equal(response.body.telegramSupportUrl, null);
+  assert.equal(typeof response.body.footerText, "string");
+});
+test("public community activity returns no more than twenty real records with fixed popup timing", async () => {
+  const response = await request(app).get("/api/community/activities").expect(200);
+  assert.equal(typeof response.body.publicEnabled, "boolean");
+  assert.equal(response.body.popupDurationSeconds, 5);
+  assert.ok([1, 2, 3].includes(response.body.notificationsPerMinute));
+  assert.ok(Array.isArray(response.body.items));
+  assert.ok(response.body.items.length <= 20);
+  assert.ok(Array.isArray(response.body.popupEvents));
+  assert.ok(response.body.popupEvents.length <= 3);
+  for (const item of [...response.body.items, ...response.body.popupEvents]) {
+    assert.equal("actorUserId" in item, false);
+    assert.equal("email" in item, false);
+  }
+});
+test("community activity settings require an Admin session", async () => {
+  const response = await request(app).get("/api/admin/community-activity/settings").expect(401);
+  assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
+});
 test("same-host CORS fallback is never enabled outside development", async () => {
   const production = createApp({
     config: { ...config, environment: "production", allowedOrigins: [] },
     probe: async () => evaluateReadiness("production", {
       connected: true,
-      schemaVersion: 7,
+      schemaVersion: 10,
       databaseEnvironment: "production",
     }),
     openApiDocument: document,

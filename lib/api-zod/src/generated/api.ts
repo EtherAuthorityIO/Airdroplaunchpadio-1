@@ -90,11 +90,13 @@ export const HealthCheckResponse = zod.object({
  * @summary Authenticate and authorize a selected panel
  */
 export const checkPanelAccessBodyReferralCodeRegExp = new RegExp('^[A-Za-z0-9_-]{12,32}$');
+export const checkPanelAccessBodyCountryCodeRegExp = new RegExp('^[A-Za-z]{2}$');
 
 
 export const CheckPanelAccessBody = zod.object({
   "panel": zod.enum(['user', 'project_desk', 'admin']),
-  "referralCode": zod.string().regex(checkPanelAccessBodyReferralCodeRegExp).optional()
+  "referralCode": zod.string().regex(checkPanelAccessBodyReferralCodeRegExp).optional(),
+  "countryCode": zod.string().regex(checkPanelAccessBodyCountryCodeRegExp).optional()
 })
 
 export const CheckPanelAccessResponse = zod.object({
@@ -347,6 +349,69 @@ export const MarkNotificationReadParams = zod.object({
 export const MarkNotificationReadResponse = zod.object({
   "notificationId": zod.uuid(),
   "readAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List recent real community activity and current popup events
+ */
+export const listCommunityActivitiesResponseItemsItemMessageMax = 500;
+
+export const listCommunityActivitiesResponseItemsItemCountryNameMax = 120;
+
+export const listCommunityActivitiesResponseItemsMax = 20;
+
+export const listCommunityActivitiesResponsePopupEventsItemMessageMax = 500;
+
+export const listCommunityActivitiesResponsePopupEventsItemCountryNameMax = 120;
+
+export const listCommunityActivitiesResponsePopupEventsMax = 3;
+
+
+
+export const ListCommunityActivitiesResponse = zod.object({
+  "publicEnabled": zod.boolean(),
+  "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
+  "popupDurationSeconds": zod.literal(5),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "eventType": zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified']),
+  "message": zod.string().max(listCommunityActivitiesResponseItemsItemMessageMax),
+  "countryName": zod.string().max(listCommunityActivitiesResponseItemsItemCountryNameMax).nullable(),
+  "createdAt": zod.coerce.date()
+})).max(listCommunityActivitiesResponseItemsMax),
+  "popupEvents": zod.array(zod.object({
+  "id": zod.uuid(),
+  "eventType": zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified']),
+  "message": zod.string().max(listCommunityActivitiesResponsePopupEventsItemMessageMax),
+  "countryName": zod.string().max(listCommunityActivitiesResponsePopupEventsItemCountryNameMax).nullable(),
+  "createdAt": zod.coerce.date()
+})).max(listCommunityActivitiesResponsePopupEventsMax)
+})
+
+
+/**
+ * @summary Get activity popup visibility and frequency settings
+ */
+export const GetAdminCommunityActivitySettingsResponse = zod.object({
+  "publicEnabled": zod.boolean(),
+  "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
+  "popupDurationSeconds": zod.literal(5)
+})
+
+
+/**
+ * @summary Update public activity visibility and frequency
+ */
+export const UpdateAdminCommunityActivitySettingsBody = zod.object({
+  "publicEnabled": zod.boolean(),
+  "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)])
+})
+
+export const UpdateAdminCommunityActivitySettingsResponse = zod.object({
+  "publicEnabled": zod.boolean(),
+  "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
+  "popupDurationSeconds": zod.literal(5)
 })
 
 
@@ -2507,6 +2572,8 @@ export const UpdateProjectCampaignControlsResponse = zod.object({
  */
 export const getOfficialCampaignResponseCampaignOneTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const getOfficialCampaignResponseCampaignOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getOfficialCampaignResponseCampaignOneDisplayOrderMin = 0;
+
 export const getOfficialCampaignResponseWebsiteMax = 2048;
 
 export const getOfficialCampaignResponseSocialLinksItemLabelMax = 60;
@@ -2544,7 +2611,8 @@ export const GetOfficialCampaignResponse = zod.object({
   "tokenDistributionDetails": zod.string(),
   "gasPayer": zod.enum(['project_owner', 'user']),
   "status": zod.enum(['active', 'upcoming', 'completed']),
-  "fundingExhausted": zod.boolean()
+  "fundingExhausted": zod.boolean(),
+  "displayOrder": zod.int().min(getOfficialCampaignResponseCampaignOneDisplayOrderMin)
 }),zod.null()]),
   "isEnabled": zod.boolean(),
   "status": zod.enum(['unconfigured', 'active', 'upcoming', 'completed', 'paused']),
@@ -3040,6 +3108,8 @@ export const listPublicProjectsResponseItemsItemOneAdditionalInformationMax = 50
 
 export const listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const listPublicProjectsResponseItemsItemTwoCampaignsItemReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const listPublicProjectsResponseItemsItemTwoCampaignsItemDisplayOrderMin = 0;
+
 
 
 export const ListPublicProjectsResponse = zod.object({
@@ -3084,7 +3154,8 @@ export const ListPublicProjectsResponse = zod.object({
   "tokenDistributionDetails": zod.string(),
   "gasPayer": zod.enum(['project_owner', 'user']),
   "status": zod.enum(['active', 'upcoming', 'completed']),
-  "fundingExhausted": zod.boolean()
+  "fundingExhausted": zod.boolean(),
+  "displayOrder": zod.int().min(listPublicProjectsResponseItemsItemTwoCampaignsItemDisplayOrderMin)
 }))
 })))
 })
@@ -3099,5 +3170,504 @@ export const GetProjectAssetParams = zod.object({
 })
 
 export const GetProjectAssetResponse = zod.void()
+
+
+/**
+ * @summary Read platform-wide Admin metrics
+ */
+export const getAdminOverviewResponseRegisteredUsersMin = 0;
+
+export const getAdminOverviewResponseActiveUsersMin = 0;
+
+export const getAdminOverviewResponseSuspendedUsersMin = 0;
+
+export const getAdminOverviewResponseProjectOwnersMin = 0;
+
+export const getAdminOverviewResponsePendingOwnerRequestsMin = 0;
+
+export const getAdminOverviewResponseProjectsPendingReviewMin = 0;
+
+export const getAdminOverviewResponseApprovedProjectsMin = 0;
+
+export const getAdminOverviewResponseCampaignsPendingReviewMin = 0;
+
+export const getAdminOverviewResponseActiveCampaignsMin = 0;
+
+export const getAdminOverviewResponseUpcomingCampaignsMin = 0;
+
+export const getAdminOverviewResponseCompletedCampaignsMin = 0;
+
+export const getAdminOverviewResponseClaimAttemptsMin = 0;
+
+export const getAdminOverviewResponseVerifiedClaimsMin = 0;
+
+export const getAdminOverviewResponseReferralRewardsAccruedMin = 0;
+
+export const getAdminOverviewResponseOpenSupportConversationsMin = 0;
+
+
+
+export const GetAdminOverviewResponse = zod.object({
+  "registeredUsers": zod.int().min(getAdminOverviewResponseRegisteredUsersMin),
+  "activeUsers": zod.int().min(getAdminOverviewResponseActiveUsersMin),
+  "suspendedUsers": zod.int().min(getAdminOverviewResponseSuspendedUsersMin),
+  "projectOwners": zod.int().min(getAdminOverviewResponseProjectOwnersMin),
+  "pendingOwnerRequests": zod.int().min(getAdminOverviewResponsePendingOwnerRequestsMin),
+  "projectsPendingReview": zod.int().min(getAdminOverviewResponseProjectsPendingReviewMin),
+  "approvedProjects": zod.int().min(getAdminOverviewResponseApprovedProjectsMin),
+  "campaignsPendingReview": zod.int().min(getAdminOverviewResponseCampaignsPendingReviewMin),
+  "activeCampaigns": zod.int().min(getAdminOverviewResponseActiveCampaignsMin),
+  "upcomingCampaigns": zod.int().min(getAdminOverviewResponseUpcomingCampaignsMin),
+  "completedCampaigns": zod.int().min(getAdminOverviewResponseCompletedCampaignsMin),
+  "claimAttempts": zod.int().min(getAdminOverviewResponseClaimAttemptsMin),
+  "verifiedClaims": zod.int().min(getAdminOverviewResponseVerifiedClaimsMin),
+  "referralRewardsAccrued": zod.int().min(getAdminOverviewResponseReferralRewardsAccruedMin),
+  "openSupportConversations": zod.int().min(getAdminOverviewResponseOpenSupportConversationsMin),
+  "generatedAt": zod.coerce.date().optional()
+})
+
+
+/**
+ * @summary Read campaign participation, rewards, referrals, and funding
+ */
+export const getAdminCampaignReportResponseItemsItemParticipantsMin = 0;
+
+export const getAdminCampaignReportResponseItemsItemTaskCompletionsMin = 0;
+
+export const getAdminCampaignReportResponseItemsItemClaimAttemptsMin = 0;
+
+export const getAdminCampaignReportResponseItemsItemVerifiedClaimsMin = 0;
+
+
+
+export const GetAdminCampaignReportResponse = zod.object({
+  "items": zod.array(zod.object({
+  "campaignId": zod.uuid(),
+  "projectName": zod.string(),
+  "campaignName": zod.string(),
+  "approvalStatus": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "campaignStatus": zod.enum(['active', 'upcoming', 'completed', 'paused']),
+  "network": zod.string(),
+  "tokenSymbol": zod.string(),
+  "participants": zod.int().min(getAdminCampaignReportResponseItemsItemParticipantsMin),
+  "taskCompletions": zod.int().min(getAdminCampaignReportResponseItemsItemTaskCompletionsMin),
+  "claimAttempts": zod.int().min(getAdminCampaignReportResponseItemsItemClaimAttemptsMin),
+  "verifiedClaims": zod.int().min(getAdminCampaignReportResponseItemsItemVerifiedClaimsMin),
+  "taskRewardsAllocated": zod.string(),
+  "referralRewardsAccrued": zod.string(),
+  "referralRewardsUndistributed": zod.string(),
+  "totalDepositedTokens": zod.string().nullable(),
+  "totalAllocatedTokens": zod.string().nullable(),
+  "totalDistributedTokens": zod.string().nullable(),
+  "reservedTokens": zod.string().nullable(),
+  "remainingTokens": zod.string().nullable(),
+  "balanceStatus": zod.enum(['not_configured', 'connected', 'low', 'exhausted', 'read_failed']),
+  "gasFundingStatus": zod.enum(['not_applicable', 'unknown', 'sufficient', 'required']),
+  "lastCheckedAt": zod.coerce.date().nullable()
+})),
+  "generatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Search registered users and their access state
+ */
+export const listAdminUsersQuerySearchMax = 254;
+
+export const listAdminUsersQueryPageDefault = 1;
+
+export const listAdminUsersQueryPageSizeDefault = 20;
+export const listAdminUsersQueryPageSizeMax = 100;
+
+
+
+export const ListAdminUsersQueryParams = zod.object({
+  "search": zod.coerce.string().max(listAdminUsersQuerySearchMax).optional(),
+  "role": zod.enum(['user', 'project_owner', 'admin', 'super_admin']).optional(),
+  "status": zod.enum(['active', 'suspended']).optional(),
+  "page": zod.coerce.number().int().min(1).default(listAdminUsersQueryPageDefault),
+  "pageSize": zod.coerce.number().int().min(1).max(listAdminUsersQueryPageSizeMax).default(listAdminUsersQueryPageSizeDefault)
+})
+
+
+export const listAdminUsersResponsePageSizeMax = 100;
+
+export const listAdminUsersResponseTotalMin = 0;
+
+
+
+export const ListAdminUsersResponse = zod.object({
+  "items": zod.array(zod.object({
+  "clerkUserId": zod.string(),
+  "email": zod.email().nullable(),
+  "emailVerified": zod.boolean(),
+  "countryName": zod.string().nullable(),
+  "role": zod.enum(['user', 'project_owner', 'admin', 'super_admin']),
+  "status": zod.enum(['active', 'suspended']),
+  "marketingSubscribed": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "canManageRole": zod.boolean()
+})),
+  "page": zod.int().min(1),
+  "pageSize": zod.int().min(1).max(listAdminUsersResponsePageSizeMax),
+  "total": zod.int().min(listAdminUsersResponseTotalMin)
+})
+
+
+/**
+ * @summary Suspend or reactivate a user account
+ */
+export const updateAdminUserStatusPathUserIdMax = 255;
+
+
+
+export const UpdateAdminUserStatusParams = zod.object({
+  "userId": zod.coerce.string().min(1).max(updateAdminUserStatusPathUserIdMax)
+})
+
+export const UpdateAdminUserStatusBody = zod.object({
+  "status": zod.enum(['active', 'suspended'])
+})
+
+export const UpdateAdminUserStatusResponse = zod.object({
+  "clerkUserId": zod.string(),
+  "email": zod.email().nullable(),
+  "emailVerified": zod.boolean(),
+  "countryName": zod.string().nullable(),
+  "role": zod.enum(['user', 'project_owner', 'admin', 'super_admin']),
+  "status": zod.enum(['active', 'suspended']),
+  "marketingSubscribed": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "canManageRole": zod.boolean()
+})
+
+
+/**
+ * @summary Change a registered account role with Super Admin authorization
+ */
+export const updateAdminUserRolePathUserIdMax = 255;
+
+
+
+export const UpdateAdminUserRoleParams = zod.object({
+  "userId": zod.coerce.string().min(1).max(updateAdminUserRolePathUserIdMax)
+})
+
+export const UpdateAdminUserRoleBody = zod.object({
+  "role": zod.enum(['user', 'project_owner', 'admin'])
+})
+
+export const UpdateAdminUserRoleResponse = zod.object({
+  "clerkUserId": zod.string(),
+  "email": zod.email().nullable(),
+  "emailVerified": zod.boolean(),
+  "countryName": zod.string().nullable(),
+  "role": zod.enum(['user', 'project_owner', 'admin', 'super_admin']),
+  "status": zod.enum(['active', 'suspended']),
+  "marketingSubscribed": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "canManageRole": zod.boolean()
+})
+
+
+/**
+ * @summary Read automatic or manual campaign display order
+ */
+export const getAdminCampaignOrderResponseItemsItemDisplayOrderMin = 0;
+
+
+
+export const GetAdminCampaignOrderResponse = zod.object({
+  "mode": zod.enum(['automatic', 'manual']),
+  "items": zod.array(zod.object({
+  "campaignId": zod.uuid(),
+  "projectName": zod.string(),
+  "campaignName": zod.string(),
+  "network": zod.string(),
+  "tokenSymbol": zod.string(),
+  "status": zod.enum(['active', 'upcoming', 'completed', 'paused']),
+  "displayOrder": zod.int().min(getAdminCampaignOrderResponseItemsItemDisplayOrderMin),
+  "listedAt": zod.coerce.date(),
+  "rewardPriority": zod.string()
+}))
+})
+
+
+/**
+ * @summary Set automatic sorting or save a manual campaign order
+ */
+export const updateAdminCampaignOrderBodyOrderedCampaignIdsMax = 500;
+
+
+
+export const UpdateAdminCampaignOrderBody = zod.object({
+  "mode": zod.enum(['automatic', 'manual']),
+  "orderedCampaignIds": zod.array(zod.uuid()).max(updateAdminCampaignOrderBodyOrderedCampaignIdsMax)
+})
+
+export const updateAdminCampaignOrderResponseItemsItemDisplayOrderMin = 0;
+
+
+
+export const UpdateAdminCampaignOrderResponse = zod.object({
+  "mode": zod.enum(['automatic', 'manual']),
+  "items": zod.array(zod.object({
+  "campaignId": zod.uuid(),
+  "projectName": zod.string(),
+  "campaignName": zod.string(),
+  "network": zod.string(),
+  "tokenSymbol": zod.string(),
+  "status": zod.enum(['active', 'upcoming', 'completed', 'paused']),
+  "displayOrder": zod.int().min(updateAdminCampaignOrderResponseItemsItemDisplayOrderMin),
+  "listedAt": zod.coerce.date(),
+  "rewardPriority": zod.string()
+}))
+})
+
+
+/**
+ * @summary List the current user's conversations or all conversations for Admin
+ */
+export const ListSupportConversationsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "createdBy": zod.string(),
+  "createdByEmail": zod.email().nullable(),
+  "category": zod.enum(['airdrop', 'referral', 'project', 'other']),
+  "subject": zod.string(),
+  "projectId": zod.uuid().nullable(),
+  "campaignId": zod.uuid().nullable(),
+  "projectName": zod.string().nullable(),
+  "campaignName": zod.string().nullable(),
+  "status": zod.enum(['open', 'resolved']),
+  "lastMessageAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Start a categorized support query or internal chat
+ */
+export const createSupportConversationBodySubjectMin = 3;
+export const createSupportConversationBodySubjectMax = 180;
+
+export const createSupportConversationBodyBodyMax = 8000;
+
+
+
+export const CreateSupportConversationBody = zod.object({
+  "category": zod.enum(['airdrop', 'referral', 'project', 'other']),
+  "subject": zod.string().min(createSupportConversationBodySubjectMin).max(createSupportConversationBodySubjectMax),
+  "body": zod.string().min(1).max(createSupportConversationBodyBodyMax),
+  "projectId": zod.uuid().nullish(),
+  "campaignId": zod.uuid().nullish()
+})
+
+export const CreateSupportConversationResponse = zod.object({
+  "id": zod.uuid(),
+  "createdBy": zod.string(),
+  "createdByEmail": zod.email().nullable(),
+  "category": zod.enum(['airdrop', 'referral', 'project', 'other']),
+  "subject": zod.string(),
+  "projectId": zod.uuid().nullable(),
+  "campaignId": zod.uuid().nullable(),
+  "projectName": zod.string().nullable(),
+  "campaignName": zod.string().nullable(),
+  "status": zod.enum(['open', 'resolved']),
+  "lastMessageAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Read conversation history for its owner or Admin
+ */
+export const ListSupportMessagesParams = zod.object({
+  "conversationId": zod.uuid()
+})
+
+export const ListSupportMessagesResponse = zod.object({
+  "conversation": zod.object({
+  "id": zod.uuid(),
+  "createdBy": zod.string(),
+  "createdByEmail": zod.email().nullable(),
+  "category": zod.enum(['airdrop', 'referral', 'project', 'other']),
+  "subject": zod.string(),
+  "projectId": zod.uuid().nullable(),
+  "campaignId": zod.uuid().nullable(),
+  "projectName": zod.string().nullable(),
+  "campaignName": zod.string().nullable(),
+  "status": zod.enum(['open', 'resolved']),
+  "lastMessageAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "conversationId": zod.uuid(),
+  "senderUserId": zod.string(),
+  "senderEmail": zod.email().nullable(),
+  "senderRole": zod.enum(['user', 'project_owner', 'admin', 'super_admin']),
+  "body": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Send a message in an internal support conversation
+ */
+export const PostSupportMessageParams = zod.object({
+  "conversationId": zod.uuid()
+})
+
+export const postSupportMessageBodyBodyMax = 8000;
+
+
+
+export const PostSupportMessageBody = zod.object({
+  "body": zod.string().min(1).max(postSupportMessageBodyBodyMax)
+})
+
+export const PostSupportMessageResponse = zod.object({
+  "id": zod.uuid(),
+  "conversationId": zod.uuid(),
+  "senderUserId": zod.string(),
+  "senderEmail": zod.email().nullable(),
+  "senderRole": zod.enum(['user', 'project_owner', 'admin', 'super_admin']),
+  "body": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Resolve or reopen a support conversation
+ */
+export const UpdateSupportConversationStatusParams = zod.object({
+  "conversationId": zod.uuid()
+})
+
+export const UpdateSupportConversationStatusBody = zod.object({
+  "status": zod.enum(['open', 'resolved'])
+})
+
+export const UpdateSupportConversationStatusResponse = zod.object({
+  "id": zod.uuid(),
+  "createdBy": zod.string(),
+  "createdByEmail": zod.email().nullable(),
+  "category": zod.enum(['airdrop', 'referral', 'project', 'other']),
+  "subject": zod.string(),
+  "projectId": zod.uuid().nullable(),
+  "campaignId": zod.uuid().nullable(),
+  "projectName": zod.string().nullable(),
+  "campaignName": zod.string().nullable(),
+  "status": zod.enum(['open', 'resolved']),
+  "lastMessageAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Read only configured public footer links
+ */
+export const getPublicFooterSettingsResponseSocialLinksItemUrlMax = 2048;
+
+export const getPublicFooterSettingsResponseSocialLinksMax = 8;
+
+export const getPublicFooterSettingsResponseTelegramSupportUrlMax = 2048;
+
+export const getPublicFooterSettingsResponseSupportEmailMax = 254;
+
+export const getPublicFooterSettingsResponseFooterTextMax = 600;
+
+
+
+export const GetPublicFooterSettingsResponse = zod.object({
+  "socialLinks": zod.array(zod.object({
+  "platform": zod.enum(['telegram', 'x', 'discord', 'instagram', 'facebook', 'youtube', 'medium', 'linkedin']),
+  "url": zod.url().max(getPublicFooterSettingsResponseSocialLinksItemUrlMax)
+})).max(getPublicFooterSettingsResponseSocialLinksMax),
+  "telegramSupportUrl": zod.url().max(getPublicFooterSettingsResponseTelegramSupportUrlMax).nullable(),
+  "supportEmail": zod.email().max(getPublicFooterSettingsResponseSupportEmailMax).nullable(),
+  "footerText": zod.string().max(getPublicFooterSettingsResponseFooterTextMax)
+})
+
+
+/**
+ * @summary Read footer configuration for Admin
+ */
+export const getAdminFooterSettingsResponseSocialLinksItemUrlMax = 2048;
+
+export const getAdminFooterSettingsResponseSocialLinksMax = 8;
+
+export const getAdminFooterSettingsResponseTelegramSupportUrlMax = 2048;
+
+export const getAdminFooterSettingsResponseSupportEmailMax = 254;
+
+export const getAdminFooterSettingsResponseFooterTextMax = 600;
+
+
+
+export const GetAdminFooterSettingsResponse = zod.object({
+  "socialLinks": zod.array(zod.object({
+  "platform": zod.enum(['telegram', 'x', 'discord', 'instagram', 'facebook', 'youtube', 'medium', 'linkedin']),
+  "url": zod.url().max(getAdminFooterSettingsResponseSocialLinksItemUrlMax)
+})).max(getAdminFooterSettingsResponseSocialLinksMax),
+  "telegramSupportUrl": zod.url().max(getAdminFooterSettingsResponseTelegramSupportUrlMax).nullable(),
+  "supportEmail": zod.email().max(getAdminFooterSettingsResponseSupportEmailMax).nullable(),
+  "footerText": zod.string().max(getAdminFooterSettingsResponseFooterTextMax)
+})
+
+
+/**
+ * @summary Save configured social and support links for the public footer
+ */
+export const updateAdminFooterSettingsBodySocialLinksItemUrlMax = 2048;
+
+export const updateAdminFooterSettingsBodySocialLinksMax = 8;
+
+export const updateAdminFooterSettingsBodyTelegramSupportUrlMax = 2048;
+
+export const updateAdminFooterSettingsBodySupportEmailMax = 254;
+
+export const updateAdminFooterSettingsBodyFooterTextMax = 600;
+
+
+
+export const UpdateAdminFooterSettingsBody = zod.object({
+  "socialLinks": zod.array(zod.object({
+  "platform": zod.enum(['telegram', 'x', 'discord', 'instagram', 'facebook', 'youtube', 'medium', 'linkedin']),
+  "url": zod.url().max(updateAdminFooterSettingsBodySocialLinksItemUrlMax)
+})).max(updateAdminFooterSettingsBodySocialLinksMax),
+  "telegramSupportUrl": zod.url().max(updateAdminFooterSettingsBodyTelegramSupportUrlMax).nullable(),
+  "supportEmail": zod.email().max(updateAdminFooterSettingsBodySupportEmailMax).nullable(),
+  "footerText": zod.string().min(1).max(updateAdminFooterSettingsBodyFooterTextMax)
+})
+
+export const updateAdminFooterSettingsResponseSocialLinksItemUrlMax = 2048;
+
+export const updateAdminFooterSettingsResponseSocialLinksMax = 8;
+
+export const updateAdminFooterSettingsResponseTelegramSupportUrlMax = 2048;
+
+export const updateAdminFooterSettingsResponseSupportEmailMax = 254;
+
+export const updateAdminFooterSettingsResponseFooterTextMax = 600;
+
+
+
+export const UpdateAdminFooterSettingsResponse = zod.object({
+  "socialLinks": zod.array(zod.object({
+  "platform": zod.enum(['telegram', 'x', 'discord', 'instagram', 'facebook', 'youtube', 'medium', 'linkedin']),
+  "url": zod.url().max(updateAdminFooterSettingsResponseSocialLinksItemUrlMax)
+})).max(updateAdminFooterSettingsResponseSocialLinksMax),
+  "telegramSupportUrl": zod.url().max(updateAdminFooterSettingsResponseTelegramSupportUrlMax).nullable(),
+  "supportEmail": zod.email().max(updateAdminFooterSettingsResponseSupportEmailMax).nullable(),
+  "footerText": zod.string().max(updateAdminFooterSettingsResponseFooterTextMax)
+})
 
 

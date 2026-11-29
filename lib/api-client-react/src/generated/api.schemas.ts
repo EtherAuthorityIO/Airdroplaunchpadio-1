@@ -156,6 +156,8 @@ export interface PanelAccessRequest {
   panel: PanelAccessRequestPanel;
   /** @pattern ^[A-Za-z0-9_-]{12,32}$ */
   referralCode?: string;
+  /** @pattern ^[A-Za-z]{2}$ */
+  countryCode?: string;
 }
 
 export type PanelAccessResponsePanel = typeof PanelAccessResponsePanel[keyof typeof PanelAccessResponsePanel];
@@ -557,6 +559,8 @@ export interface ProjectCampaignPublic {
   gasPayer: ProjectCampaignPublicGasPayer;
   status: ProjectCampaignPublicStatus;
   fundingExhausted: boolean;
+  /** @minimum 0 */
+  displayOrder: number;
 }
 
 export type PublicProject = ProjectInput & {
@@ -1265,6 +1269,93 @@ export interface EmailCampaignList {
   items: EmailCampaign[];
 }
 
+export type CommunityActivityListNotificationsPerMinute = typeof CommunityActivityListNotificationsPerMinute[keyof typeof CommunityActivityListNotificationsPerMinute];
+
+
+export const CommunityActivityListNotificationsPerMinute = {
+  NUMBER_1: 1,
+  NUMBER_2: 2,
+  NUMBER_3: 3,
+} as const;
+
+export type CommunityActivityListPopupDurationSeconds = typeof CommunityActivityListPopupDurationSeconds[keyof typeof CommunityActivityListPopupDurationSeconds];
+
+
+export const CommunityActivityListPopupDurationSeconds = {
+  NUMBER_5: 5,
+} as const;
+
+export type CommunityActivityItemEventType = typeof CommunityActivityItemEventType[keyof typeof CommunityActivityItemEventType];
+
+
+export const CommunityActivityItemEventType = {
+  user_joined: 'user_joined',
+  task_completed: 'task_completed',
+  referral_reward_accrued: 'referral_reward_accrued',
+  claim_verified: 'claim_verified',
+  deposit_verified: 'deposit_verified',
+  withdrawal_verified: 'withdrawal_verified',
+} as const;
+
+export interface CommunityActivityItem {
+  id: string;
+  eventType: CommunityActivityItemEventType;
+  /** @maxLength 500 */
+  message: string;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  countryName: string | null;
+  createdAt: string;
+}
+
+export interface CommunityActivityList {
+  publicEnabled: boolean;
+  notificationsPerMinute: CommunityActivityListNotificationsPerMinute;
+  popupDurationSeconds: CommunityActivityListPopupDurationSeconds;
+  /** @maxItems 20 */
+  items: CommunityActivityItem[];
+  /** @maxItems 3 */
+  popupEvents: CommunityActivityItem[];
+}
+
+export type AdminCommunityActivitySettingsNotificationsPerMinute = typeof AdminCommunityActivitySettingsNotificationsPerMinute[keyof typeof AdminCommunityActivitySettingsNotificationsPerMinute];
+
+
+export const AdminCommunityActivitySettingsNotificationsPerMinute = {
+  NUMBER_1: 1,
+  NUMBER_2: 2,
+  NUMBER_3: 3,
+} as const;
+
+export type AdminCommunityActivitySettingsPopupDurationSeconds = typeof AdminCommunityActivitySettingsPopupDurationSeconds[keyof typeof AdminCommunityActivitySettingsPopupDurationSeconds];
+
+
+export const AdminCommunityActivitySettingsPopupDurationSeconds = {
+  NUMBER_5: 5,
+} as const;
+
+export interface AdminCommunityActivitySettings {
+  publicEnabled: boolean;
+  notificationsPerMinute: AdminCommunityActivitySettingsNotificationsPerMinute;
+  popupDurationSeconds: AdminCommunityActivitySettingsPopupDurationSeconds;
+}
+
+export type UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute = typeof UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute[keyof typeof UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute];
+
+
+export const UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute = {
+  NUMBER_1: 1,
+  NUMBER_2: 2,
+  NUMBER_3: 3,
+} as const;
+
+export interface UpdateAdminCommunityActivitySettingsRequest {
+  publicEnabled: boolean;
+  notificationsPerMinute: UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute;
+}
+
 export interface AdminActivityItem {
   id: string;
   /** @nullable */
@@ -1300,6 +1391,415 @@ export interface SignupEmailOtpVerified {
   verified: true;
 }
 
+export interface AdminOverview {
+  /** @minimum 0 */
+  registeredUsers: number;
+  /** @minimum 0 */
+  activeUsers: number;
+  /** @minimum 0 */
+  suspendedUsers: number;
+  /** @minimum 0 */
+  projectOwners: number;
+  /** @minimum 0 */
+  pendingOwnerRequests: number;
+  /** @minimum 0 */
+  projectsPendingReview: number;
+  /** @minimum 0 */
+  approvedProjects: number;
+  /** @minimum 0 */
+  campaignsPendingReview: number;
+  /** @minimum 0 */
+  activeCampaigns: number;
+  /** @minimum 0 */
+  upcomingCampaigns: number;
+  /** @minimum 0 */
+  completedCampaigns: number;
+  /** @minimum 0 */
+  claimAttempts: number;
+  /** @minimum 0 */
+  verifiedClaims: number;
+  /** @minimum 0 */
+  referralRewardsAccrued: number;
+  /** @minimum 0 */
+  openSupportConversations: number;
+  generatedAt?: string;
+}
+
+export type AdminCampaignReportItemApprovalStatus = typeof AdminCampaignReportItemApprovalStatus[keyof typeof AdminCampaignReportItemApprovalStatus];
+
+
+export const AdminCampaignReportItemApprovalStatus = {
+  draft: 'draft',
+  review_pending: 'review_pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export type AdminCampaignReportItemCampaignStatus = typeof AdminCampaignReportItemCampaignStatus[keyof typeof AdminCampaignReportItemCampaignStatus];
+
+
+export const AdminCampaignReportItemCampaignStatus = {
+  active: 'active',
+  upcoming: 'upcoming',
+  completed: 'completed',
+  paused: 'paused',
+} as const;
+
+export type AdminCampaignReportItemBalanceStatus = typeof AdminCampaignReportItemBalanceStatus[keyof typeof AdminCampaignReportItemBalanceStatus];
+
+
+export const AdminCampaignReportItemBalanceStatus = {
+  not_configured: 'not_configured',
+  connected: 'connected',
+  low: 'low',
+  exhausted: 'exhausted',
+  read_failed: 'read_failed',
+} as const;
+
+export type AdminCampaignReportItemGasFundingStatus = typeof AdminCampaignReportItemGasFundingStatus[keyof typeof AdminCampaignReportItemGasFundingStatus];
+
+
+export const AdminCampaignReportItemGasFundingStatus = {
+  not_applicable: 'not_applicable',
+  unknown: 'unknown',
+  sufficient: 'sufficient',
+  required: 'required',
+} as const;
+
+export interface AdminCampaignReportItem {
+  campaignId: string;
+  projectName: string;
+  campaignName: string;
+  approvalStatus: AdminCampaignReportItemApprovalStatus;
+  campaignStatus: AdminCampaignReportItemCampaignStatus;
+  network: string;
+  tokenSymbol: string;
+  /** @minimum 0 */
+  participants: number;
+  /** @minimum 0 */
+  taskCompletions: number;
+  /** @minimum 0 */
+  claimAttempts: number;
+  /** @minimum 0 */
+  verifiedClaims: number;
+  taskRewardsAllocated: string;
+  referralRewardsAccrued: string;
+  referralRewardsUndistributed: string;
+  /** @nullable */
+  totalDepositedTokens: string | null;
+  /** @nullable */
+  totalAllocatedTokens: string | null;
+  /** @nullable */
+  totalDistributedTokens: string | null;
+  /** @nullable */
+  reservedTokens: string | null;
+  /** @nullable */
+  remainingTokens: string | null;
+  balanceStatus: AdminCampaignReportItemBalanceStatus;
+  gasFundingStatus: AdminCampaignReportItemGasFundingStatus;
+  /** @nullable */
+  lastCheckedAt: string | null;
+}
+
+export interface AdminCampaignReport {
+  items: AdminCampaignReportItem[];
+  generatedAt: string;
+}
+
+export type AdminUserRole = typeof AdminUserRole[keyof typeof AdminUserRole];
+
+
+export const AdminUserRole = {
+  user: 'user',
+  project_owner: 'project_owner',
+  admin: 'admin',
+  super_admin: 'super_admin',
+} as const;
+
+export type AdminUserStatus = typeof AdminUserStatus[keyof typeof AdminUserStatus];
+
+
+export const AdminUserStatus = {
+  active: 'active',
+  suspended: 'suspended',
+} as const;
+
+export interface AdminUser {
+  clerkUserId: string;
+  /** @nullable */
+  email: string | null;
+  emailVerified: boolean;
+  /** @nullable */
+  countryName: string | null;
+  role: AdminUserRole;
+  status: AdminUserStatus;
+  marketingSubscribed: boolean;
+  createdAt: string;
+  canManageRole: boolean;
+}
+
+export interface AdminUserList {
+  items: AdminUser[];
+  /** @minimum 1 */
+  page: number;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  pageSize: number;
+  /** @minimum 0 */
+  total: number;
+}
+
+export type AdminUserStatusInputStatus = typeof AdminUserStatusInputStatus[keyof typeof AdminUserStatusInputStatus];
+
+
+export const AdminUserStatusInputStatus = {
+  active: 'active',
+  suspended: 'suspended',
+} as const;
+
+export interface AdminUserStatusInput {
+  status: AdminUserStatusInputStatus;
+}
+
+export type AdminUserRoleInputRole = typeof AdminUserRoleInputRole[keyof typeof AdminUserRoleInputRole];
+
+
+export const AdminUserRoleInputRole = {
+  user: 'user',
+  project_owner: 'project_owner',
+  admin: 'admin',
+} as const;
+
+export interface AdminUserRoleInput {
+  role: AdminUserRoleInputRole;
+}
+
+export type AdminCampaignOrderItemStatus = typeof AdminCampaignOrderItemStatus[keyof typeof AdminCampaignOrderItemStatus];
+
+
+export const AdminCampaignOrderItemStatus = {
+  active: 'active',
+  upcoming: 'upcoming',
+  completed: 'completed',
+  paused: 'paused',
+} as const;
+
+export interface AdminCampaignOrderItem {
+  campaignId: string;
+  projectName: string;
+  campaignName: string;
+  network: string;
+  tokenSymbol: string;
+  status: AdminCampaignOrderItemStatus;
+  /** @minimum 0 */
+  displayOrder: number;
+  listedAt: string;
+  rewardPriority: string;
+}
+
+export type AdminCampaignOrderMode = typeof AdminCampaignOrderMode[keyof typeof AdminCampaignOrderMode];
+
+
+export const AdminCampaignOrderMode = {
+  automatic: 'automatic',
+  manual: 'manual',
+} as const;
+
+export interface AdminCampaignOrder {
+  mode: AdminCampaignOrderMode;
+  items: AdminCampaignOrderItem[];
+}
+
+export type AdminCampaignOrderInputMode = typeof AdminCampaignOrderInputMode[keyof typeof AdminCampaignOrderInputMode];
+
+
+export const AdminCampaignOrderInputMode = {
+  automatic: 'automatic',
+  manual: 'manual',
+} as const;
+
+export interface AdminCampaignOrderInput {
+  mode: AdminCampaignOrderInputMode;
+  /** @maxItems 500 */
+  orderedCampaignIds: string[];
+}
+
+export type SupportConversationInputCategory = typeof SupportConversationInputCategory[keyof typeof SupportConversationInputCategory];
+
+
+export const SupportConversationInputCategory = {
+  airdrop: 'airdrop',
+  referral: 'referral',
+  project: 'project',
+  other: 'other',
+} as const;
+
+export interface SupportConversationInput {
+  category: SupportConversationInputCategory;
+  /**
+     * @minLength 3
+     * @maxLength 180
+     */
+  subject: string;
+  /**
+     * @minLength 1
+     * @maxLength 8000
+     */
+  body: string;
+  /** @nullable */
+  projectId?: string | null;
+  /** @nullable */
+  campaignId?: string | null;
+}
+
+export type SupportConversationCategory = typeof SupportConversationCategory[keyof typeof SupportConversationCategory];
+
+
+export const SupportConversationCategory = {
+  airdrop: 'airdrop',
+  referral: 'referral',
+  project: 'project',
+  other: 'other',
+} as const;
+
+export type SupportConversationStatus = typeof SupportConversationStatus[keyof typeof SupportConversationStatus];
+
+
+export const SupportConversationStatus = {
+  open: 'open',
+  resolved: 'resolved',
+} as const;
+
+export interface SupportConversation {
+  id: string;
+  createdBy: string;
+  /** @nullable */
+  createdByEmail: string | null;
+  category: SupportConversationCategory;
+  subject: string;
+  /** @nullable */
+  projectId: string | null;
+  /** @nullable */
+  campaignId: string | null;
+  /** @nullable */
+  projectName: string | null;
+  /** @nullable */
+  campaignName: string | null;
+  status: SupportConversationStatus;
+  lastMessageAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SupportConversationList {
+  items: SupportConversation[];
+}
+
+export interface SupportMessageInput {
+  /**
+     * @minLength 1
+     * @maxLength 8000
+     */
+  body: string;
+}
+
+export type SupportMessageSenderRole = typeof SupportMessageSenderRole[keyof typeof SupportMessageSenderRole];
+
+
+export const SupportMessageSenderRole = {
+  user: 'user',
+  project_owner: 'project_owner',
+  admin: 'admin',
+  super_admin: 'super_admin',
+} as const;
+
+export interface SupportMessage {
+  id: string;
+  conversationId: string;
+  senderUserId: string;
+  /** @nullable */
+  senderEmail: string | null;
+  senderRole: SupportMessageSenderRole;
+  body: string;
+  createdAt: string;
+}
+
+export interface SupportMessageList {
+  conversation: SupportConversation;
+  items: SupportMessage[];
+}
+
+export type SupportConversationStatusInputStatus = typeof SupportConversationStatusInputStatus[keyof typeof SupportConversationStatusInputStatus];
+
+
+export const SupportConversationStatusInputStatus = {
+  open: 'open',
+  resolved: 'resolved',
+} as const;
+
+export interface SupportConversationStatusInput {
+  status: SupportConversationStatusInputStatus;
+}
+
+export type FooterSocialLinkPlatform = typeof FooterSocialLinkPlatform[keyof typeof FooterSocialLinkPlatform];
+
+
+export const FooterSocialLinkPlatform = {
+  telegram: 'telegram',
+  x: 'x',
+  discord: 'discord',
+  instagram: 'instagram',
+  facebook: 'facebook',
+  youtube: 'youtube',
+  medium: 'medium',
+  linkedin: 'linkedin',
+} as const;
+
+export interface FooterSocialLink {
+  platform: FooterSocialLinkPlatform;
+  /** @maxLength 2048 */
+  url: string;
+}
+
+export interface FooterSettings {
+  /** @maxItems 8 */
+  socialLinks: FooterSocialLink[];
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  telegramSupportUrl: string | null;
+  /**
+     * @maxLength 254
+     * @nullable
+     */
+  supportEmail: string | null;
+  /** @maxLength 600 */
+  footerText: string;
+}
+
+export interface FooterSettingsInput {
+  /** @maxItems 8 */
+  socialLinks: FooterSocialLink[];
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  telegramSupportUrl: string | null;
+  /**
+     * @maxLength 254
+     * @nullable
+     */
+  supportEmail: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 600
+     */
+  footerText: string;
+}
+
 export type ListAdminEmailRecipientsParams = {
 /**
  * @maxLength 120
@@ -1323,5 +1823,41 @@ export type ListAdminEmailRecipientsAudience = typeof ListAdminEmailRecipientsAu
 export const ListAdminEmailRecipientsAudience = {
   all_registered: 'all_registered',
   subscribed: 'subscribed',
+} as const;
+
+export type ListAdminUsersParams = {
+/**
+ * @maxLength 254
+ */
+search?: string;
+role?: ListAdminUsersRole;
+status?: ListAdminUsersStatus;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+pageSize?: number;
+};
+
+export type ListAdminUsersRole = typeof ListAdminUsersRole[keyof typeof ListAdminUsersRole];
+
+
+export const ListAdminUsersRole = {
+  user: 'user',
+  project_owner: 'project_owner',
+  admin: 'admin',
+  super_admin: 'super_admin',
+} as const;
+
+export type ListAdminUsersStatus = typeof ListAdminUsersStatus[keyof typeof ListAdminUsersStatus];
+
+
+export const ListAdminUsersStatus = {
+  active: 'active',
+  suspended: 'suspended',
 } as const;
 

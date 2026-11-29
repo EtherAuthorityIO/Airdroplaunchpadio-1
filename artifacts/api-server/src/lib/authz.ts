@@ -21,7 +21,15 @@ export async function requireAccount(req: Request): Promise<AppUser> {
 export async function requireAdmin(req: Request): Promise<AppUser> {
   const user = await requireAccount(req);
   if (user.role !== "admin" && user.role !== "super_admin") {
-    throw new HttpError(403, "ADMIN_ACCESS_REQUIRED", "This account cannot access the Admin Email Section.");
+    throw new HttpError(403, "ADMIN_ACCESS_REQUIRED", "This account cannot access the Admin Panel.");
+  }
+  return user;
+}
+
+export async function requireSuperAdmin(req: Request): Promise<AppUser> {
+  const user = await requireAccount(req);
+  if (user.role !== "super_admin") {
+    throw new HttpError(403, "SUPER_ADMIN_ACCESS_REQUIRED", "Super Admin access is required to change administrator roles.");
   }
   return user;
 }

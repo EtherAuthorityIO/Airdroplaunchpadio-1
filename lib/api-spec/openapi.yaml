@@ -478,6 +478,81 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /community/activities:
+    get:
+      operationId: listCommunityActivities
+      tags: [communityActivity]
+      summary: List recent real community activity and current popup events
+      responses:
+        "200":
+          description: The latest twenty privacy-safe activity records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityActivityList"
+  /admin/community-activity/settings:
+    get:
+      operationId: getAdminCommunityActivitySettings
+      tags: [communityActivity]
+      summary: Get activity popup visibility and frequency settings
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Admin activity popup settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCommunityActivitySettings"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account cannot access Admin settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    put:
+      operationId: updateAdminCommunityActivitySettings
+      tags: [communityActivity]
+      summary: Update public activity visibility and frequency
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAdminCommunityActivitySettingsRequest"
+      responses:
+        "200":
+          description: Saved activity popup settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCommunityActivitySettings"
+        "400":
+          description: Invalid activity popup setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: No valid Clerk session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The account cannot change Admin settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /admin/email/status:
     get:
       operationId: getAdminEmailStatus
@@ -1952,6 +2027,495 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /admin/overview:
+    get:
+      operationId: getAdminOverview
+      tags: [admin]
+      summary: Read platform-wide Admin metrics
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Current counts derived from stored platform records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOverview"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/reports/campaigns:
+    get:
+      operationId: getAdminCampaignReport
+      tags: [admin]
+      summary: Read campaign participation, rewards, referrals, and funding
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Campaign report rows for all projects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCampaignReport"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: Search registered users and their access state
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: search
+          in: query
+          schema: {type: string, maxLength: 254}
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [user, project_owner, admin, super_admin]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, suspended]
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, default: 1}
+        - name: pageSize
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      responses:
+        "200":
+          description: Paginated account list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/users/{userId}/status:
+    patch:
+      operationId: updateAdminUserStatus
+      tags: [admin]
+      summary: Suspend or reactivate a user account
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 255}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserStatusInput"
+      responses:
+        "200":
+          description: Account state updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required or protected administrator account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Account not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/users/{userId}/role:
+    patch:
+      operationId: updateAdminUserRole
+      tags: [admin]
+      summary: Change a registered account role with Super Admin authorization
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 255}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserRoleInput"
+      responses:
+        "200":
+          description: Account role updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Super Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Account not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/campaign-order:
+    get:
+      operationId: getAdminCampaignOrder
+      tags: [admin]
+      summary: Read automatic or manual campaign display order
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Campaign order and current sorting mode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCampaignOrder"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    put:
+      operationId: updateAdminCampaignOrder
+      tags: [admin]
+      summary: Set automatic sorting or save a manual campaign order
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCampaignOrderInput"
+      responses:
+        "200":
+          description: Campaign order saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCampaignOrder"
+        "400":
+          description: Invalid or incomplete campaign ordering
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /support/conversations:
+    get:
+      operationId: listSupportConversations
+      tags: [support]
+      summary: List the current user's conversations or all conversations for Admin
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Visible conversations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportConversationList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createSupportConversation
+      tags: [support]
+      summary: Start a categorized support query or internal chat
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportConversationInput"
+      responses:
+        "201":
+          description: Conversation and first message created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportConversation"
+        "400":
+          description: Invalid category, subject, message, or context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /support/conversations/{conversationId}/messages:
+    get:
+      operationId: listSupportMessages
+      tags: [support]
+      summary: Read conversation history for its owner or Admin
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Conversation history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportMessageList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Conversation not found or not accessible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: postSupportMessage
+      tags: [support]
+      summary: Send a message in an internal support conversation
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportMessageInput"
+      responses:
+        "201":
+          description: Message stored and visible to the conversation participants
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportMessage"
+        "400":
+          description: Invalid message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Conversation not found or not accessible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/support/conversations/{conversationId}/status:
+    patch:
+      operationId: updateSupportConversationStatus
+      tags: [support]
+      summary: Resolve or reopen a support conversation
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportConversationStatusInput"
+      responses:
+        "200":
+          description: Conversation status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportConversation"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /site/footer-settings:
+    get:
+      operationId: getPublicFooterSettings
+      tags: [site]
+      summary: Read only configured public footer links
+      responses:
+        "200":
+          description: Validated footer settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FooterSettings"
+  /admin/footer-settings:
+    get:
+      operationId: getAdminFooterSettings
+      tags: [admin]
+      summary: Read footer configuration for Admin
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Current footer settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FooterSettings"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    put:
+      operationId: updateAdminFooterSettings
+      tags: [admin]
+      summary: Save configured social and support links for the public footer
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FooterSettingsInput"
+      responses:
+        "200":
+          description: Footer settings saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FooterSettings"
+        "400":
+          description: Invalid footer URL or text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   securitySchemes:
     ClerkSession:
@@ -2058,6 +2622,9 @@ components:
         referralCode:
           type: string
           pattern: "^[A-Za-z0-9_-]{12,32}$"
+        countryCode:
+          type: string
+          pattern: "^[A-Za-z]{2}$"
     PanelAccessResponse:
       type: object
       additionalProperties: false
@@ -2606,7 +3173,7 @@ components:
     ProjectCampaignPublic:
       type: object
       additionalProperties: false
-      required: [id, name, description, startsAt, endsAt, network, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer, status, fundingExhausted]
+      required: [id, name, description, startsAt, endsAt, network, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer, status, fundingExhausted, displayOrder]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -2624,6 +3191,7 @@ components:
         gasPayer: {type: string, enum: [project_owner, user]}
         status: {type: string, enum: [active, upcoming, completed]}
         fundingExhausted: {type: boolean}
+        displayOrder: {type: integer, minimum: 0}
     OfficialCampaignAnnouncement:
       type: object
       additionalProperties: false
@@ -2909,6 +3477,72 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/EmailCampaign"
+    CommunityActivityList:
+      type: object
+      additionalProperties: false
+      required: [publicEnabled, notificationsPerMinute, popupDurationSeconds, items, popupEvents]
+      properties:
+        publicEnabled:
+          type: boolean
+        notificationsPerMinute:
+          type: integer
+          enum: [1, 2, 3]
+        popupDurationSeconds:
+          type: integer
+          enum: [5]
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/CommunityActivityItem"
+        popupEvents:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/CommunityActivityItem"
+    CommunityActivityItem:
+      type: object
+      additionalProperties: false
+      required: [id, eventType, message, countryName, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          enum: [user_joined, task_completed, referral_reward_accrued, claim_verified, deposit_verified, withdrawal_verified]
+        message:
+          type: string
+          maxLength: 500
+        countryName:
+          type: [string, "null"]
+          maxLength: 120
+        createdAt:
+          type: string
+          format: date-time
+    AdminCommunityActivitySettings:
+      type: object
+      additionalProperties: false
+      required: [publicEnabled, notificationsPerMinute, popupDurationSeconds]
+      properties:
+        publicEnabled:
+          type: boolean
+        notificationsPerMinute:
+          type: integer
+          enum: [1, 2, 3]
+        popupDurationSeconds:
+          type: integer
+          enum: [5]
+    UpdateAdminCommunityActivitySettingsRequest:
+      type: object
+      additionalProperties: false
+      required: [publicEnabled, notificationsPerMinute]
+      properties:
+        publicEnabled:
+          type: boolean
+        notificationsPerMinute:
+          type: integer
+          enum: [1, 2, 3]
     AdminActivityList:
       type: object
       additionalProperties: false
@@ -2974,4 +3608,239 @@ components:
         verified:
           type: boolean
           enum: [true]
+    AdminOverview:
+      type: object
+      additionalProperties: false
+      required: [registeredUsers, activeUsers, suspendedUsers, projectOwners, pendingOwnerRequests, projectsPendingReview, approvedProjects, campaignsPendingReview, activeCampaigns, upcomingCampaigns, completedCampaigns, claimAttempts, verifiedClaims, referralRewardsAccrued, openSupportConversations]
+      properties:
+        registeredUsers: {type: integer, minimum: 0}
+        activeUsers: {type: integer, minimum: 0}
+        suspendedUsers: {type: integer, minimum: 0}
+        projectOwners: {type: integer, minimum: 0}
+        pendingOwnerRequests: {type: integer, minimum: 0}
+        projectsPendingReview: {type: integer, minimum: 0}
+        approvedProjects: {type: integer, minimum: 0}
+        campaignsPendingReview: {type: integer, minimum: 0}
+        activeCampaigns: {type: integer, minimum: 0}
+        upcomingCampaigns: {type: integer, minimum: 0}
+        completedCampaigns: {type: integer, minimum: 0}
+        claimAttempts: {type: integer, minimum: 0}
+        verifiedClaims: {type: integer, minimum: 0}
+        referralRewardsAccrued: {type: integer, minimum: 0}
+        openSupportConversations: {type: integer, minimum: 0}
+        generatedAt: {type: string, format: date-time}
+    AdminCampaignReport:
+      type: object
+      additionalProperties: false
+      required: [items, generatedAt]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminCampaignReportItem"
+        generatedAt: {type: string, format: date-time}
+    AdminCampaignReportItem:
+      type: object
+      additionalProperties: false
+      required: [campaignId, projectName, campaignName, approvalStatus, campaignStatus, network, tokenSymbol, participants, taskCompletions, claimAttempts, verifiedClaims, taskRewardsAllocated, referralRewardsAccrued, referralRewardsUndistributed, totalDepositedTokens, totalAllocatedTokens, totalDistributedTokens, reservedTokens, remainingTokens, balanceStatus, gasFundingStatus, lastCheckedAt]
+      properties:
+        campaignId: {type: string, format: uuid}
+        projectName: {type: string}
+        campaignName: {type: string}
+        approvalStatus: {type: string, enum: [draft, review_pending, approved, rejected]}
+        campaignStatus: {type: string, enum: [active, upcoming, completed, paused]}
+        network: {type: string}
+        tokenSymbol: {type: string}
+        participants: {type: integer, minimum: 0}
+        taskCompletions: {type: integer, minimum: 0}
+        claimAttempts: {type: integer, minimum: 0}
+        verifiedClaims: {type: integer, minimum: 0}
+        taskRewardsAllocated: {type: string}
+        referralRewardsAccrued: {type: string}
+        referralRewardsUndistributed: {type: string}
+        totalDepositedTokens: {type: [string, "null"]}
+        totalAllocatedTokens: {type: [string, "null"]}
+        totalDistributedTokens: {type: [string, "null"]}
+        reservedTokens: {type: [string, "null"]}
+        remainingTokens: {type: [string, "null"]}
+        balanceStatus: {type: string, enum: [not_configured, connected, low, exhausted, read_failed]}
+        gasFundingStatus: {type: string, enum: [not_applicable, unknown, sufficient, required]}
+        lastCheckedAt: {type: [string, "null"], format: date-time}
+    AdminUser:
+      type: object
+      additionalProperties: false
+      required: [clerkUserId, email, emailVerified, countryName, role, status, marketingSubscribed, createdAt, canManageRole]
+      properties:
+        clerkUserId: {type: string}
+        email: {type: [string, "null"], format: email}
+        emailVerified: {type: boolean}
+        countryName: {type: [string, "null"]}
+        role: {type: string, enum: [user, project_owner, admin, super_admin]}
+        status: {type: string, enum: [active, suspended]}
+        marketingSubscribed: {type: boolean}
+        createdAt: {type: string, format: date-time}
+        canManageRole: {type: boolean}
+    AdminUserList:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+        page: {type: integer, minimum: 1}
+        pageSize: {type: integer, minimum: 1, maximum: 100}
+        total: {type: integer, minimum: 0}
+    AdminUserStatusInput:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: {type: string, enum: [active, suspended]}
+    AdminUserRoleInput:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role: {type: string, enum: [user, project_owner, admin]}
+    AdminCampaignOrderItem:
+      type: object
+      additionalProperties: false
+      required: [campaignId, projectName, campaignName, network, tokenSymbol, status, displayOrder, listedAt, rewardPriority]
+      properties:
+        campaignId: {type: string, format: uuid}
+        projectName: {type: string}
+        campaignName: {type: string}
+        network: {type: string}
+        tokenSymbol: {type: string}
+        status: {type: string, enum: [active, upcoming, completed, paused]}
+        displayOrder: {type: integer, minimum: 0}
+        listedAt: {type: string, format: date-time}
+        rewardPriority: {type: string}
+    AdminCampaignOrder:
+      type: object
+      additionalProperties: false
+      required: [mode, items]
+      properties:
+        mode: {type: string, enum: [automatic, manual]}
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminCampaignOrderItem"
+    AdminCampaignOrderInput:
+      type: object
+      additionalProperties: false
+      required: [mode, orderedCampaignIds]
+      properties:
+        mode: {type: string, enum: [automatic, manual]}
+        orderedCampaignIds:
+          type: array
+          maxItems: 500
+          items: {type: string, format: uuid}
+    SupportConversationInput:
+      type: object
+      additionalProperties: false
+      required: [category, subject, body]
+      properties:
+        category: {type: string, enum: [airdrop, referral, project, other]}
+        subject: {type: string, minLength: 3, maxLength: 180}
+        body: {type: string, minLength: 1, maxLength: 8000}
+        projectId: {type: [string, "null"], format: uuid}
+        campaignId: {type: [string, "null"], format: uuid}
+    SupportConversation:
+      type: object
+      additionalProperties: false
+      required: [id, createdBy, createdByEmail, category, subject, projectId, campaignId, projectName, campaignName, status, lastMessageAt, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        createdBy: {type: string}
+        createdByEmail: {type: [string, "null"], format: email}
+        category: {type: string, enum: [airdrop, referral, project, other]}
+        subject: {type: string}
+        projectId: {type: [string, "null"], format: uuid}
+        campaignId: {type: [string, "null"], format: uuid}
+        projectName: {type: [string, "null"]}
+        campaignName: {type: [string, "null"]}
+        status: {type: string, enum: [open, resolved]}
+        lastMessageAt: {type: string, format: date-time}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    SupportConversationList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportConversation"
+    SupportMessageInput:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: {type: string, minLength: 1, maxLength: 8000}
+    SupportMessage:
+      type: object
+      additionalProperties: false
+      required: [id, conversationId, senderUserId, senderEmail, senderRole, body, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        conversationId: {type: string, format: uuid}
+        senderUserId: {type: string}
+        senderEmail: {type: [string, "null"], format: email}
+        senderRole: {type: string, enum: [user, project_owner, admin, super_admin]}
+        body: {type: string}
+        createdAt: {type: string, format: date-time}
+    SupportMessageList:
+      type: object
+      additionalProperties: false
+      required: [conversation, items]
+      properties:
+        conversation:
+          $ref: "#/components/schemas/SupportConversation"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportMessage"
+    SupportConversationStatusInput:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: {type: string, enum: [open, resolved]}
+    FooterSocialLink:
+      type: object
+      additionalProperties: false
+      required: [platform, url]
+      properties:
+        platform: {type: string, enum: [telegram, x, discord, instagram, facebook, youtube, medium, linkedin]}
+        url: {type: string, format: uri, maxLength: 2048}
+    FooterSettings:
+      type: object
+      additionalProperties: false
+      required: [socialLinks, telegramSupportUrl, supportEmail, footerText]
+      properties:
+        socialLinks:
+          type: array
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/FooterSocialLink"
+        telegramSupportUrl: {type: [string, "null"], format: uri, maxLength: 2048}
+        supportEmail: {type: [string, "null"], format: email, maxLength: 254}
+        footerText: {type: string, maxLength: 600}
+    FooterSettingsInput:
+      type: object
+      additionalProperties: false
+      required: [socialLinks, telegramSupportUrl, supportEmail, footerText]
+      properties:
+        socialLinks:
+          type: array
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/FooterSocialLink"
+        telegramSupportUrl: {type: [string, "null"], format: uri, maxLength: 2048}
+        supportEmail: {type: [string, "null"], format: email, maxLength: 254}
+        footerText: {type: string, minLength: 1, maxLength: 600}
 

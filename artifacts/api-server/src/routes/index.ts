@@ -11,6 +11,10 @@ import adminEmailRouter from "./admin-email";
 import projectDeskRouter from "./project-desk";
 import blockchainRouter from "./blockchain";
 import referralsRouter from "./referrals";
+import communityActivityRouter from "./community-activity";
+import adminOperationsRouter from "./admin-operations";
+import supportRouter from "./support";
+import footerSettingsRouter from "./footer-settings";
 
 export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRouter {
   const router: IRouter = Router();
@@ -21,9 +25,13 @@ export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRou
   router.use(accountRouter);
   router.use(notificationsRouter);
   router.use(adminEmailRouter);
+  router.use(adminOperationsRouter);
+  router.use(supportRouter);
+  router.use(footerSettingsRouter);
   router.use(projectDeskRouter);
   router.use(blockchainRouter);
   router.use(referralsRouter);
+  router.use(communityActivityRouter);
   router.use(createFoundationRouter(probe));
   router.get("/openapi.json", (_req, res) => { res.json(document); });
   router.get("/docs", (_req, res) => { res.type("html").send(renderApiDocumentation(document)); });

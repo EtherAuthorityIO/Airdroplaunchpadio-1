@@ -5,9 +5,10 @@ import {
   GetProjectAssetParams,
   ListPublicProjectsResponse,
 } from "@workspace/api-zod";
-import { campaignFundingMonitor, db, projectCampaigns, projects } from "@workspace/db";
+import { campaignFundingMonitor, db, platformSettings, projectCampaigns, projects } from "@workspace/db";
 import { createProjectAssetReadUrl } from "../../lib/project-asset-storage";
 import { requireAccount } from "../../lib/authz";
+import { prioritizeCampaigns, type CampaignSortMode } from "../../lib/campaign-priority";
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
@@ -25,6 +26,10 @@ router.get("/projects", async (_req, res): Promise<void> => {
     ))
     .orderBy(desc(projects.updatedAt));
   const projectIds = rows.map((project) => project.id);
+  const [sortSettings] = await db.select({ campaignSortMode: platformSettings.campaignSortMode })
+    .from(platformSettings)
+    .limit(1);
+  const sortMode = (sortSettings?.campaignSortMode ?? "automatic") as CampaignSortMode;
   const approvedCampaignRows = projectIds.length
     ? await db.select({
       campaign: projectCampaigns,
@@ -41,14 +46,18 @@ router.get("/projects", async (_req, res): Promise<void> => {
       eq(projectCampaigns.isLocked, false),
       // Keep the last approved snapshot visible while an edited revision is pending or rejected.
       isNotNull(projectCampaigns.publishedSnapshot),
-    )).orderBy(desc(projectCampaigns.updatedAt))
+     ))
     : [];
+  const approvedById = new Map(approvedCampaignRows.map((row) => [row.campaign.id, row]));
+  const prioritizedCampaigns = prioritizeCampaigns(approvedCampaignRows.map((row) => row.campaign), sortMode);
   const campaignsByProject = new Map<string, typeof approvedCampaignRows>();
-  for (const row of approvedCampaignRows) {
+  for (const ranked of prioritizedCampaigns) {
+    const row = approvedById.get(ranked.campaign.id);
+    if (!row) continue;
     const campaign = row.campaign;
     if (!campaign.projectId) continue;
     const group = campaignsByProject.get(campaign.projectId) ?? [];
-    group.push(row);
+    group.push({ ...row, campaign: { ...row.campaign, displayOrder: ranked.displayOrder } });
     campaignsByProject.set(campaign.projectId, group);
   }
   res.json(ListPublicProjectsResponse.parse({
@@ -76,6 +85,7 @@ router.get("/projects", async (_req, res): Promise<void> => {
           gasPayer: snapshot.gasPayer,
           status,
           fundingExhausted: Boolean(campaignRow.completedAt),
+          displayOrder: campaign.displayOrder,
         }];
       });
       return [{ id: project.id, ...project.publishedSnapshot, campaigns }];

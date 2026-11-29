@@ -31,6 +31,7 @@ import {
   accrueReferralRewardsForTaskCompletion,
   isPositiveReferralRewardAmount,
 } from "../../lib/referral-rewards";
+import { recordCommunityActivity } from "../../lib/community-activity";
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
@@ -253,13 +254,36 @@ router.post("/project-desk/campaigns/:campaignId/tasks/:taskId/completion", asyn
     const referralRewardAmount = typeof snapshotReferralAmount === "string"
       ? snapshotReferralAmount
       : campaign.referralRewardAmount;
+    const campaignName = typeof snapshot.name === "string" ? snapshot.name : campaign.name;
+    const tokenSymbol = typeof snapshot.tokenSymbol === "string" ? snapshot.tokenSymbol : campaign.tokenSymbol;
+    await recordCommunityActivity(tx, {
+      actorUserId: account.clerkUserId,
+      countryName: account.countryName,
+      eventType: "task_completed",
+      campaignId: campaign.id,
+      campaignName,
+      tokenSymbol,
+      amount: task.rewardAmount,
+    });
+    let referralRewardAccrued = false;
     if (isPositiveReferralRewardAmount(task.rewardAmount) && isPositiveReferralRewardAmount(referralRewardAmount)) {
-      await accrueReferralRewardsForTaskCompletion(tx, {
+      referralRewardAccrued = await accrueReferralRewardsForTaskCompletion(tx, {
         campaignId: campaign.id,
         referredUserId: account.clerkUserId,
         sourceCompletionId: inserted.id,
         referralRewardAmount,
-        tokenSymbol: campaign.tokenSymbol,
+        tokenSymbol,
+      });
+    }
+    if (referralRewardAccrued) {
+      await recordCommunityActivity(tx, {
+        actorUserId: account.clerkUserId,
+        countryName: account.countryName,
+        eventType: "referral_reward_accrued",
+        campaignId: campaign.id,
+        campaignName,
+        tokenSymbol,
+        amount: null,
       });
     }
     return { completion: inserted, newlyCompleted: true };

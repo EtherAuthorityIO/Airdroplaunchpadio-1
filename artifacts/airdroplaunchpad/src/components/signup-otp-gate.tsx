@@ -2,9 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { useRequestSignupEmailOtp, useVerifySignupEmailOtp } from '@workspace/api-client-react';
 import { ArrowLeft, CheckCircle2, KeyRound, LoaderCircle, Mail, ShieldCheck } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { countryOptions } from '@/lib/country-options';
 
 type SignupOtpGateProps = {
-  onVerified: (email: string) => void;
+  onVerified: (email: string, countryCode: string) => void;
   initialEmail?: string;
   readOnlyEmail?: boolean;
 };
@@ -15,6 +16,7 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
   const requestOtp = useRequestSignupEmailOtp();
   const verifyOtp = useVerifySignupEmailOtp();
   const [email, setEmail] = useState(initialEmail);
+  const [countryCode, setCountryCode] = useState('');
   const [code, setCode] = useState('');
   const [stage, setStage] = useState<'email' | 'code'>('email');
   const [message, setMessage] = useState('');
@@ -56,7 +58,7 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
       onSuccess: (result) => {
         if (result.verified === true) {
           setMessage('Email confirmed. Continue to secure account setup.');
-          onVerified(result.email);
+          onVerified(result.email, countryCode);
           return;
         }
         setVerificationFailed(true);
@@ -101,6 +103,21 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
           <div>
             <p className="text-sm leading-6 text-muted-foreground">We’ll check your inbox before account setup. Email confirmation is a separate step from your secure sign-in.</p>
           </div>
+          <label htmlFor="signup-country" className="block text-xs font-semibold text-foreground">
+            Country
+            <select
+              id="signup-country"
+              name="countryCode"
+              required
+              value={countryCode}
+              onChange={(event) => setCountryCode(event.target.value)}
+              data-testid="select-signup-country"
+              className="mt-2 h-11 w-full rounded-lg border border-input bg-background px-3 text-sm font-normal"
+            >
+              <option value="" disabled>Select your country</option>
+              {countryOptions.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
+            </select>
+          </label>
           <label htmlFor="signup-otp-email" className="block text-xs font-semibold text-foreground">
             Email address
             <span className="relative mt-2 block">
@@ -121,7 +138,7 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
               />
             </span>
           </label>
-          <button type="submit" disabled={!normalizedEmail || requestOtp.isPending} data-testid="button-request-signup-otp" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55">
+          <button type="submit" disabled={!normalizedEmail || !countryCode || requestOtp.isPending} data-testid="button-request-signup-otp" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55">
             {requestOtp.isPending ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Requesting code</> : <>Email me a code<Mail className="h-4 w-4" aria-hidden="true" /></>}
           </button>
           {message && <p role="status" data-testid="status-signup-otp" className="rounded-lg border border-border bg-background px-3 py-2.5 text-xs leading-5 text-muted-foreground">{message}</p>}

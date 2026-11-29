@@ -19,12 +19,27 @@ import ProjectDeskPanel from '@/components/project-desk-panel';
 import AdminProjectDeskPanel from '@/components/admin-project-desk-panel';
 import OfficialCampaignAdmin from '@/components/official-campaign-admin';
 import AdminBlockchainPanel from '@/components/admin-blockchain-panel';
+import AdminCommunityActivityPanel from '@/components/admin-community-activity-panel';
+import AdminOperationsPanel from '@/components/admin-operations-panel';
+import CommunityActivityStream from '@/components/community-activity-stream';
+import SupportPage from '@/pages/support';
+import SupportInbox from '@/components/support-inbox';
 import SignupOtpGate from '@/components/signup-otp-gate';
 import { panelAccessFailureFrom, type PanelAccessFailure } from '@/lib/panel-access-error';
 
 type PanelKey = 'user' | 'project_desk' | 'admin';
 type LoginPanel = 'user' | 'owner' | 'admin';
 const referralStorageKey = 'drop-connect-referral-code';
+const registrationCountryStorageKey = 'drop-connect-registration-country';
+
+function storedRegistrationCountry(): string | undefined {
+  try {
+    const value = window.sessionStorage.getItem(registrationCountryStorageKey)?.trim().toUpperCase();
+    return value && /^[A-Z]{2}$/.test(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -154,22 +169,29 @@ function SignInPage() {
 function SignUpPage() {
   const panel = readPanel(new URLSearchParams(window.location.search).get('panel')) ?? 'user';
   const redirectUrl = `${basePath}/auth/continue?panel=${panel}`;
-  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+  const [verifiedSignup, setVerifiedSignup] = useState<{ email: string; countryCode: string } | null>(null);
 
   return (
     <AuthPageFrame>
-      {verifiedEmail ? (
+      {verifiedSignup ? (
         <SignUp
           routing="path"
           path={`${basePath}/sign-up`}
           signInUrl={`${basePath}/sign-in?panel=${panel}`}
           forceRedirectUrl={redirectUrl}
-          initialValues={{ emailAddress: verifiedEmail }}
+          initialValues={{ emailAddress: verifiedSignup.email }}
           appearance={clerkAppearance}
         />
       ) : (
         <>
-          <SignupOtpGate onVerified={setVerifiedEmail} />
+          <SignupOtpGate onVerified={(email, countryCode) => {
+            try {
+              window.sessionStorage.setItem(registrationCountryStorageKey, countryCode);
+            } catch {
+              // Server-side registration still rejects a missing country rather than silently recording a guess.
+            }
+            setVerifiedSignup({ email, countryCode });
+          }} />
           <p className="mt-5 text-center text-sm text-muted-foreground">
             Already registered?{' '}
             <Link href={`/sign-in?panel=${panel}`} className="font-semibold text-primary underline-offset-4 hover:underline">
@@ -268,10 +290,16 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
     if (started.current) return;
     started.current = true;
     const referralCode = storedReferralCode();
-    access.mutate({ data: { panel, ...(referralCode ? { referralCode } : {}) } }, {
+    const countryCode = storedRegistrationCountry();
+    access.mutate({ data: {
+      panel,
+      ...(referralCode ? { referralCode } : {}),
+      ...(countryCode ? { countryCode } : {}),
+    } }, {
       onSuccess: (result) => {
         try {
           window.sessionStorage.removeItem(referralStorageKey);
+          window.sessionStorage.removeItem(registrationCountryStorageKey);
         } catch {
           // Storage may be disabled; the server still prevents late attribution.
         }
@@ -314,7 +342,12 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           <SignupOtpGate
             initialEmail={user?.primaryEmailAddress?.emailAddress ?? ''}
             readOnlyEmail
-            onVerified={() => {
+            onVerified={(_email, countryCode) => {
+              try {
+                window.sessionStorage.setItem(registrationCountryStorageKey, countryCode);
+              } catch {
+                // The country remains required by the backend if storage is unavailable.
+              }
               started.current = false;
               setAllowed(false);
               setFailure(null);
@@ -365,8 +398,8 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
             Sign out
           </button>
         </div>
-        {panel === 'user' && <UserEmailPanel campaignId={campaignId} />}
-        {panel === 'admin' && <><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminEmailPanel /></>}
+        {panel === 'user' && <><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
+        {panel === 'admin' && <><AdminOperationsPanel /><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminCommunityActivityPanel /><AdminEmailPanel /></>}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
         <Link href="/login" data-testid="link-switch-panel" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
           Choose another panel
@@ -469,6 +502,7 @@ function ClerkRoutes() {
           <Switch>
             <Route path="/" component={HomeRedirect} />
             <Route path="/login" component={LoginChooserRoute} />
+            <Route path="/support" component={SupportPage} />
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
             <Route path="/auth/continue" component={ContinueAfterSignIn} />
@@ -481,6 +515,7 @@ function ClerkRoutes() {
           <Switch>
             <Route path="/" component={Home} />
             <Route path="/login" component={LoginChooserRoute} />
+            <Route path="/support" component={() => <Redirect to="/login" />} />
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
             <Route path="/auth/continue" component={ContinueAfterSignIn} />

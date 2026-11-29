@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import {
   AdminUpdateProjectBody,
   AdminUpdateProjectParams,
@@ -32,6 +32,7 @@ import {
   campaignFundingMonitor,
   db,
   inAppNotifications,
+  platformSettings,
   projectCampaigns,
   projectOwnerRequests,
   projects,
@@ -359,6 +360,19 @@ router.post("/admin/project-desk/campaigns/:campaignId/review", async (req, res)
   }
   const updatedAt = new Date();
   const updated = await db.transaction(async (tx) => {
+    let displayOrder = campaign.displayOrder;
+    if (parsed.data.decision === "approve" && !campaign.publishedSnapshot) {
+      const [sortSettings] = await tx.select({ campaignSortMode: platformSettings.campaignSortMode })
+        .from(platformSettings)
+        .limit(1);
+      if (sortSettings?.campaignSortMode === "manual") {
+        const [lastOrder] = await tx.select({
+          value: sql<number>`coalesce(max(${projectCampaigns.displayOrder}), -1)`,
+        }).from(projectCampaigns)
+          .where(isNotNull(projectCampaigns.publishedSnapshot));
+        displayOrder = Number(lastOrder?.value ?? -1) + 1;
+      }
+    }
     const [saved] = await tx.update(projectCampaigns).set(parsed.data.decision === "approve" ? {
       status: "approved",
       isEnabled: funding?.completedAt ? false : true,
@@ -366,6 +380,7 @@ router.post("/admin/project-desk/campaigns/:campaignId/review", async (req, res)
       reviewedBy: admin.clerkUserId,
       reviewedAt: updatedAt,
       publishedSnapshot: campaignSnapshot(campaign),
+      displayOrder,
       updatedAt,
     } : {
       status: "rejected",

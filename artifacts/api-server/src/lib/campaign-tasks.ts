@@ -52,6 +52,12 @@ function amountToUnits(value: string): bigint {
   return BigInt(whole) * TOKEN_SCALE + BigInt(fraction.padEnd(18, "0") || "0");
 }
 
+export function compareTokenAmounts(left: string, right: string): number {
+  const a = amountToUnits(left);
+  const b = amountToUnits(right);
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function sumTokenAmounts(values: readonly string[]): string {
   const total = values.reduce((sum, value) => sum + amountToUnits(value), 0n);
   const whole = total / TOKEN_SCALE;

@@ -10,6 +10,7 @@ import { HttpError } from "../middlewares/errors";
 import { normalizeEmailAddress } from "./email-address";
 import { isConfiguredSuperAdminEmail } from "./super-admin-bootstrap";
 import { attachReferralAttribution, ensureReferralLink } from "./referral-profile";
+import { countryNameFromCode, recordCommunityActivity } from "./community-activity";
 
 export interface VerifiedPrimaryEmail {
   email: string;
@@ -36,8 +37,13 @@ export async function getVerifiedPrimaryEmail(userId: string): Promise<VerifiedP
 export async function syncRegisteredAccount(
   userId: string,
   referralCode?: string,
+  countryCode?: string,
 ): Promise<{ account: AppUser; referralAttribution: "none" | "attached" | "not_applied" }> {
   const verified = await getVerifiedPrimaryEmail(userId);
+  const countryName = countryCode === undefined ? null : countryNameFromCode(countryCode);
+  if (countryCode !== undefined && !countryName) {
+    throw new HttpError(400, "INVALID_COUNTRY", "Choose a valid country.");
+  }
   try {
     return await db.transaction(async (tx) => {
       const [existing] = await tx.select().from(appUsers)
@@ -52,6 +58,7 @@ export async function syncRegisteredAccount(
             email: verified.email,
             normalizedEmail: verified.normalizedEmail,
             emailVerifiedAt: existing.emailVerifiedAt ?? verified.verifiedAt,
+            ...(existing.countryName === null && countryName ? { countryName } : {}),
             ...(isBootstrapAccount ? { role: "super_admin" as const } : {}),
           })
           .where(eq(appUsers.clerkUserId, userId))
@@ -78,12 +85,16 @@ export async function syncRegisteredAccount(
       if (!challenge) {
         throw new HttpError(403, "SIGNUP_EMAIL_OTP_REQUIRED", "Complete email verification before creating your account.");
       }
+      if (!countryName) {
+        throw new HttpError(400, "COUNTRY_REQUIRED", "Select your country to finish creating your account.");
+      }
 
       const [registered] = await tx.insert(appUsers).values({
         clerkUserId: userId,
         email: verified.email,
         normalizedEmail: verified.normalizedEmail,
         emailVerifiedAt: verified.verifiedAt,
+        countryName,
         role: isConfiguredSuperAdminEmail(verified.normalizedEmail) ? "super_admin" : "user",
       }).onConflictDoNothing().returning();
       if (!registered) {
@@ -91,6 +102,15 @@ export async function syncRegisteredAccount(
       }
 
       await ensureReferralLink(tx, userId);
+      await recordCommunityActivity(tx, {
+        actorUserId: userId,
+        countryName,
+        eventType: "user_joined",
+        campaignId: null,
+        campaignName: null,
+        tokenSymbol: null,
+        amount: null,
+      });
       const referralAttribution = await attachReferralAttribution(tx, userId, referralCode);
       await tx.update(signupEmailOtpChallenges)
         .set({ consumedAt: new Date() })

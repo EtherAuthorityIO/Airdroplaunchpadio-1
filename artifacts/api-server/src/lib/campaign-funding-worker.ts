@@ -16,9 +16,11 @@ import {
   calculateCampaignFunding,
   classifyCampaignFundingBalance,
   getCampaignFundingAlertTransition,
+  tokenAmountDifference,
 } from "./campaign-funding";
 import { BlockchainAdapterUnavailable, getBlockchainNetwork, requireBlockchainAdapter } from "./blockchain";
 import { publishedCampaignTasks, sumTokenAmounts } from "./campaign-tasks";
+import { recordCommunityActivity } from "./community-activity";
 import { logger } from "./logger";
 
 const MONITOR_INTERVAL_MS = 5 * 60 * 1000;
@@ -109,9 +111,11 @@ async function monitorCampaign(
   const accruedReferralLiabilities = referralRows
     .filter((item) => item.status === "accrued")
     .map((item) => item.rewardAmount);
+  const previous = previousRows[0];
 
   let currentContractTokenBalance: string | null = null;
   let totalDepositedTokens: string | null = null;
+  let verifiedDepositAmount: string | null = null;
   let balanceStatus: FundingStatus = "not_configured";
   let gasFundingStatus: GasFundingStatus = gasPayer === "project_owner" ? "unknown" : "not_applicable";
   let lastCheckedAt: Date | null = null;
@@ -136,6 +140,9 @@ async function monitorCampaign(
             });
             if (chainMetrics.totalDepositedTokens !== null && validAmount(chainMetrics.totalDepositedTokens)) {
               totalDepositedTokens = chainMetrics.totalDepositedTokens;
+              if (previous?.totalDepositedTokens && validAmount(previous.totalDepositedTokens)) {
+                verifiedDepositAmount = tokenAmountDifference(chainMetrics.totalDepositedTokens, previous.totalDepositedTokens);
+              }
             }
             if (chainMetrics.totalAllocatedTokens !== null && validAmount(chainMetrics.totalAllocatedTokens)) {
               totalAllocatedTokens = chainMetrics.totalAllocatedTokens;
@@ -177,7 +184,6 @@ async function monitorCampaign(
     balanceStatus = "read_failed";
   }
 
-  const previous = previousRows[0];
   const timestamp = new Date();
   const alertTransition = getCampaignFundingAlertTransition({
     balanceStatus,
@@ -228,6 +234,18 @@ async function monitorCampaign(
         updatedAt: timestamp,
       },
     });
+
+    if (verifiedDepositAmount) {
+      await recordCommunityActivity(tx, {
+        actorUserId: null,
+        countryName: null,
+        eventType: "deposit_verified",
+        campaignId: campaign.id,
+        campaignName,
+        tokenSymbol,
+        amount: verifiedDepositAmount,
+      });
+    }
 
     if (balanceStatus === "exhausted" && campaign.isEnabled) {
       await tx.update(projectCampaigns)

@@ -26,4 +26,6 @@ export interface ProjectCampaignPublic {
   gasPayer: ProjectCampaignPublicGasPayer;
   status: ProjectCampaignPublicStatus;
   fundingExhausted: boolean;
+  /** @minimum 0 */
+  displayOrder: number;
 }

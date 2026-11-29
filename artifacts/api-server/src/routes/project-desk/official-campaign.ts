@@ -135,6 +135,7 @@ function publicCampaign(campaign: ProjectCampaign | null, fundingExhausted: bool
     gasPayer: snapshot.gasPayer,
     status,
     fundingExhausted,
+    displayOrder: 0,
   };
 }
 

@@ -109,6 +109,7 @@ export const projectCampaigns = pgTable("project_campaigns", {
   campaignContractAddress: text("campaign_contract_address"),
   tokenSymbol: text("token_symbol").notNull(),
   tasks: jsonb("tasks").$type<CampaignTaskConfig[]>().notNull().default(sql`'[]'::jsonb`),
+  displayOrder: integer("display_order").notNull().default(0),
   referralRewardAmount: numeric("referral_reward_amount", { precision: 78, scale: 18 }).notNull().default("0"),
   referralRewardDetails: text("referral_reward_details"),
   tokenDistributionDetails: text("token_distribution_details").notNull(),
@@ -132,6 +133,7 @@ export const projectCampaigns = pgTable("project_campaigns", {
   index("project_campaigns_project_idx").on(table.projectId, table.createdAt),
   index("project_campaigns_owner_idx").on(table.ownerUserId, table.createdAt),
   index("project_campaigns_public_idx").on(table.isEnabled, table.isLocked, table.status, table.startsAt, table.endsAt),
+  index("project_campaigns_display_order_idx").on(table.displayOrder, table.createdAt),
 ]);
 
 export const insertProjectOwnerRequestSchema = createInsertSchema(projectOwnerRequests).omit({ id: true, createdAt: true });

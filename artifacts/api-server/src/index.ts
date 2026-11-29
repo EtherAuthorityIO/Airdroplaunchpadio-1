@@ -6,6 +6,7 @@ import { pool } from "@workspace/db";
 import type { ApiDocument } from "./lib/api-documentation";
 import { startEmailWorker } from "./lib/email-worker";
 import { startCampaignFundingMonitor } from "./lib/campaign-funding-worker";
+import { startCommunityActivityDispatcher } from "./lib/community-activity-worker";
 
 declare const __OPENAPI_DOCUMENT__: ApiDocument;
 
@@ -27,6 +28,7 @@ const server = app.listen(config.port, "0.0.0.0", (err) => {
 });
 const stopEmailWorker = startEmailWorker();
 const stopCampaignFundingMonitor = startCampaignFundingMonitor();
+const stopCommunityActivityDispatcher = startCommunityActivityDispatcher();
 
 server.requestTimeout = 15_000;
 server.headersTimeout = 10_000;
@@ -41,6 +43,7 @@ async function shutdown(signal: string): Promise<void> {
   server.close(async () => {
     stopEmailWorker();
     stopCampaignFundingMonitor();
+    stopCommunityActivityDispatcher();
     await pool.end();
     clearTimeout(timer);
     logger.info("Shutdown complete");

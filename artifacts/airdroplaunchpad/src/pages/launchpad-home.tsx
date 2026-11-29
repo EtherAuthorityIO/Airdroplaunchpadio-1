@@ -2,6 +2,8 @@ import { ArrowUpRight, Compass, ShieldCheck } from 'lucide-react';
 import { Link } from 'wouter';
 import { BrandMark } from '@/components/brand-mark';
 import CampaignDashboard from '@/components/campaign-dashboard';
+import CommunityActivityStream from '@/components/community-activity-stream';
+import PublicFooter from '@/components/public-footer';
 
 export default function LaunchpadHome() {
   return <div className="relative min-h-[100dvh] overflow-hidden bg-background">
@@ -29,10 +31,11 @@ export default function LaunchpadHome() {
         </div>
       </section>
       <CampaignDashboard />
+      <CommunityActivityStream />
     </main>
-    <footer className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-5 text-[11px] text-muted-foreground sm:px-8">
-      <span>Drop Connect · Campaigns are reviewed before appearing in discovery.</span>
-      <Link href="/login?panel=project_desk" data-testid="link-project-listing" className="font-semibold text-primary underline-offset-4 hover:underline">Apply for Project Desk</Link>
-    </footer>
+    <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
+      <div className="flex justify-end pb-4"><Link href="/login?panel=project_desk" data-testid="link-project-listing" className="font-semibold text-primary underline-offset-4 hover:underline">Apply for Project Desk</Link></div>
+      <PublicFooter />
+    </div>
   </div>;
 }

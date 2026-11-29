@@ -8,6 +8,7 @@ const actionLabels: Record<string, string> = {
   campaign_funding_balance_low: 'Campaign balance fell below one full participant allocation',
   campaign_funding_exhausted: 'Campaign automatically completed after its distribution balance was exhausted',
   campaign_gas_funding_required: 'Campaign needs additional owner-paid gas funding',
+  community_activity_settings_updated: 'Updated public activity notification settings',
 };
 
 function readableAction(action: string) {

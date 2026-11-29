@@ -389,7 +389,9 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
     return () => window.clearInterval(interval);
   }, []);
 
-  const entries = useMemo(() => (projectsQuery.data?.items ?? []).flatMap((project) => project.campaigns.map((campaign) => ({ project, campaign, status: classify(campaign, now) }))), [projectsQuery.data, now]);
+  const entries = useMemo(() => (projectsQuery.data?.items ?? [])
+    .flatMap((project) => project.campaigns.map((campaign) => ({ project, campaign, status: classify(campaign, now) })))
+    .sort((a, b) => a.campaign.displayOrder - b.campaign.displayOrder), [projectsQuery.data, now]);
   const official = officialQuery.data ? officialEntry(officialQuery.data, now) : null;
   const networks = useMemo(() => Array.from(new Set(entries.map(({ campaign }) => campaign.network).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [entries]);
   const counts = useMemo(() => entries.reduce((result, entry) => { if (entry.status !== 'paused') result[entry.status] += 1; return result; }, { active: 0, upcoming: 0, completed: 0 }), [entries]);

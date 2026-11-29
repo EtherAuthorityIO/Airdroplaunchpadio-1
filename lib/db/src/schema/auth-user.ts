@@ -12,6 +12,7 @@ export const appUsers = pgTable("app_users", {
   email: text("email"),
   normalizedEmail: text("normalized_email"),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  countryName: text("country_name"),
   marketingSubscribed: boolean("marketing_subscribed").notNull().default(false),
   marketingSubscribedAt: timestamp("marketing_subscribed_at", { withTimezone: true }),
   role: text("role", { enum: appUserRoles }).notNull().default("user"),

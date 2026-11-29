@@ -18,6 +18,11 @@ function formatTokenAmount(units: bigint): string {
   return fraction ? `${whole}.${fraction}` : whole.toString();
 }
 
+export function tokenAmountDifference(current: string, previous: string): string | null {
+  const difference = tokenUnits(current) - tokenUnits(previous);
+  return difference > 0n ? formatTokenAmount(difference) : null;
+}
+
 export function calculateCampaignFunding(input: {
   tasks: readonly Pick<CampaignTaskConfig, "rewardAmount">[];
   referralRewardAmount: string;

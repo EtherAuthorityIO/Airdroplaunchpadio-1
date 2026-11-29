@@ -77,16 +77,16 @@ export async function accrueReferralRewardsForTaskCompletion(
     referralRewardAmount: string;
     tokenSymbol: string;
   },
-): Promise<void> {
+): Promise<boolean> {
   const totalUnits = tokenAmountToUnits(input.referralRewardAmount);
-  if (totalUnits === 0n) return;
+  if (totalUnits === 0n) return false;
 
   const [directRelationship] = await tx.select({
     referrerUserId: referralRelationships.referrerUserId,
   }).from(referralRelationships)
     .where(eq(referralRelationships.referredUserId, input.referredUserId))
     .limit(1);
-  if (!directRelationship) return;
+  if (!directRelationship) return false;
 
   const ancestors = new Set([input.referredUserId]);
   const referrerIds: string[] = [];
@@ -110,5 +110,8 @@ export async function accrueReferralRewardsForTaskCompletion(
   const rows = buildReferralRewardEntries({ ...input, referrerIds });
   // The configured total is one referral event's allocation. A missing ancestor's
   // share is recorded as undistributed and is not shifted to another level.
-  await tx.insert(campaignReferralRewards).values(rows).onConflictDoNothing();
+  const inserted = await tx.insert(campaignReferralRewards).values(rows)
+    .onConflictDoNothing()
+    .returning({ status: campaignReferralRewards.status });
+  return inserted.some((reward) => reward.status === "accrued");
 }

@@ -11,4 +11,6 @@ export interface PanelAccessRequest {
   panel: PanelAccessRequestPanel;
   /** @pattern ^[A-Za-z0-9_-]{12,32}$ */
   referralCode?: string;
+  /** @pattern ^[A-Za-z]{2}$ */
+  countryCode?: string;
 }

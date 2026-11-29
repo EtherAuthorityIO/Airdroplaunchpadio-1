@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import SignupOtpGate from '../src/components/signup-otp-gate';
+import { countryOptions } from '../src/lib/country-options';
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
@@ -16,6 +17,21 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+function selectIndia() {
+  fireEvent.change(screen.getByTestId('select-signup-country'), { target: { value: 'IN' } });
+}
+
+test('offers an international country selector and requires a selection before signup verification', () => {
+  render(<SignupOtpGate onVerified={vi.fn()} />);
+  expect(countryOptions.length).toBeGreaterThan(200);
+  expect(screen.getByTestId('select-signup-country')).toBeVisible();
+  expect(screen.getByTestId('button-request-signup-otp')).toBeDisabled();
+  selectIndia();
+  expect(screen.getByTestId('button-request-signup-otp')).toBeDisabled();
+  fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'member@example.com' } });
+  expect(screen.getByTestId('button-request-signup-otp')).toBeEnabled();
+});
+
 test('shows only a safe message after requesting a code', () => {
   let resolveRequest: ((response: { message: string }) => void) | undefined;
   mocks.request.mockImplementation((_variables, handlers) => {
@@ -23,6 +39,7 @@ test('shows only a safe message after requesting a code', () => {
   });
   render(<SignupOtpGate onVerified={vi.fn()} />);
 
+  selectIndia();
   fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'Member@Example.com' } });
   fireEvent.submit(screen.getByTestId('button-request-signup-otp').closest('form')!);
 
@@ -41,6 +58,7 @@ test('explains that temporary preview codes appear in API logs without exposing 
     resolveRequest = handlers.onSuccess;
   });
   render(<SignupOtpGate onVerified={vi.fn()} />);
+  selectIndia();
   fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'Member@Example.com' } });
   fireEvent.submit(screen.getByTestId('button-request-signup-otp').closest('form')!);
   act(() => resolveRequest?.({
@@ -74,6 +92,7 @@ test('requires six numeric digits and calls onVerified only after server verific
   const onVerified = vi.fn();
   render(<SignupOtpGate onVerified={onVerified} />);
 
+  selectIndia();
   fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'member@example.com' } });
   fireEvent.submit(screen.getByTestId('button-request-signup-otp').closest('form')!);
   act(() => resolveRequest?.({ message: 'sent' }));
@@ -92,7 +111,7 @@ test('requires six numeric digits and calls onVerified only after server verific
   }, expect.any(Object));
   expect(onVerified).not.toHaveBeenCalled();
   act(() => resolveVerification?.({ email: 'member@example.com', verified: true }));
-  expect(onVerified).toHaveBeenCalledExactlyOnceWith('member@example.com');
+  expect(onVerified).toHaveBeenCalledExactlyOnceWith('member@example.com', 'IN');
 });
 
 test('does not continue when the server rejects a code and hides provider error details', () => {
@@ -106,6 +125,7 @@ test('does not continue when the server rejects a code and hides provider error 
   });
   const onVerified = vi.fn();
   render(<SignupOtpGate onVerified={onVerified} />);
+  selectIndia();
   fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'person@example.com' } });
   fireEvent.submit(screen.getByTestId('button-request-signup-otp').closest('form')!);
   act(() => resolveRequest?.({ message: 'sent' }));

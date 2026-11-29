@@ -4,6 +4,7 @@ import {
   calculateCampaignFunding,
   classifyCampaignFundingBalance,
   getCampaignFundingAlertTransition,
+  tokenAmountDifference,
 } from "../src/lib/campaign-funding";
 import { campaignFundingStatus } from "../src/routes/project-desk/public";
 
@@ -125,4 +126,10 @@ test("funding-exhausted campaigns remain in the completed section after shutdown
   const futureEnd = futureStart + 24 * 60 * 60 * 1000;
   assert.equal(campaignFundingStatus(new Date(), futureStart, futureEnd), "completed");
   assert.equal(campaignFundingStatus(null, futureStart, futureEnd), "upcoming");
+});
+
+test("verified deposit totals produce only positive exact token deltas", () => {
+  assert.equal(tokenAmountDifference("125.000000000000000001", "100"), "25.000000000000000001");
+  assert.equal(tokenAmountDifference("100", "125"), null);
+  assert.equal(tokenAmountDifference("100", "100"), null);
 });
