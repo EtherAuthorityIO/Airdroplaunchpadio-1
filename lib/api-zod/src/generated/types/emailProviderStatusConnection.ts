@@ -11,7 +11,7 @@ export type EmailProviderStatusConnection = typeof EmailProviderStatusConnection
 
 export const EmailProviderStatusConnection = {
   ready: 'ready',
-  send_only: 'send_only',
+  unconfigured: 'unconfigured',
   invalid: 'invalid',
   unavailable: 'unavailable',
 } as const;

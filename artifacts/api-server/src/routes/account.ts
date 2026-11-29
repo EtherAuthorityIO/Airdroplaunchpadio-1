@@ -25,7 +25,7 @@ import { isValidWalletAddress, walletAddressIdentity, walletAddressesEqual } fro
 import { requireAccount } from "../lib/authz";
 import { HttpError } from "../middlewares/errors";
 import { generateEmailOtp, safeEqualHex } from "../lib/email-address";
-import { getResendStatus, sendWalletAddressChangeOtpEmail } from "../lib/resend";
+import { sendWalletAddressChangeOtpEmail } from "../lib/email-delivery";
 
 const router: IRouter = Router();
 const WALLET_OTP_LIFETIME_MS = 10 * 60 * 1000;
@@ -45,7 +45,7 @@ function walletOtpSecret(): string {
 
 function walletOtpHash(secret: string, userId: string, networkId: string, address: string, code: string): string {
   return createHmac("sha256", secret)
-    .update(`${userId}:${networkId}:${walletAddressIdentity(networkId, address)}:${code}`)
+    .update(`wallet-address-change:${userId}:${networkId}:${walletAddressIdentity(networkId, address)}:${code}`)
     .digest("hex");
 }
 
@@ -174,14 +174,6 @@ router.post("/account/wallets/:networkId/change-otp", async (req, res): Promise<
   }
 
   const [settings] = await db.select().from(emailSettings).limit(1);
-  if (!settings?.senderEmail || !settings.senderName) {
-    throw new HttpError(503, "WALLET_VERIFICATION_UNAVAILABLE", "Email delivery is not configured. No wallet address was changed.");
-  }
-  const provider = await getResendStatus(settings);
-  if (!provider.senderVerified) {
-    throw new HttpError(503, "WALLET_VERIFICATION_UNAVAILABLE", "The configured email sender is not verified. No wallet address was changed.");
-  }
-
   const secret = walletOtpSecret();
   const now = new Date();
   const windowStartedAt = new Date(now.getTime() - WALLET_OTP_WINDOW_MS);

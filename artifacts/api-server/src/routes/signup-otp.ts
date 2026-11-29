@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, count, eq, gt, sql } from "drizzle-orm";
 import {
   RequestSignupEmailOtpBody,
   RequestSignupEmailOtpResponse,
@@ -21,14 +21,14 @@ import {
   normalizeEmailAddress,
   safeEqualHex,
 } from "../lib/email-address";
-import { developmentSignupOtpPreview, isDevelopmentSignupOtpLogEnabled } from "../lib/signup-otp-mode";
-import { getResendStatus, sendSignupOtpEmail } from "../lib/resend";
+import { getEmailProviderStatus, sendSignupOtpEmail, sanitizeSmtpError, smtpOptions } from "../lib/email-delivery";
 
 const router: IRouter = Router();
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const OTP_LIFETIME_MS = 10 * 60 * 1000;
 const REGISTRATION_HANDOFF_MS = 30 * 60 * 1000;
 const OTP_COOLDOWN_MS = 15 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 60 * 1000;
 
 router.use("/auth/signup-email-otp", (_req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
@@ -73,9 +73,16 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
   }
 
   const secret = otpSecret();
+  try { smtpOptions(); } catch {
+    throw new HttpError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification is not configured.");
+  }
   const now = new Date();
   const keys = rateKeys(parsed.data.email, req.ip ?? "", secret);
-  const developmentLogMode = isDevelopmentSignupOtpLogEnabled(process.env);
+  const code = generateEmailOtp();
+  const expiresAt = new Date(now.getTime() + OTP_LIFETIME_MS);
+  const resendAvailableAt = new Date(now.getTime() + RESEND_COOLDOWN_MS);
+  let challengeId: string | undefined;
+  const [settings] = await db.select().from(emailSettings).limit(1);
   await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${keys.ipHash}))`);
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${keys.accountKeyHash}))`);
@@ -88,6 +95,15 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
       ));
     if (Number(result?.total ?? 0) >= 3) {
       throw new HttpError(429, "EMAIL_VERIFICATION_RATE_LIMITED", "Try again in 15 minutes.");
+    }
+    const [recentRequest] = await tx.select({ id: signupEmailOtpRateEvents.id }).from(signupEmailOtpRateEvents)
+      .where(and(
+        eq(signupEmailOtpRateEvents.accountKeyHash, keys.accountKeyHash),
+        eq(signupEmailOtpRateEvents.kind, "request"),
+        gt(signupEmailOtpRateEvents.createdAt, new Date(now.getTime() - RESEND_COOLDOWN_MS)),
+      )).limit(1);
+    if (recentRequest) {
+      throw new HttpError(429, "EMAIL_VERIFICATION_RATE_LIMITED", "Wait one minute before requesting another verification code.");
     }
     const [failedResult] = await tx.select({ total: count() }).from(signupEmailOtpRateEvents)
       .where(and(
@@ -110,30 +126,10 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
       ipHash: keys.ipHash,
       kind: "request",
     });
-  });
-
-  const genericResponseBody = RequestSignupEmailOtpResponse.parse({
-    message: "If this address can be registered, a verification code will be sent.",
-  });
-  const [settings] = await db.select().from(emailSettings).limit(1);
-  let senderVerified = false;
-  if (settings?.senderEmail && settings.senderName) {
-    const provider = await getResendStatus(settings);
-    senderVerified = provider.senderVerified;
-  }
-  if (!senderVerified && !developmentLogMode) {
-    throw new HttpError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification is not configured.");
-  }
-  const [registered] = await db.select({ clerkUserId: appUsers.clerkUserId }).from(appUsers)
-    .where(eq(appUsers.normalizedEmail, keys.normalizedEmail)).limit(1);
-  if (registered) {
-    res.status(202).json(genericResponseBody);
-    return;
-  }
-
-  const code = generateEmailOtp();
-  const expiresAt = new Date(now.getTime() + OTP_LIFETIME_MS);
-  await db.insert(signupEmailOtpChallenges).values({
+    const [registered] = await tx.select({ clerkUserId: appUsers.clerkUserId }).from(appUsers)
+      .where(eq(appUsers.normalizedEmail, keys.normalizedEmail)).limit(1);
+    if (registered) return;
+    const [saved] = await tx.insert(signupEmailOtpChallenges).values({
     email: parsed.data.email.trim().toLowerCase(),
     normalizedEmail: keys.normalizedEmail,
     codeHash: hashEmailOtp(secret, keys.normalizedEmail, code),
@@ -153,40 +149,39 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
       consumedAt: null,
       createdAt: now,
     },
+    }).returning({ id: signupEmailOtpChallenges.id });
+    challengeId = saved?.id;
   });
-
-  let usedDevelopmentLog = false;
-  const logDevelopmentOtp = () => {
-    usedDevelopmentLog = true;
-    req.log.warn(
-      { otpCode: code, expiresAt: expiresAt.toISOString() },
-      "Temporary development signup OTP; available only in API Server logs",
-    );
-  };
-  try {
-    if (senderVerified && settings) {
-      await sendSignupOtpEmail(settings, parsed.data.email.trim().toLowerCase(), code);
-      if (developmentLogMode) logDevelopmentOtp();
-    } else {
-      logDevelopmentOtp();
+  const invalidatePendingChallenge = async () => {
+    if (challengeId) {
+      // Upserts keep the row ID: match the hash too, so a slow failed send cannot delete a newer code.
+      await db.delete(signupEmailOtpChallenges).where(and(
+        eq(signupEmailOtpChallenges.id, challengeId),
+        eq(signupEmailOtpChallenges.codeHash, hashEmailOtp(secret, keys.normalizedEmail, code)),
+      ));
     }
-  } catch {
-    if (developmentLogMode) {
-      logDevelopmentOtp();
-    } else {
-      await db.delete(signupEmailOtpChallenges)
-        .where(eq(signupEmailOtpChallenges.normalizedEmail, keys.normalizedEmail));
-      throw new HttpError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification could not be delivered.");
+  };
+  // Check global transport failures for every address, including existing accounts,
+  // without holding database/advisory locks during SMTP network operations.
+  const provider = await getEmailProviderStatus(settings);
+  if (!provider.authenticated) {
+    await invalidatePendingChallenge();
+    throw new HttpError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email delivery is temporarily unavailable. Please try again later.");
+  }
+  if (challengeId) {
+    try {
+      await sendSignupOtpEmail(settings, parsed.data.email.trim().toLowerCase(), code);
+    } catch (error) {
+      await invalidatePendingChallenge();
+      req.log.warn({ category: sanitizeSmtpError(error).category }, "Signup email delivery was not accepted");
     }
   }
-
-  const responseBody = RequestSignupEmailOtpResponse.parse({
-    ...developmentSignupOtpPreview(process.env, code, expiresAt),
-    message: usedDevelopmentLog
-      ? "If this address can be registered, the temporary code will appear in the API Server development log."
-      : genericResponseBody.message,
-  });
-  res.status(202).json(responseBody);
+  // Do not reveal account existence or recipient-specific SMTP rejection here.
+  res.status(202).json(RequestSignupEmailOtpResponse.parse({
+    message: "If this address can be registered, a verification code will be sent. Check your inbox and spam folder.",
+    expiresAt: expiresAt.toISOString(),
+    resendAvailableAt: resendAvailableAt.toISOString(),
+  }));
 });
 
 router.post("/auth/signup-email-otp/verify", async (req, res): Promise<void> => {
@@ -209,12 +204,18 @@ router.post("/auth/signup-email-otp/verify", async (req, res): Promise<void> => 
       .where(eq(signupEmailOtpChallenges.normalizedEmail, keys.normalizedEmail))
       .for("update")
       .limit(1);
-    if (!challenge || challenge.expiresAt <= now || challenge.consumedAt) {
+    if (!challenge || challenge.expiresAt <= now || challenge.consumedAt || challenge.verifiedAt) {
+      await tx.insert(signupEmailOtpRateEvents).values({
+        accountKeyHash: keys.accountKeyHash,
+        ipHash: keys.ipHash,
+        kind: "failed_verify",
+      });
       return { verified: false, limited: false };
     }
     if (challenge.cooldownUntil && challenge.cooldownUntil > now) {
       return { verified: false, limited: true };
     }
+    if (challenge.failedAttempts >= 5) return { verified: false, limited: true };
 
     const suppliedHash = hashEmailOtp(secret, keys.normalizedEmail, parsed.data.code);
     if (!safeEqualHex(challenge.codeHash, suppliedHash)) {

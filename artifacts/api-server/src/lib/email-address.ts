@@ -18,7 +18,7 @@ export function normalizeEmailAddress(value: string): string {
 }
 
 export function hashEmailOtp(secret: string, normalizedEmail: string, code: string): string {
-  return createHmac("sha256", secret).update(`${normalizedEmail}:${code}`).digest("hex");
+  return createHmac("sha256", secret).update(`signup-email-verification:${normalizedEmail}:${code}`).digest("hex");
 }
 
 export function hashRateLimitKey(secret: string, value: string): string {

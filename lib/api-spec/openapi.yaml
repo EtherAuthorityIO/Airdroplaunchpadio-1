@@ -562,7 +562,7 @@ paths:
         - ClerkSession: []
       responses:
         "200":
-          description: Sanitized Resend connection and sender-domain state
+          description: Sanitized Hostinger SMTP authentication state; not proof of inbox delivery
           content:
             application/json:
               schema:
@@ -3370,14 +3370,17 @@ components:
     EmailProviderStatus:
       type: object
       additionalProperties: false
-      required: [connection, senderDomain, senderVerified, message]
+      required: [provider, connection, senderDomain, authenticated, message]
       properties:
+        provider:
+          type: string
+          enum: [hostinger_smtp]
         connection:
           type: string
-          enum: [ready, send_only, invalid, unavailable]
+          enum: [ready, unconfigured, invalid, unavailable]
         senderDomain:
           type: [string, "null"]
-        senderVerified:
+        authenticated:
           type: boolean
         message:
           type: string
@@ -3581,22 +3584,16 @@ components:
     SignupEmailOtpRequestResponse:
       type: object
       additionalProperties: false
-      required: [message]
+      required: [message, expiresAt, resendAvailableAt]
       properties:
         message:
           type: string
-        developmentOtp:
-          type: object
-          description: Temporary testing code returned only when explicitly enabled in the development server. Never returned in production.
-          additionalProperties: false
-          required: [code, expiresAt]
-          properties:
-            code:
-              type: string
-              pattern: '^[0-9]{6}$'
-            expiresAt:
-              type: string
-              format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        resendAvailableAt:
+          type: string
+          format: date-time
     SignupEmailOtpVerify:
       type: object
       additionalProperties: false

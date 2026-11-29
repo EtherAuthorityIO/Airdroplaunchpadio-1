@@ -1153,21 +1153,29 @@ export interface EmailSettingsInput {
   replyToEmail: string | null;
 }
 
+export type EmailProviderStatusProvider = typeof EmailProviderStatusProvider[keyof typeof EmailProviderStatusProvider];
+
+
+export const EmailProviderStatusProvider = {
+  hostinger_smtp: 'hostinger_smtp',
+} as const;
+
 export type EmailProviderStatusConnection = typeof EmailProviderStatusConnection[keyof typeof EmailProviderStatusConnection];
 
 
 export const EmailProviderStatusConnection = {
   ready: 'ready',
-  send_only: 'send_only',
+  unconfigured: 'unconfigured',
   invalid: 'invalid',
   unavailable: 'unavailable',
 } as const;
 
 export interface EmailProviderStatus {
+  provider: EmailProviderStatusProvider;
   connection: EmailProviderStatusConnection;
   /** @nullable */
   senderDomain: string | null;
-  senderVerified: boolean;
+  authenticated: boolean;
   message: string;
 }
 
@@ -1375,19 +1383,10 @@ export interface SignupEmailOtpRequest {
   email: string;
 }
 
-/**
- * Temporary testing code returned only when explicitly enabled in the development server. Never returned in production.
- */
-export type SignupEmailOtpRequestResponseDevelopmentOtp = {
-  /** @pattern ^[0-9]{6}$ */
-  code: string;
-  expiresAt: string;
-};
-
 export interface SignupEmailOtpRequestResponse {
   message: string;
-  /** Temporary testing code returned only when explicitly enabled in the development server. Never returned in production. */
-  developmentOtp?: SignupEmailOtpRequestResponseDevelopmentOtp;
+  expiresAt: string;
+  resendAvailableAt: string;
 }
 
 export interface SignupEmailOtpVerify {

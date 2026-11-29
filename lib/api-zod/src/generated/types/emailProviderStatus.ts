@@ -6,11 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { EmailProviderStatusConnection } from './emailProviderStatusConnection';
+import type { EmailProviderStatusProvider } from './emailProviderStatusProvider';
 
 export interface EmailProviderStatus {
+  provider: EmailProviderStatusProvider;
   connection: EmailProviderStatusConnection;
   /** @nullable */
   senderDomain: string | null;
-  senderVerified: boolean;
+  authenticated: boolean;
   message: string;
 }

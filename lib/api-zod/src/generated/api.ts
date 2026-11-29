@@ -119,15 +119,10 @@ export const RequestSignupEmailOtpBody = zod.object({
   "email": zod.email().max(requestSignupEmailOtpBodyEmailMax)
 })
 
-export const requestSignupEmailOtpResponseDevelopmentOtpCodeRegExp = new RegExp('^[0-9]{6}$');
-
-
 export const RequestSignupEmailOtpResponse = zod.object({
   "message": zod.string(),
-  "developmentOtp": zod.object({
-  "code": zod.string().regex(requestSignupEmailOtpResponseDevelopmentOtpCodeRegExp),
-  "expiresAt": zod.coerce.date()
-}).optional().describe('Temporary testing code returned only when explicitly enabled in the development server. Never returned in production.')
+  "expiresAt": zod.coerce.date(),
+  "resendAvailableAt": zod.coerce.date()
 })
 
 
@@ -426,9 +421,10 @@ export const UpdateAdminCommunityActivitySettingsResponse = zod.object({
  * @summary Check the configured app email sender
  */
 export const GetAdminEmailStatusResponse = zod.object({
-  "connection": zod.enum(['ready', 'send_only', 'invalid', 'unavailable']),
+  "provider": zod.enum(['hostinger_smtp']),
+  "connection": zod.enum(['ready', 'unconfigured', 'invalid', 'unavailable']),
   "senderDomain": zod.string().nullable(),
-  "senderVerified": zod.boolean(),
+  "authenticated": zod.boolean(),
   "message": zod.string()
 })
 

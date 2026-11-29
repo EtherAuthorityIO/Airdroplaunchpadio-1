@@ -23,9 +23,12 @@ timeoutMs = 20000
 
 [userenv.shared]
 SUPER_ADMIN_EMAIL = "finkpaltu@gmail.com"
+SMTP_FROM_NAME = "Airdrop Launchpad"
+SMTP_HOST = "smtp.hostinger.com"
+SMTP_PORT = "465"
+SMTP_USER = "contact@airdroplaunchpad.com"
 
 [userenv.development]
-DEV_SIGNUP_OTP_LOG = "true"
 
 [nix]
 channel = "stable-25_05"

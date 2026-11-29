@@ -5,10 +5,9 @@
  * Drop Connect API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
-import type { SignupEmailOtpRequestResponseDevelopmentOtp } from './signupEmailOtpRequestResponseDevelopmentOtp';
 
 export interface SignupEmailOtpRequestResponse {
   message: string;
-  /** Temporary testing code returned only when explicitly enabled in the development server. Never returned in production. */
-  developmentOtp?: SignupEmailOtpRequestResponseDevelopmentOtp;
+  expiresAt: Date;
+  resendAvailableAt: Date;
 }

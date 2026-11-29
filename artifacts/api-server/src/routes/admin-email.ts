@@ -24,18 +24,17 @@ import {
   inAppNotifications,
 } from "@workspace/db";
 import { requireAdmin } from "../lib/authz";
-import { getResendStatus } from "../lib/resend";
+import { getEmailProviderStatus, getEmailSender } from "../lib/email-delivery";
 import { HttpError } from "../middlewares/errors";
 
 const router: IRouter = Router();
 const ROUTINE_RETENTION_MS = 15 * 24 * 60 * 60 * 1000;
 
 function emailSettingsView(settings?: typeof emailSettings.$inferSelect) {
+  const sender = getEmailSender(settings);
   return {
-    senderName: settings?.senderName ?? null,
-    senderEmail: settings?.senderEmail ?? null,
-    replyToEmail: settings?.replyToEmail ?? null,
-    configured: !!settings?.senderName && !!settings?.senderEmail,
+    ...sender,
+    configured: !!sender.senderName && !!sender.senderEmail,
   };
 }
 
@@ -56,7 +55,7 @@ function campaignView(campaign: typeof emailCampaigns.$inferSelect) {
 router.get("/admin/email/status", async (req, res): Promise<void> => {
   await requireAdmin(req);
   const [settings] = await db.select().from(emailSettings).limit(1);
-  res.json(GetAdminEmailStatusResponse.parse(await getResendStatus(settings)));
+  res.json(GetAdminEmailStatusResponse.parse(await getEmailProviderStatus(settings)));
 });
 
 router.get("/admin/activity", async (req, res): Promise<void> => {
@@ -97,6 +96,9 @@ router.put("/admin/email/settings", async (req, res): Promise<void> => {
   const replyToEmail = parsed.data.replyToEmail?.trim().toLowerCase() ?? null;
   if (!senderName || /[\r\n]/.test(senderName)) {
     throw new HttpError(400, "INVALID_EMAIL_SETTINGS", "Enter a valid sender name and email address.");
+  }
+  if (senderEmail !== getEmailSender().senderEmail) {
+    throw new HttpError(400, "INVALID_EMAIL_SETTINGS", "The sender address must match the authenticated SMTP mailbox configured in Secrets.");
   }
   const updatedAt = new Date();
   const [settings] = await db.transaction(async (tx) => {
@@ -178,11 +180,8 @@ router.post("/admin/email/campaigns", async (req, res): Promise<void> => {
   }
 
   const [settings] = await db.select().from(emailSettings).limit(1);
-  if (!settings?.senderName || !settings.senderEmail) {
-    throw new HttpError(409, "EMAIL_SENDER_NOT_CONFIGURED", "Set an email sender before creating a campaign.");
-  }
-  const provider = await getResendStatus(settings);
-  if (!provider.senderVerified) {
+  const provider = await getEmailProviderStatus(settings);
+  if (!provider.authenticated) {
     throw new HttpError(409, "EMAIL_SENDER_NOT_READY", provider.message);
   }
 

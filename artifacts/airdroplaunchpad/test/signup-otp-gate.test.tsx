@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 
 function requestPreviewCode() {
   selectIndia();
@@ -25,7 +25,7 @@ function requestPreviewCode() {
   fireEvent.submit(screen.getByTestId('button-request-signup-otp').closest('form')!);
 }
 
-test('displays a temporary code, fills the input, and still requires backend confirmation', () => {
+test('ignores injected temporary codes and requires email entry plus backend confirmation', () => {
   mocks.request.mockImplementation((_variables, handlers) => handlers.onSuccess({
     message: 'sent',
     developmentOtp: { code: '654321', expiresAt: new Date(Date.now() + 600_000).toISOString() },
@@ -33,11 +33,12 @@ test('displays a temporary code, fills the input, and still requires backend con
   const onVerified = vi.fn();
   render(<SignupOtpGate onVerified={onVerified} />);
   requestPreviewCode();
-  expect(screen.getByTestId('development-otp-code')).toHaveTextContent('654321');
-  expect(screen.getByTestId('development-otp-preview')).toHaveTextContent('Not available in production');
-  fireEvent.click(screen.getByTestId('button-use-development-otp'));
-  expect(screen.getByTestId('input-signup-otp-code')).toHaveValue('654321');
+  expect(screen.queryByTestId('development-otp-code')).not.toBeInTheDocument();
+  expect(screen.queryByTestId('development-otp-preview')).not.toBeInTheDocument();
+  expect(screen.queryByTestId('button-use-development-otp')).not.toBeInTheDocument();
+  expect(screen.getByTestId('input-signup-otp-code')).toHaveValue('');
   expect(onVerified).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByTestId('input-signup-otp-code'), { target: { value: '654321' } });
   fireEvent.submit(screen.getByTestId('button-verify-signup-otp').closest('form')!);
   expect(mocks.verify).toHaveBeenCalledWith({
     data: { email: 'preview@example.test', code: '654321' },
@@ -55,20 +56,21 @@ test('production UI does not show a preview even if the API mistakenly sends one
   expect(screen.queryByTestId('development-otp-preview')).not.toBeInTheDocument();
 });
 
-test('clears the old preview on failed resend and does not show expired codes', () => {
+test('enforces a resend countdown and reports a failed resend without revealing codes', () => {
+  vi.useFakeTimers();
   mocks.request.mockImplementationOnce((_variables, handlers) => handlers.onSuccess({
     message: 'sent',
-    developmentOtp: { code: '654321', expiresAt: new Date(Date.now() + 600_000).toISOString() },
+    resendAvailableAt: new Date(Date.now() + 60_000).toISOString(),
   })).mockImplementationOnce((_variables, handlers) => handlers.onError(new Error('Request failed')));
   render(<SignupOtpGate onVerified={vi.fn()} />);
   requestPreviewCode();
+  expect(screen.getByTestId('button-resend-signup-otp')).toBeDisabled();
+  expect(screen.getByTestId('button-resend-signup-otp')).toHaveTextContent('Resend in 60s');
+  act(() => vi.advanceTimersByTime(61_000));
+  expect(screen.getByTestId('button-resend-signup-otp')).toBeEnabled();
   fireEvent.click(screen.getByTestId('button-resend-signup-otp'));
-  expect(screen.queryByTestId('development-otp-preview')).not.toBeInTheDocument();
-  mocks.request.mockImplementationOnce((_variables, handlers) => handlers.onSuccess({
-    message: 'sent',
-    developmentOtp: { code: '654321', expiresAt: new Date(Date.now() - 1000).toISOString() },
-  }));
-  fireEvent.click(screen.getByTestId('button-resend-signup-otp'));
+  expect(mocks.request).toHaveBeenCalledTimes(2);
+  expect(screen.getByTestId('status-signup-otp')).toHaveTextContent('We could not process');
   expect(screen.queryByTestId('development-otp-preview')).not.toBeInTheDocument();
 });
 
@@ -107,7 +109,7 @@ test('shows only a safe message after requesting a code', () => {
   expect(screen.getByTestId('input-signup-otp-code')).toBeVisible();
 });
 
-test('explains that temporary preview codes appear in API logs without exposing a code', () => {
+test('does not repeat legacy messages telling people to find codes in server logs', () => {
   let resolveRequest: ((response: { message: string }) => void) | undefined;
   mocks.request.mockImplementation((_variables, handlers) => {
     resolveRequest = handlers.onSuccess;
@@ -120,9 +122,9 @@ test('explains that temporary preview codes appear in API logs without exposing 
     message: 'If this address can be registered, the temporary code will appear in the API Server development log.',
   }));
   expect(screen.getByTestId('status-signup-otp')).toHaveTextContent(
-    'check the API Server development log',
+    'If this email can be used to create an account',
   );
-  expect(screen.getByTestId('status-signup-otp')).toHaveTextContent('expires in 10 minutes');
+  expect(screen.getByTestId('status-signup-otp')).not.toHaveTextContent('API Server');
   expect(screen.getByTestId('input-signup-otp-code')).toBeVisible();
   expect(screen.getByTestId('status-signup-otp')).not.toHaveTextContent(/[0-9]{6}/);
 });

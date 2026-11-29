@@ -12,6 +12,16 @@ type SignupOtpGateProps = {
 
 const GENERIC_REQUEST_SUCCESS = 'If this email can be used to create an account, a code will be sent shortly.';
 
+function safeSignupFeedback(error: unknown, fallback: string) {
+  const data = typeof error === 'object' && error !== null && 'data' in error ? error.data : null;
+  const detail = typeof data === 'object' && data !== null && 'error' in data ? data.error : null;
+  if (typeof detail !== 'object' || detail === null || !('code' in detail)) return fallback;
+  if (detail.code === 'EMAIL_VERIFICATION_RATE_LIMITED') return 'Too many requests or attempts. Wait before resending; after repeated attempts, try again in 15 minutes.';
+  if (detail.code === 'EMAIL_VERIFICATION_UNAVAILABLE') return 'Email verification is temporarily unavailable. No testing code or bypass is available. Please try again later.';
+  if (detail.code === 'INVALID_EMAIL_CODE') return 'The code is invalid, expired, or already used. Request a new email code if needed.';
+  return fallback;
+}
+
 export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyEmail = false }: SignupOtpGateProps) {
   const privacySafeMutation = { meta: { suppressGlobalError: true } };
   const requestOtp = useRequestSignupEmailOtp({ mutation: privacySafeMutation });
@@ -25,21 +35,16 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
   const [verificationFailed, setVerificationFailed] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [developmentOtp, setDevelopmentOtp] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [resendAvailableAt, setResendAvailableAt] = useState(0);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
 
   useEffect(() => {
-    if (!developmentOtp) return;
-    const timeout = window.setTimeout(() => setDevelopmentOtp(null),
-      Math.max(0, Date.parse(developmentOtp.expiresAt) - Date.now()));
-    return () => window.clearTimeout(timeout);
-  }, [developmentOtp]);
-
-  const showDevelopmentOtp = (preview?: { code: string; expiresAt: string }) => {
-    const enabled = import.meta.env.DEV && preview && /^[0-9]{6}$/.test(preview.code)
-      && Date.parse(preview.expiresAt) > Date.now();
-    setDevelopmentOtp(enabled ? preview : null);
-    return Boolean(enabled);
-  };
+    const update = () => setRemainingSeconds(Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000)));
+    update();
+    if (!resendAvailableAt) return;
+    const interval = window.setInterval(update, 1_000);
+    return () => window.clearInterval(interval);
+  }, [resendAvailableAt]);
 
   const normalizedEmail = email.trim().toLowerCase();
   const copyFeedback = async () => {
@@ -58,22 +63,18 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
     setCopied(false);
     setVerificationFailed(false);
     setRequestComplete(false);
-    setDevelopmentOtp(null);
     requestOtp.mutate({ data: { email: normalizedEmail } }, {
       onSuccess: (result) => {
         setRequestComplete(true);
         setStage('code');
         setCode('');
-        setMessage(showDevelopmentOtp(result.developmentOtp)
-          ? 'Testing mode: your temporary code is shown below. Enter it to continue.'
-          : result.message === 'If this address can be registered, the temporary code will appear in the API Server development log.'
-          ? 'For this preview, check the API Server development log for your temporary six-digit code. It expires in 10 minutes.'
-          : GENERIC_REQUEST_SUCCESS);
+        setResendAvailableAt(Date.parse(result.resendAvailableAt) || Date.now() + 60_000);
+        setMessage(GENERIC_REQUEST_SUCCESS);
       },
-      onError: () => {
+      onError: (error) => {
         // Never surface provider or account-specific details at the signup boundary.
         setHasError(true);
-        setMessage('We could not process that request right now. Please try again shortly.');
+        setMessage(safeSignupFeedback(error, 'We could not process that request right now. Please try again shortly.'));
       },
     });
   };
@@ -94,7 +95,6 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
     verifyOtp.mutate({ data: { email: normalizedEmail, code } }, {
       onSuccess: (result) => {
         if (result.verified === true) {
-          setDevelopmentOtp(null);
           setMessage('Email confirmed. Continue to secure account setup.');
           onVerified(result.email, countryCode);
           return;
@@ -103,10 +103,10 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
         setHasError(true);
         setMessage('That code could not be verified. Check it and try again.');
       },
-      onError: () => {
+      onError: (error) => {
         setVerificationFailed(true);
         setHasError(true);
-        setMessage('That code could not be verified. Check it and try again.');
+        setMessage(safeSignupFeedback(error, 'That code could not be verified. Check it and try again.'));
       },
     });
   };
@@ -117,20 +117,16 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
     setCopied(false);
     setVerificationFailed(false);
     setRequestComplete(false);
-    setDevelopmentOtp(null);
     requestOtp.mutate({ data: { email: normalizedEmail } }, {
       onSuccess: (result) => {
         setCode('');
         setRequestComplete(true);
-        setMessage(showDevelopmentOtp(result.developmentOtp)
-          ? 'Testing mode: your new temporary code is shown below. The previous code no longer works.'
-          : result.message === 'If this address can be registered, the temporary code will appear in the API Server development log.'
-          ? 'For this preview, check the API Server development log for your temporary six-digit code. It expires in 10 minutes.'
-          : GENERIC_REQUEST_SUCCESS);
+        setResendAvailableAt(Date.parse(result.resendAvailableAt) || Date.now() + 60_000);
+        setMessage(GENERIC_REQUEST_SUCCESS);
       },
-      onError: () => {
+      onError: (error) => {
         setHasError(true);
-        setMessage('We could not process that request right now. Please try again shortly.');
+        setMessage(safeSignupFeedback(error, 'We could not process that request right now. Please try again shortly.'));
       },
     });
   };
@@ -203,13 +199,7 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
             </div>
           </div>
           {requestComplete && message && <p role="status" data-testid="status-signup-otp" className="rounded-lg border border-primary/15 bg-primary/[.04] px-3 py-2.5 text-xs leading-5 text-muted-foreground">{message}</p>}
-          {import.meta.env.DEV && developmentOtp && <aside aria-label="Temporary testing OTP" className="rounded-xl border border-amber-500/40 bg-amber-50 p-4 text-amber-950" data-testid="development-otp-preview">
-            <p className="text-xs font-bold uppercase tracking-wide">Temporary testing mode</p>
-            <p className="mt-2 text-sm">Your test verification code</p>
-            <p className="mt-2 select-all font-mono text-3xl font-bold tracking-[.25em]" data-testid="development-otp-code">{developmentOtp.code}</p>
-            <p className="mt-2 text-xs leading-5">Valid until {new Date(developmentOtp.expiresAt).toLocaleTimeString()}. This tests the signup flow; it does not prove ownership of this email. Not available in production.</p>
-            <button type="button" onClick={() => setCode(developmentOtp.code)} className="mt-3 min-h-10 rounded-lg border border-amber-700/30 bg-white px-3 text-sm font-semibold" data-testid="button-use-development-otp">Use this test code</button>
-          </aside>}
+          <p className="text-xs leading-5 text-muted-foreground">Codes expire after 10 minutes and work once only. Check your inbox and spam folder. A new code invalidates the previous one.</p>
           <label htmlFor="signup-otp-code" className="block text-xs font-semibold text-foreground">
             Verification code
             <Input
@@ -240,12 +230,12 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
           </label>
           {message && message !== GENERIC_REQUEST_SUCCESS && !requestComplete && <div id="signup-otp-feedback" role={hasError ? 'alert' : 'status'} data-testid="status-signup-otp" className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2.5 text-xs leading-5 ${hasError ? 'border-destructive/20 bg-destructive/[.04] text-destructive' : 'border-primary/15 bg-primary/[.04] text-primary'}`}><span className="min-w-0 flex-1">{message}</span>{hasError && <button type="button" onClick={() => void copyFeedback()} className="inline-flex items-center gap-1 rounded-md border border-current/20 px-2 py-1 font-semibold"><Copy className="h-3 w-3" />{copied ? 'Copied' : 'Copy details'}</button>}</div>}
           {message === 'Email confirmed. Continue to secure account setup.' && <p role="status" data-testid="status-signup-otp-success" className="inline-flex items-center gap-2 text-xs font-semibold text-primary"><CheckCircle2 className="h-4 w-4" />Email confirmed</p>}
-          <button type="submit" disabled={code.length !== 6 || verifyOtp.isPending} data-testid="button-verify-signup-otp" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55">
+          <button type="submit" disabled={code.length !== 6 || verifyOtp.isPending || requestOtp.isPending} data-testid="button-verify-signup-otp" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55">
             {verifyOtp.isPending ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Checking code</> : <>Confirm email<ShieldCheck className="h-4 w-4" aria-hidden="true" /></>}
           </button>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-            {!readOnlyEmail && <button type="button" disabled={requestOtp.isPending} onClick={() => { setStage('email'); setCode(''); setMessage(''); setHasError(false); setVerificationFailed(false); setCopied(false); setDevelopmentOtp(null); }} data-testid="button-change-signup-email" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Change email</button>}
-            <button type="button" disabled={requestOtp.isPending} onClick={resendCode} data-testid="button-resend-signup-otp" className="text-xs font-semibold text-primary underline-offset-4 hover:underline">{requestOtp.isPending ? 'Requesting…' : 'Send a new code'}</button>
+            {!readOnlyEmail && <button type="button" disabled={requestOtp.isPending || verifyOtp.isPending} onClick={() => { setStage('email'); setCode(''); setMessage(''); setHasError(false); setVerificationFailed(false); setCopied(false); }} data-testid="button-change-signup-email" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Change email</button>}
+            <button type="button" disabled={requestOtp.isPending || verifyOtp.isPending || remainingSeconds > 0} onClick={resendCode} data-testid="button-resend-signup-otp" className="text-xs font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50">{requestOtp.isPending ? 'Requesting…' : remainingSeconds > 0 ? `Resend in ${remainingSeconds}s` : 'Send a new code'}</button>
           </div>
         </form>
       )}

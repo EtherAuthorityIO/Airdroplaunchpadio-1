@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { and, count, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import {
   adminActivity,
@@ -10,11 +9,12 @@ import {
   signupEmailOtpRateEvents,
 } from "@workspace/db";
 import { logger } from "./logger";
-import { sendResendBatch } from "./resend";
+import { sendAdminEmail } from "./email-delivery";
 
 const ROUTINE_RETENTION_MS = 15 * 24 * 60 * 60 * 1000;
 const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
-const BATCH_SIZE = 100;
+// SMTP has no batch idempotency API. Persist each acceptance before handling another recipient.
+const BATCH_SIZE = 1;
 const TICK_MS = 1_000;
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -76,14 +76,12 @@ async function processEmailQueue(): Promise<void> {
     return;
   }
 
-  let sendingCampaign = campaign;
   if (campaign.status === "queued") {
     const [updated] = await db.update(emailCampaigns)
       .set({ status: "sending", updatedAt: new Date() })
       .where(eq(emailCampaigns.id, campaign.id))
       .returning();
     if (!updated) return;
-    sendingCampaign = updated;
   }
 
   const ids = recipients.map((recipient) => recipient.id);
@@ -93,20 +91,10 @@ async function processEmailQueue(): Promise<void> {
 
   const [settings] = await db.select().from(emailSettings).limit(1);
   try {
-    if (!settings?.senderName || !settings.senderEmail) {
-      throw new Error("sender_not_configured");
+    const providerResults: Array<{ id: string }> = [];
+    for (const recipient of recipients) {
+      providerResults.push(await sendAdminEmail(settings, recipient.email, campaign.subject, campaign.body));
     }
-    const fingerprint = createHash("sha256").update(ids.join(",")).digest("hex").slice(0, 24);
-    const idempotencyKey = `drop-connect-${campaign.id}-${sendingCampaign.updatedAt.getTime()}-${fingerprint}`;
-    const providerResults = await sendResendBatch(
-      settings,
-      recipients.map((recipient) => ({
-        email: recipient.email,
-        subject: campaign.subject,
-        body: campaign.body,
-      })),
-      idempotencyKey,
-    );
     await Promise.all(recipients.map((recipient, index) =>
       db.update(emailCampaignRecipients).set({
         status: "sent",
