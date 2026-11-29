@@ -21,7 +21,7 @@ import {
   normalizeEmailAddress,
   safeEqualHex,
 } from "../lib/email-address";
-import { isDevelopmentSignupOtpLogEnabled } from "../lib/signup-otp-mode";
+import { developmentSignupOtpPreview, isDevelopmentSignupOtpLogEnabled } from "../lib/signup-otp-mode";
 import { getResendStatus, sendSignupOtpEmail } from "../lib/resend";
 
 const router: IRouter = Router();
@@ -29,6 +29,11 @@ const RATE_WINDOW_MS = 15 * 60 * 1000;
 const OTP_LIFETIME_MS = 10 * 60 * 1000;
 const REGISTRATION_HANDOFF_MS = 30 * 60 * 1000;
 const OTP_COOLDOWN_MS = 15 * 60 * 1000;
+
+router.use("/auth/signup-email-otp", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 
 function otpSecret(): string {
   const secret = process.env.SESSION_SECRET;
@@ -176,6 +181,7 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
   }
 
   const responseBody = RequestSignupEmailOtpResponse.parse({
+    ...developmentSignupOtpPreview(process.env, code, expiresAt),
     message: usedDevelopmentLog
       ? "If this address can be registered, the temporary code will appear in the API Server development log."
       : genericResponseBody.message,

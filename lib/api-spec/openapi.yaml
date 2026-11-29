@@ -3585,6 +3585,18 @@ components:
       properties:
         message:
           type: string
+        developmentOtp:
+          type: object
+          description: Temporary testing code returned only when explicitly enabled in the development server. Never returned in production.
+          additionalProperties: false
+          required: [code, expiresAt]
+          properties:
+            code:
+              type: string
+              pattern: '^[0-9]{6}$'
+            expiresAt:
+              type: string
+              format: date-time
     SignupEmailOtpVerify:
       type: object
       additionalProperties: false

@@ -163,6 +163,7 @@ export * from './referralRewardRecordStatus';
 export * from './referralRewardTotal';
 export * from './signupEmailOtpRequest';
 export * from './signupEmailOtpRequestResponse';
+export * from './signupEmailOtpRequestResponseDevelopmentOtp';
 export * from './signupEmailOtpVerified';
 export * from './signupEmailOtpVerify';
 export * from './supportConversation';

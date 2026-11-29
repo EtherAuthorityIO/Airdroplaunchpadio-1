@@ -20,7 +20,7 @@ const openApiDocument = {
   paths: {},
 };
 
-test("development signup OTP is available in private logs, not in the response", async () => {
+test("development signup OTP preview matches the real challenge and is not cached", async () => {
   const originalEnv = {
     APP_ENV: process.env.APP_ENV,
     NODE_ENV: process.env.NODE_ENV,
@@ -74,7 +74,7 @@ test("development signup OTP is available in private logs, not in the response",
       response.body.message,
       "If this address can be registered, the temporary code will appear in the API Server development log.",
     );
-    assert.doesNotMatch(JSON.stringify(response.body), /\b\d{6}\b/);
+    assert.equal(response.headers["cache-control"], "no-store");
 
     const logLine = logOutput.split("\n").find((line) =>
       line.includes("Temporary development signup OTP"),
@@ -82,6 +82,8 @@ test("development signup OTP is available in private logs, not in the response",
     assert.ok(logLine, "the API logger should capture the temporary code");
     const entry = JSON.parse(logLine) as { otpCode?: string; expiresAt?: string };
     assert.match(entry.otpCode ?? "", /^\d{6}$/);
+    assert.equal(response.body.developmentOtp.code, entry.otpCode);
+    assert.equal(response.body.developmentOtp.expiresAt, entry.expiresAt);
     assert.ok(Date.parse(entry.expiresAt ?? ""));
     assert.ok(!logOutput.includes(email), "the log must not contain the email address");
 

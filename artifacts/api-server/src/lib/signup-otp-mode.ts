@@ -12,3 +12,13 @@ export function isDevelopmentSignupOtpLogEnabled(
     && env.NODE_ENV === "development"
     && env.DEV_SIGNUP_OTP_LOG === "true";
 }
+
+export function developmentSignupOtpPreview(
+  env: SignupOtpModeEnvironment,
+  code: string,
+  expiresAt: Date,
+) {
+  return isDevelopmentSignupOtpLogEnabled(env)
+    ? { developmentOtp: { code, expiresAt: expiresAt.toISOString() } }
+    : {};
+}

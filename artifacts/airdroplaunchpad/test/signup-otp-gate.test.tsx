@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import SignupOtpGate from '../src/components/signup-otp-gate';
 import { countryOptions } from '../src/lib/country-options';
@@ -15,6 +15,61 @@ vi.mock('@workspace/api-client-react', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+function requestPreviewCode() {
+  selectIndia();
+  fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'preview@example.test' } });
+  fireEvent.submit(screen.getByTestId('button-request-signup-otp').closest('form')!);
+}
+
+test('displays a temporary code, fills the input, and still requires backend confirmation', () => {
+  mocks.request.mockImplementation((_variables, handlers) => handlers.onSuccess({
+    message: 'sent',
+    developmentOtp: { code: '654321', expiresAt: new Date(Date.now() + 600_000).toISOString() },
+  }));
+  const onVerified = vi.fn();
+  render(<SignupOtpGate onVerified={onVerified} />);
+  requestPreviewCode();
+  expect(screen.getByTestId('development-otp-code')).toHaveTextContent('654321');
+  expect(screen.getByTestId('development-otp-preview')).toHaveTextContent('Not available in production');
+  fireEvent.click(screen.getByTestId('button-use-development-otp'));
+  expect(screen.getByTestId('input-signup-otp-code')).toHaveValue('654321');
+  expect(onVerified).not.toHaveBeenCalled();
+  fireEvent.submit(screen.getByTestId('button-verify-signup-otp').closest('form')!);
+  expect(mocks.verify).toHaveBeenCalledWith({
+    data: { email: 'preview@example.test', code: '654321' },
+  }, expect.any(Object));
+});
+
+test('production UI does not show a preview even if the API mistakenly sends one', () => {
+  vi.stubEnv('DEV', false);
+  mocks.request.mockImplementation((_variables, handlers) => handlers.onSuccess({
+    message: 'sent',
+    developmentOtp: { code: '654321', expiresAt: new Date(Date.now() + 600_000).toISOString() },
+  }));
+  render(<SignupOtpGate onVerified={vi.fn()} />);
+  requestPreviewCode();
+  expect(screen.queryByTestId('development-otp-preview')).not.toBeInTheDocument();
+});
+
+test('clears the old preview on failed resend and does not show expired codes', () => {
+  mocks.request.mockImplementationOnce((_variables, handlers) => handlers.onSuccess({
+    message: 'sent',
+    developmentOtp: { code: '654321', expiresAt: new Date(Date.now() + 600_000).toISOString() },
+  })).mockImplementationOnce((_variables, handlers) => handlers.onError(new Error('Request failed')));
+  render(<SignupOtpGate onVerified={vi.fn()} />);
+  requestPreviewCode();
+  fireEvent.click(screen.getByTestId('button-resend-signup-otp'));
+  expect(screen.queryByTestId('development-otp-preview')).not.toBeInTheDocument();
+  mocks.request.mockImplementationOnce((_variables, handlers) => handlers.onSuccess({
+    message: 'sent',
+    developmentOtp: { code: '654321', expiresAt: new Date(Date.now() - 1000).toISOString() },
+  }));
+  fireEvent.click(screen.getByTestId('button-resend-signup-otp'));
+  expect(screen.queryByTestId('development-otp-preview')).not.toBeInTheDocument();
 });
 
 function selectIndia() {

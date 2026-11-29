@@ -119,8 +119,15 @@ export const RequestSignupEmailOtpBody = zod.object({
   "email": zod.email().max(requestSignupEmailOtpBodyEmailMax)
 })
 
+export const requestSignupEmailOtpResponseDevelopmentOtpCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
 export const RequestSignupEmailOtpResponse = zod.object({
-  "message": zod.string()
+  "message": zod.string(),
+  "developmentOtp": zod.object({
+  "code": zod.string().regex(requestSignupEmailOtpResponseDevelopmentOtpCodeRegExp),
+  "expiresAt": zod.coerce.date()
+}).optional().describe('Temporary testing code returned only when explicitly enabled in the development server. Never returned in production.')
 })
 
 

@@ -1375,8 +1375,19 @@ export interface SignupEmailOtpRequest {
   email: string;
 }
 
+/**
+ * Temporary testing code returned only when explicitly enabled in the development server. Never returned in production.
+ */
+export type SignupEmailOtpRequestResponseDevelopmentOtp = {
+  /** @pattern ^[0-9]{6}$ */
+  code: string;
+  expiresAt: string;
+};
+
 export interface SignupEmailOtpRequestResponse {
   message: string;
+  /** Temporary testing code returned only when explicitly enabled in the development server. Never returned in production. */
+  developmentOtp?: SignupEmailOtpRequestResponseDevelopmentOtp;
 }
 
 export interface SignupEmailOtpVerify {
