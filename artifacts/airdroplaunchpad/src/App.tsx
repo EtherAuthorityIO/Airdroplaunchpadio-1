@@ -216,7 +216,8 @@ function AuthLoading({ label }: { label: string }) {
   );
 }
 
-function AccessDenied({ panel }: { panel: PanelKey }) {
+function AccessDenied({ panel, details }: { panel: PanelKey; details: string }) {
+  const { user } = useUser();
   const label = panel === 'project_desk' ? 'Project Desk' : panel === 'admin' ? 'Admin Panel' : 'User Panel';
   if (panel === 'project_desk') {
     return (
@@ -233,18 +234,17 @@ function AccessDenied({ panel }: { panel: PanelKey }) {
   }
   return (
     <AuthPageFrame>
-      <section className="rounded-2xl border border-card-border bg-card p-7 shadow-sm sm:p-9" data-testid="section-access-denied">
-        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-100 text-amber-800">
-          <CircleAlert className="h-6 w-6" aria-hidden="true" />
-        </div>
-        <h1 className="font-display mt-5 text-2xl font-bold" data-testid="heading-access-denied">Access not available</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground" data-testid="text-access-denied">
-          Your account is signed in, but it does not have permission to open the {label}. Selecting a panel does not grant access.
-        </p>
+      <SessionRecovery
+        reason="permission"
+        signInPath={`${basePath}/sign-in?panel=${panel}`}
+        signedInEmail={user?.primaryEmailAddress?.emailAddress}
+        panelLabel={label}
+        details={details || `The server did not grant access to ${label}.`}
+      >
         <Link href="/login" data-testid="link-return-to-panels" className="mt-6 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
           Return to panel choices
         </Link>
-      </section>
+      </SessionRecovery>
     </AuthPageFrame>
   );
 }
@@ -330,7 +330,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
       },
       onError: (error) => {
         const accessFailure = panelAccessFailureFrom(error);
-        if (accessFailure === 'service' || accessFailure === 'authentication') setAccessErrorDetails(safeErrorDetails(error));
+        setAccessErrorDetails(safeErrorDetails(error));
         if (accessFailure === 'denied') {
           try {
             window.sessionStorage.removeItem(referralStorageKey);
@@ -350,7 +350,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
   if (failure === 'authentication') {
     return <AuthPageFrame><SessionRecovery signInPath={`${basePath}/sign-in?panel=${panel}`} details={accessErrorDetails} /></AuthPageFrame>;
   }
-  if (failure === 'denied') return <AccessDenied panel={panel} />;
+  if (failure === 'denied') return <AccessDenied panel={panel} details={accessErrorDetails} />;
   if (failure === 'signup_otp') {
     return (
       <AuthPageFrame>
