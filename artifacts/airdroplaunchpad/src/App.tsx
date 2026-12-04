@@ -3,7 +3,8 @@ import { ClerkLoading, ClerkProvider, Show, SignIn, SignUp, useAuth, useClerk, u
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, CircleAlert, Copy, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
+import { CircleAlert, Copy, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
+import { BrandLogo } from '@/components/brand-mark';
 import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { useCheckPanelAccess } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -416,9 +417,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
   return (
     <main className="min-h-[100dvh] bg-background px-5 py-10 sm:px-8">
       <section className={`mx-auto rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-8 ${panel !== 'user' ? 'max-w-7xl' : 'max-w-6xl'}`} data-testid={`section-panel-${panel}`}>
-        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
-          <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-        </div>
+        <Link href="/" className="inline-block py-3" aria-label="Airdrop Launchpad home"><BrandLogo /></Link>
         <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Airdrop Launchpad</p>
@@ -471,17 +470,17 @@ const clerkAppearance = {
   options: {
     logoPlacement: 'inside' as const,
     logoLinkUrl: basePath || '/',
-    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+    logoImageUrl: `${window.location.origin}${basePath}/brand/logo-full-colour.png`,
   },
   variables: {
-    colorPrimary: '#176b64',
-    colorForeground: '#182d35',
-    colorMutedForeground: '#60747b',
+    colorPrimary: '#367069',
+    colorForeground: '#1F2E31',
+    colorMutedForeground: '#5C6E70',
     colorDanger: '#b63545',
     colorBackground: '#ffffff',
-    colorInput: '#f6faf9',
-    colorInputForeground: '#182d35',
-    colorNeutral: '#182d35',
+    colorInput: '#F6F9F8',
+    colorInputForeground: '#1F2E31',
+    colorNeutral: '#1F2E31',
     fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
     borderRadius: '0.8rem',
   },
@@ -490,20 +489,20 @@ const clerkAppearance = {
     cardBox: 'bg-white rounded-2xl w-[440px] max-w-full overflow-hidden border border-[#d8e5e2] shadow-[0_20px_60px_-36px_rgba(20,67,66,.38)]',
     card: '!shadow-none !border-0 !bg-transparent !rounded-none',
     footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    headerTitle: 'text-[#182d35] font-bold',
+    headerTitle: 'text-[#1F2E31] font-bold',
     headerSubtitle: 'text-[#60747b]',
     socialButtonsBlockButtonText: 'text-[#182d35]',
     formFieldLabel: 'text-[#31494f]',
-    footerActionLink: 'text-[#176b64] font-semibold',
+    footerActionLink: 'text-[#367069] font-semibold',
     footerActionText: 'text-[#60747b]',
     dividerText: 'text-[#60747b]',
     identityPreviewEditButton: 'text-[#176b64]',
     formFieldSuccessText: 'text-[#176b64]',
     alertText: 'text-[#8e2635]',
     logoBox: 'mb-3',
-    logoImage: 'max-h-10',
+    logoImage: 'h-auto w-56 min-w-[120px] max-h-none object-contain',
     socialButtonsBlockButton: 'border-[#d8e5e2] bg-white hover:bg-[#f4f9f7]',
-    formButtonPrimary: 'bg-[#176b64] hover:bg-[#125a54] text-white',
+    formButtonPrimary: 'bg-[#367069] hover:bg-[#223E44] text-white',
     formFieldInput: 'border-[#cfddda] bg-[#f6faf9] text-[#182d35]',
     footerAction: 'pt-4',
     dividerLine: 'bg-[#d8e5e2]',

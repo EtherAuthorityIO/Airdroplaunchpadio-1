@@ -1,6 +1,6 @@
 import { ArrowUpRight, Compass, ShieldCheck } from 'lucide-react';
 import { Link } from 'wouter';
-import { BrandMark } from '@/components/brand-mark';
+import { BrandLogo } from '@/components/brand-mark';
 import CampaignDashboard from '@/components/campaign-dashboard';
 import CommunityActivityStream from '@/components/community-activity-stream';
 import PublicFooter from '@/components/public-footer';
@@ -10,8 +10,8 @@ export default function LaunchpadHome() {
     <div className="pointer-events-none absolute inset-x-0 top-0 h-[560px] grid-field" aria-hidden="true" />
     <header className="relative mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
       <Link href="/" className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="link-home-brand">
-        <BrandMark />
-        <span className="font-display text-lg font-bold">Airdrop Launchpad</span>
+        <BrandLogo />
+        <span className="sr-only">Airdrop Launchpad</span>
       </Link>
       <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-3">
         <Link href="/login?panel=project_desk" data-testid="link-submit-campaign" className="hidden rounded-lg border border-border bg-card px-3.5 py-2.5 text-xs font-semibold transition hover:bg-secondary sm:inline-flex">Project Desk</Link>

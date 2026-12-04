@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 @layer theme, base, clerk, components, utilities;
 @import 'tailwindcss';
 @import '@clerk/themes/shadcn.css';
@@ -81,9 +81,9 @@
   --elevate-1: rgba(0, 0, 0, 0.03);
   --elevate-2: rgba(0, 0, 0, 0.08);
 
-  --background: 164 25% 97%;
-  --foreground: 190 30% 15%;
-  --border: 158 19% 86%;
+  --background: 160 20% 97.1%;
+  --foreground: 190 22.5% 15.7%;
+  --border: 157.5 13.3% 88.2%;
   --card: 160 24% 99%;
   --card-foreground: 190 30% 15%;
   --card-border: 158 19% 86%;
@@ -100,12 +100,12 @@
   --popover: 160 24% 99%;
   --popover-foreground: 190 30% 15%;
   --popover-border: 158 19% 86%;
-  --primary: 174 65% 27%;
+  --primary: 172.8 34.9% 32.5%;
   --primary-foreground: 150 30% 98%;
-  --secondary: 162 25% 90%;
+  --secondary: 130.9 20.8% 89.6%;
   --secondary-foreground: 174 55% 22%;
   --muted: 162 20% 92%;
-  --muted-foreground: 185 13% 39%;
+  --muted-foreground: 186 9.8% 40%;
   --accent: 38 55% 88%;
   --accent-foreground: 27 45% 25%;
   --destructive: 354 58% 43%;
@@ -121,7 +121,7 @@
   --chart-5: 148 28% 38%;
 
   --app-font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --app-font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
+  --app-font-display: 'Instrument Sans', 'Plus Jakarta Sans', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --radius: 0.75rem; /* 8px */

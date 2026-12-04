@@ -5,6 +5,7 @@ import { SiDiscord, SiFacebook, SiInstagram, SiMedium, SiTelegram, SiX, SiYoutub
 import { FaLinkedinIn } from 'react-icons/fa6';
 import type { IconType } from 'react-icons';
 import QueryErrorNotice from '@/components/query-error-notice';
+import { BrandLogo } from '@/components/brand-mark';
 
 const socialIcons: Record<string, IconType> = {
   telegram: SiTelegram,
@@ -20,6 +21,7 @@ const readable = (value: string) => value === 'x' ? 'X' : value.charAt(0).toUppe
 export default function PublicFooter() {
   const settings = useGetPublicFooterSettings({ query: { queryKey: getGetPublicFooterSettingsQueryKey() } });
   return <footer className="relative mx-auto flex max-w-7xl flex-col gap-5 border-t border-border px-5 py-7 text-[11px] text-muted-foreground sm:px-8">
+    <Link href="/" aria-label="Airdrop Launchpad home" className="w-fit py-3"><BrandLogo /></Link>
     {settings.isLoading ? <div role="status" aria-label="Loading footer settings" className="skeleton h-8 w-full rounded-lg" /> : settings.isError ? <div className="space-y-3"><QueryErrorNotice title="Footer settings could not load." error={settings.error} onRetry={() => settings.refetch()} /><div className="flex flex-wrap gap-4"><Link href="/support?mode=chat" className="font-semibold text-primary underline-offset-4 hover:underline">Live chat</Link><Link href="/support?mode=query" className="font-semibold text-primary underline-offset-4 hover:underline">Submit a query</Link></div></div> : settings.data && <>
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <div className="max-w-xl"><p className="leading-5">{settings.data.footerText}</p><p className="mt-2 text-[10px]">Campaign details are displayed as configured and reviewed; funding status is not a guarantee of future availability.</p></div>

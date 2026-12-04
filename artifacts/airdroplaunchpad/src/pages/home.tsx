@@ -3,7 +3,7 @@ import { useGetFoundationStatus } from '@workspace/api-client-react';
 import type { FoundationCheck, FoundationStatus } from '@workspace/api-client-react';
 import { formatDistanceToNowStrict, format } from 'date-fns';
 import { CheckCircle2, XCircle, RefreshCw, BookOpen, HeartPulse, Activity, AlertTriangle, ArrowUpRight } from 'lucide-react';
-import { BrandMark } from '@/components/brand-mark';
+import { BrandLogo } from '@/components/brand-mark';
 import { Link } from 'wouter';
 
 const REFRESH_MS = 30_000;
@@ -111,8 +111,7 @@ export default function Home() {
 
       <header className="relative mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-3">
-          <BrandMark />
-          <span className="font-display text-lg font-bold" data-testid="text-brand">Drop <span className="text-primary">Connect</span></span>
+          <span data-testid="text-brand"><BrandLogo /></span>
         </div>
         <div className="flex items-center gap-3">
           <span className="hidden rounded-full border border-primary/20 bg-secondary px-3 py-1 font-mono text-xs text-secondary-foreground sm:inline-flex" data-testid="text-phase">

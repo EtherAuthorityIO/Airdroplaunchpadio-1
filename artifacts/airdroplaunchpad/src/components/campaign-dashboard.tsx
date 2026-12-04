@@ -1,3 +1,4 @@
+import { BrandMark } from '@/components/brand-mark';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
@@ -88,7 +89,7 @@ function OfficialCampaignRow({ data, now }: { data: OfficialCampaignPublicRespon
     <div className="grid gap-4 p-4 pl-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-5 sm:pl-6">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#173f45] px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[.12em] text-[#f3f4e8]">Official · Airdrop Launchpad</span><span className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${statusStyle}`} data-testid="status-official-campaign">{status}</span></div>
-        <div className="mt-3 flex items-center gap-3"><span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#dcebe1] font-display text-lg font-bold text-[#176b64]">A</span><div className="min-w-0"><p className="font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">Permanent launch campaign</p><h3 className="font-display text-xl font-bold leading-tight sm:text-2xl">{data.name}<span className="ml-2 font-mono text-sm text-primary">/{data.tokenSymbol}</span></h3></div></div>
+        <div className="mt-3 flex items-center gap-3"><BrandMark className="h-11 w-11 shrink-0" /><div className="min-w-0"><p className="font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">Permanent launch campaign</p><h3 className="font-display text-xl font-bold leading-tight sm:text-2xl">{data.name}<span className="ml-2 font-mono text-sm text-primary">/{data.tokenSymbol}</span></h3></div></div>
         {entry ? <>
           <p className="mt-3 max-w-3xl text-xs leading-5 text-muted-foreground">{entry.campaign.description}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-muted-foreground"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-primary" />{dateTime(entry.campaign.startsAt).split(',')[0]} – {dateTime(entry.campaign.endsAt).split(',')[0]}</span><span className="font-mono">{entry.campaign.network}</span>{entry.status !== 'completed' && entry.status !== 'paused' && <Countdown campaign={entry.campaign} now={now} compact />}</div>

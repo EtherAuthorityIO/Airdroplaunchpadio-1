@@ -1,3 +1,4 @@
+import { BrandLogo } from '@/components/brand-mark';
 import { useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, CircleUserRound, LockKeyhole, ShieldCheck, Sparkles, UsersRound } from 'lucide-react';
 import { Link } from 'wouter';
@@ -68,14 +69,8 @@ export default function LoginPage({ onSelectPanel, preferredPanel = null }: Logi
 
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8 sm:py-7">
         <Link href="/" className="flex items-center gap-3" data-testid="link-brand-home">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <span className="relative block h-[18px] w-[18px] rotate-45 rounded-[5px] border-2 border-current" aria-hidden="true">
-              <span className="absolute -bottom-1 -left-1 h-[10px] w-[10px] rounded-[3px] border-2 border-current bg-primary" />
-            </span>
-          </span>
-          <span className="font-display text-[17px] font-extrabold tracking-tight sm:text-lg">
-            Airdrop <span className="text-primary">Launchpad</span>
-          </span>
+          <BrandLogo />
+          <span className="sr-only">Airdrop Launchpad</span>
         </Link>
         <div className="hidden items-center gap-2 rounded-full border border-border/80 bg-card/75 px-3.5 py-2 text-xs font-medium text-muted-foreground sm:flex" data-testid="text-secure-access">
           <LockKeyhole className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
