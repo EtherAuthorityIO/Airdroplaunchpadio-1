@@ -21,6 +21,7 @@ The international crypto campaign platform at airdroplaunchpad.com for participa
 ## Airdrop Launchpad requirements revision
 
 - The user explicitly selected “Update the existing project” for the Airdrop Launchpad requirements. This revises the existing airdroplaunchpad.com product; do not create a separate product or discard the accepted Phase 1 foundation.
+- For future project visuals, use the user-provided `attached_assets/AirdropLaunchpad-Brand-Kit_1796364820848.zip`. Follow its logo/background variants, palette, font guidance, and clear-space/minimum-size rules.
 - Revision source: `attached_assets/Pasted--DROP-CONNECT-PROJECT-DEVELOPMENT-REQUIREMENTS-Project-_1795762698814.txt`.
 - Reconcile the revision before later implementation: it specifies exactly three panels, website/Android/iOS delivery, campaign-funded five-level referrals and 15 blockchain networks including TRON. Earlier conflicting panel/funding/token requirements are historical, not instructions to silently override this revision.
 - The user selected “Inside Admin panel (recommended)”: exactly three panels are User, Project Desk and Admin. Super Admin remains a protected role with its approved rights inside Admin, not a fourth panel.
