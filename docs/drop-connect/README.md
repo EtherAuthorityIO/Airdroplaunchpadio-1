@@ -25,7 +25,7 @@ Read [requirements](REQUIREMENTS.md), [rules](RULES.md), [traceability](TRACEABI
 | Symbol | ALC is the single planned platform/official-campaign symbol | DCT and legacy ALT platform labels |
 | Claims | Partial claims; two attempts per claim batch; later unpaid entitlements remain claimable | One successful claim for the wallet's entire campaign |
 | Referrals | Five levels, equal shares of the configured campaign referral amount, funded by that campaign | Platform-only referral treasury funding |
-| Chains | Fifteen required; TRON, BNB Smart Chain, Ethereum, Avalanche, Polygon named | Treating old EVM/Solana candidate list as the approved final matrix |
+| Chains | The user selected all fifteen network names; TRON, BNB Smart Chain, Ethereum, Avalanche and Polygon are explicitly required | Treating the old EVM/Solana candidate list as the approved matrix |
 | Contracts | Owner-supplied contracts; real configuration and integration structure required | Invented deployed addresses or fake token-claim success |
 
 The answer for token naming was the free-text comment **“ALC”**, not a selected form option. The user was told it would be used as the single symbol; this package preserves that interpretation for review. Project owners still enter their own project's real token name/symbol/address; ALC is not forced onto third-party campaign assets.
@@ -38,6 +38,7 @@ The answer for token naming was the free-text comment **“ALC”**, not a selec
 - Fifteen-day cleanup applies to routine admin activity only, never automatically to sensitive security, recovery or financial evidence.
 - No keys, seed phrases, weak bootstrap passcodes, identifying bootstrap account details or provider credentials appear in this package.
 - No fake statistics, delivered emails, verified social actions, contract balances or successful claims. Every visible action must have its real backend behavior and state feedback.
+- Use the supplied Airdrop Launchpad brand kit for project visuals, following its palette, typography, logo variants and clear-space/minimum-size guidance.
 
 ## Completion boundaries
 

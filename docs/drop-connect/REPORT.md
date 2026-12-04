@@ -27,7 +27,7 @@ The self-contained HTML review includes the package, source evidence, retained i
 
 ## Existing decisions preserved
 
-The accepted foundation evidence is unchanged. Approved provider/recovery design and password/MFA/session/abuse/bootstrap/recovery parameters remain preserved; only four-panel presentation is superseded. Existing work remains responsible for managed-provider capability/access verification, shared email/sender compatibility and detailed admin permissions.
+The accepted foundation evidence is unchanged. Approved provider/recovery design and password/MFA/session/abuse/bootstrap/recovery parameters remain preserved; only four-panel presentation is superseded. The later confirmed inputs now recorded here include the full fifteen-network name set, injected/browser-extension wallets for browser use, the supplied visual brand kit, and Clerk plus partial Hostinger SMTP. The SMTP TLS/authentication check passed, but it did not verify inbox delivery; Clerk authentication email is separate. Detailed identity-policy enforcement and admin permissions remain unverified.
 
 No account identifiers/passcodes, signing/private keys, provider credentials, financial defaults, chain addresses, tokenomics, missing ten networks or legal approvals were invented. Fifteen-day routine cleanup still excludes sensitive security/financial/recovery evidence.
 

@@ -74,7 +74,7 @@
 
 ## DC-10 — Fifteen-chain integration scope
 
-- Support fifteen configured blockchain networks. Explicitly required: TRON, BNB Smart Chain, Ethereum, Avalanche and Polygon; the other ten require approval, not an invented “top” ranking.
+- Support fifteen configured blockchain networks. The user selected this complete network set: Ethereum, Solana, Base, TRON, BNB Smart Chain, Hyperliquid, Bitcoin, Arbitrum One, Robinhood, Monad, Polygon PoS, Ink, Avalanche, Stellar and NEAR Protocol. The five specifically named earlier remain required. Network identifiers, testnets, wallet/RPC providers, per-network capabilities and finality policies still require confirmation; the selected names alone do not establish integration readiness.
 - Prepare real backend adapter/configuration and contract attachment interfaces. Distinguish TRON's address/signature/resource model from EVM; additional families depend on the final matrix.
 - Owners can see their associated campaign contract address. No made-up addresses, deployment, RPC availability, compatibility or finality claims.
 - Supplied contracts must be compatible with partial claims and campaign-funded referral/gas arrangements before real execution is enabled.
@@ -82,6 +82,7 @@
 ## DC-11 — Wallet connection and management
 
 - At claim time require a wallet compatible with the campaign's network. If none is saved, request connection; persist verified network-specific address ownership in the user's profile.
+- For browser use, the user selected injected/browser-extension wallets. Native wallet handoff and supported providers on Android/iOS remain separate decisions.
 - Users manage separate addresses per supported network. Changing a saved address requires real email OTP and ownership validation of the replacement, with expiry/replay/attempt controls.
 - Bind authorization/reservations to the approved recipient and network; an address edit cannot redirect an already authorized claim. Pending-claim/address-change handling is an explicit policy gate.
 - Never request or store user keys/seed phrases; backend identity/address association is not proof of wallet ownership without a real challenge/signature flow.
@@ -188,7 +189,7 @@
 
 - Website, Android and iOS share the same core functionality and business flow; responsive web is not a substitute for installed mobile apps.
 - Professional international appearance, consistent modern colors/quality, dashboards, smooth navigation, clear campaign/reward cards, wallet and claim UX.
-- Preserve professional white/blue direction unless explicitly revised. Support desktop/tablet/mobile website layouts and real Android/iOS device navigation, safe areas and accessibility.
+- Use the supplied Airdrop Launchpad brand kit for logos and other project visuals; follow its Teal/Pine/Mist palette, typography, background variants and clear-space/minimum-size rules. Support desktop/tablet/mobile website layouts and real Android/iOS device navigation, safe areas and accessibility.
 - Deep links, Google/email verification, OTP, wallets and transaction-return flows must work on each platform, not only browser screenshots.
 
 ## DC-26 — Genuine backend and contract boundaries

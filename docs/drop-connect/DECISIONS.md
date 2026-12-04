@@ -15,6 +15,10 @@
 | C07 | Prior “Approve this design” identity/recovery decision | Preserve provider/design/security parameters; supersede only four-panel presentation |
 | C08 | Prior routine-log clarification | Routine admin activity 15 days; sensitive security/financial/recovery evidence excluded |
 | C09 | Revised source §§25/27 | Real website, Android and iOS delivery; one shared backend; mobile technology not yet approved |
+| C10 | User supplied the Airdrop Launchpad brand kit and asked that it be used for project visuals | Use the supplied assets and documented palette, typography, logo/background variants and sizing/clear-space guidance |
+| C11 | User selected the complete fifteen-network name set | Network names are selected; per-network identifiers, testnets, wallet/RPC providers, capabilities and execution policies remain open |
+| C12 | User selected injected/browser-extension wallets | This applies to browser wallet connection; native wallet handoff/providers remain open |
+| C13 | User chose to preserve Clerk and use partial SMTP; Hostinger SMTP was configured and a live TLS/authentication check passed | App-owned email uses SMTP; the check does not confirm inbox receipt, and Clerk authentication messages use separate delivery |
 
 The source itself is retained unchanged, including its DCT/ALC and one-claim conflict, so the reconciliation is auditable. C02–C04 and the user-facing explanation of ALC govern this revision; they do not rewrite historical source evidence.
 
@@ -23,7 +27,7 @@ The source itself is retained unchanged, including its DCT/ALC and one-claim con
 | Gate | Existing work / boundary | Required evidence before affected implementation |
 |---|---|---|
 | G-01 | Managed identity capability/access verification; earlier D-03/D-04 | Authorized settings path; effective password/MFA/freshness/session/revocation controls; email link/OTP/Google/deep-link support; production entitlement/cost separately approved |
-| G-02 | Shared email sender/delivery decision; earlier D-05 | Provider/sender-domain verification, managed-auth compatibility, OTP/link expiry/attempt/resend, bounce/suppression/consent, real test recipient evidence; secure managed configuration |
+| G-02 | Clerk for managed sign-in; Hostinger SMTP for app-owned email/OTP (earlier D-05) | Hostinger TLS and SMTP authentication passed in development; inbox delivery is unconfirmed. Sender-domain verification, actual recipient delivery, bounce/suppression/consent, broad message-category compatibility and delivery SLO remain open. Clerk authentication delivery is separate. |
 | G-03 | Detailed subordinate-admin permissions; earlier D-16 | Approved grant/revoke matrix, sensitive-action/fresh-MFA/financial authority thresholds and tenant/report/support boundaries; Super Admin inside Admin |
 
 Do not create another decision task to select the identity provider, email provider or admin permission matrix. Reuse the current task results and reconcile this package to their latest approved outcomes.
@@ -44,7 +48,7 @@ Do not create another decision task to select the identity provider, email provi
 - Divide the configured total into five equal level shares. Missing ancestors' shares are not reassigned.
 - Any sub-unit remainder from division stays undistributed.
 - The application records accrued obligations only. It does not claim to send tokens or verify a referral transfer until the campaign contract and settlement rules are supplied.
-| G-08 | Final fifteen networks: retain five named, approve other ten; per-network IDs/testnets/wallets/RPCs, finality/reorg/indexing, supported gas mechanism, actual supplied/audited token/distribution contract metadata and capabilities | DC-09/10/11/12/17; D-08/D-12/D-13 |
+| G-08 | Per-network IDs/testnets/wallets/RPCs, finality/reorg/indexing, supported gas mechanism, actual supplied/audited token/distribution contract metadata and capabilities; the user has selected all fifteen network names | DC-09/10/11/12/17; D-08/D-12/D-13 |
 | G-09 | Supported social verification/OAuth/bot/API permissions/terms/quotas, explicit click-only vs genuine social task, permitted evidence review, daily tapping timezone/occurrence/limits and revocation effects | DC-03/07/14; D-06/D-10/D-17 |
 | G-10 | Automatic rank precedence and ties, permitted comparable benefit metric across assets, manual order rules, report metric/date/export definitions | DC-04/08/18; D-19 |
 | G-11 | Chat mode/offline/Telegram handling, anonymous-query policy, support categories/operations/moderation/retention, notifications/marketing preferences and security exemptions | DC-02/21/22/23; D-17/D-21 |
