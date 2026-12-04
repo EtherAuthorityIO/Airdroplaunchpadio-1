@@ -1,12 +1,12 @@
 # Airdrop Launchpad — Revised Delivery and Acceptance Roadmap
 
-**Status:** proposed plan for user review, not implementation authorization. Original phase IDs 0–15 remain traceable; M1/M2 add genuine native-app implementation and device validation. No old domain scope is silently deleted.
+**Status:** revised baseline accepted and Phase 2 identity/authentication implementation authorized on 2026-12-04. Later phases remain gated. Original phase IDs 0–15 remain traceable; M1/M2 add genuine native-app implementation and device validation. No old domain scope is silently deleted.
 
 ## Historical continuity
 
 - Original Phase 0 baseline and Phase 1 foundation remain accepted historical deliveries.
-- This **requirements revision** is the current assigned documentation step. Its revised-baseline acceptance is pending user review.
-- No later phase, new native app, role panel, provider setup, account or real-token execution has started under this task.
+- The user accepted this **requirements revision** on 2026-12-04 and authorized Phase 2 only.
+- Phase 2 is authorized but its implementation and required identity/security verification are not complete. Phase 3 onward, paid provisioning, production publication and real-token execution are not authorized by this acceptance.
 - Keep old phase acceptance evidence intact. Do not relabel foundation tests as new feature/native-device evidence.
 
 ## Domain phases and full acceptance requirements
@@ -15,8 +15,8 @@
 |---|---|---|---|---|
 | 0 | Original requirements/discovery | Original approval history | Accepted historical package | ACCEPTED HISTORICALLY |
 | 1 | Existing technical foundation | Approved Replit/stack choices | Historical foundation evidence retained, not rerun here | ACCEPTED HISTORICALLY |
-| R | Airdrop Launchpad revision of all 27 sections | Confirmed product/panel/claim/token answers | Coverage, consistency, self-contained review and explicit user acceptance | PREPARED FOR REVIEW |
-| 2 | Identity/authentication and minimum real email | Phase 1, R accepted; G-01/02/03/13/16 | Email/password/link/OTP/Google, anti-alias/race, session/MFA/recovery, role/bootstrap and real delivery checks | NOT STARTED |
+| R | Airdrop Launchpad revision of all 27 sections | Confirmed product/panel/claim/token answers | Coverage, consistency, self-contained review and explicit user acceptance | ACCEPTED 2026-12-04 |
+| 2 | Identity/authentication and minimum real email | Phase 1, R accepted; G-01/02/03/13/16 | Email/password/link/OTP/Google, anti-alias/race, session/MFA/recovery, role/bootstrap and real delivery checks | AUTHORIZED; NOT COMPLETE |
 | 3 | Public website/discovery/footer/support entry | Identity where needed; working campaign/gate/activity/support domains; G-04/10/11/12/14 | Real public data, official placement, filtering/timers/valid links, responsive/a11y/error feedback | NOT STARTED |
 | 4 | Complete User panel | Identity, genuine tasks/referrals/rewards/claims/communications; G-04/05/06/14/16 | All requested profile/security/gate/discovery/referral/wallet/claim/inbox actions with isolation | NOT STARTED |
 | 5 | Complete Project Desk | Identity, projects/assets, campaign/task/funding and approval services; G-03/07/08/16 | All forms→configure→submit→review, edits/locks, owner scope, funding/analytics/support flows | NOT STARTED |
@@ -37,7 +37,7 @@
 
 This schedule addresses the earlier numbering problem: full panels cannot be accepted before the engines they expose work. Phase IDs are retained **domain labels**, not permission to declare a disconnected panel complete. The revised order/slicing below is proposed for approval with this baseline, not silently treated as an already approved change.
 
-1. **Accept the revised baseline.** Review R and the coverage report; continue the already separately owned identity/email/permission decisions without duplicating them.
+1. **Baseline accepted.** The user accepted R on 2026-12-04; the coverage report reconciles all 27 requirements.
 2. **Resolve inputs for the next identity step, then authorize it.** Complete and verify Phase 2's identity scope, including real minimum delivery and all its security states. It does not claim the entire broad email/notification requirement complete.
 3. **Deliver project/campaign authoring and approval end to end.** Precisely authorize owner/Admin form, asset, revision/lock, approval, task-configuration and official-campaign functionality as a coherent slice; no fake public campaigns or unimplemented controls.
 4. **Deliver verified tasks and the official access gate.** Supply permitted verifier inputs/daily policies; implement backend evidence, genuine reward-source events and gate enforcement across direct APIs and client surfaces.

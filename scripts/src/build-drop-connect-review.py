@@ -122,8 +122,11 @@ def main():
     roadmap = texts["ROADMAP.md"]
     for phase in list(map(str, range(16))) + ["R", "M1", "M2"]:
         check(f"Roadmap preserves phase/workstream {phase}", f"| {phase} |" in roadmap)
-    check("Proposed ordering is not represented as authorization",
-          "proposed plan" in roadmap.lower() and "before coding" in roadmap and "not silently" in roadmap)
+    check("Later phase ordering remains behind explicit authorization",
+          "later phases remain gated" in roadmap.lower()
+          and "before coding" in roadmap
+          and "not silently" in roadmap
+          and "obtain explicit authorization" in texts["DECISIONS.md"])
     check("Identity/email/permissions decisions are separately owned",
           all(phrase in texts["DECISIONS.md"] for phrase in ["G-01", "G-02", "G-03", "Do not create another decision task"]))
 

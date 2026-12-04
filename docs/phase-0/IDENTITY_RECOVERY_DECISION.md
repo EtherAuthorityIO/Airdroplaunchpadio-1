@@ -1,6 +1,8 @@
 # Approved identity and Super Admin recovery decision
 
 > Subsequent presentation revision: the user approved exactly three panels, with Super Admin as a protected role inside Admin. The four-panel presentation in the original decision below is historical and superseded; the approved provider/security/bootstrap/recovery parameters are unchanged. See the [current architecture](../drop-connect/ARCHITECTURE.md) and [decision precedence](../drop-connect/DECISIONS.md). Current product brand: Airdrop Launchpad (airdroplaunchpad.com).
+>
+> Current authorization update (2026-12-04): The user accepted the revised baseline and separately authorized Phase 2 identity/authentication work. This supersedes the historical “no Phase 2 implementation authorized” boundary below for Phase 2 only; it does not mean the approved security controls are implemented or verified.
 
 **Approval:** product owner, 2026-11-27, explicit “Approve this design” answer.
 **Scope:** D-03 provider selection, D-04 stated security parameters, and the identity/bootstrap/recovery portion of D-16. Decision only; no provisioning or Phase 2 implementation authorized.

@@ -1,7 +1,7 @@
 # Airdrop Launchpad — Revised Development Baseline
 
-**Delivery:** documentation prepared for user review; not yet accepted as the revised baseline.  
-**Implementation authorization:** this requirements task only. No later development, provisioning, purchase or publication is authorized.  
+**Delivery:** revised requirements baseline accepted by the user on 2026-12-04.
+**Implementation authorization:** Phase 2 identity/authentication work is authorized. Later phases, paid provisioning, production publication and real-token execution remain separately gated.
 **Existing foundation:** Phase 1 remains accepted; its historical verification is not a test of the revised product.
 
 ## Authority and reading order
@@ -44,6 +44,6 @@ The answer for token naming was the free-text comment **“ALC”**, not a selec
 
 Coverage means every source section has a requirement, responsibility, platform applicability and planned measurable check. It does not mean those checks passed against a product. Unspecified values have explicit input gates before their dependent development, not made-up defaults.
 
-This documentation deliverable is complete when the consistency/coverage checks pass and the self-contained review is delivered. Revised-baseline acceptance and authorization to implement any next delivery step are separate user decisions.
+This documentation deliverable is complete when the consistency/coverage checks pass and the self-contained review is delivered. The user accepted the revised baseline and authorized Phase 2 on 2026-12-04; this does not authorize later phases or production release.
 
 Non-conflicting originally requested capabilities are retained explicitly, not silently removed because the revised source is shorter. The report includes a complete 40-row legacy-to-current crosswalk; suggested/unapproved providers, networks, roles and financial values do not become approved through that crosswalk.

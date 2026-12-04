@@ -73,4 +73,4 @@ The ALC symbol is settled for planning, but supply, network, asset identity, dec
 
 ## Approval boundary
 
-User review may accept or revise this package. Acceptance of revised requirements is not authorization to implement all steps. Before each next implementation step, identify its full action/state/permission/test scope, resolve its necessary inputs, obtain explicit authorization, complete and verify it, then seek acceptance before advancing.
+The user accepted the revised baseline and authorized Phase 2 identity/authentication work on 2026-12-04. This approval does not authorize later phases, paid services, production publication, contract deployment or real-token execution. Before each later implementation step, identify its full action/state/permission/test scope, resolve its necessary inputs, obtain explicit authorization, complete and verify it, then seek acceptance before advancing.

@@ -46,7 +46,7 @@ The user selected **“Accept baseline only”** on 2026-11-27. That first appro
 
 ## Clarifications and approved decision history
 
-- **Phase 1 acceptance:** on 2026-11-27 the product owner selected “Accept and continue decisions.” This accepts the Phase 1 foundation report and authorizes identity/recovery decision work only. It does not approve D-03/D-04/D-16, Phase 2 implementation, provisioning, subscriptions or publication.
+- **Phase 1 acceptance:** on 2026-11-27 the product owner selected “Accept and continue decisions.” This accepted the Phase 1 foundation report and authorized identity/recovery decision work only at that time. The later baseline acceptance and Phase 2 authorization on 2026-12-04 supersede that earlier implementation boundary for Phase 2 only; they do not authorize later phases or production publication.
 - **D-03/D-04/D-16 identity approval:** separately on 2026-11-27 the product owner selected “Approve this design.” The [complete approved record](IDENTITY_RECOVERY_DECISION.md) contains the exact provider, parameters, bootstrap/recovery controls, rationale, capability evidence and setup prerequisites. It resolves provider selection and listed security parameters and partially resolves D-16; it supersedes no prior approved provider choice. Phase 2 implementation, accounts, subscriptions and publication remain unauthorized.
 - **Hosting and framework:** the user approved the exact recommended Replit-hosted delivery and React/Vite + Node/Express + PostgreSQL stack through “Approve and start Phase 1.” This is an explicit change to the earlier hosting requirement, not an equivalence claim. It authorizes Phase 1 only, not paid services or publication.
 - **Panel terminology, revised:** “Project Listing” means Project Desk, the Project Owner management panel. The user approved three panels—User, Project Desk and Admin—with Super Admin as a role inside Admin.
@@ -64,7 +64,7 @@ Do not store email credentials, SMTP secrets, RPC keys, wallet keys, seed phrase
 
 1. Phase 0 baseline review is accepted as documentation only; its stated limitations and open decisions remain.
 2. D-01 hosting and D-02 frontend stack are approved; Phase 1 implementation is authorized.
-3. Identity/security design is approved as recorded above. Resolve setup access/capability/cost prerequisites, D-05 email and remaining applicable permission gates, then obtain separate Phase 2 implementation authorization.
+3. Phase 2 identity/authentication is authorized as of 2026-12-04. Resolve setup access/capability/cost prerequisites, D-05 email evidence and remaining applicable permission gates before claiming its security and delivery acceptance.
 4. Approve financial, verification and chain parameters before the corresponding dependent modules.
 
 No need to invent tokenomics now to review the requirements baseline.
