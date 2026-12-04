@@ -19,7 +19,7 @@ export function renderApiDocumentation(document: ApiDocument): string {
 <pre>curl --include &lt;your-app-origin&gt;/api${escape(path)}</pre></article>`),
   ).join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Airdroplaunchpad.io — Foundation API</title><link rel="stylesheet" href="/api/docs.css"></head>
+<meta name="robots" content="noindex"><title>Airdrop Launchpad — API documentation</title><link rel="stylesheet" href="/api/docs.css"></head>
 <body><main><a href="/">Back to foundation</a><h1>Foundation API</h1><p>Contract version ${escape(document.info.version)}</p>
 <p>${escape(document.info.description ?? "")}</p><p><a href="/api/openapi.json">Complete OpenAPI 3.1 contract (JSON)</a></p>
 <p>Only read-only foundation endpoints are available. No authentication, administrative or financial operations are exposed.</p>

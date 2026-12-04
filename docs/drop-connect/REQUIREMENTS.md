@@ -1,10 +1,10 @@
-# Drop Connect — Complete Requirements
+# Airdrop Launchpad — Complete Requirements
 
 **Status:** specifications, not implemented features. DC identifiers correspond one-to-one with all 27 numbered source sections; bullets retain the detailed obligations. Rule IDs, responsibility groups, platforms and planned evidence are mapped in [traceability](TRACEABILITY.md).
 
 ## DC-01 — Project and panel model
 
-- Drop Connect is an international crypto airdrop launchpad, updating the existing project, with a professional, dynamic and responsive interface.
+- Airdrop Launchpad (airdroplaunchpad.com) is the international crypto airdrop launchpad, updating the existing project, with a professional, dynamic and responsive interface.
 - Deliver exactly three panels: User, Project Desk (Project Owner) and Admin. Super Admin is a protected role **inside Admin**, retaining full application permissions and subordinate-admin/permission management.
 - One common login displays the three panel choices. Backend account status, role grants and owner approval determine admission; selecting Admin never creates privilege.
 - Preserve no direct Admin/Super Admin links on the public front page; its common login may contain the required Admin choice. Preserve a footer Project Listing link to Project Desk.
@@ -201,6 +201,6 @@
 
 ## DC-27 — Delivery scope and shared behavior
 
-- Deliver Drop Connect Website, Drop Connect Android Application and Drop Connect iOS Application. All three use one shared backend and domain rules.
+- Deliver the Airdrop Launchpad Website, Android Application and iOS Application. All three use one shared backend and domain rules.
 - Maintain cross-platform parity evidence for the three panels and all applicable business flows. Administrative actions may have platform-appropriate layouts, but are not silently omitted from mobile.
 - Approval of this baseline does not itself authorize all implementation, paid services, contract/fund operations, publishing or app-store submission. Accept each authorized delivery step before beginning the next.

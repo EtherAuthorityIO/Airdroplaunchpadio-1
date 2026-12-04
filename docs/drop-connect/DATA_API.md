@@ -1,4 +1,4 @@
-# Drop Connect — Data and API Responsibility Design
+# Airdrop Launchpad — Data and API Responsibility Design
 
 **Status:** logical design only. No tables, migrations, routes, OpenAPI/client generation or runtime settings are changed by this task. Product routes below are proposals under `/api/v1`, not available endpoints.
 

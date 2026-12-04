@@ -241,7 +241,7 @@ export default function Home() {
       </main>
 
       <footer className="relative mx-auto flex max-w-5xl flex-col gap-4 border-t border-border px-6 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <span>Drop Connect — service status is reported by the API, never estimated.</span>
+        <span>Airdrop Launchpad — service status is reported by the API, never estimated.</span>
         <Link href="/login?panel=project_desk" data-testid="link-project-listing" className="font-semibold text-primary underline-offset-4 hover:underline">
           Project Listing
         </Link>

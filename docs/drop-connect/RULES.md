@@ -1,4 +1,4 @@
-# Drop Connect — Business and Security Rules
+# Airdrop Launchpad — Business and Security Rules
 
 **Status:** required invariants and proposed enforcement/test specifications, not executed product tests.
 

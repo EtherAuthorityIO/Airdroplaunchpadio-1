@@ -125,7 +125,7 @@ test("versioned migrations install cleanly and constraints reject invalid record
         NULL, $1, true, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, 'approved', $11::jsonb
       ) RETURNING id`,
       [
-        "legacy-owner", "Airdrop Launchpad", "Official Drop Connect promotional campaign.",
+        "legacy-owner", "Airdrop Launchpad", "Official Airdrop Launchpad promotional campaign.",
         "2030-01-01T00:00:00.000Z", "2030-02-01T00:00:00.000Z", "Ethereum",
         "ALC", JSON.stringify(officialTasks), "Tokens require an attached campaign contract.",
         "user", JSON.stringify({ tasks: officialTasks }),

@@ -1,4 +1,4 @@
-# Drop Connect — Baseline Reconciliation Report
+# Airdrop Launchpad — Baseline Reconciliation Report
 
 **Deliverable:** revised requirements baseline and proposed delivery roadmap.  
 **Status:** documentation prepared for user acceptance; no product implementation claimed.  
@@ -14,7 +14,7 @@ The self-contained HTML review includes the package, source evidence, retained i
 
 | Area | Reconciliation |
 |---|---|
-| Product/foundation | Drop Connect updates this existing product. Preserve accepted Phase 0/1 history; no second foundation |
+| Product/foundation | Airdrop Launchpad updates this existing product. Preserve accepted Phase 0/1 history; no second foundation |
 | Panels | Three panels and one common three-choice login; Super Admin as protected role inside Admin |
 | Token | ALC single planned platform/official symbol; third-party campaign asset identity remains real/configurable |
 | Claims | Partial claims, later unpaid entitlements, two attempts per stable batch; supersede once-successful-per-campaign restriction |

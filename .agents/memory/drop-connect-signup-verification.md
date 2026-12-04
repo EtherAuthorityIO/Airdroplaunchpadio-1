@@ -1,9 +1,9 @@
 ---
-name: Drop Connect signup verification
-description: Product decision for how Drop Connect verifies new email registrations.
+name: Airdrop Launchpad signup verification
+description: Product decision for how Airdrop Launchpad verifies new email registrations.
 ---
 
-Drop Connect keeps Clerk for sign-in and requires a separate app-level email OTP before a new Clerk registration. Clerk's own email verification link still follows signup; this OTP is not an email-OTP login factor.
+Airdrop Launchpad keeps Clerk for sign-in and requires a separate app-level email OTP before a new Clerk registration. Clerk's own email verification link still follows signup; this OTP is not an email-OTP login factor.
 
 **Why:** the user selected "Add OTP before Clerk signup" after learning Clerk's managed flow does not provide email OTP sign-in or registration.
 

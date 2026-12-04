@@ -351,7 +351,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
 
   if (accessRequestOnly) return <div className="mt-8 space-y-6" data-testid="section-project-owner-access">
     <header className="rounded-2xl bg-[#173f45] px-6 py-7 text-[#f3f4e8] sm:px-8 sm:py-9">
-      <p className="font-mono text-[10px] uppercase tracking-[.18em] text-[#b2d3c9]">Drop Connect · project desk</p><h2 className="font-display mt-3 text-3xl font-bold">A clearer path to launch.</h2>
+      <p className="font-mono text-[10px] uppercase tracking-[.18em] text-[#b2d3c9]">Airdrop Launchpad · project desk</p><h2 className="font-display mt-3 text-3xl font-bold">A clearer path to launch.</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-[#d1e1d9]">Apply for project-owner access to prepare verified listings and campaigns. Every submission is reviewed before it reaches the public directory.</p>
       <div className="mt-5 flex flex-wrap gap-4 text-[11px] text-[#d1e1d9]"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" />Admin-approved access</span><span className="inline-flex items-center gap-1.5"><FileCheck2 className="h-4 w-4" />Listings reviewed before publication</span></div>
     </header>

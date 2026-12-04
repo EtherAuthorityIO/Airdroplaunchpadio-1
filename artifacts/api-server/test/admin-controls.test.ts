@@ -54,20 +54,20 @@ test("manual campaign ordering uses the saved order while preserving stable ties
 });
 
 test("footer exposes only secure URLs on the configured platform's official domains", () => {
-  assert.equal(isValidFooterSocialUrl("telegram", "https://t.me/dropconnect"), true);
-  assert.equal(isValidFooterSocialUrl("x", "https://twitter.com/dropconnect"), true);
-  assert.equal(isValidFooterSocialUrl("instagram", "http://instagram.com/dropconnect"), false);
+  assert.equal(isValidFooterSocialUrl("telegram", "https://t.me/airdroplaunchpad"), true);
+  assert.equal(isValidFooterSocialUrl("x", "https://twitter.com/airdroplaunchpad"), true);
+  assert.equal(isValidFooterSocialUrl("instagram", "http://instagram.com/airdroplaunchpad"), false);
   assert.equal(isValidFooterSocialUrl("facebook", "https://facebook.com.evil.example"), false);
-  assert.equal(isValidFooterSocialUrl("youtube", "https://user:pass@youtube.com/@dropconnect"), false);
-  assert.equal(isValidTelegramSupportUrl("https://telegram.me/dropconnect"), true);
-  assert.equal(isValidTelegramSupportUrl("https://example.com/dropconnect"), false);
-  assert.equal(isValidFooterEmail("support@dropconnect.example"), true);
+  assert.equal(isValidFooterSocialUrl("youtube", "https://user:pass@youtube.com/@airdroplaunchpad"), false);
+  assert.equal(isValidTelegramSupportUrl("https://telegram.me/airdroplaunchpad_help"), true);
+  assert.equal(isValidTelegramSupportUrl("https://example.com/airdroplaunchpad"), false);
+  assert.equal(isValidFooterEmail("support@airdroplaunchpad.example"), true);
   assert.equal(isValidFooterEmail("invalid-email"), false);
   assert.deepEqual(filterValidFooterSocialLinks([
-    { platform: "telegram", url: "https://t.me/dropconnect" },
+    { platform: "telegram", url: "https://t.me/airdroplaunchpad" },
     { platform: "telegram", url: "https://t.me/duplicate" },
-    { platform: "x", url: "http://x.com/dropconnect" },
-    { platform: "instagram", url: "https://instagram.com/dropconnect" },
+    { platform: "x", url: "http://x.com/airdroplaunchpad" },
+    { platform: "instagram", url: "https://instagram.com/airdroplaunchpad" },
   ]).map(({ platform }) => platform), ["telegram", "instagram"]);
 });
 

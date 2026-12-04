@@ -32,12 +32,15 @@ import { createFeedbackQueryClient } from '@/lib/query-client';
 
 type PanelKey = 'user' | 'project_desk' | 'admin';
 type LoginPanel = 'user' | 'owner' | 'admin';
-const referralStorageKey = 'drop-connect-referral-code';
-const registrationCountryStorageKey = 'drop-connect-registration-country';
+const referralStorageKey = 'airdrop-launchpad-referral-code';
+const registrationCountryStorageKey = 'airdrop-launchpad-registration-country';
+const legacyReferralStorageKey = 'drop-connect-referral-code';
+const legacyRegistrationCountryStorageKey = 'drop-connect-registration-country';
 
 function storedRegistrationCountry(): string | undefined {
   try {
-    const value = window.sessionStorage.getItem(registrationCountryStorageKey)?.trim().toUpperCase();
+    const value = (window.sessionStorage.getItem(registrationCountryStorageKey)
+      ?? window.sessionStorage.getItem(legacyRegistrationCountryStorageKey))?.trim().toUpperCase();
     return value && /^[A-Z]{2}$/.test(value) ? value : undefined;
   } catch {
     return undefined;
@@ -68,7 +71,8 @@ function readPanel(value: string | null): PanelKey | null {
 
 function storedReferralCode(): string | undefined {
   try {
-    const value = window.sessionStorage.getItem(referralStorageKey);
+    const value = window.sessionStorage.getItem(referralStorageKey)
+      ?? window.sessionStorage.getItem(legacyReferralStorageKey);
     return value && /^[A-Za-z0-9_-]{12,32}$/.test(value) ? value : undefined;
   } catch {
     return undefined;
@@ -139,7 +143,7 @@ function AuthPageFrame({ children }: { children: ReactNode }) {
         <div className="mb-6 flex items-center justify-between">
           <Link href="/" data-testid="link-auth-home" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">
             <MoveLeft className="h-4 w-4" aria-hidden="true" />
-            Back to Drop Connect
+            Back to Airdrop Launchpad
           </Link>
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary" data-testid="text-auth-secure">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -224,7 +228,7 @@ function AccessDenied({ panel, details }: { panel: PanelKey; details: string }) 
       <main className="min-h-[100dvh] bg-background px-4 py-8 sm:px-8 sm:py-12">
         <section className="mx-auto max-w-5xl rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-8" data-testid="section-project-owner-application">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/80 pb-5">
-            <div><p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Drop Connect</p><h1 className="font-display mt-2 text-2xl font-bold">Project Desk access</h1><p className="mt-2 text-sm text-muted-foreground">Project-owner access is granted after an Admin reviews your request.</p></div>
+            <div><p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Airdrop Launchpad</p><h1 className="font-display mt-2 text-2xl font-bold">Project Desk access</h1><p className="mt-2 text-sm text-muted-foreground">Project-owner access is granted after an Admin reviews your request.</p></div>
             <Link href="/login" data-testid="link-return-to-panels" className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary">Return to panel choices</Link>
           </div>
           <ProjectDeskPanel accessRequestOnly />
@@ -317,6 +321,8 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
         try {
           window.sessionStorage.removeItem(referralStorageKey);
           window.sessionStorage.removeItem(registrationCountryStorageKey);
+          window.sessionStorage.removeItem(legacyReferralStorageKey);
+          window.sessionStorage.removeItem(legacyRegistrationCountryStorageKey);
         } catch {
           // Storage may be disabled; the server still prevents late attribution.
         }
@@ -334,6 +340,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
         if (accessFailure === 'denied') {
           try {
             window.sessionStorage.removeItem(referralStorageKey);
+            window.sessionStorage.removeItem(legacyReferralStorageKey);
           } catch {
             // Storage may be disabled.
           }
@@ -358,7 +365,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Finish account setup</p>
             <h1 className="font-display mt-2 text-2xl font-bold">Confirm your email</h1>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">You are signed in, but Drop Connect still needs its signup email check. Request and verify a code here; we will then retry User Panel access.</p>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">You are signed in, but Airdrop Launchpad still needs its signup email check. Request and verify a code here; we will then retry User Panel access.</p>
           </div>
           <SignupOtpGate
             initialEmail={user?.primaryEmailAddress?.emailAddress ?? ''}
@@ -414,7 +421,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
         </div>
         <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Drop Connect</p>
+            <p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Airdrop Launchpad</p>
             <h1 className="font-display mt-2 text-3xl font-bold" data-testid="heading-panel-ready">{labels[panel]}</h1>
             <p className="mt-2 text-sm text-muted-foreground" data-testid="text-authenticated-email">
               Signed in as {user?.primaryEmailAddress?.emailAddress ?? 'your account'}
@@ -520,8 +527,8 @@ function ClerkRoutes() {
       signInUrl={`${basePath}/sign-in`}
       signUpUrl={`${basePath}/sign-up`}
       localization={{
-        signIn: { start: { title: 'Welcome back', subtitle: 'Sign in to access your Drop Connect account' } },
-        signUp: { start: { title: 'Create your account', subtitle: 'Join Drop Connect with one secure account' } },
+        signIn: { start: { title: 'Welcome back', subtitle: 'Sign in to access your Airdrop Launchpad account' } },
+        signUp: { start: { title: 'Create your account', subtitle: 'Join Airdrop Launchpad with one secure account' } },
       }}
       routerPush={(to) => setLocation(stripBase(to))}
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}

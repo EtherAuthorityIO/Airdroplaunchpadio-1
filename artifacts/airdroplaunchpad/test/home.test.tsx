@@ -12,7 +12,7 @@ vi.mock('@workspace/api-client-react', () => ({
 }));
 
 const data: FoundationStatus = {
-  application: 'Drop Connect',
+  application: 'Airdrop Launchpad',
   phase: 'Foundation',
   status: 'ready',
   environment: 'development',
@@ -36,6 +36,8 @@ beforeEach(() => { query.mockReturnValue(response()); refresh.mockReset(); });
 
 test('renders the actual four API checks and environment', () => {
   render(<Home />);
+  expect(screen.getByText('Airdrop Launchpad — service status is reported by the API, never estimated.')).toBeVisible();
+  expect(screen.queryByText(/Drop Connect/i)).not.toBeInTheDocument();
   expect(screen.getByText('All foundation checks passing')).toBeVisible();
   expect(screen.getByTestId('text-environment')).toHaveTextContent('development');
   for (const check of data.checks) {

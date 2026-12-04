@@ -32,7 +32,7 @@ export function formatCommunityActivity(activity: {
     : activity.tokenSymbol ?? "";
   switch (activity.eventType) {
     case "user_joined":
-      return activity.countryName ? `Someone joined from ${activity.countryName}.` : "Someone joined Drop Connect.";
+      return activity.countryName ? `Someone joined from ${activity.countryName}.` : "Someone joined Airdrop Launchpad.";
     case "task_completed":
       return `${person} completed a campaign task${campaign}.`;
     case "referral_reward_accrued":

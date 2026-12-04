@@ -1,6 +1,6 @@
-# Airdroplaunchpad.io — Project Overview
+# Airdrop Launchpad — Project Overview
 
-> Historical baseline. The [Drop Connect revision](../drop-connect/README.md) now governs planning, subject to its user acceptance. Explicit later panel/claim/token decisions supersede conflicting wording here; accepted foundation evidence remains unchanged.
+> Historical baseline. The [Airdrop Launchpad revision](../drop-connect/README.md) now governs planning, subject to its user acceptance. Explicit later panel/claim/token decisions supersede conflicting wording here; accepted foundation evidence remains unchanged.
 
 **Tagline:** Discover. Participate. Earn.  
 **Baseline status:** ACCEPTED — user selected “Accept baseline only” on 2026-11-27.  
@@ -8,7 +8,7 @@
 
 ## 1. Authority and evidence
 
-The source is the uploaded **AIRDROPLAUNCHPAD.IO — Complete Project Overview, Business Requirements & Phase-Wise Development Blueprint**, 1,523 lines. Section references in this package refer to that document. The preserved copy is:
+The source is the uploaded, 1,523-line project overview, business requirements and phase-wise development blueprint. Section references in this package refer to that original document. The preserved copy is:
 
 `../../.local/conversation-workspace/files/attached_assets/Pasted--AIRDROPLAUNCHPAD-IO-Complete-Project-Overview-Business_1795757730372.txt`
 

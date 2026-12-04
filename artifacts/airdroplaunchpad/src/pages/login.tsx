@@ -74,7 +74,7 @@ export default function LoginPage({ onSelectPanel, preferredPanel = null }: Logi
             </span>
           </span>
           <span className="font-display text-[17px] font-extrabold tracking-tight sm:text-lg">
-            Drop <span className="text-primary">Connect</span>
+            Airdrop <span className="text-primary">Launchpad</span>
           </span>
         </Link>
         <div className="hidden items-center gap-2 rounded-full border border-border/80 bg-card/75 px-3.5 py-2 text-xs font-medium text-muted-foreground sm:flex" data-testid="text-secure-access">
@@ -100,12 +100,12 @@ export default function LoginPage({ onSelectPanel, preferredPanel = null }: Logi
                 <br className="hidden sm:block" /> with the <span className="text-primary">right panel.</span>
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:mt-6 sm:text-lg sm:leading-8" data-testid="text-panel-intro">
-                Choose how you use Drop Connect. One account takes you to the workspace that fits.
+                Choose how you use Airdrop Launchpad. One account takes you to the workspace that fits.
               </p>
             </div>
 
             <aside className="hidden border-l border-border/80 pb-1 pl-5 lg:block" data-testid="aside-account-note">
-              <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Drop Connect</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Airdrop Launchpad</p>
               <p className="mt-2 text-sm leading-6 text-foreground/80">A clear path from discovery to distribution.</p>
             </aside>
           </div>

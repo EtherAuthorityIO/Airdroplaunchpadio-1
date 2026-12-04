@@ -35,7 +35,7 @@ export default function PublicFooter() {
           })}
         </nav>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4 font-mono text-[9px] uppercase tracking-wide"><span>Drop Connect · International campaigns</span><span>Footer settings served from validated public configuration</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4 font-mono text-[9px] uppercase tracking-wide"><span>Airdrop Launchpad · International campaigns</span><span>Footer settings served from validated public configuration</span></div>
     </>}
   </footer>;
 }

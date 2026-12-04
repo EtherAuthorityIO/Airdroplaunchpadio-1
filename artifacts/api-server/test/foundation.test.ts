@@ -234,12 +234,12 @@ test("unlisted origins are denied and not reflected", async () => {
 });
 test("same-host browser requests are allowed in development when no explicit origins are configured", async () => {
   const response = await request(app).post("/api/auth/panel-access")
-    .set("Host", "drop-connect-preview.invalid")
-    .set("Origin", "http://drop-connect-preview.invalid")
+    .set("Host", "airdrop-launchpad-preview.invalid")
+    .set("Origin", "http://airdrop-launchpad-preview.invalid")
     .send({ panel: "user" })
     .expect(401);
   assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
-  assert.equal(response.headers["access-control-allow-origin"], "http://drop-connect-preview.invalid");
+  assert.equal(response.headers["access-control-allow-origin"], "http://airdrop-launchpad-preview.invalid");
   assert.equal(response.headers["access-control-allow-credentials"], "true");
 });
 test("public footer returns only configured links and keeps support actions available", async () => {
@@ -278,8 +278,8 @@ test("same-host CORS fallback is never enabled outside development", async () =>
     requestLogger: silent,
   });
   const response = await request(production).post("/api/auth/panel-access")
-    .set("Host", "drop-connect-preview.invalid")
-    .set("Origin", "http://drop-connect-preview.invalid")
+    .set("Host", "airdrop-launchpad-preview.invalid")
+    .set("Origin", "http://airdrop-launchpad-preview.invalid")
     .send({ panel: "user" })
     .expect(403);
   assert.equal(response.body.error.code, "ORIGIN_FORBIDDEN");

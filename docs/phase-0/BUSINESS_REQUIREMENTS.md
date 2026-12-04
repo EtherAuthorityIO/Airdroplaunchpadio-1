@@ -1,6 +1,6 @@
 # Business Requirements
 
-> Historical requirements. Use the [complete Drop Connect revision](../drop-connect/REQUIREMENTS.md) for current scope. In particular, old token labels/platform-only funding and earlier chain/panel proposals are superseded, not additional current requirements.
+> Historical requirements. Use the [complete Airdrop Launchpad revision](../drop-connect/REQUIREMENTS.md) for current scope. In particular, old token labels/platform-only funding and earlier chain/panel proposals are superseded, not additional current requirements.
 
 **Status:** Phase 0 documentation baseline accepted by the user on 2026-11-27. Requirement IDs map to the traceability matrix. “Must” below means required by the source, not already implemented. Open decisions and technical proposals remain unapproved.
 

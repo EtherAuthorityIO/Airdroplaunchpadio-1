@@ -24,7 +24,7 @@ export async function getVerifiedPrimaryEmail(userId: string): Promise<VerifiedP
     (email) => email.id === clerkUser.primaryEmailAddressId,
   );
   if (!primary || primary.verification?.status !== "verified") {
-    throw new HttpError(403, "EMAIL_NOT_VERIFIED", "Verify your email address before opening Drop Connect.");
+    throw new HttpError(403, "EMAIL_NOT_VERIFIED", "Verify your email address before opening Airdrop Launchpad.");
   }
   const email = primary.emailAddress.trim().toLowerCase();
   return {

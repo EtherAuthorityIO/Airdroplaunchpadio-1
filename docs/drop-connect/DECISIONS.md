@@ -1,4 +1,4 @@
-# Drop Connect — Decisions and Input Gates
+# Airdrop Launchpad — Decisions and Input Gates
 
 **Scope:** distinguish established choices from future inputs. No provider/permission work is duplicated and no missing financial/network setting is silently filled in. Gates are explicit prerequisites for their dependent implementation, not incomplete work in this documentation deliverable.
 
@@ -6,7 +6,7 @@
 
 | Record | Choice and evidence | Effect |
 |---|---|---|
-| C01 | User: “Update the existing project” | Drop Connect revises existing product; no new unrelated app/foundation |
+| C01 | User: “Update the existing project” | Airdrop Launchpad revises the existing product; no new unrelated app/foundation |
 | C02 | User: “Inside Admin panel (recommended)” | Exactly three panels; Super Admin role stays protected inside Admin with existing governance rights |
 | C03 | User: “Partial claims, two attempts each” | Supersedes source §13's one-successful-claim restriction; two attempts per stable batch; no repayment |
 | C04 | User token-symbol comment: “ALC” | Single planned platform/official symbol; no DCT/legacy symbol; no deployment/tokenomics implied |

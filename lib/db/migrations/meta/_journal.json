@@ -99,6 +99,13 @@
       "when": 1795915065648,
       "tag": "0013_mighty_madame_masque",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796360347864,
+      "tag": "0014_harsh_white_tiger",
+      "breakpoints": true
     }
   ]
 }

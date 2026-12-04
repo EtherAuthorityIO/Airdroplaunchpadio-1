@@ -1,4 +1,4 @@
-"""Validate and export the documentation-only Drop Connect requirements revision."""
+"""Validate and export the documentation-only Airdrop Launchpad requirements revision."""
 from __future__ import annotations
 
 import hashlib
@@ -261,7 +261,7 @@ def main():
         sections += f'<section id="{anchor}"><h2>{escape(title)}</h2>{render(path.read_text(), path)}</section>'
     sections += '<section id="changed-files"><h2>Changed-file inventory</h2><pre>' + escape("\n".join(sorted(changes))) + "</pre></section>"
     html = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Drop Connect — Revised Requirements Review</title><style>
+<title>Airdrop Launchpad — Revised Requirements Review</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f2f6fc;color:#18304d;font:16px/1.65 system-ui,sans-serif}
 header{background:#123e85;color:#fff;padding:36px max(22px,calc((100vw - 1180px)/2))}h1{font-size:34px;margin:0}header p{margin:8px 0}
 nav{display:flex;flex-wrap:wrap;gap:10px;background:#fff;border-bottom:1px solid #d5e0ee;padding:16px max(22px,calc((100vw - 1180px)/2))}nav a{border:1px solid #c9d9ed;border-radius:6px;padding:5px 10px}
@@ -271,7 +271,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf3fb;padding:18px;
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}th,td{padding:10px;border:1px solid #d5e0ee;text-align:left;vertical-align:top}th{background:#eaf1fb}
 @media(max-width:650px){main{padding:12px}section{padding:17px}h1{font-size:28px}}
 @media print{body{background:#fff;font-size:10pt}nav{display:none}section{border:0;padding:0;break-before:page}.scroll{overflow:visible}table{min-width:0;font-size:8pt}a{color:inherit}}
-</style></head><body><header><h1>Drop Connect</h1><p>Revised development baseline · Prepared for user acceptance</p><p>27 source sections · Three panels · ALC · Partial claims · One backend for website, Android and iOS</p><p>Documentation only — no new product features or live integrations claimed.</p></header>"""
+</style></head><body><header><h1>Airdrop Launchpad</h1><p>Revised development baseline · Prepared for user acceptance</p><p>27 source sections · Three panels · ALC · Partial claims · One backend for website, Android and iOS</p><p>Documentation only — no new product features or live integrations claimed.</p></header>"""
     html += "<nav aria-label=\"Document sections\">" + navigation + '<a href="#validation">Validation results</a><a href="#coverage">Source evidence</a></nav><main>' + sections + "</main></body></html>"
 
     class InspectHTML(HTMLParser):

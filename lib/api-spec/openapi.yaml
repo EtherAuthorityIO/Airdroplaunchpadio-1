@@ -3,7 +3,7 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: Drop Connect API for account registry, email campaigns, notifications and server-verified panel access.
+  description: Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
 servers:
   - url: /api
     description: Base API path
@@ -2557,7 +2557,7 @@ components:
       properties:
         application:
           type: string
-          enum: [Drop Connect]
+          enum: [Airdrop Launchpad]
         phase:
           type: string
           enum: [Foundation]

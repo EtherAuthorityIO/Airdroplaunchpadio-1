@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { uploadSignedImage } from '../src/lib/upload';
 
 afterEach(() => {
-  window.removeEventListener('drop-connect:action-error', captureError);
+  window.removeEventListener('airdrop-launchpad:action-error', captureError);
   vi.unstubAllGlobals();
 });
 
@@ -13,7 +13,7 @@ const captureError = (event: Event) => {
 
 test('signed asset upload reports the actual HTTP failure to global feedback', async () => {
   capturedError = null;
-  window.addEventListener('drop-connect:action-error', captureError);
+  window.addEventListener('airdrop-launchpad:action-error', captureError);
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
     ok: false,
     status: 503,

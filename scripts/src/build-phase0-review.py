@@ -163,7 +163,7 @@ sections = "".join(
 )
 html = """<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Airdroplaunchpad.io — Phase 0 Review</title>
+<title>Airdrop Launchpad — Phase 0 Review</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#142b48;background:#f4f7fc;font:16px/1.6 system-ui,sans-serif}
 header{background:#123c7b;color:white;padding:44px max(24px,calc((100vw - 1160px)/2))}
@@ -180,7 +180,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f5fc;padding:18px;
 small{color:#536783}footer{padding:16px 0 36px;color:#536783}
 @media(max-width:700px){main{padding:14px}nav,section,.validation{padding:18px}nav{grid-template-columns:1fr}h1{font-size:28px}h2{font-size:23px}}
 @media print{body{background:white;font-size:10pt}header{background:white;color:#123c7b;padding:0 0 20px}main{padding:0}section{break-before:page;border:0;padding:0}nav{border:0}table{min-width:0;font-size:8pt}.table-scroll{overflow:visible}a{color:inherit}pre{font-size:8pt}}
-</style><header><h1>Airdroplaunchpad.io</h1>
+</style><header><h1>Airdrop Launchpad</h1>
 <p>Phase 0 · Requirements and architecture review package</p>
 <p class="badge">ACCEPTED · Baseline only · No application implementation</p>
 <p>All nine baseline documents, the delivery report and structural validation results. Technical choices remain proposals; open financial and hosting decisions are not approved by this package.</p></header>

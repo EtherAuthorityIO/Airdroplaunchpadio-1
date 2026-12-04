@@ -39,5 +39,5 @@ export function safeErrorDetails(value: unknown): string {
 
 export function emitGlobalActionError(error: unknown): void {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent('drop-connect:action-error', { detail: { error } }));
+  window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-error', { detail: { error } }));
 }

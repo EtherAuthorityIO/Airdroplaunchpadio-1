@@ -5,7 +5,7 @@ export function createFeedbackQueryClient(): QueryClient {
     queryCache: new QueryCache({
       onError: (error, query) => {
         if (query.meta?.suppressGlobalError === true) return;
-        window.dispatchEvent(new CustomEvent('drop-connect:action-error', {
+        window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-error', {
           detail: {
             error,
             key: `query:${JSON.stringify(query.queryKey)}`,
@@ -14,7 +14,7 @@ export function createFeedbackQueryClient(): QueryClient {
         }));
       },
       onSuccess: (_data, query) => {
-        window.dispatchEvent(new CustomEvent('drop-connect:action-recovered', {
+        window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-recovered', {
           detail: { key: `query:${JSON.stringify(query.queryKey)}` },
         }));
       },
@@ -22,13 +22,13 @@ export function createFeedbackQueryClient(): QueryClient {
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, mutation) => {
         if (mutation.options.meta?.suppressGlobalError === true) return;
-        window.dispatchEvent(new CustomEvent('drop-connect:action-error', {
+        window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-error', {
           detail: { error, key: `mutation:${JSON.stringify(mutation.options.mutationKey ?? [])}` },
         }));
       },
       onSuccess: (_data, _variables, _context, mutation) => {
         if (mutation.options.meta?.suppressGlobalError === true) return;
-        window.dispatchEvent(new CustomEvent('drop-connect:action-recovered', {
+        window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-recovered', {
           detail: { key: `mutation:${JSON.stringify(mutation.options.mutationKey ?? [])}` },
         }));
       },

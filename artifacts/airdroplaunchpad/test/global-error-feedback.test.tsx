@@ -12,7 +12,7 @@ beforeEach(() => {
 
 test('global request failures show safe details and provide a working copy action', async () => {
   render(<GlobalActionFeedback />);
-  act(() => window.dispatchEvent(new CustomEvent('drop-connect:action-error', {
+  act(() => window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-error', {
     detail: { error: new Error('Service failed with password=private-value') },
   })));
   expect(screen.getByTestId('global-action-error')).toHaveTextContent('Action not completed');
@@ -26,7 +26,7 @@ test('global request failures show safe details and provide a working copy actio
 test('global error details remain selectable when clipboard permission is denied', async () => {
   vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('Permission denied'));
   render(<GlobalActionFeedback />);
-  act(() => window.dispatchEvent(new CustomEvent('drop-connect:action-error', {
+  act(() => window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-error', {
     detail: { error: new Error('Request details') },
   })));
   fireEvent.click(screen.getByRole('button', { name: 'Copy details' }));
@@ -43,11 +43,11 @@ test('native browser validation messages are collected for copying', async () =>
 
 test('a successful retry of the same request clears its global error notice', () => {
   render(<GlobalActionFeedback />);
-  act(() => window.dispatchEvent(new CustomEvent('drop-connect:action-error', {
+  act(() => window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-error', {
     detail: { error: new Error('Temporary failure'), key: 'query:["projects"]' },
   })));
   expect(screen.getByTestId('global-action-error')).toBeVisible();
-  act(() => window.dispatchEvent(new CustomEvent('drop-connect:action-recovered', {
+  act(() => window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-recovered', {
     detail: { key: 'query:["projects"]' },
   })));
   expect(screen.queryByTestId('global-action-error')).not.toBeInTheDocument();
@@ -56,9 +56,9 @@ test('a successful retry of the same request clears its global error notice', ()
 test('query failures provide a retry action with a processing state', async () => {
   render(<GlobalActionFeedback />);
   const retry = vi.fn(async () => {
-    window.dispatchEvent(new CustomEvent('drop-connect:action-recovered', { detail: { key: 'query:["profile"]' } }));
+    window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-recovered', { detail: { key: 'query:["profile"]' } }));
   });
-  act(() => window.dispatchEvent(new CustomEvent('drop-connect:action-error', {
+  act(() => window.dispatchEvent(new CustomEvent('airdrop-launchpad:action-error', {
     detail: { error: new Error('Temporary failure'), key: 'query:["profile"]', retry },
   })));
   await act(async () => {

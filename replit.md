@@ -1,10 +1,10 @@
-# Drop Connect
+# Airdrop Launchpad
 
-A crypto campaign platform for participants, project owners and administrators, revising the existing Airdroplaunchpad.io product. Phase 0 is accepted; Phase 1 technical foundation is implemented, locally verified and accepted by the user on 2026-11-27. Product panels and financial functionality are not part of Phase 1.
+The international crypto campaign platform at airdroplaunchpad.com for participants, project owners and administrators. Phase 0 is accepted; Phase 1 technical foundation is implemented, locally verified and accepted by the user on 2026-11-27. Product panels and financial functionality are not part of Phase 1.
 
 ## Requirements and scope gates
 
-- Start at [the revised Drop Connect baseline](docs/drop-connect/README.md), prepared for user acceptance. The [Phase 0 overview](docs/phase-0/PROJECT_OVERVIEW.md) preserves the original accepted baseline and history; conflicting names, panel counts and funding rules are historical.
+- Start at [the revised Airdrop Launchpad baseline](docs/drop-connect/README.md), prepared for user acceptance. The [Phase 0 overview](docs/phase-0/PROJECT_OVERVIEW.md) preserves the original accepted baseline and history; conflicting names, panel counts and funding rules are historical.
 - The user chose “Start fresh with Phase 0.” Do not assume prior product code is correct or reuse it blindly.
 - On 2026-11-27 the user selected “Accept baseline only.” Phase 0 documentation is accepted.
 - The user subsequently selected “Approve and start Phase 1,” approving Replit-hosted delivery instead of independent VPS/Docker hosting and React/Vite + Node/Express + PostgreSQL instead of the suggested Next.js frontend. Only Phase 1 implementation is authorized.
@@ -15,12 +15,12 @@ A crypto campaign platform for participants, project owners and administrators, 
 - Keep [pending decisions](docs/phase-0/PENDING_DECISIONS.md) current. Do not invent tokenomics, rates, funding rules, addresses or reward formulas.
 - Replit-hosted delivery is explicitly approved; the independent VPS/Docker hosting requirement was replaced with that alternative.
 - No paid services, production publication, real contracts or movement of funds without explicit authorization.
-- Task completion and referral qualification must be backend-verified. The Drop Connect revision supersedes platform-only ALT referral funding: campaign owners configure campaign-funded referral allocations, split equally across five levels.
+- Task completion and referral qualification must be backend-verified. The Airdrop Launchpad revision supersedes platform-only ALT referral funding: campaign owners configure campaign-funded referral allocations, split equally across five levels.
 - No fabricated statistics, balances, email/social verification or blockchain success; claims require genuine final indexed evidence. Never request user private keys or seed phrases.
 
-## Drop Connect requirements revision
+## Airdrop Launchpad requirements revision
 
-- The user explicitly selected “Update the existing project” for the new Drop Connect requirements. This revises the existing Airdroplaunchpad.io product; do not create a separate product or discard the accepted Phase 1 foundation.
+- The user explicitly selected “Update the existing project” for the Airdrop Launchpad requirements. This revises the existing airdroplaunchpad.com product; do not create a separate product or discard the accepted Phase 1 foundation.
 - Revision source: `attached_assets/Pasted--DROP-CONNECT-PROJECT-DEVELOPMENT-REQUIREMENTS-Project-_1795762698814.txt`.
 - Reconcile the revision before later implementation: it specifies exactly three panels, website/Android/iOS delivery, campaign-funded five-level referrals and 15 blockchain networks including TRON. Earlier conflicting panel/funding/token requirements are historical, not instructions to silently override this revision.
 - The user selected “Inside Admin panel (recommended)”: exactly three panels are User, Project Desk and Admin. Super Admin remains a protected role with its approved rights inside Admin, not a fourth panel.
@@ -50,7 +50,7 @@ Do not move to the next step until the current step is fully completed and verif
 
 - Provide one Admin panel with a protected Super Admin role. The Super Admin has all application permissions and can create/manage multiple subordinate admin accounts and grant/revoke administrator and user permissions. These permissions do not bypass audit, financial rules, wallet authorization or backend security.
 - Do not show Admin or Super Admin links on the public front page. Include a project-listing link in the public footer. Hiding links is not access control; protect every administrative page and API on the backend.
-- “Project Listing” means the Project Owner management panel, named Project Desk in Drop Connect. The three panels are User, Project Desk and Admin, with Super Admin as a role inside Admin. Preserve the public footer project-listing entry and provide the requested common login with three panel choices.
+- “Project Listing” means the Project Owner management panel, named Project Desk in Airdrop Launchpad. The three panels are User, Project Desk and Admin, with Super Admin as a role inside Admin. Preserve the public footer project-listing entry and provide the requested common login with three panel choices.
 - All applicable panels require attractive, user-friendly sign-in, forgot-password and related account flows. Do not interpret “latest features” as permission to add unspecified features.
 - Provide a centralized, permission-controlled email administration section for dynamic email configuration and all required email categories. Real provider delivery, authentication-email compatibility and sender verification must be checked, not assumed.
 - The user confirmed 15-day retention for routine admin activity only. Sensitive security/financial audit evidence is excluded from that cleanup and follows its separately approved retention policy; do not delete it under the routine-activity rule.
@@ -58,7 +58,7 @@ Do not move to the next step until the current step is fully completed and verif
 - Hosting/framework and Phase 1 are accepted. The user separately selected “Approve this design” on 2026-11-27 for Replit-managed Clerk, the stated password/MFA/session/abuse policy and verified Super Admin bootstrap/recovery; see [the approved identity decision](docs/phase-0/IDENTITY_RECOVERY_DECISION.md). The later “Prioritize working login” request authorizes shared-login work within this design, not unrelated implementation or costs.
 - Managed Clerk setup succeeded. The shared login now has Clerk sign-in/sign-up routes and a server-side panel-access check backed by local app roles. New accounts receive only the `user` role; a selected panel never grants privileges. No Super Admin or other privileged account is seeded.
 - The last Clerk access check returned `managed` with `dashboardAccess: requires_personal_pro`: the approved advanced password/MFA/session settings need that settings access and have not been verified. Do not bypass dashboard-managed settings, weaken approved controls, expose a demo login or claim the complete authentication policy is configured. D-05 email compatibility and detailed D-16 permissions remain separately gated.
-- Temporary preview email fallback: `DEV_SIGNUP_OTP_LOG=true` is set only in Development. If no verified sender is available or email delivery fails, signup OTPs are written to API Server logs rather than returned to the browser; collaborators with log access can use them. A verified sender uses email normally. The server requires both app and Node environments to be `development`; never enable this in shared or production environments. Remove the Development variable after Resend email delivery is verified.
+- Signup and wallet-change OTPs are sent only through configured Hostinger SMTP. There is no development OTP preview or log fallback. Clerk remains the sign-in provider; its managed sign-in email delivery is separate from app-owned SMTP.
 
 ## Run & Operate
 
@@ -83,7 +83,7 @@ Do not move to the next step until the current step is fully completed and verif
 
 ## Where things live
 
-- [Drop Connect requirements review](docs/drop-connect/README.md) — current proposed baseline, reconciliation, input gates and cross-platform roadmap
+- [Airdrop Launchpad requirements review](docs/drop-connect/README.md) — current proposed baseline, reconciliation, input gates and cross-platform roadmap
 - [Phase 1 foundation and operations](docs/phase-1/FOUNDATION.md) — installation, environment controls, CI and manual-delivery configuration
 - [Phase 1 completion report](docs/phase-1/PHASE_1_REPORT.md) — evidence, scope and acceptance
 - `lib/api-spec/openapi.yaml` — API contract; regenerate clients/validators after edits

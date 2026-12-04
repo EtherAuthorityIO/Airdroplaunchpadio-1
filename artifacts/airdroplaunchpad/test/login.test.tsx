@@ -17,6 +17,8 @@ test('shows exactly the three panels and routes the selected panel to authentica
   expect(screen.getByTestId('button-panel-user')).toHaveTextContent('User Panel');
   expect(screen.getByTestId('button-panel-owner')).toHaveTextContent('Project Desk');
   expect(screen.getByTestId('button-panel-admin')).toHaveTextContent('Admin Panel');
+  expect(screen.getByTestId('link-brand-home')).toHaveTextContent('Airdrop Launchpad');
+  expect(screen.queryByText(/Drop\s*Connect/i)).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByTestId('button-panel-admin'));
   expect(onSelectPanel).toHaveBeenCalledExactlyOnceWith('admin');

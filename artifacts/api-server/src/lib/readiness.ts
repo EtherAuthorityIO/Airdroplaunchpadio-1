@@ -41,7 +41,7 @@ export function evaluateReadiness(
     },
   ];
   return GetFoundationStatusResponse.parse({
-    application: "Drop Connect", phase: "Foundation",
+    application: "Airdrop Launchpad", phase: "Foundation",
     status: checks.every((check) => check.status === "passed") ? "ready" : "not_ready",
     checkedAt: new Date(), environment, checks, documentationUrl: "/api/docs",
   });

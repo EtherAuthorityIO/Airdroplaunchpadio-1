@@ -35,7 +35,7 @@ vi.mock('@/components/project-desk-panel', () => ({
     <p data-testid="fixed-official-name">{fixedCampaignName}</p>
     <button type="button" data-testid="button-submit-official-config" onClick={() => onSubmit({
       name: fixedCampaignName,
-      description: 'Official Drop Connect promotional campaign configuration.',
+      description: 'Official Airdrop Launchpad promotional campaign configuration.',
       startsAt: '2030-01-01T00:00:00.000Z',
       endsAt: '2030-02-01T00:00:00.000Z',
       network: 'Ethereum',
@@ -68,7 +68,7 @@ const announcement = {
 const configuredCampaign = {
   id: 'bdde830d-96a0-447f-b938-0f4b3e8fb99c',
   name: 'Airdrop Launchpad',
-  description: 'Official Drop Connect promotional campaign configuration.',
+  description: 'Official Airdrop Launchpad promotional campaign configuration.',
   startsAt: '2030-01-01T00:00:00.000Z',
   endsAt: '2030-02-01T00:00:00.000Z',
   network: 'Ethereum',

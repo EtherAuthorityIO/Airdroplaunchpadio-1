@@ -11,7 +11,7 @@ export default function LaunchpadHome() {
     <header className="relative mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
       <Link href="/" className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="link-home-brand">
         <BrandMark />
-        <span className="font-display text-lg font-bold">Drop <span className="text-primary">Connect</span></span>
+        <span className="font-display text-lg font-bold">Airdrop Launchpad</span>
       </Link>
       <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-3">
         <Link href="/login?panel=project_desk" data-testid="link-submit-campaign" className="hidden rounded-lg border border-border bg-card px-3.5 py-2.5 text-xs font-semibold transition hover:bg-secondary sm:inline-flex">Project Desk</Link>
@@ -23,7 +23,7 @@ export default function LaunchpadHome() {
         <div className="rise">
           <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.2em] text-primary"><Compass className="h-4 w-4" />Airdrop discovery / international</p>
           <h1 className="font-display mt-4 max-w-3xl text-4xl font-extrabold leading-[1.04] tracking-[-.045em] sm:text-6xl">Find the drop.<br /><span className="text-primary">Know what’s real.</span></h1>
-          <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">Explore the permanent Drop Connect campaign and approved live listings from project owners. Campaign details are shown as configured, not inferred.</p>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">Explore the permanent Airdrop Launchpad campaign and approved live listings from project owners. Campaign details are shown as configured, not inferred.</p>
         </div>
         <div className="flex max-w-xs items-start gap-3 rounded-xl border border-primary/15 bg-card/85 p-4 text-xs leading-5 text-muted-foreground">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

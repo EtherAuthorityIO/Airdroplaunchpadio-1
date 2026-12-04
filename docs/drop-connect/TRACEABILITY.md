@@ -1,4 +1,4 @@
-# Drop Connect — Source and Cross-Platform Traceability
+# Airdrop Launchpad — Source and Cross-Platform Traceability
 
 **Status:** documentation coverage, not product-test results. DC-nn maps to source section nn and its complete bullet specification in [requirements](REQUIREMENTS.md). Source heading names/ranges/hash are also captured automatically in the generated coverage evidence.
 

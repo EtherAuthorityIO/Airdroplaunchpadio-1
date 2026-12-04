@@ -1,6 +1,6 @@
 # Requirement Traceability Matrix
 
-> Historical original-source traceability. The [Drop Connect matrix](../drop-connect/TRACEABILITY.md) maps all 27 revised sections and W/A/I applicability. Prior evidence below is not revised-product or native-app acceptance.
+> Historical original-source traceability. The [Airdrop Launchpad matrix](../drop-connect/TRACEABILITY.md) maps all 27 revised sections and W/A/I applicability. Prior evidence below is not revised-product or native-app acceptance.
 
 **Source:** uploaded blueprint, numbered sections 1–17.  
 **Status:** full product requirements are not yet implemented or accepted. The Phase 1 foundation subset is now implemented and locally verified as described below; other functionality remains documented only.  

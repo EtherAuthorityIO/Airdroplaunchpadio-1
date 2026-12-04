@@ -44,12 +44,12 @@ export default function GlobalActionFeedback() {
         validationTimer = undefined;
       }, 0);
     };
-    window.addEventListener('drop-connect:action-error', onError);
-    window.addEventListener('drop-connect:action-recovered', onRecovered);
+    window.addEventListener('airdrop-launchpad:action-error', onError);
+    window.addEventListener('airdrop-launchpad:action-recovered', onRecovered);
     document.addEventListener('invalid', onInvalid, true);
     return () => {
-      window.removeEventListener('drop-connect:action-error', onError);
-      window.removeEventListener('drop-connect:action-recovered', onRecovered);
+      window.removeEventListener('airdrop-launchpad:action-error', onError);
+      window.removeEventListener('airdrop-launchpad:action-recovered', onRecovered);
       document.removeEventListener('invalid', onInvalid, true);
       if (validationTimer !== undefined) window.clearTimeout(validationTimer);
     };

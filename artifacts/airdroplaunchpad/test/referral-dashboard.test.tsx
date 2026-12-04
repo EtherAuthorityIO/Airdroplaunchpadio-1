@@ -15,7 +15,7 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => {
 test('Airdrop Panelist shows the five levels, live invite link, and truthful reward ledger', () => {
   referralQuery.value = {
     data: {
-      referralCode: 'dropconnectreferral01',
+      referralCode: 'airdroplaunchpadref01',
       totalReferrals: 2,
       levels: [
         { level: 1, referralCount: 1 },
@@ -50,7 +50,7 @@ test('Airdrop Panelist shows the five levels, live invite link, and truthful rew
   render(<ReferralDashboard />);
   expect(screen.getByText('Airdrop Panelist · referral network')).toBeInTheDocument();
   expect((screen.getByTestId('input-referral-link') as HTMLInputElement).value)
-    .toContain('ref=dropconnectreferral01');
+    .toContain('ref=airdroplaunchpadref01');
   expect(screen.getByText('50 ALC')).toBeInTheDocument();
   expect(screen.getByText('Not yet transferred')).toBeInTheDocument();
   expect(screen.getByText(/not been paid or transferred/i)).toBeInTheDocument();
@@ -73,7 +73,7 @@ test('copy invite action reports its result', async () => {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   referralQuery.value = {
     data: {
-      referralCode: 'dropconnectreferral01',
+      referralCode: 'airdroplaunchpadref01',
       totalReferrals: 0,
       levels: [1, 2, 3, 4, 5].map((level) => ({ level, referralCount: 0 })),
       members: [],
@@ -90,6 +90,6 @@ test('copy invite action reports its result', async () => {
   };
   render(<ReferralDashboard />);
   fireEvent.click(screen.getByTestId('button-copy-referral-link'));
-  await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('ref=dropconnectreferral01')));
+  await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('ref=airdroplaunchpadref01')));
   expect(await screen.findByText('Referral link copied to clipboard.')).toBeInTheDocument();
 });

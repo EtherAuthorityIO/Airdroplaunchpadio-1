@@ -7,15 +7,15 @@ const onError = (event: Event) => errors.push(event as CustomEvent<{ error: unkn
 const onRecovered = (event: Event) => recovered.push(event as CustomEvent<{ key?: string }>);
 
 afterEach(() => {
-  window.removeEventListener('drop-connect:action-error', onError);
-  window.removeEventListener('drop-connect:action-recovered', onRecovered);
+  window.removeEventListener('airdrop-launchpad:action-error', onError);
+  window.removeEventListener('airdrop-launchpad:action-recovered', onRecovered);
   errors.length = 0;
   recovered.length = 0;
 });
 
 test('query errors publish safe detail and a retry path, then clear on success', async () => {
-  window.addEventListener('drop-connect:action-error', onError);
-  window.addEventListener('drop-connect:action-recovered', onRecovered);
+  window.addEventListener('airdrop-launchpad:action-error', onError);
+  window.addEventListener('airdrop-launchpad:action-recovered', onRecovered);
   const client = createFeedbackQueryClient();
   const queryKey = ['test', 'query-error'];
 
@@ -35,7 +35,7 @@ test('query errors publish safe detail and a retry path, then clear on success',
 });
 
 test('mutation failures publish errors unless the mutation is privacy-suppressed', async () => {
-  window.addEventListener('drop-connect:action-error', onError);
+  window.addEventListener('airdrop-launchpad:action-error', onError);
   const client = createFeedbackQueryClient();
   const ordinary = client.getMutationCache().build(client, {
     mutationKey: ['test', 'mutation-error'],

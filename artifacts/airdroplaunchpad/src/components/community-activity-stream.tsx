@@ -70,7 +70,7 @@ export default function CommunityActivityStream() {
       <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[min(92vw,340px)] flex-col gap-2 sm:bottom-6 sm:right-6" aria-live="polite" aria-relevant="additions" data-testid="community-activity-popups">
         {toasts.map((item) => <div key={item.id} role="status" className="pointer-events-auto flex items-start gap-3 rounded-xl border border-primary/20 bg-card/95 px-4 py-3 shadow-[0_16px_50px_-24px_rgba(17,52,46,.45)] backdrop-blur" data-testid={`community-activity-popup-${item.id}`}>
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><BellRing className="h-4 w-4" aria-hidden="true" /></span>
-          <div className="min-w-0"><p className="text-xs font-semibold leading-5">{item.message}</p><p className="mt-1 font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Drop Connect community</p></div>
+          <div className="min-w-0"><p className="text-xs font-semibold leading-5">{item.message}</p><p className="mt-1 font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Airdrop Launchpad community</p></div>
         </div>)}
       </div>
     </>

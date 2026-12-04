@@ -70,7 +70,7 @@ for filename in ["foundation-desktop.jpg", "foundation-mobile.jpg"]:
 sections.append("<section><h2>Changed files</h2><pre>" + escape(file_inventory) + "</pre></section>")
 sections.append("<section><h2>Executed test results</h2><pre>" + escape((OUT / "5.log").read_text()) + "</pre></section>")
 html = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Airdroplaunchpad.io — Phase 1 Completion Report</title><style>
+<title>Airdrop Launchpad — Phase 1 Completion Report</title><style>
 *{box-sizing:border-box}body{font:16px/1.6 system-ui,sans-serif;color:#172e50;background:#f3f7ff;margin:0}
 header{background:#123c7b;color:white;padding:36px max(22px,calc((100vw - 1120px)/2))}h1{font-size:32px;margin:0}
 main{max-width:1164px;margin:auto;padding:24px 22px}section{background:white;border:1px solid #d7e2f4;border-radius:10px;padding:26px;margin-bottom:24px}
@@ -79,7 +79,7 @@ p{overflow-wrap:anywhere}code{background:#edf3fc;padding:1px 4px;font-size:.9em}
 img{max-width:100%;height:auto;border:1px solid #d7e2f4}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}td{border:1px solid #d7e2f4;padding:10px;vertical-align:top}tr:first-child{font-weight:bold;background:#edf3fc}
 @media(max-width:650px){main{padding:12px}section{padding:17px}h1{font-size:26px}}
 @media print{body{background:white;font-size:10pt}section{border:0;padding:0;break-before:page}table{min-width:0;font-size:8pt}.scroll{overflow:visible}}
-</style></head><body><header><h1>Airdroplaunchpad.io</h1><p>Phase 1 — Implemented, verified and accepted · No later phase authorized</p>
+</style></head><body><header><h1>Airdrop Launchpad</h1><p>Phase 1 — Implemented, verified and accepted · No later phase authorized</p>
 <p>45 passing automated tests · Clean install and repeatable migrations · Live readiness verified · No production publication</p></header><main>"""
 html += "".join(sections) + "</main></body></html>"
 (OUT / "Airdroplaunchpad-Phase-1-Review.html").write_text(html)

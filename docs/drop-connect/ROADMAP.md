@@ -1,4 +1,4 @@
-# Drop Connect — Revised Delivery and Acceptance Roadmap
+# Airdrop Launchpad — Revised Delivery and Acceptance Roadmap
 
 **Status:** proposed plan for user review, not implementation authorization. Original phase IDs 0–15 remain traceable; M1/M2 add genuine native-app implementation and device validation. No old domain scope is silently deleted.
 
@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | 0 | Original requirements/discovery | Original approval history | Accepted historical package | ACCEPTED HISTORICALLY |
 | 1 | Existing technical foundation | Approved Replit/stack choices | Historical foundation evidence retained, not rerun here | ACCEPTED HISTORICALLY |
-| R | Drop Connect revision of all 27 sections | Confirmed product/panel/claim/token answers | Coverage, consistency, self-contained review and explicit user acceptance | PREPARED FOR REVIEW |
+| R | Airdrop Launchpad revision of all 27 sections | Confirmed product/panel/claim/token answers | Coverage, consistency, self-contained review and explicit user acceptance | PREPARED FOR REVIEW |
 | 2 | Identity/authentication and minimum real email | Phase 1, R accepted; G-01/02/03/13/16 | Email/password/link/OTP/Google, anti-alias/race, session/MFA/recovery, role/bootstrap and real delivery checks | NOT STARTED |
 | 3 | Public website/discovery/footer/support entry | Identity where needed; working campaign/gate/activity/support domains; G-04/10/11/12/14 | Real public data, official placement, filtering/timers/valid links, responsive/a11y/error feedback | NOT STARTED |
 | 4 | Complete User panel | Identity, genuine tasks/referrals/rewards/claims/communications; G-04/05/06/14/16 | All requested profile/security/gate/discovery/referral/wallet/claim/inbox actions with isolation | NOT STARTED |

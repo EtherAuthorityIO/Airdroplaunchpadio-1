@@ -1,6 +1,6 @@
 ---
 name: Project Desk approval policy
-description: Confirmed access and publication rules for Drop Connect project owners.
+description: Confirmed access and publication rules for Airdrop Launchpad project owners.
 ---
 
 Project-owner access requires Admin approval. Edits to approved listings or campaigns require Admin reapproval; the prior approved snapshot remains public during pending or rejected revisions unless Admin disables or locks it.

@@ -1,6 +1,6 @@
 # Proposed API Boundaries
 
-> Historical API proposal, not implemented product endpoints. Use the [Drop Connect responsibility design](../drop-connect/DATA_API.md); old platform-token pool names/funding assumptions are not current API requirements.
+> Historical API proposal, not implemented product endpoints. Use the [Airdrop Launchpad responsibility design](../drop-connect/DATA_API.md); old platform-token pool names/funding assumptions are not current API requirements.
 
 **Status:** design only. No endpoints below have been implemented. This is not a claim that the starter health endpoint implements product behavior.
 

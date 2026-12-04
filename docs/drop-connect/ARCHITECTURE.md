@@ -1,4 +1,4 @@
-# Drop Connect — Architecture and Platform Responsibilities
+# Airdrop Launchpad — Architecture and Platform Responsibilities
 
 **Status:** proposed domain design over the accepted foundation; no application changes in this task.
 
@@ -63,4 +63,4 @@ Separate routine 15-day admin activity from restricted sensitive security/financ
 
 Client errors contain safe failure category/message, retry guidance and request/job reference; restricted diagnostics are server-side. Copy must work with platform clipboard rules and report denial honestly.
 
-Do not mutate the accepted foundation migrations or rewrite its verification history to claim Drop Connect features. Environment isolation, secret management, safe logging and readiness controls remain the base; current runtime health has not been re-tested in this documentation task.
+Do not mutate the accepted foundation migrations or rewrite its verification history to claim Airdrop Launchpad features. Environment isolation, secret management, safe logging and readiness controls remain the base; current runtime health has not been re-tested in this documentation task.

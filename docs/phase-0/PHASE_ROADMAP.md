@@ -1,6 +1,6 @@
 # Phase Roadmap and Acceptance Gates
 
-> Historical phase inventory. The [revised Drop Connect roadmap](../drop-connect/ROADMAP.md) preserves these domain IDs and accepted Phase 0/1 evidence while proposing dependency-aware execution and real Android/iOS workstreams. Its proposed ordering still requires user acceptance.
+> Historical phase inventory. The [revised Airdrop Launchpad roadmap](../drop-connect/ROADMAP.md) preserves these domain IDs and accepted Phase 0/1 evidence while proposing dependency-aware execution and real Android/iOS workstreams. Its proposed ordering still requires user acceptance.
 
 **Authorization:** Phase 0 and Phase 1 are accepted. The user approved D-01/D-02 and selected “Accept Phase 1 only.” On 2026-11-27, “Accept and continue decisions” separately confirmed Phase 1 acceptance and authorized identity/recovery decision work only. Later phase implementation remains unauthorized.
 

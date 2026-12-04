@@ -16,7 +16,7 @@ import {
 import { HttpError } from "../middlewares/errors";
 
 const router: IRouter = Router();
-const DEFAULT_FOOTER_TEXT = "Drop Connect · Campaigns are reviewed before appearing in discovery.";
+const DEFAULT_FOOTER_TEXT = "Airdrop Launchpad · Campaigns are reviewed before appearing in discovery.";
 function footerView(settings?: typeof footerSettings.$inferSelect) {
   const socialLinks = filterValidFooterSocialLinks(settings?.socialLinks);
   return {
@@ -25,7 +25,7 @@ function footerView(settings?: typeof footerSettings.$inferSelect) {
       ? settings!.telegramSupportUrl
       : null,
     supportEmail: isValidFooterEmail(settings?.supportEmail) ? settings.supportEmail : null,
-    footerText: settings?.footerText?.trim() || DEFAULT_FOOTER_TEXT,
+    footerText: settings?.footerText?.trim().replaceAll("Drop Connect", "Airdrop Launchpad") || DEFAULT_FOOTER_TEXT,
   };
 }
 

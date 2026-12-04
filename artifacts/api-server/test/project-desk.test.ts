@@ -99,7 +99,7 @@ test("legacy campaign records remain readable when earlier drafts have no tasks"
 test("official ALC campaign configuration and public response keep a fixed identity", () => {
   const campaign = {
     name: "Airdrop Launchpad",
-    description: "Official Drop Connect promotional campaign configuration.",
+    description: "Official Airdrop Launchpad promotional campaign configuration.",
     startsAt: "2030-01-01T00:00:00.000Z",
     endsAt: "2030-02-01T00:00:00.000Z",
     network: "Ethereum",

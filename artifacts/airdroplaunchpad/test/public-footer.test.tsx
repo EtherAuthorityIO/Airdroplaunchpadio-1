@@ -12,10 +12,10 @@ vi.mock('@workspace/api-client-react', () => ({
 beforeEach(() => {
   query.mockReturnValue({
     data: {
-      socialLinks: [{ platform: 'youtube', url: 'https://youtube.com/@dropconnect' }],
+      socialLinks: [{ platform: 'youtube', url: 'https://youtube.com/@airdroplaunchpad' }],
       telegramSupportUrl: null,
       supportEmail: null,
-      footerText: 'Drop Connect campaign information.',
+      footerText: 'Airdrop Launchpad campaign information.',
     },
     isLoading: false,
     isError: false,
@@ -27,7 +27,7 @@ test('footer shows distinct live-chat and query actions and only configured soci
   render(<PublicFooter />);
   expect(screen.getByTestId('link-footer-live-chat')).toHaveAttribute('href', '/support?mode=chat');
   expect(screen.getByTestId('link-footer-query')).toHaveAttribute('href', '/support?mode=query');
-  expect(screen.getByTestId('link-footer-social-youtube')).toHaveAttribute('href', 'https://youtube.com/@dropconnect');
+  expect(screen.getByTestId('link-footer-social-youtube')).toHaveAttribute('href', 'https://youtube.com/@airdroplaunchpad');
   expect(screen.queryByTestId('link-footer-social-instagram')).not.toBeInTheDocument();
   expect(screen.queryByTestId('link-footer-telegram-support')).not.toBeInTheDocument();
 });
@@ -44,15 +44,15 @@ test('configured Telegram support links directly to its validated support addres
   query.mockReturnValue({
     data: {
       socialLinks: [],
-      telegramSupportUrl: 'https://t.me/dropconnect_help',
+      telegramSupportUrl: 'https://t.me/airdroplaunchpad_help',
       supportEmail: null,
-      footerText: 'Drop Connect campaign information.',
+      footerText: 'Airdrop Launchpad campaign information.',
     },
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
   });
   render(<PublicFooter />);
-  expect(screen.getByTestId('link-footer-telegram-support')).toHaveAttribute('href', 'https://t.me/dropconnect_help');
+  expect(screen.getByTestId('link-footer-telegram-support')).toHaveAttribute('href', 'https://t.me/airdroplaunchpad_help');
   expect(screen.getByTestId('link-footer-telegram-support')).toHaveAttribute('target', '_blank');
 });

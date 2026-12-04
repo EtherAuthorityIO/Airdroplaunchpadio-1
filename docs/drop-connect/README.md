@@ -1,4 +1,4 @@
-# Drop Connect — Revised Development Baseline
+# Airdrop Launchpad — Revised Development Baseline
 
 **Delivery:** documentation prepared for user review; not yet accepted as the revised baseline.  
 **Implementation authorization:** this requirements task only. No later development, provisioning, purchase or publication is authorized.  
@@ -7,7 +7,7 @@
 ## Authority and reading order
 
 1. Explicit subsequent user decisions take precedence over conflicting uploaded wording.
-2. The [Drop Connect source](../../attached_assets/Pasted--DROP-CONNECT-PROJECT-DEVELOPMENT-REQUIREMENTS-Project-_1795762698814.txt), sections 1–27, revises the **existing** product.
+2. The [original project requirements](../../attached_assets/Pasted--DROP-CONNECT-PROJECT-DEVELOPMENT-REQUIREMENTS-Project-_1795762698814.txt), sections 1–27, revise the **existing** product. The current brand is Airdrop Launchpad (airdroplaunchpad.com).
 3. This package reconciles that source with retained safety and identity decisions. It is a proposed development baseline, not evidence that its features work.
 4. The [earlier baseline](../phase-0/PROJECT_OVERVIEW.md) and [accepted foundation report](../phase-1/PHASE_1_REPORT.md) remain historical evidence. Their conflicting names, funding rules, panel count and chain candidates are not current requirements.
 
@@ -17,7 +17,7 @@ Read [requirements](REQUIREMENTS.md), [rules](RULES.md), [traceability](TRACEABI
 
 | Topic | Current requirement | Superseded wording |
 |---|---|---|
-| Product | Drop Connect updates this existing project; retain its foundation | Creating another product or restarting its foundation |
+| Product | Airdrop Launchpad updates this existing project; retain its foundation | Creating another product or restarting its foundation |
 | Platforms | Website plus actual Android and iOS apps, one shared backend and business logic | Treating responsive web alone as delivery of all platforms |
 | Panels | Exactly three: User, Project Desk, Admin | Four separately presented role panels |
 | Super Admin | Protected fully privileged role inside Admin; manages subordinate accounts and grants | A fourth Super Admin panel; no removal of its governance rights |

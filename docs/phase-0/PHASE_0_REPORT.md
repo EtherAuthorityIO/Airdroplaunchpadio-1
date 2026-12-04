@@ -1,10 +1,10 @@
 # Phase 0 Delivery Report
 
-> Historical delivery evidence. The [Drop Connect reconciliation report](../drop-connect/REPORT.md) describes the revised 27-section documentation package; it does not replace or expand the original acceptance recorded here.
+> Historical delivery evidence. The [Airdrop Launchpad reconciliation report](../drop-connect/REPORT.md) describes the revised 27-section documentation package; it does not replace or expand the original acceptance recorded here.
 
 ## Phase and objective
 
-**Phase 0 — Original Requirements and Project Discovery.** Establish the product baseline before implementation for a fresh Airdroplaunchpad.io build.
+**Phase 0 — Original Requirements and Project Discovery.** Establish the product baseline before implementation for the existing Airdrop Launchpad product.
 
 **Status: ACCEPTED — documentation baseline only, 2026-11-27.**
 

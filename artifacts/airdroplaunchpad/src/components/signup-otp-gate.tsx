@@ -137,7 +137,7 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
         <div className="flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-[14px] bg-primary text-primary-foreground"><ShieldCheck className="h-5 w-5" aria-hidden="true" /></span>
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Drop Connect · account check</p>
+            <p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Airdrop Launchpad · account check</p>
             <h2 id="signup-otp-heading" className="font-display mt-1 text-xl font-bold tracking-tight">Confirm your email</h2>
           </div>
         </div>

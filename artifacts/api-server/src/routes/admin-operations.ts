@@ -232,7 +232,7 @@ router.get("/admin/reports/campaigns", async (req, res): Promise<void> => {
     );
     return {
       campaignId: campaign.id,
-      projectName: campaign.isOfficial ? "Drop Connect" : typeof projectPublic?.name === "string" ? projectPublic.name : projectName ?? "Project unavailable",
+      projectName: campaign.isOfficial ? "Airdrop Launchpad" : typeof projectPublic?.name === "string" ? projectPublic.name : projectName ?? "Project unavailable",
       campaignName: typeof snapshot?.name === "string" ? snapshot.name : campaign.name,
       approvalStatus: campaign.status as "draft" | "review_pending" | "approved" | "rejected",
       campaignStatus,
@@ -320,8 +320,8 @@ router.patch("/admin/users/:userId/status", async (req, res): Promise<void> => {
         clerkUserId: saved.clerkUserId,
         subject: saved.status === "suspended" ? "Account access paused" : "Account access restored",
         body: saved.status === "suspended"
-          ? "An administrator suspended access to your Drop Connect account."
-          : "An administrator restored access to your Drop Connect account.",
+          ? "An administrator suspended access to your Airdrop Launchpad account."
+          : "An administrator restored access to your Airdrop Launchpad account.",
         kind: "service",
       });
     }
@@ -365,7 +365,7 @@ router.patch("/admin/users/:userId/role", async (req, res): Promise<void> => {
       await tx.insert(inAppNotifications).values({
         clerkUserId: saved.clerkUserId,
         subject: "Account permissions updated",
-        body: `Your Drop Connect account role is now ${saved.role.replaceAll("_", " ")}.`,
+        body: `Your Airdrop Launchpad account role is now ${saved.role.replaceAll("_", " ")}.`,
         kind: "service",
       });
     }

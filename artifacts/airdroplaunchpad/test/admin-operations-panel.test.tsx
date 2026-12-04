@@ -67,7 +67,7 @@ vi.mock('@workspace/api-client-react', () => ({
   useUpdateAdminCampaignOrder: () => ({ mutate: mocks.updateOrder, isPending: false }),
   useGetAdminFooterSettings: () => ({ data: {
     socialLinks: [], telegramSupportUrl: null, supportEmail: null,
-    footerText: 'Drop Connect campaign information.',
+    footerText: 'Airdrop Launchpad campaign information.',
   }, isLoading: false, isError: false, refetch: vi.fn() }),
   useUpdateAdminFooterSettings: () => ({ mutate: mocks.updateFooter, isPending: false }),
 }));
