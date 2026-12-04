@@ -106,6 +106,13 @@
       "when": 1796360347864,
       "tag": "0014_harsh_white_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796366727461,
+      "tag": "0015_parched_dakota_north",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "app_users" ADD COLUMN "project_desk_access" boolean DEFAULT false NOT NULL;

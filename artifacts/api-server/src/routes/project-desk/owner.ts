@@ -45,6 +45,7 @@ import {
   projects,
 } from "@workspace/db";
 import { requireAccount } from "../../lib/authz";
+import { hasProjectDeskAccess } from "../../lib/panel-access";
 import {
   campaignRecord,
   isCompleteProject,
@@ -65,7 +66,7 @@ const router: IRouter = Router();
 
 async function requireProjectDesk(req: Parameters<typeof requireAccount>[0]) {
   const account = await requireAccount(req);
-  if (account.role !== "project_owner" && account.role !== "super_admin") {
+  if (!hasProjectDeskAccess(account)) {
     throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Admin approval is required before you can use Project Desk.");
   }
   return account;
@@ -125,7 +126,7 @@ function validateCampaignDates(input: ReturnType<typeof CreateProjectCampaignBod
 
 router.get("/project-desk/owner-access", async (req, res): Promise<void> => {
   const account = await requireAccount(req);
-  if (account.role === "project_owner" || account.role === "super_admin") {
+  if (hasProjectDeskAccess(account)) {
     res.json(GetProjectOwnerAccessResponse.parse({
       status: "already_owner",
       requestId: null,
@@ -192,7 +193,7 @@ router.get("/project-desk/projects", async (req, res): Promise<void> => {
 
 router.post("/project-desk/projects", async (req, res): Promise<void> => {
   const account = await requireProjectDesk(req);
-  if (account.role !== "project_owner" && account.role !== "super_admin") {
+  if (!hasProjectDeskAccess(account)) {
     throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to create a project.");
   }
   const parsed = CreateProjectBody.safeParse(req.body);
@@ -219,7 +220,7 @@ router.get("/project-desk/projects/:projectId", async (req, res): Promise<void> 
 
 router.patch("/project-desk/projects/:projectId", async (req, res): Promise<void> => {
   const account = await requireProjectDesk(req);
-  if (account.role !== "project_owner" && account.role !== "super_admin") {
+  if (!hasProjectDeskAccess(account)) {
     throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to edit this listing.");
   }
   const params = UpdateMyProjectParams.safeParse(req.params);
@@ -264,7 +265,7 @@ router.patch("/project-desk/projects/:projectId", async (req, res): Promise<void
 
 router.post("/project-desk/projects/:projectId/submit", async (req, res): Promise<void> => {
   const account = await requireProjectDesk(req);
-  if (account.role !== "project_owner" && account.role !== "super_admin") {
+  if (!hasProjectDeskAccess(account)) {
     throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to submit a listing.");
   }
   const params = SubmitProjectForReviewParams.safeParse(req.params);
@@ -465,7 +466,7 @@ router.get("/project-desk/campaigns/:campaignId/funding", async (req, res): Prom
 
 router.post("/project-desk/projects/:projectId/campaigns", async (req, res): Promise<void> => {
   const account = await requireProjectDesk(req);
-  if (account.role !== "project_owner" && account.role !== "super_admin") {
+  if (!hasProjectDeskAccess(account)) {
     throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to add a campaign.");
   }
   const params = CreateProjectCampaignParams.safeParse(req.params);
@@ -492,7 +493,7 @@ router.post("/project-desk/projects/:projectId/campaigns", async (req, res): Pro
 
 router.patch("/project-desk/campaigns/:campaignId", async (req, res): Promise<void> => {
   const account = await requireProjectDesk(req);
-  if (account.role !== "project_owner" && account.role !== "super_admin") {
+  if (!hasProjectDeskAccess(account)) {
     throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to edit this campaign.");
   }
   const params = UpdateProjectCampaignParams.safeParse(req.params);
@@ -547,7 +548,7 @@ router.patch("/project-desk/campaigns/:campaignId", async (req, res): Promise<vo
 
 router.post("/project-desk/campaigns/:campaignId/submit", async (req, res): Promise<void> => {
   const account = await requireProjectDesk(req);
-  if (account.role !== "project_owner" && account.role !== "super_admin") {
+  if (!hasProjectDeskAccess(account)) {
     throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Approved project-owner or Super Admin access is required to submit a campaign.");
   }
   const params = SubmitProjectCampaignForReviewParams.safeParse(req.params);

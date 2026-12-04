@@ -60,6 +60,7 @@ Do not move to the next step until the current step is fully completed and verif
 - Managed Clerk setup succeeded. The shared login now has Clerk sign-in/sign-up routes and a server-side panel-access check backed by local app roles. New accounts receive only the `user` role; a selected panel never grants privileges. No Super Admin or other privileged account is seeded.
 - The last Clerk access check returned `managed` with `dashboardAccess: requires_personal_pro`: the approved advanced password/MFA/session settings need that settings access and have not been verified. Do not bypass dashboard-managed settings, weaken approved controls, expose a demo login or claim the complete authentication policy is configured. D-05 email compatibility and detailed D-16 permissions remain separately gated.
 - Signup and wallet-change OTPs are sent only through configured Hostinger SMTP. There is no development OTP preview or log fallback. Clerk remains the sign-in provider; its managed sign-in email delivery is separate from app-owned SMTP.
+- A specific verified Admin account may also receive separate Project Desk access without replacing its Admin role. This grant is per-account, must be enforced server-side, and must not expand Project Desk access to all admins.
 
 ## Run & Operate
 

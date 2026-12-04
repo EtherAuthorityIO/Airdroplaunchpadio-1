@@ -16,6 +16,7 @@ export const appUsers = pgTable("app_users", {
   marketingSubscribed: boolean("marketing_subscribed").notNull().default(false),
   marketingSubscribedAt: timestamp("marketing_subscribed_at", { withTimezone: true }),
   role: text("role", { enum: appUserRoles }).notNull().default("user"),
+  projectDeskAccess: boolean("project_desk_access").notNull().default(false),
   status: text("status", { enum: appUserStatuses }).notNull().default("active"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
