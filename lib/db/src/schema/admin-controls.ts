@@ -5,15 +5,53 @@ import { z } from "zod/v4";
 import { appUsers } from "./auth-user";
 
 export type FooterSocialLink = { platform: string; url: string };
+export type DiscoverySectionSetting = {
+  key: string;
+  title: string;
+  enabled: boolean;
+  displayOrder: number;
+  projectLimit: number;
+  sort: string;
+};
+export type DiscoveryLabelSetting = {
+  key: string;
+  title: string;
+  enabled: boolean;
+  assignment: "automatic" | "manual";
+};
+export type DiscoveryRankingWeights = {
+  participants: number;
+  likes: number;
+  uniqueVisitors: number;
+  completedTasks: number;
+  recentActivity: number;
+  popularity: number;
+  verifiedStatus: number;
+};
+export type AdditionalNetworkSetting = {
+  id: string;
+  name: string;
+  family: "evm" | "solana" | "tron" | "hyperliquid" | "bitcoin_utxo" | "stellar" | "near";
+  chainId: string | null;
+  addressFormat: "evm_hex" | "solana_base58" | "tron_base58" | "network_specific" | "bitcoin_script" | "stellar_strkey" | "near_account";
+  integrationStatus: "configuration_required";
+};
 
 export const platformSettings = pgTable("platform_settings", {
   id: text("id").primaryKey().default("primary"),
   campaignSortMode: text("campaign_sort_mode").notNull().default("automatic"),
+  projectRankingMode: text("project_ranking_mode").notNull().default("automatic"),
+  discoveryCategories: jsonb("discovery_categories").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  discoverySections: jsonb("discovery_sections").$type<DiscoverySectionSetting[]>().notNull().default(sql`'[]'::jsonb`),
+  discoveryLabels: jsonb("discovery_labels").$type<DiscoveryLabelSetting[]>().notNull().default(sql`'[]'::jsonb`),
+  additionalNetworks: jsonb("additional_networks").$type<AdditionalNetworkSetting[]>().notNull().default(sql`'[]'::jsonb`),
+  rankingWeights: jsonb("ranking_weights").$type<DiscoveryRankingWeights>().notNull().default(sql`'{"participants":20,"likes":15,"uniqueVisitors":15,"completedTasks":15,"recentActivity":15,"popularity":10,"verifiedStatus":10}'::jsonb`),
   updatedBy: text("updated_by").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => [
   check("platform_settings_singleton", sql`${table.id} = 'primary'`),
   check("platform_settings_sort_mode_valid", sql`${table.campaignSortMode} IN ('automatic', 'manual')`),
+  check("platform_settings_project_ranking_mode_valid", sql`${table.projectRankingMode} IN ('automatic', 'manual', 'hybrid')`),
 ]);
 
 export const footerSettings = pgTable("footer_settings", {

@@ -30,11 +30,20 @@ import type {
   AccountWalletList,
   AccountWalletResponse,
   AdminActivityList,
+  AdminCampaignDiscoverySettings,
+  AdminCampaignDiscoverySettingsInput,
   AdminCampaignOrder,
   AdminCampaignOrderInput,
   AdminCampaignReport,
   AdminCommunityActivitySettings,
+  AdminDiscoveryAnalytics,
+  AdminDiscoveryOrder,
+  AdminDiscoveryOrderInput,
+  AdminDiscoverySettings,
+  AdminDiscoverySettingsInput,
   AdminOverview,
+  AdminProjectDiscoverySettings,
+  AdminProjectDiscoverySettingsInput,
   AdminProjectOwnerRequests,
   AdminUser,
   AdminUserList,
@@ -47,6 +56,8 @@ import type {
   CampaignTaskCompletionResponse,
   CampaignTaskProgressResponse,
   CommunityActivityList,
+  DiscoveryCampaignList,
+  DiscoveryConfig,
   EmailCampaign,
   EmailCampaignInput,
   EmailCampaignList,
@@ -62,6 +73,7 @@ import type {
   HealthStatus,
   ListAdminEmailRecipientsParams,
   ListAdminUsersParams,
+  ListDiscoveryCampaignsParams,
   NotificationList,
   NotificationReadResponse,
   OfficialCampaignAdminResponse,
@@ -79,13 +91,18 @@ import type {
   ProjectCampaignRecord,
   ProjectCampaignSubmission,
   ProjectControlsInput,
+  ProjectDiscoveryAnalytics,
   ProjectInput,
+  ProjectLikeInput,
+  ProjectLikeResponse,
   ProjectList,
   ProjectOwnerAccess,
   ProjectOwnerAccessInput,
   ProjectOwnerDecisionInput,
   ProjectRecord,
   ProjectReviewInput,
+  ProjectViewResponse,
+  PublicProjectDetail,
   PublicProjectList,
   ReferralDashboardResponse,
   SignupEmailOtpRequest,
@@ -5836,6 +5853,487 @@ export function useListPublicProjects<TData = Awaited<ReturnType<typeof listPubl
 
 
 
+export const getGetDiscoveryConfigUrl = () => {
+
+
+
+
+  return `/api/discover/config`
+}
+
+/**
+ * @summary Read public discovery sections and category options
+ */
+export const getDiscoveryConfig = async ( options?: Parameters<typeof customFetch>[1]): Promise<DiscoveryConfig> => {
+
+  return customFetch<DiscoveryConfig>(getGetDiscoveryConfigUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDiscoveryConfigQueryKey = () => {
+    return [
+    `/api/discover/config`
+    ] as const;
+    }
+
+
+export const getGetDiscoveryConfigQueryOptions = <TData = Awaited<ReturnType<typeof getDiscoveryConfig>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDiscoveryConfig>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDiscoveryConfigQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDiscoveryConfig>>> = ({ signal }) => getDiscoveryConfig({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDiscoveryConfig>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDiscoveryConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getDiscoveryConfig>>>
+export type GetDiscoveryConfigQueryError = ErrorType<unknown>
+
+
+export function useGetDiscoveryConfig<TData = Awaited<ReturnType<typeof getDiscoveryConfig>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDiscoveryConfig>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDiscoveryConfig>>,
+          TError,
+          Awaited<ReturnType<typeof getDiscoveryConfig>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDiscoveryConfig<TData = Awaited<ReturnType<typeof getDiscoveryConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDiscoveryConfig>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDiscoveryConfig>>,
+          TError,
+          Awaited<ReturnType<typeof getDiscoveryConfig>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDiscoveryConfig<TData = Awaited<ReturnType<typeof getDiscoveryConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDiscoveryConfig>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read public discovery sections and category options
+ */
+
+export function useGetDiscoveryConfig<TData = Awaited<ReturnType<typeof getDiscoveryConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDiscoveryConfig>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDiscoveryConfigQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListDiscoveryCampaignsUrl = (params?: ListDiscoveryCampaignsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["airdropTypes","networks","categories"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/discover/campaigns?${stringifiedParams}` : `/api/discover/campaigns`
+}
+
+/**
+ * @summary Search and filter public campaign discovery records
+ */
+export const listDiscoveryCampaigns = async (params?: ListDiscoveryCampaignsParams, options?: Parameters<typeof customFetch>[1]): Promise<DiscoveryCampaignList> => {
+
+  return customFetch<DiscoveryCampaignList>(getListDiscoveryCampaignsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDiscoveryCampaignsQueryKey = (params?: ListDiscoveryCampaignsParams,) => {
+    return [
+    `/api/discover/campaigns`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListDiscoveryCampaignsQueryOptions = <TData = Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError = ErrorType<ApiError>>(params?: ListDiscoveryCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDiscoveryCampaignsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDiscoveryCampaigns>>> = ({ signal }) => listDiscoveryCampaigns(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDiscoveryCampaignsQueryResult = NonNullable<Awaited<ReturnType<typeof listDiscoveryCampaigns>>>
+export type ListDiscoveryCampaignsQueryError = ErrorType<ApiError>
+
+
+export function useListDiscoveryCampaigns<TData = Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError = ErrorType<ApiError>>(
+ params: undefined |  ListDiscoveryCampaignsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDiscoveryCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof listDiscoveryCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDiscoveryCampaigns<TData = Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError = ErrorType<ApiError>>(
+ params?: ListDiscoveryCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDiscoveryCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof listDiscoveryCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDiscoveryCampaigns<TData = Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError = ErrorType<ApiError>>(
+ params?: ListDiscoveryCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Search and filter public campaign discovery records
+ */
+
+export function useListDiscoveryCampaigns<TData = Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError = ErrorType<ApiError>>(
+ params?: ListDiscoveryCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiscoveryCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDiscoveryCampaignsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPublicProjectDetailUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}`
+}
+
+/**
+ * @summary Read a publicly visible project and its published campaigns
+ */
+export const getPublicProjectDetail = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<PublicProjectDetail> => {
+
+  return customFetch<PublicProjectDetail>(getGetPublicProjectDetailUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicProjectDetailQueryKey = (projectId: string,) => {
+    return [
+    `/api/projects/${projectId}`
+    ] as const;
+    }
+
+
+export const getGetPublicProjectDetailQueryOptions = <TData = Awaited<ReturnType<typeof getPublicProjectDetail>>, TError = ErrorType<ApiError>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicProjectDetail>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicProjectDetailQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicProjectDetail>>> = ({ signal }) => getPublicProjectDetail(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicProjectDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicProjectDetailQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicProjectDetail>>>
+export type GetPublicProjectDetailQueryError = ErrorType<ApiError>
+
+
+export function useGetPublicProjectDetail<TData = Awaited<ReturnType<typeof getPublicProjectDetail>>, TError = ErrorType<ApiError>>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicProjectDetail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicProjectDetail>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicProjectDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicProjectDetail<TData = Awaited<ReturnType<typeof getPublicProjectDetail>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicProjectDetail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicProjectDetail>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicProjectDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicProjectDetail<TData = Awaited<ReturnType<typeof getPublicProjectDetail>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicProjectDetail>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read a publicly visible project and its published campaigns
+ */
+
+export function useGetPublicProjectDetail<TData = Awaited<ReturnType<typeof getPublicProjectDetail>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicProjectDetail>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicProjectDetailQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRecordProjectViewUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/views`
+}
+
+/**
+ * @summary Record one unique verified-account project view
+ */
+export const recordProjectView = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProjectViewResponse> => {
+
+  return customFetch<ProjectViewResponse>(getRecordProjectViewUrl(projectId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRecordProjectViewMutationKey = () => ['recordProjectView'] as const;
+
+export const getRecordProjectViewMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordProjectView>>, TError,RecordProjectViewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordProjectView>>, TError,RecordProjectViewMutationVariables, TContext> => {
+
+const mutationKey = getRecordProjectViewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordProjectView>>, RecordProjectViewMutationVariables> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  recordProjectView(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordProjectViewMutationResult = NonNullable<Awaited<ReturnType<typeof recordProjectView>>>
+
+    export type RecordProjectViewMutationError = ErrorType<ApiError>
+    export type RecordProjectViewMutationVariables = {projectId: string}
+
+    /**
+ * @summary Record one unique verified-account project view
+ */
+export const useRecordProjectView = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordProjectView>>, TError,RecordProjectViewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordProjectView>>,
+        TError,
+        RecordProjectViewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordProjectViewMutationOptions(options), queryClient);
+    }
+
+export const getSetProjectLikeUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/like`
+}
+
+/**
+ * @summary Set the signed-in user's project favorite state
+ */
+export const setProjectLike = async (projectId: string,
+    projectLikeInput: ProjectLikeInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectLikeResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProjectLikeResponse>(getSetProjectLikeUrl(projectId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(projectLikeInput)
+  }
+);}
+
+
+
+
+
+export const getSetProjectLikeMutationKey = () => ['setProjectLike'] as const;
+
+export const getSetProjectLikeMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProjectLike>>, TError,SetProjectLikeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setProjectLike>>, TError,SetProjectLikeMutationVariables, TContext> => {
+
+const mutationKey = getSetProjectLikeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setProjectLike>>, SetProjectLikeMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  setProjectLike(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetProjectLikeMutationResult = NonNullable<Awaited<ReturnType<typeof setProjectLike>>>
+    export type SetProjectLikeMutationBody = BodyType<ProjectLikeInput>
+    export type SetProjectLikeMutationError = ErrorType<ApiError>
+    export type SetProjectLikeMutationVariables = {projectId: string;data: BodyType<ProjectLikeInput>}
+
+    /**
+ * @summary Set the signed-in user's project favorite state
+ */
+export const useSetProjectLike = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProjectLike>>, TError,SetProjectLikeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setProjectLike>>,
+        TError,
+        SetProjectLikeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetProjectLikeMutationOptions(options), queryClient);
+    }
+
 export const getGetProjectAssetUrl = (projectId: string,
     assetKind: 'logo' | 'banner',) => {
 
@@ -5933,6 +6431,115 @@ export function useGetProjectAsset<TData = Awaited<ReturnType<typeof getProjectA
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetProjectAssetQueryOptions(projectId,assetKind,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetProjectGalleryImageUrl = (projectId: string,
+    index: number,) => {
+
+
+
+
+  return `/api/projects/${projectId}/gallery/${index}`
+}
+
+/**
+ * @summary Serve an image from a published project gallery
+ */
+export const getProjectGalleryImage = async (projectId: string,
+    index: number, options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+
+  return customFetch<unknown>(getGetProjectGalleryImageUrl(projectId,index),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProjectGalleryImageQueryKey = (projectId: string,
+    index: number,) => {
+    return [
+    `/api/projects/${projectId}/gallery/${index}`
+    ] as const;
+    }
+
+
+export const getGetProjectGalleryImageQueryOptions = <TData = Awaited<ReturnType<typeof getProjectGalleryImage>>, TError = ErrorType<void>>(projectId: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectGalleryImage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProjectGalleryImageQueryKey(projectId,index);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProjectGalleryImage>>> = ({ signal }) => getProjectGalleryImage(projectId,index, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined && index !== null && index !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProjectGalleryImage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProjectGalleryImageQueryResult = NonNullable<Awaited<ReturnType<typeof getProjectGalleryImage>>>
+export type GetProjectGalleryImageQueryError = ErrorType<void>
+
+
+export function useGetProjectGalleryImage<TData = Awaited<ReturnType<typeof getProjectGalleryImage>>, TError = ErrorType<void>>(
+ projectId: string,
+    index: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectGalleryImage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProjectGalleryImage>>,
+          TError,
+          Awaited<ReturnType<typeof getProjectGalleryImage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProjectGalleryImage<TData = Awaited<ReturnType<typeof getProjectGalleryImage>>, TError = ErrorType<void>>(
+ projectId: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectGalleryImage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProjectGalleryImage>>,
+          TError,
+          Awaited<ReturnType<typeof getProjectGalleryImage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProjectGalleryImage<TData = Awaited<ReturnType<typeof getProjectGalleryImage>>, TError = ErrorType<void>>(
+ projectId: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectGalleryImage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Serve an image from a published project gallery
+ */
+
+export function useGetProjectGalleryImage<TData = Awaited<ReturnType<typeof getProjectGalleryImage>>, TError = ErrorType<void>>(
+ projectId: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectGalleryImage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProjectGalleryImageQueryOptions(projectId,index,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -6621,6 +7228,764 @@ export const useUpdateAdminCampaignOrder = <TError = ErrorType<ApiError>,
       > => {
       return useMutation(getUpdateAdminCampaignOrderMutationOptions(options), queryClient);
     }
+
+export const getGetAdminDiscoverySettingsUrl = () => {
+
+
+
+
+  return `/api/admin/discovery/settings`
+}
+
+/**
+ * @summary Read project discovery categories, sections, labels, and ranking weights
+ */
+export const getAdminDiscoverySettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminDiscoverySettings> => {
+
+  return customFetch<AdminDiscoverySettings>(getGetAdminDiscoverySettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminDiscoverySettingsQueryKey = () => {
+    return [
+    `/api/admin/discovery/settings`
+    ] as const;
+    }
+
+
+export const getGetAdminDiscoverySettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminDiscoverySettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminDiscoverySettings>>> = ({ signal }) => getAdminDiscoverySettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminDiscoverySettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminDiscoverySettings>>>
+export type GetAdminDiscoverySettingsQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminDiscoverySettings<TData = Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminDiscoverySettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminDiscoverySettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminDiscoverySettings<TData = Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminDiscoverySettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminDiscoverySettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminDiscoverySettings<TData = Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read project discovery categories, sections, labels, and ranking weights
+ */
+
+export function useGetAdminDiscoverySettings<TData = Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoverySettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminDiscoverySettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminDiscoverySettingsUrl = () => {
+
+
+
+
+  return `/api/admin/discovery/settings`
+}
+
+/**
+ * @summary Save discovery categories, sections, labels, and ranking weights
+ */
+export const updateAdminDiscoverySettings = async (adminDiscoverySettingsInput: AdminDiscoverySettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminDiscoverySettings> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminDiscoverySettings>(getUpdateAdminDiscoverySettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminDiscoverySettingsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminDiscoverySettingsMutationKey = () => ['updateAdminDiscoverySettings'] as const;
+
+export const getUpdateAdminDiscoverySettingsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminDiscoverySettings>>, TError,UpdateAdminDiscoverySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminDiscoverySettings>>, TError,UpdateAdminDiscoverySettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminDiscoverySettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminDiscoverySettings>>, UpdateAdminDiscoverySettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminDiscoverySettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminDiscoverySettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminDiscoverySettings>>>
+    export type UpdateAdminDiscoverySettingsMutationBody = BodyType<AdminDiscoverySettingsInput>
+    export type UpdateAdminDiscoverySettingsMutationError = ErrorType<ApiError>
+    export type UpdateAdminDiscoverySettingsMutationVariables = {data: BodyType<AdminDiscoverySettingsInput>}
+
+    /**
+ * @summary Save discovery categories, sections, labels, and ranking weights
+ */
+export const useUpdateAdminDiscoverySettings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminDiscoverySettings>>, TError,UpdateAdminDiscoverySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminDiscoverySettings>>,
+        TError,
+        UpdateAdminDiscoverySettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminDiscoverySettingsMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminDiscoveryAnalyticsUrl = () => {
+
+
+
+
+  return `/api/admin/discovery/analytics`
+}
+
+/**
+ * @summary Read actual project discovery analytics
+ */
+export const getAdminDiscoveryAnalytics = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminDiscoveryAnalytics> => {
+
+  return customFetch<AdminDiscoveryAnalytics>(getGetAdminDiscoveryAnalyticsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminDiscoveryAnalyticsQueryKey = () => {
+    return [
+    `/api/admin/discovery/analytics`
+    ] as const;
+    }
+
+
+export const getGetAdminDiscoveryAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminDiscoveryAnalyticsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>> = ({ signal }) => getAdminDiscoveryAnalytics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminDiscoveryAnalyticsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>>
+export type GetAdminDiscoveryAnalyticsQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminDiscoveryAnalytics<TData = Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminDiscoveryAnalytics<TData = Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminDiscoveryAnalytics<TData = Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read actual project discovery analytics
+ */
+
+export function useGetAdminDiscoveryAnalytics<TData = Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminDiscoveryAnalyticsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminDiscoveryOrderUrl = () => {
+
+
+
+
+  return `/api/admin/discovery/order`
+}
+
+/**
+ * @summary Read the project ranking sequence and pin status
+ */
+export const getAdminDiscoveryOrder = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminDiscoveryOrder> => {
+
+  return customFetch<AdminDiscoveryOrder>(getGetAdminDiscoveryOrderUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminDiscoveryOrderQueryKey = () => {
+    return [
+    `/api/admin/discovery/order`
+    ] as const;
+    }
+
+
+export const getGetAdminDiscoveryOrderQueryOptions = <TData = Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminDiscoveryOrderQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminDiscoveryOrder>>> = ({ signal }) => getAdminDiscoveryOrder({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminDiscoveryOrderQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminDiscoveryOrder>>>
+export type GetAdminDiscoveryOrderQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminDiscoveryOrder<TData = Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminDiscoveryOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminDiscoveryOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminDiscoveryOrder<TData = Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminDiscoveryOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminDiscoveryOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminDiscoveryOrder<TData = Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read the project ranking sequence and pin status
+ */
+
+export function useGetAdminDiscoveryOrder<TData = Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDiscoveryOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminDiscoveryOrderQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminDiscoveryOrderUrl = () => {
+
+
+
+
+  return `/api/admin/discovery/order`
+}
+
+/**
+ * @summary Save manual or hybrid project ranking
+ */
+export const updateAdminDiscoveryOrder = async (adminDiscoveryOrderInput: AdminDiscoveryOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminDiscoveryOrder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminDiscoveryOrder>(getUpdateAdminDiscoveryOrderUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminDiscoveryOrderInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminDiscoveryOrderMutationKey = () => ['updateAdminDiscoveryOrder'] as const;
+
+export const getUpdateAdminDiscoveryOrderMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminDiscoveryOrder>>, TError,UpdateAdminDiscoveryOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminDiscoveryOrder>>, TError,UpdateAdminDiscoveryOrderMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminDiscoveryOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminDiscoveryOrder>>, UpdateAdminDiscoveryOrderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminDiscoveryOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminDiscoveryOrderMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminDiscoveryOrder>>>
+    export type UpdateAdminDiscoveryOrderMutationBody = BodyType<AdminDiscoveryOrderInput>
+    export type UpdateAdminDiscoveryOrderMutationError = ErrorType<ApiError>
+    export type UpdateAdminDiscoveryOrderMutationVariables = {data: BodyType<AdminDiscoveryOrderInput>}
+
+    /**
+ * @summary Save manual or hybrid project ranking
+ */
+export const useUpdateAdminDiscoveryOrder = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminDiscoveryOrder>>, TError,UpdateAdminDiscoveryOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminDiscoveryOrder>>,
+        TError,
+        UpdateAdminDiscoveryOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminDiscoveryOrderMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminProjectDiscoverySettingsUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/admin/project-desk/projects/${projectId}/discovery-settings`
+}
+
+/**
+ * @summary Update Admin-controlled visibility, labels, and ranking controls
+ */
+export const updateAdminProjectDiscoverySettings = async (projectId: string,
+    adminProjectDiscoverySettingsInput: AdminProjectDiscoverySettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminProjectDiscoverySettings> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminProjectDiscoverySettings>(getUpdateAdminProjectDiscoverySettingsUrl(projectId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminProjectDiscoverySettingsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminProjectDiscoverySettingsMutationKey = () => ['updateAdminProjectDiscoverySettings'] as const;
+
+export const getUpdateAdminProjectDiscoverySettingsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>, TError,UpdateAdminProjectDiscoverySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>, TError,UpdateAdminProjectDiscoverySettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminProjectDiscoverySettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>, UpdateAdminProjectDiscoverySettingsMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  updateAdminProjectDiscoverySettings(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminProjectDiscoverySettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>>
+    export type UpdateAdminProjectDiscoverySettingsMutationBody = BodyType<AdminProjectDiscoverySettingsInput>
+    export type UpdateAdminProjectDiscoverySettingsMutationError = ErrorType<ApiError>
+    export type UpdateAdminProjectDiscoverySettingsMutationVariables = {projectId: string;data: BodyType<AdminProjectDiscoverySettingsInput>}
+
+    /**
+ * @summary Update Admin-controlled visibility, labels, and ranking controls
+ */
+export const useUpdateAdminProjectDiscoverySettings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>, TError,UpdateAdminProjectDiscoverySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>,
+        TError,
+        UpdateAdminProjectDiscoverySettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminProjectDiscoverySettingsMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminCampaignDiscoverySettingsUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/admin/project-desk/campaigns/${campaignId}/discovery-settings`
+}
+
+/**
+ * @summary Correct campaign type, status override, labels, and pin position
+ */
+export const updateAdminCampaignDiscoverySettings = async (campaignId: string,
+    adminCampaignDiscoverySettingsInput: AdminCampaignDiscoverySettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminCampaignDiscoverySettings> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminCampaignDiscoverySettings>(getUpdateAdminCampaignDiscoverySettingsUrl(campaignId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminCampaignDiscoverySettingsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminCampaignDiscoverySettingsMutationKey = () => ['updateAdminCampaignDiscoverySettings'] as const;
+
+export const getUpdateAdminCampaignDiscoverySettingsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminCampaignDiscoverySettings>>, TError,UpdateAdminCampaignDiscoverySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminCampaignDiscoverySettings>>, TError,UpdateAdminCampaignDiscoverySettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminCampaignDiscoverySettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminCampaignDiscoverySettings>>, UpdateAdminCampaignDiscoverySettingsMutationVariables> = (props) => {
+          const {campaignId,data} = props ?? {};
+
+          return  updateAdminCampaignDiscoverySettings(campaignId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminCampaignDiscoverySettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminCampaignDiscoverySettings>>>
+    export type UpdateAdminCampaignDiscoverySettingsMutationBody = BodyType<AdminCampaignDiscoverySettingsInput>
+    export type UpdateAdminCampaignDiscoverySettingsMutationError = ErrorType<ApiError>
+    export type UpdateAdminCampaignDiscoverySettingsMutationVariables = {campaignId: string;data: BodyType<AdminCampaignDiscoverySettingsInput>}
+
+    /**
+ * @summary Correct campaign type, status override, labels, and pin position
+ */
+export const useUpdateAdminCampaignDiscoverySettings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminCampaignDiscoverySettings>>, TError,UpdateAdminCampaignDiscoverySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminCampaignDiscoverySettings>>,
+        TError,
+        UpdateAdminCampaignDiscoverySettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminCampaignDiscoverySettingsMutationOptions(options), queryClient);
+    }
+
+export const getGetMyProjectAnalyticsUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/project-desk/projects/${projectId}/analytics`
+}
+
+/**
+ * @summary Read actual analytics for an owned project
+ */
+export const getMyProjectAnalytics = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProjectDiscoveryAnalytics> => {
+
+  return customFetch<ProjectDiscoveryAnalytics>(getGetMyProjectAnalyticsUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyProjectAnalyticsQueryKey = (projectId: string,) => {
+    return [
+    `/api/project-desk/projects/${projectId}/analytics`
+    ] as const;
+    }
+
+
+export const getGetMyProjectAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError = ErrorType<ApiError>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyProjectAnalyticsQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyProjectAnalytics>>> = ({ signal }) => getMyProjectAnalytics(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyProjectAnalyticsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyProjectAnalytics>>>
+export type GetMyProjectAnalyticsQueryError = ErrorType<ApiError>
+
+
+export function useGetMyProjectAnalytics<TData = Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError = ErrorType<ApiError>>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyProjectAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getMyProjectAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyProjectAnalytics<TData = Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyProjectAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getMyProjectAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyProjectAnalytics<TData = Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read actual analytics for an owned project
+ */
+
+export function useGetMyProjectAnalytics<TData = Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProjectAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyProjectAnalyticsQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListSupportConversationsUrl = () => {
 

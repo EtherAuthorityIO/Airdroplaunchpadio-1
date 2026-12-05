@@ -5,8 +5,10 @@ import {
   Easing,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import type { ComponentProps } from 'react';
@@ -15,6 +17,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useListCommunityActivities, type CommunityActivityItem } from '@workspace/api-client-react';
 import { useColors } from '@/hooks/useColors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { getGetOfficialCampaignQueryKey, getListDiscoveryCampaignsQueryKey, useGetOfficialCampaign, useListDiscoveryCampaigns } from '@workspace/api-client-react';
 import {
   CommunityActivityPopupController,
   getActivityErrorMessage,
@@ -225,7 +229,7 @@ function ActivityPopup({
   );
 }
 
-export default function CommunityActivityScreen() {
+export function CommunityActivityScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const query = useListCommunityActivities({
@@ -410,6 +414,143 @@ export default function CommunityActivityScreen() {
     </View>
   );
 }
+
+const mobileSections = [
+  ['upcoming', 'Upcoming Airdrop'],
+  ['running', 'Running Airdrop'],
+  ['inactive', 'Inactive Airdrop'],
+  ['complete', 'Complete Airdrop'],
+] as const;
+
+function MobileHome() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const [search, setSearch] = useState('');
+  const [networkType, setNetworkType] = useState('');
+  const params = {
+    q: search.trim() || undefined,
+    airdropTypes: networkType ? [networkType as 'testnet' | 'mainnet'] : undefined,
+    page: 1,
+    pageSize: 50,
+    sort: 'automatic' as const,
+  };
+  const query = useListDiscoveryCampaigns(params, { query: { queryKey: getListDiscoveryCampaignsQueryKey(params) } });
+  const official = useGetOfficialCampaign({ query: { queryKey: getGetOfficialCampaignQueryKey() } });
+  const topInset = Platform.OS === 'web' ? Math.max(insets.top, 67) : insets.top;
+  const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+  const items = query.data?.items ?? [];
+  return (
+    <View style={[mobileStyles.screen, { backgroundColor: colors.background, paddingTop: topInset, paddingBottom: bottomInset }]} testID="mobile-discovery-home">
+      <ScrollView contentContainerStyle={mobileStyles.homeContent} keyboardShouldPersistTaps="handled">
+        <View style={mobileStyles.homeHeader}>
+          <View style={mobileStyles.brandCopy}><Text style={[mobileStyles.brandName, { color: colors.foreground }]}>AIRDROP LAUNCHPAD</Text><Text style={[mobileStyles.brandCaption, { color: colors.mutedForeground }]}>Approved campaign discovery</Text></View>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/community')} style={[mobileStyles.activityNav, { borderColor: colors.border, backgroundColor: colors.card }]} testID="link-mobile-community"><Ionicons name="pulse-outline" size={17} color={colors.primary} /><Text style={[mobileStyles.activityNavText, { color: colors.foreground }]}>Activity</Text></Pressable>
+        </View>
+        <View style={[mobileStyles.homeHero, { backgroundColor: colors.primary, borderRadius: colors.radius + 10 }]} testID="mobile-discovery-hero">
+          <Text style={[mobileStyles.eyebrow, { color: colors.primaryForeground }]}>INTERNATIONAL AIRDROP DISCOVERY</Text>
+          <Text style={[mobileStyles.homeTitle, { color: colors.primaryForeground }]}>Know what’s real.</Text>
+          <Text style={[mobileStyles.homeSubtitle, { color: colors.primaryForeground }]}>Published campaigns, clear terms and network details as supplied by project owners and reviewed by Admin.</Text>
+          <View style={[mobileStyles.officialBadge, { backgroundColor: colors.primaryForeground }]}><Ionicons name="shield-checkmark-outline" size={15} color={colors.primary} /><Text style={[mobileStyles.officialText, { color: colors.primary }]}>Official campaign stays before owner listings</Text></View>
+        </View>
+        <View style={[mobileStyles.officialCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]} testID="mobile-official-campaign">
+          <View style={mobileStyles.officialCardHeading}><View style={[mobileStyles.officialMark, { backgroundColor: colors.primary }]}><Ionicons name="ribbon-outline" size={16} color={colors.primaryForeground} /></View><View style={{ flex: 1 }}><Text style={[mobileStyles.officialLabel, { color: colors.primary }]}>OFFICIAL · AIRDROP LAUNCHPAD</Text><Text style={[mobileStyles.officialName, { color: colors.foreground }]}>{official.data?.name ?? 'Official campaign'}</Text></View><Text style={[mobileStyles.officialStatus, { color: colors.mutedForeground }]}>{official.data?.status ?? (official.isLoading ? 'Loading' : 'Unavailable')}</Text></View>
+          {official.isLoading ? <View style={[mobileStyles.officialSkeleton, { backgroundColor: colors.muted }]} /> : official.isError ? <Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>Official campaign status could not load. Retry from the campaign service.</Text> : official.data?.campaign ? <><Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>{official.data.campaign.description}</Text><Text style={[mobileStyles.officialMeta, { color: colors.foreground }]}>{official.data.campaign.network} · {official.data.campaign.tokenSymbol}</Text><Text style={[mobileStyles.officialMeta, { color: colors.mutedForeground }]}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(official.data.campaign.startsAt))} – {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(official.data.campaign.endsAt))}</Text></> : <Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>Official campaign configuration has not been provided.</Text>}
+        </View>
+        <View style={[mobileStyles.searchBox, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+          <Ionicons name="search-outline" size={17} color={colors.mutedForeground} />
+          <TextInput value={search} onChangeText={setSearch} placeholder="Search campaigns, projects, tokens" placeholderTextColor={colors.mutedForeground} style={[mobileStyles.searchInput, { color: colors.foreground }]} accessibilityLabel="Search campaigns" testID="input-mobile-discovery-search" />
+        </View>
+        <View style={mobileStyles.filterLine}>
+          {([['', 'All types'], ['testnet', 'Testnet'], ['mainnet', 'Mainnet']] as const).map(([key, title]) => (
+            <Pressable key={key || 'all'} onPress={() => setNetworkType(key)} style={[mobileStyles.filterChip, { backgroundColor: networkType === key ? colors.primary : colors.card, borderColor: networkType === key ? colors.primary : colors.border }]} accessibilityRole="button" accessibilityState={{ selected: networkType === key }} testID={`button-mobile-filter-${key || 'all'}`}>
+              <Text style={[mobileStyles.filterText, { color: networkType === key ? colors.primaryForeground : colors.foreground }]}>{title}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {query.isLoading ? <View style={[mobileStyles.stateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]} testID="status-mobile-discovery-loading"><ActivityIndicator color={colors.primary} /><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>Loading approved campaigns…</Text></View>
+          : query.isError ? <View style={[mobileStyles.stateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]} testID="alert-mobile-discovery"><Ionicons name="cloud-offline-outline" size={22} color={colors.destructive} /><Text style={[mobileStyles.stateTitle, { color: colors.foreground }]}>Discovery could not load</Text><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>The published campaign service did not respond.</Text><Pressable onPress={() => void query.refetch()} style={[mobileStyles.retryButton, { backgroundColor: colors.primary }]} testID="button-retry-mobile-discovery"><Text style={[mobileStyles.retryText, { color: colors.primaryForeground }]}>Try again</Text></Pressable></View>
+            : <View style={mobileStyles.sectionStack}>
+              {mobileSections.map(([status, title]) => {
+                const group = items.filter(({ campaign }) => campaign.discoveryStatus === status);
+                return <View key={status} testID={`mobile-section-${status}`}>
+                  <View style={[mobileStyles.sectionHeading, { borderBottomColor: colors.border }]}><Text style={[mobileStyles.sectionTitle, { color: colors.foreground }]}>{title}</Text><Text style={[mobileStyles.sectionCount, { color: colors.mutedForeground }]}>{group.length}</Text></View>
+                  {!group.length ? <View style={[mobileStyles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}><Text style={[mobileStyles.emptyText, { color: colors.mutedForeground }]}>No published campaigns here yet.</Text></View> : <View style={mobileStyles.cardStack}>{group.map(({ project, campaign }) => (
+                    <Pressable key={campaign.id} onPress={() => router.push(`/project/${project.id}`)} style={({ pressed }) => [mobileStyles.campaignCard, { backgroundColor: colors.card, borderColor: colors.cardBorder, borderRadius: colors.radius + 4, opacity: pressed ? 0.82 : 1 }]} testID={`card-mobile-campaign-${campaign.id}`}>
+                      <View style={mobileStyles.campaignTop}>
+                        <View style={[mobileStyles.projectInitial, { backgroundColor: colors.secondary, borderRadius: colors.radius }]}><Text style={[mobileStyles.projectInitialText, { color: colors.secondaryForeground }]}>{project.name.slice(0, 1).toUpperCase()}</Text></View>
+                        <View style={mobileStyles.campaignNameBlock}><Text numberOfLines={1} style={[mobileStyles.companyName, { color: colors.mutedForeground }]}>{project.companyName || project.name}</Text><Text style={[mobileStyles.networkText, { color: colors.foreground }]}>{campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</Text></View>
+                        {project.isVerified ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
+                      </View>
+                      <Text style={[mobileStyles.campaignTitle, { color: colors.foreground }]}>{campaign.name}</Text>
+                      <Text numberOfLines={2} style={[mobileStyles.campaignDescription, { color: colors.mutedForeground }]}>{campaign.description}</Text>
+                      <View style={[mobileStyles.rewardLine, { backgroundColor: colors.muted }]}><Text style={[mobileStyles.rewardLabel, { color: colors.mutedForeground }]}>Per participant</Text><Text style={[mobileStyles.rewardValue, { color: colors.primary }]}>{campaign.totalRewardPerParticipant} {campaign.tokenSymbol}</Text></View>
+                      <View style={mobileStyles.cardFooter}><Text style={[mobileStyles.statusTag, { color: colors.secondaryForeground, backgroundColor: colors.secondary }]}>{status}</Text><Text style={[mobileStyles.detailsText, { color: colors.primary }]}>Project details <Ionicons name="arrow-forward" size={12} color={colors.primary} /></Text></View>
+                    </Pressable>
+                  ))}</View>}
+                </View>;
+              })}
+              {query.data && query.data.total === 0 ? <View style={[mobileStyles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]} testID="empty-mobile-discovery"><Text style={[mobileStyles.stateTitle, { color: colors.foreground }]}>No campaigns match</Text><Text style={[mobileStyles.emptyText, { color: colors.mutedForeground }]}>Adjust search or network type, or check back when listings are published.</Text></View> : null}
+            </View>}
+        <View style={mobileStyles.trustNote}><Ionicons name="information-circle-outline" size={14} color={colors.mutedForeground} /><Text style={[mobileStyles.trustText, { color: colors.mutedForeground }]}>Network classifications and campaign details are never inferred.</Text></View>
+      </ScrollView>
+    </View>
+  );
+}
+
+export default function MobileDiscoveryHome() {
+  return <MobileHome />;
+}
+
+const mobileStyles = StyleSheet.create({
+  homeContent: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 22, gap: 15 },
+  homeHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  activityNav: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12 },
+  activityNavText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 11 },
+  homeHero: { overflow: 'hidden', padding: 20 },
+  eyebrow: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 8, letterSpacing: 1.05, opacity: 0.8 },
+  homeTitle: { marginTop: 13, fontFamily: 'PlusJakartaSans_700Bold', fontSize: 29, lineHeight: 35, letterSpacing: -0.8 },
+  homeSubtitle: { maxWidth: 390, marginTop: 8, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, lineHeight: 19, opacity: 0.86 },
+  officialBadge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 17, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12 },
+  officialText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 9 },
+  officialCard: { borderWidth: 1, borderRadius: 15, padding: 14 },
+  officialCardHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  officialMark: { width: 35, height: 35, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
+  officialLabel: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 8, letterSpacing: 0.75 },
+  officialName: { marginTop: 2, fontFamily: 'PlusJakartaSans_700Bold', fontSize: 13 },
+  officialStatus: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 9, textTransform: 'uppercase' },
+  officialDescription: { marginTop: 11, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 10, lineHeight: 16 },
+  officialMeta: { marginTop: 6, fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 9 },
+  officialSkeleton: { height: 42, marginTop: 12, borderRadius: 9 },
+  searchBox: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 9, borderWidth: 1, borderRadius: 13, paddingHorizontal: 13 },
+  searchInput: { flex: 1, height: 44, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12 },
+  filterLine: { flexDirection: 'row', gap: 8 },
+  filterChip: { minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 20, paddingHorizontal: 12 },
+  filterText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 10 },
+  sectionStack: { gap: 19 },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  sectionTitle: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 15 },
+  sectionCount: { fontFamily: 'PlusJakartaSans_500Medium', fontSize: 10 },
+  cardStack: { gap: 10 },
+  campaignCard: { borderWidth: 1, padding: 14 },
+  campaignTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  projectInitial: { width: 39, height: 39, alignItems: 'center', justifyContent: 'center' },
+  projectInitialText: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 15 },
+  campaignNameBlock: { flex: 1, minWidth: 0, gap: 3 },
+  companyName: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.5 },
+  networkText: { fontFamily: 'PlusJakartaSans_500Medium', fontSize: 10 },
+  campaignTitle: { marginTop: 13, fontFamily: 'PlusJakartaSans_700Bold', fontSize: 16, lineHeight: 21 },
+  campaignDescription: { marginTop: 5, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 10, lineHeight: 16 },
+  rewardLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 9, marginTop: 13, borderRadius: 10, padding: 10 },
+  rewardLabel: { fontFamily: 'PlusJakartaSans_500Medium', fontSize: 9 },
+  rewardValue: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 11 },
+  cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 11 },
+  statusTag: { overflow: 'hidden', borderRadius: 15, paddingHorizontal: 9, paddingVertical: 5, fontFamily: 'PlusJakartaSans_700Bold', fontSize: 8, textTransform: 'uppercase' },
+  detailsText: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 10 },
+  emptyCard: { alignItems: 'center', borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 17 },
+  emptyText: { marginTop: 5, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 10, lineHeight: 16, textAlign: 'center' },
+  trustNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  trustText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 9, lineHeight: 15, textAlign: 'center' },
+});
 
 const styles = StyleSheet.create({
   screen: {

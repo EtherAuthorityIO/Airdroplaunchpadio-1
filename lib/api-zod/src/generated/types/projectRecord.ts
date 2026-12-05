@@ -12,6 +12,14 @@ export type ProjectRecord = ProjectInput & ({
   status: 'draft' | 'review_pending' | 'approved' | 'rejected';
   isEnabled: boolean;
   isLocked: boolean;
+  isPubliclyVisible: boolean;
+  isFeatured: boolean;
+  isVerified: boolean;
+  /**
+     * @maxItems 20
+     * @items.maxLength 40
+     */
+  adminLabels: string[];
   /** @nullable */
   reviewReason: string | null;
   version: number;

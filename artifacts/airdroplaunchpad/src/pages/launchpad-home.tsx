@@ -1,7 +1,7 @@
 import { ArrowUpRight, Compass, ShieldCheck } from 'lucide-react';
 import { Link } from 'wouter';
 import { BrandLogo } from '@/components/brand-mark';
-import CampaignDashboard from '@/components/campaign-dashboard';
+import { HomeDiscovery } from '@/components/discovery';
 import CommunityActivityStream from '@/components/community-activity-stream';
 import PublicFooter from '@/components/public-footer';
 
@@ -30,7 +30,7 @@ export default function LaunchpadHome() {
           <p>Official ALC stays pinned above owner listings. Admin controls determine its live or paused state.</p>
         </div>
       </section>
-      <CampaignDashboard />
+      <HomeDiscovery />
       <CommunityActivityStream />
     </main>
     <div className="relative mx-auto max-w-7xl px-5 sm:px-8">

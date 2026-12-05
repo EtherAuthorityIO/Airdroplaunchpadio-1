@@ -10,7 +10,7 @@ import type { BlockchainNetwork } from './blockchainNetwork';
 export interface BlockchainNetworkList {
   /**
      * @minItems 15
-     * @maxItems 15
+     * @maxItems 100
      */
   items: BlockchainNetwork[];
 }

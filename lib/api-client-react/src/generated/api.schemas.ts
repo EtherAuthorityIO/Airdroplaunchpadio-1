@@ -51,9 +51,111 @@ export interface BlockchainNetwork {
 export interface BlockchainNetworkList {
   /**
      * @minItems 15
-     * @maxItems 15
+     * @maxItems 100
      */
   items: BlockchainNetwork[];
+}
+
+export type AdditionalBlockchainNetworkFamily = typeof AdditionalBlockchainNetworkFamily[keyof typeof AdditionalBlockchainNetworkFamily];
+
+
+export const AdditionalBlockchainNetworkFamily = {
+  evm: 'evm',
+  solana: 'solana',
+  tron: 'tron',
+  hyperliquid: 'hyperliquid',
+  bitcoin_utxo: 'bitcoin_utxo',
+  stellar: 'stellar',
+  near: 'near',
+} as const;
+
+export type AdditionalBlockchainNetworkAddressFormat = typeof AdditionalBlockchainNetworkAddressFormat[keyof typeof AdditionalBlockchainNetworkAddressFormat];
+
+
+export const AdditionalBlockchainNetworkAddressFormat = {
+  evm_hex: 'evm_hex',
+  solana_base58: 'solana_base58',
+  tron_base58: 'tron_base58',
+  network_specific: 'network_specific',
+  bitcoin_script: 'bitcoin_script',
+  stellar_strkey: 'stellar_strkey',
+  near_account: 'near_account',
+} as const;
+
+export type AdditionalBlockchainNetworkIntegrationStatus = typeof AdditionalBlockchainNetworkIntegrationStatus[keyof typeof AdditionalBlockchainNetworkIntegrationStatus];
+
+
+export const AdditionalBlockchainNetworkIntegrationStatus = {
+  configuration_required: 'configuration_required',
+} as const;
+
+export interface AdditionalBlockchainNetwork {
+  /**
+     * @minLength 2
+     * @maxLength 64
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  id: string;
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  name: string;
+  family: AdditionalBlockchainNetworkFamily;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  chainId: string | null;
+  addressFormat: AdditionalBlockchainNetworkAddressFormat;
+  integrationStatus: AdditionalBlockchainNetworkIntegrationStatus;
+}
+
+export type AdditionalBlockchainNetworkInputFamily = typeof AdditionalBlockchainNetworkInputFamily[keyof typeof AdditionalBlockchainNetworkInputFamily];
+
+
+export const AdditionalBlockchainNetworkInputFamily = {
+  evm: 'evm',
+  solana: 'solana',
+  tron: 'tron',
+  hyperliquid: 'hyperliquid',
+  bitcoin_utxo: 'bitcoin_utxo',
+  stellar: 'stellar',
+  near: 'near',
+} as const;
+
+export type AdditionalBlockchainNetworkInputAddressFormat = typeof AdditionalBlockchainNetworkInputAddressFormat[keyof typeof AdditionalBlockchainNetworkInputAddressFormat];
+
+
+export const AdditionalBlockchainNetworkInputAddressFormat = {
+  evm_hex: 'evm_hex',
+  solana_base58: 'solana_base58',
+  tron_base58: 'tron_base58',
+  network_specific: 'network_specific',
+  bitcoin_script: 'bitcoin_script',
+  stellar_strkey: 'stellar_strkey',
+  near_account: 'near_account',
+} as const;
+
+export interface AdditionalBlockchainNetworkInput {
+  /**
+     * @minLength 2
+     * @maxLength 64
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  id: string;
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  name: string;
+  family: AdditionalBlockchainNetworkInputFamily;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  chainId: string | null;
+  addressFormat: AdditionalBlockchainNetworkInputAddressFormat;
 }
 
 export type FoundationStatusApplication = typeof FoundationStatusApplication[keyof typeof FoundationStatusApplication];
@@ -424,6 +526,16 @@ export interface ProjectInput {
      */
   description: string;
   /**
+     * @maxLength 120
+     * @nullable
+     */
+  companyName?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  category?: string | null;
+  /**
      * @maxLength 512
      * @nullable
      */
@@ -433,6 +545,11 @@ export interface ProjectInput {
      * @nullable
      */
   bannerPath?: string | null;
+  /**
+     * @maxItems 8
+     * @items.maxLength 512
+     */
+  projectImages?: string[];
   /**
      * @minLength 1
      * @maxLength 120
@@ -465,6 +582,11 @@ export interface ProjectInput {
   smartContractDetails: string;
   /** @maxLength 2048 */
   website: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  documentationUrl?: string | null;
   /** @maxItems 20 */
   socialLinks: ProjectSocialLink[];
   /**
@@ -479,6 +601,14 @@ export type ProjectRecord = ProjectInput & ({
   status: 'draft' | 'review_pending' | 'approved' | 'rejected';
   isEnabled: boolean;
   isLocked: boolean;
+  isPubliclyVisible: boolean;
+  isFeatured: boolean;
+  isVerified: boolean;
+  /**
+     * @maxItems 20
+     * @items.maxLength 40
+     */
+  adminLabels: string[];
   /** @nullable */
   reviewReason: string | null;
   version: number;
@@ -494,6 +624,17 @@ export type ProjectRecord = ProjectInput & ({
 export interface ProjectList {
   items: ProjectRecord[];
 }
+
+/**
+ * @nullable
+ */
+export type ProjectCampaignPublicAirdropType = typeof ProjectCampaignPublicAirdropType[keyof typeof ProjectCampaignPublicAirdropType] | null;
+
+
+export const ProjectCampaignPublicAirdropType = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
 
 export type CampaignTaskPublicType = typeof CampaignTaskPublicType[keyof typeof CampaignTaskPublicType];
 
@@ -542,6 +683,16 @@ export const ProjectCampaignPublicStatus = {
   completed: 'completed',
 } as const;
 
+export type ProjectCampaignPublicDiscoveryStatus = typeof ProjectCampaignPublicDiscoveryStatus[keyof typeof ProjectCampaignPublicDiscoveryStatus];
+
+
+export const ProjectCampaignPublicDiscoveryStatus = {
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  complete: 'complete',
+} as const;
+
 export interface ProjectCampaignPublic {
   id: string;
   name: string;
@@ -549,6 +700,8 @@ export interface ProjectCampaignPublic {
   startsAt: string;
   endsAt: string;
   network: string;
+  /** @nullable */
+  airdropType: ProjectCampaignPublicAirdropType;
   tokenSymbol: string;
   tasks: CampaignTaskPublic[];
   /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
@@ -558,6 +711,7 @@ export interface ProjectCampaignPublic {
   tokenDistributionDetails: string;
   gasPayer: ProjectCampaignPublicGasPayer;
   status: ProjectCampaignPublicStatus;
+  discoveryStatus: ProjectCampaignPublicDiscoveryStatus;
   fundingExhausted: boolean;
   /** @minimum 0 */
   displayOrder: number;
@@ -565,11 +719,360 @@ export interface ProjectCampaignPublic {
 
 export type PublicProject = ProjectInput & {
   id: string;
+  isFeatured: boolean;
+  isVerified: boolean;
+  /**
+     * @maxItems 20
+     * @items.maxLength 40
+     */
+  adminLabels: string[];
   campaigns: ProjectCampaignPublic[];
 };
 
 export interface PublicProjectList {
   items: PublicProject[];
+}
+
+export type DiscoverySectionKey = typeof DiscoverySectionKey[keyof typeof DiscoverySectionKey];
+
+
+export const DiscoverySectionKey = {
+  featured: 'featured',
+  hot: 'hot',
+  latest: 'latest',
+  upcoming: 'upcoming',
+  running: 'running',
+  claim_live: 'claim_live',
+  trending: 'trending',
+  complete: 'complete',
+} as const;
+
+export type DiscoverySort = typeof DiscoverySort[keyof typeof DiscoverySort];
+
+
+export const DiscoverySort = {
+  automatic: 'automatic',
+  latest: 'latest',
+  recently_added: 'recently_added',
+  recently_updated: 'recently_updated',
+  participants: 'participants',
+  completions: 'completions',
+  most_liked: 'most_liked',
+  highest_rewards: 'highest_rewards',
+  lowest_rewards: 'lowest_rewards',
+  hot: 'hot',
+  trending: 'trending',
+  featured: 'featured',
+} as const;
+
+export interface DiscoverySection {
+  key: DiscoverySectionKey;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  title: string;
+  enabled: boolean;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  displayOrder: number;
+  /**
+     * @minimum 1
+     * @maximum 24
+     */
+  projectLimit: number;
+  sort: DiscoverySort;
+}
+
+export type DiscoveryLabelKey = typeof DiscoveryLabelKey[keyof typeof DiscoveryLabelKey];
+
+
+export const DiscoveryLabelKey = {
+  hot: 'hot',
+  trending: 'trending',
+  latest: 'latest',
+  featured: 'featured',
+  verified: 'verified',
+  claim_live: 'claim_live',
+  upcoming: 'upcoming',
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
+export type DiscoveryLabelAssignment = typeof DiscoveryLabelAssignment[keyof typeof DiscoveryLabelAssignment];
+
+
+export const DiscoveryLabelAssignment = {
+  automatic: 'automatic',
+  manual: 'manual',
+} as const;
+
+export interface DiscoveryLabel {
+  key: DiscoveryLabelKey;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  title: string;
+  enabled: boolean;
+  assignment: DiscoveryLabelAssignment;
+}
+
+export interface DiscoveryRankingWeights {
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  participants: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  likes: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  uniqueVisitors: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  completedTasks: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  recentActivity: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  popularity: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  verifiedStatus: number;
+}
+
+export interface DiscoveryConfig {
+  /**
+     * @maxItems 30
+     * @items.minLength 1
+     * @items.maxLength 100
+     */
+  categories: string[];
+  /** @maxItems 8 */
+  sections: DiscoverySection[];
+  /** @maxItems 9 */
+  labels: DiscoveryLabel[];
+}
+
+export interface DiscoveryProjectSummary {
+  id: string;
+  name: string;
+  description: string;
+  /** @nullable */
+  companyName: string | null;
+  /** @nullable */
+  category: string | null;
+  /** @nullable */
+  logoPath: string | null;
+  /** @nullable */
+  bannerPath: string | null;
+  projectImages: string[];
+  tokenName: string;
+  tokenSymbol: string;
+  tokenDetails: string;
+  tokenContractAddress: string;
+  network: string;
+  smartContractDetails: string;
+  website: string;
+  /** @nullable */
+  documentationUrl: string | null;
+  socialLinks: ProjectSocialLink[];
+  isFeatured: boolean;
+  isVerified: boolean;
+  adminLabels: string[];
+  likedByViewer: boolean;
+  /** @minimum 0 */
+  likeCount: number;
+  listedAt: string;
+  updatedAt: string;
+}
+
+/**
+ * @nullable
+ */
+export type DiscoveryCampaignSummaryAirdropType = typeof DiscoveryCampaignSummaryAirdropType[keyof typeof DiscoveryCampaignSummaryAirdropType] | null;
+
+
+export const DiscoveryCampaignSummaryAirdropType = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
+export type DiscoveryCampaignSummaryGasPayer = typeof DiscoveryCampaignSummaryGasPayer[keyof typeof DiscoveryCampaignSummaryGasPayer];
+
+
+export const DiscoveryCampaignSummaryGasPayer = {
+  project_owner: 'project_owner',
+  user: 'user',
+} as const;
+
+export type DiscoveryCampaignSummaryDiscoveryStatus = typeof DiscoveryCampaignSummaryDiscoveryStatus[keyof typeof DiscoveryCampaignSummaryDiscoveryStatus];
+
+
+export const DiscoveryCampaignSummaryDiscoveryStatus = {
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  complete: 'complete',
+} as const;
+
+/**
+ * @nullable
+ */
+export type DiscoveryCampaignSummaryStatusOverride = typeof DiscoveryCampaignSummaryStatusOverride[keyof typeof DiscoveryCampaignSummaryStatusOverride] | null;
+
+
+export const DiscoveryCampaignSummaryStatusOverride = {
+  inactive: 'inactive',
+  complete: 'complete',
+} as const;
+
+export type DiscoveryCampaignSummaryClaimAvailability = typeof DiscoveryCampaignSummaryClaimAvailability[keyof typeof DiscoveryCampaignSummaryClaimAvailability];
+
+
+export const DiscoveryCampaignSummaryClaimAvailability = {
+  available: 'available',
+  not_available: 'not_available',
+  contract_not_configured: 'contract_not_configured',
+  network_integration_required: 'network_integration_required',
+} as const;
+
+export interface DiscoveryCampaignSummary {
+  id: string;
+  name: string;
+  description: string;
+  startsAt: string;
+  endsAt: string;
+  network: string;
+  /** @nullable */
+  airdropType: DiscoveryCampaignSummaryAirdropType;
+  tokenSymbol: string;
+  tasks: CampaignTaskPublic[];
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  referralRewardAmount: string;
+  /** @nullable */
+  referralRewardDetails: string | null;
+  tokenDistributionDetails: string;
+  gasPayer: DiscoveryCampaignSummaryGasPayer;
+  discoveryStatus: DiscoveryCampaignSummaryDiscoveryStatus;
+  /** @nullable */
+  statusOverride: DiscoveryCampaignSummaryStatusOverride;
+  fundingExhausted: boolean;
+  /** @minimum 0 */
+  displayOrder: number;
+  isPinned: boolean;
+  adminLabels: string[];
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  totalRewardPerParticipant: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  taskRewardAllocation: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  referralRewardAllocation: string;
+  /** @nullable */
+  totalAllocatedTokens: string | null;
+  /** @nullable */
+  availableRewards: string | null;
+  claimAvailability: DiscoveryCampaignSummaryClaimAvailability;
+}
+
+export interface DiscoveryCampaignMetrics {
+  /** @minimum 0 */
+  participants: number;
+  /** @minimum 0 */
+  uniqueVisitors: number;
+  /** @minimum 0 */
+  likes: number;
+  /** @minimum 0 */
+  taskCompletions: number;
+  /** @minimum 0 */
+  successfulClaims: number;
+}
+
+export interface DiscoveryCampaignItem {
+  project: DiscoveryProjectSummary;
+  campaign: DiscoveryCampaignSummary;
+  metrics: DiscoveryCampaignMetrics;
+}
+
+export interface DiscoveryCampaignList {
+  items: DiscoveryCampaignItem[];
+  /** @minimum 1 */
+  page: number;
+  /**
+     * @minimum 1
+     * @maximum 50
+     */
+  pageSize: number;
+  /** @minimum 0 */
+  total: number;
+}
+
+export interface ProjectDiscoveryMetrics {
+  projectId: string;
+  /** @minimum 0 */
+  participants: number;
+  /** @minimum 0 */
+  uniqueVisitors: number;
+  /** @minimum 0 */
+  likes: number;
+  /** @minimum 0 */
+  taskCompletions: number;
+  /** @minimum 0 */
+  successfulClaims: number;
+  /** @nullable */
+  taskRewardsAllocated: string | null;
+  /** @nullable */
+  referralRewardsAccrued: string | null;
+  /** @nullable */
+  totalRewardsClaimed: string | null;
+  /** @nullable */
+  remainingRewardBalance: string | null;
+  /** @minimum 0 */
+  engagementLastSevenDays: number;
+  generatedAt: string;
+}
+
+export type ProjectDiscoveryAnalytics = ProjectDiscoveryMetrics;
+
+export interface PublicProjectDetail {
+  project: DiscoveryProjectSummary;
+  campaigns: DiscoveryCampaignItem[];
+  metrics: ProjectDiscoveryMetrics;
+}
+
+export interface ProjectLikeInput {
+  liked: boolean;
+}
+
+export interface ProjectLikeResponse {
+  projectId: string;
+  liked: boolean;
+  /** @minimum 0 */
+  likeCount: number;
+}
+
+export interface ProjectViewResponse {
+  projectId: string;
+  recorded: boolean;
+  /** @minimum 0 */
+  uniqueVisitors: number;
 }
 
 export type CampaignTaskInputType = typeof CampaignTaskInputType[keyof typeof CampaignTaskInputType];
@@ -752,6 +1255,17 @@ export interface CampaignTaskCompletionResponse {
   newlyCompleted: boolean;
 }
 
+/**
+ * @nullable
+ */
+export type ProjectCampaignInputAirdropType = typeof ProjectCampaignInputAirdropType[keyof typeof ProjectCampaignInputAirdropType] | null;
+
+
+export const ProjectCampaignInputAirdropType = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
 export type ProjectCampaignInputGasPayer = typeof ProjectCampaignInputGasPayer[keyof typeof ProjectCampaignInputGasPayer];
 
 
@@ -778,6 +1292,8 @@ export interface ProjectCampaignInput {
      * @maxLength 100
      */
   network: string;
+  /** @nullable */
+  airdropType?: ProjectCampaignInputAirdropType;
   /**
      * @maxLength 256
      * @nullable
@@ -814,7 +1330,18 @@ export type ProjectCampaignSubmission = ProjectCampaignInput & ({
      * @maxItems 50
      */
   tasks?: CampaignTaskInput[];
-});
+}) & Required<Pick<ProjectCampaignInput & ({
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  referralRewardDetails?: string | null;
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  tasks?: CampaignTaskInput[];
+}), 'airdropType'>>;
 
 export type ProjectAssetUploadInputAssetKind = typeof ProjectAssetUploadInputAssetKind[keyof typeof ProjectAssetUploadInputAssetKind];
 
@@ -822,6 +1349,7 @@ export type ProjectAssetUploadInputAssetKind = typeof ProjectAssetUploadInputAss
 export const ProjectAssetUploadInputAssetKind = {
   logo: 'logo',
   banner: 'banner',
+  gallery: 'gallery',
 } as const;
 
 export type ProjectAssetUploadInputContentType = typeof ProjectAssetUploadInputContentType[keyof typeof ProjectAssetUploadInputContentType];
@@ -859,6 +1387,14 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
   status: 'draft' | 'review_pending' | 'approved' | 'rejected';
   isEnabled: boolean;
   isLocked: boolean;
+  /** @nullable */
+  statusOverride: 'inactive' | 'complete' | null;
+  isPinned: boolean;
+  /**
+     * @maxItems 20
+     * @items.maxLength 40
+     */
+  adminLabels: string[];
   /** @nullable */
   reviewReason: string | null;
   createdAt: string;
@@ -1678,6 +2214,238 @@ export interface AdminCampaignOrderInput {
   orderedCampaignIds: string[];
 }
 
+export type AdminDiscoveryRankingHistoryMode = typeof AdminDiscoveryRankingHistoryMode[keyof typeof AdminDiscoveryRankingHistoryMode];
+
+
+export const AdminDiscoveryRankingHistoryMode = {
+  manual: 'manual',
+  automatic: 'automatic',
+  hybrid: 'hybrid',
+} as const;
+
+export interface AdminDiscoveryRankingHistory {
+  id: string;
+  mode: AdminDiscoveryRankingHistoryMode;
+  /** @minimum 0 */
+  projectCount: number;
+  createdAt: string;
+}
+
+export type AdminDiscoverySettingsRankingMode = typeof AdminDiscoverySettingsRankingMode[keyof typeof AdminDiscoverySettingsRankingMode];
+
+
+export const AdminDiscoverySettingsRankingMode = {
+  manual: 'manual',
+  automatic: 'automatic',
+  hybrid: 'hybrid',
+} as const;
+
+export interface AdminDiscoverySettings {
+  /**
+     * @maxItems 30
+     * @items.minLength 1
+     * @items.maxLength 100
+     */
+  categories: string[];
+  /** @maxItems 8 */
+  sections: DiscoverySection[];
+  /** @maxItems 9 */
+  labels: DiscoveryLabel[];
+  /** @maxItems 85 */
+  additionalNetworks: AdditionalBlockchainNetwork[];
+  rankingMode: AdminDiscoverySettingsRankingMode;
+  rankingWeights: DiscoveryRankingWeights;
+  /** @maxItems 20 */
+  rankingHistory: AdminDiscoveryRankingHistory[];
+}
+
+export type AdminDiscoverySettingsInputRankingMode = typeof AdminDiscoverySettingsInputRankingMode[keyof typeof AdminDiscoverySettingsInputRankingMode];
+
+
+export const AdminDiscoverySettingsInputRankingMode = {
+  manual: 'manual',
+  automatic: 'automatic',
+  hybrid: 'hybrid',
+} as const;
+
+export interface AdminDiscoverySettingsInput {
+  /**
+     * @maxItems 30
+     * @items.minLength 1
+     * @items.maxLength 100
+     */
+  categories: string[];
+  /**
+     * @minItems 8
+     * @maxItems 8
+     */
+  sections: DiscoverySection[];
+  /**
+     * @minItems 9
+     * @maxItems 9
+     */
+  labels: DiscoveryLabel[];
+  /** @maxItems 85 */
+  additionalNetworks: AdditionalBlockchainNetworkInput[];
+  rankingMode: AdminDiscoverySettingsInputRankingMode;
+  rankingWeights: DiscoveryRankingWeights;
+}
+
+export interface AdminDiscoveryOrderItem {
+  projectId: string;
+  projectName: string;
+  /** @nullable */
+  category: string | null;
+  isPinned: boolean;
+  /** @minimum 0 */
+  displayOrder: number;
+  /** @minimum 0 */
+  participants: number;
+  /** @minimum 0 */
+  uniqueVisitors: number;
+  /** @minimum 0 */
+  likes: number;
+  /** @minimum 0 */
+  taskCompletions: number;
+  verified: boolean;
+}
+
+export type AdminDiscoveryOrderMode = typeof AdminDiscoveryOrderMode[keyof typeof AdminDiscoveryOrderMode];
+
+
+export const AdminDiscoveryOrderMode = {
+  manual: 'manual',
+  automatic: 'automatic',
+  hybrid: 'hybrid',
+} as const;
+
+export interface AdminDiscoveryOrder {
+  mode: AdminDiscoveryOrderMode;
+  items: AdminDiscoveryOrderItem[];
+}
+
+export type AdminDiscoveryOrderInputMode = typeof AdminDiscoveryOrderInputMode[keyof typeof AdminDiscoveryOrderInputMode];
+
+
+export const AdminDiscoveryOrderInputMode = {
+  manual: 'manual',
+  automatic: 'automatic',
+  hybrid: 'hybrid',
+} as const;
+
+export interface AdminDiscoveryOrderInput {
+  mode: AdminDiscoveryOrderInputMode;
+  /** @maxItems 500 */
+  orderedProjectIds: string[];
+  /** @maxItems 500 */
+  pinnedProjectIds: string[];
+}
+
+export interface AdminProjectDiscoverySettingsInput {
+  isPubliclyVisible: boolean;
+  isFeatured: boolean;
+  isVerified: boolean;
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 40
+     */
+  adminLabels: string[];
+}
+
+export type AdminProjectDiscoverySettings = AdminProjectDiscoverySettingsInput & {
+  projectId: string;
+};
+
+export type AdminCampaignDiscoverySettingsInputAirdropType = typeof AdminCampaignDiscoverySettingsInputAirdropType[keyof typeof AdminCampaignDiscoverySettingsInputAirdropType];
+
+
+export const AdminCampaignDiscoverySettingsInputAirdropType = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
+/**
+ * @nullable
+ */
+export type AdminCampaignDiscoverySettingsInputStatusOverride = typeof AdminCampaignDiscoverySettingsInputStatusOverride[keyof typeof AdminCampaignDiscoverySettingsInputStatusOverride] | null;
+
+
+export const AdminCampaignDiscoverySettingsInputStatusOverride = {
+  inactive: 'inactive',
+  complete: 'complete',
+} as const;
+
+export interface AdminCampaignDiscoverySettingsInput {
+  airdropType: AdminCampaignDiscoverySettingsInputAirdropType;
+  /** @nullable */
+  statusOverride: AdminCampaignDiscoverySettingsInputStatusOverride;
+  isEnabled: boolean;
+  isPinned: boolean;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  displayOrder: number;
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 40
+     */
+  adminLabels: string[];
+}
+
+export type AdminCampaignDiscoverySettings = AdminCampaignDiscoverySettingsInput & {
+  campaignId: string;
+};
+
+export interface AdminDiscoveryProjectAnalytics {
+  projectId: string;
+  projectName: string;
+  /** @nullable */
+  category: string | null;
+  /** @minimum 0 */
+  participants: number;
+  /** @minimum 0 */
+  uniqueVisitors: number;
+  /** @minimum 0 */
+  likes: number;
+  /** @minimum 0 */
+  taskCompletions: number;
+  /** @minimum 0 */
+  successfulClaims: number;
+}
+
+export interface AdminDiscoveryAnalytics {
+  /** @minimum 0 */
+  listedProjects: number;
+  /** @minimum 0 */
+  pendingApprovals: number;
+  /** @minimum 0 */
+  upcomingAirdrops: number;
+  /** @minimum 0 */
+  runningAirdrops: number;
+  /** @minimum 0 */
+  inactiveAirdrops: number;
+  /** @minimum 0 */
+  completeAirdrops: number;
+  /** @minimum 0 */
+  testnetAirdrops: number;
+  /** @minimum 0 */
+  mainnetAirdrops: number;
+  /** @minimum 0 */
+  featuredProjects: number;
+  /** @minimum 0 */
+  claimActivity: number;
+  /** @maxItems 10 */
+  mostPopular: AdminDiscoveryProjectAnalytics[];
+  /** @maxItems 10 */
+  mostLiked: AdminDiscoveryProjectAnalytics[];
+  /** @maxItems 10 */
+  highestParticipation: AdminDiscoveryProjectAnalytics[];
+  generatedAt: string;
+}
+
 export type SupportConversationInputCategory = typeof SupportConversationInputCategory[keyof typeof SupportConversationInputCategory];
 
 
@@ -1875,6 +2643,143 @@ export type ListAdminEmailRecipientsAudience = typeof ListAdminEmailRecipientsAu
 export const ListAdminEmailRecipientsAudience = {
   all_registered: 'all_registered',
   subscribed: 'subscribed',
+} as const;
+
+export type ListDiscoveryCampaignsParams = {
+/**
+ * @maxLength 160
+ */
+q?: string;
+status?: ListDiscoveryCampaignsStatus;
+/**
+ * @maxItems 2
+ */
+airdropTypes?: ListDiscoveryCampaignsAirdropTypesItem[];
+/**
+ * @maxItems 30
+ * @items.maxLength 100
+ */
+networks?: string[];
+/**
+ * @maxItems 30
+ * @items.maxLength 100
+ */
+categories?: string[];
+/**
+ * @maxLength 120
+ */
+company?: string;
+/**
+ * @maxLength 120
+ */
+projectName?: string;
+/**
+ * @maxLength 120
+ */
+token?: string;
+/**
+ * @maxLength 24
+ */
+tokenSymbol?: string;
+verified?: boolean;
+featured?: boolean;
+claimLive?: boolean;
+activeTasks?: boolean;
+tokenRewards?: boolean;
+availableRewards?: boolean;
+startPreset?: ListDiscoveryCampaignsStartPreset;
+endPreset?: ListDiscoveryCampaignsEndPreset;
+startFrom?: string;
+startTo?: string;
+endFrom?: string;
+endTo?: string;
+/**
+ * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+ */
+minimumReward?: string;
+/**
+ * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+ */
+maximumReward?: string;
+sort?: ListDiscoveryCampaignsSort;
+section?: ListDiscoveryCampaignsSection;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 50
+ */
+pageSize?: number;
+};
+
+export type ListDiscoveryCampaignsStatus = typeof ListDiscoveryCampaignsStatus[keyof typeof ListDiscoveryCampaignsStatus];
+
+
+export const ListDiscoveryCampaignsStatus = {
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  complete: 'complete',
+} as const;
+
+export type ListDiscoveryCampaignsAirdropTypesItem = typeof ListDiscoveryCampaignsAirdropTypesItem[keyof typeof ListDiscoveryCampaignsAirdropTypesItem];
+
+
+export const ListDiscoveryCampaignsAirdropTypesItem = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
+export type ListDiscoveryCampaignsStartPreset = typeof ListDiscoveryCampaignsStartPreset[keyof typeof ListDiscoveryCampaignsStartPreset];
+
+
+export const ListDiscoveryCampaignsStartPreset = {
+  starting_soon: 'starting_soon',
+  just_started: 'just_started',
+  recently_started: 'recently_started',
+} as const;
+
+export type ListDiscoveryCampaignsEndPreset = typeof ListDiscoveryCampaignsEndPreset[keyof typeof ListDiscoveryCampaignsEndPreset];
+
+
+export const ListDiscoveryCampaignsEndPreset = {
+  ending_soon: 'ending_soon',
+  near_to_close: 'near_to_close',
+  ending_today: 'ending_today',
+} as const;
+
+export type ListDiscoveryCampaignsSort = typeof ListDiscoveryCampaignsSort[keyof typeof ListDiscoveryCampaignsSort];
+
+
+export const ListDiscoveryCampaignsSort = {
+  automatic: 'automatic',
+  latest: 'latest',
+  recently_added: 'recently_added',
+  recently_updated: 'recently_updated',
+  participants: 'participants',
+  completions: 'completions',
+  most_liked: 'most_liked',
+  highest_rewards: 'highest_rewards',
+  lowest_rewards: 'lowest_rewards',
+  hot: 'hot',
+  trending: 'trending',
+  featured: 'featured',
+} as const;
+
+export type ListDiscoveryCampaignsSection = typeof ListDiscoveryCampaignsSection[keyof typeof ListDiscoveryCampaignsSection];
+
+
+export const ListDiscoveryCampaignsSection = {
+  featured: 'featured',
+  hot: 'hot',
+  latest: 'latest',
+  upcoming: 'upcoming',
+  running: 'running',
+  claim_live: 'claim_live',
+  trending: 'trending',
+  complete: 'complete',
 } as const;
 
 export type ListAdminUsersParams = {

@@ -19,4 +19,15 @@ export type ProjectCampaignSubmission = ProjectCampaignInput & ({
      * @maxItems 50
      */
   tasks?: CampaignTaskInput[];
-});
+}) & Required<Pick<ProjectCampaignInput & ({
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  referralRewardDetails?: string | null;
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  tasks?: CampaignTaskInput[];
+}), 'airdropType'>>;

@@ -14,6 +14,14 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
   isEnabled: boolean;
   isLocked: boolean;
   /** @nullable */
+  statusOverride: 'inactive' | 'complete' | null;
+  isPinned: boolean;
+  /**
+     * @maxItems 20
+     * @items.maxLength 40
+     */
+  adminLabels: string[];
+  /** @nullable */
   reviewReason: string | null;
   createdAt: Date;
   updatedAt: Date;

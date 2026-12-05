@@ -10,5 +10,12 @@ import type { ProjectInput } from './projectInput';
 
 export type PublicProject = ProjectInput & {
   id: string;
+  isFeatured: boolean;
+  isVerified: boolean;
+  /**
+     * @maxItems 20
+     * @items.maxLength 40
+     */
+  adminLabels: string[];
   campaigns: ProjectCampaignPublic[];
 };

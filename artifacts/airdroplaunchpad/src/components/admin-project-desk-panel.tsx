@@ -64,7 +64,7 @@ export default function AdminProjectDeskPanel() {
       setFeedback('The review decision could not be saved. The item remains in its last confirmed state.');
     }
   };
-  const saveProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null }) => {
+  const saveProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[] }) => {
     if (!projectEditing) return;
     try {
       let payload = data;
@@ -75,6 +75,13 @@ export default function AdminProjectDeskPanel() {
         await uploadSignedImage(signed.uploadURL, file, kind);
         payload = { ...payload, [kind === 'logo' ? 'logoPath' : 'bannerPath']: signed.objectPath };
       }
+      const galleryPaths = [...(payload.projectImages ?? [])];
+      for (const file of files.gallery) {
+        const signed = await uploadUrl.mutateAsync({ projectId: projectEditing.id, data: { assetKind: 'gallery', fileName: file.name, size: file.size, contentType: file.type as 'image/png' | 'image/jpeg' | 'image/webp' } });
+        await uploadSignedImage(signed.uploadURL, file, 'gallery');
+        galleryPaths.push(signed.objectPath);
+      }
+      if (files.gallery.length) payload = { ...payload, projectImages: galleryPaths };
       await updateProject.mutateAsync({ projectId: projectEditing.id, data: payload });
       await refresh();
       setProjectEditing(null);

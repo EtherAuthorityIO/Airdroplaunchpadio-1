@@ -2000,6 +2000,219 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PublicProjectList"
+  /discover/config:
+    get:
+      operationId: getDiscoveryConfig
+      tags: [projectDesk]
+      summary: Read public discovery sections and category options
+      responses:
+        "200":
+          description: Discovery configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryConfig"
+  /discover/campaigns:
+    get:
+      operationId: listDiscoveryCampaigns
+      tags: [projectDesk]
+      summary: Search and filter public campaign discovery records
+      parameters:
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 160}
+        - name: status
+          in: query
+          schema: {type: string, enum: [upcoming, running, inactive, complete]}
+        - name: airdropTypes
+          in: query
+          style: form
+          explode: true
+          schema: {type: array, maxItems: 2, items: {type: string, enum: [testnet, mainnet]}}
+        - name: networks
+          in: query
+          style: form
+          explode: true
+          schema: {type: array, maxItems: 30, items: {type: string, maxLength: 100}}
+        - name: categories
+          in: query
+          style: form
+          explode: true
+          schema: {type: array, maxItems: 30, items: {type: string, maxLength: 100}}
+        - name: company
+          in: query
+          schema: {type: string, maxLength: 120}
+        - name: projectName
+          in: query
+          schema: {type: string, maxLength: 120}
+        - name: token
+          in: query
+          schema: {type: string, maxLength: 120}
+        - name: tokenSymbol
+          in: query
+          schema: {type: string, maxLength: 24}
+        - name: verified
+          in: query
+          schema: {type: boolean}
+        - name: featured
+          in: query
+          schema: {type: boolean}
+        - name: claimLive
+          in: query
+          schema: {type: boolean}
+        - name: activeTasks
+          in: query
+          schema: {type: boolean}
+        - name: tokenRewards
+          in: query
+          schema: {type: boolean}
+        - name: availableRewards
+          in: query
+          schema: {type: boolean}
+        - name: startPreset
+          in: query
+          schema: {type: string, enum: [starting_soon, just_started, recently_started]}
+        - name: endPreset
+          in: query
+          schema: {type: string, enum: [ending_soon, near_to_close, ending_today]}
+        - name: startFrom
+          in: query
+          schema: {type: string, format: date-time}
+        - name: startTo
+          in: query
+          schema: {type: string, format: date-time}
+        - name: endFrom
+          in: query
+          schema: {type: string, format: date-time}
+        - name: endTo
+          in: query
+          schema: {type: string, format: date-time}
+        - name: minimumReward
+          in: query
+          schema: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        - name: maximumReward
+          in: query
+          schema: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [automatic, latest, recently_added, recently_updated, participants, completions, most_liked, highest_rewards, lowest_rewards, hot, trending, featured]
+        - name: section
+          in: query
+          schema:
+            type: string
+            enum: [featured, hot, latest, upcoming, running, claim_live, trending, complete]
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, default: 1}
+        - name: pageSize
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 50, default: 12}
+      responses:
+        "200":
+          description: Matching public campaigns
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryCampaignList"
+        "400":
+          description: Invalid discovery filters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /projects/{projectId}:
+    get:
+      operationId: getPublicProjectDetail
+      tags: [projectDesk]
+      summary: Read a publicly visible project and its published campaigns
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Public project detail and verified activity metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicProjectDetail"
+        "404":
+          description: Project is not publicly visible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /projects/{projectId}/views:
+    post:
+      operationId: recordProjectView
+      tags: [projectDesk]
+      summary: Record one unique verified-account project view
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Unique view result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectViewResponse"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Verified email required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /projects/{projectId}/like:
+    put:
+      operationId: setProjectLike
+      tags: [projectDesk]
+      summary: Set the signed-in user's project favorite state
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectLikeInput"
+      responses:
+        "200":
+          description: Favorite state and current unique like count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectLikeResponse"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Verified email required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /projects/{projectId}/assets/{assetKind}:
     get:
       operationId: getProjectAsset
@@ -2027,6 +2240,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /projects/{projectId}/gallery/{index}:
+    get:
+      operationId: getProjectGalleryImage
+      tags: [projectDesk]
+      summary: Serve an image from a published project gallery
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: index
+          in: path
+          required: true
+          schema: {type: integer, minimum: 0, maximum: 7}
+      responses:
+        "302":
+          description: Redirect to a short-lived signed project image URL
+        "404":
+          description: Project or published image not found
   /admin/overview:
     get:
       operationId: getAdminOverview
@@ -2270,6 +2502,293 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "403":
           description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/discovery/settings:
+    get:
+      operationId: getAdminDiscoverySettings
+      tags: [admin]
+      summary: Read project discovery categories, sections, labels, and ranking weights
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Current discovery controls
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDiscoverySettings"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    put:
+      operationId: updateAdminDiscoverySettings
+      tags: [admin]
+      summary: Save discovery categories, sections, labels, and ranking weights
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminDiscoverySettingsInput"
+      responses:
+        "200":
+          description: Updated discovery controls
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDiscoverySettings"
+        "400":
+          description: Invalid discovery settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/discovery/analytics:
+    get:
+      operationId: getAdminDiscoveryAnalytics
+      tags: [admin]
+      summary: Read actual project discovery analytics
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Current discovery analytics and rankings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDiscoveryAnalytics"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/discovery/order:
+    get:
+      operationId: getAdminDiscoveryOrder
+      tags: [admin]
+      summary: Read the project ranking sequence and pin status
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Project ranking order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDiscoveryOrder"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    put:
+      operationId: updateAdminDiscoveryOrder
+      tags: [admin]
+      summary: Save manual or hybrid project ranking
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminDiscoveryOrderInput"
+      responses:
+        "200":
+          description: Saved project ranking order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDiscoveryOrder"
+        "400":
+          description: Invalid project order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/projects/{projectId}/discovery-settings:
+    patch:
+      operationId: updateAdminProjectDiscoverySettings
+      tags: [admin]
+      summary: Update Admin-controlled visibility, labels, and ranking controls
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminProjectDiscoverySettingsInput"
+      responses:
+        "200":
+          description: Updated Admin controls
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProjectDiscoverySettings"
+        "400":
+          description: Invalid Admin controls
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/campaigns/{campaignId}/discovery-settings:
+    patch:
+      operationId: updateAdminCampaignDiscoverySettings
+      tags: [admin]
+      summary: Correct campaign type, status override, labels, and pin position
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCampaignDiscoverySettingsInput"
+      responses:
+        "200":
+          description: Updated campaign discovery controls
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCampaignDiscoverySettings"
+        "400":
+          description: Invalid campaign controls
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /project-desk/projects/{projectId}/analytics:
+    get:
+      operationId: getMyProjectAnalytics
+      tags: [projectDesk]
+      summary: Read actual analytics for an owned project
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Project-level analytics from recorded activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDiscoveryAnalytics"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Project owner access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
           content:
             application/json:
               schema:
@@ -2548,8 +3067,39 @@ components:
         items:
           type: array
           minItems: 15
-          maxItems: 15
+          maxItems: 100
           items: {$ref: "#/components/schemas/BlockchainNetwork"}
+    AdditionalBlockchainNetwork:
+      type: object
+      additionalProperties: false
+      required: [id, name, family, chainId, addressFormat, integrationStatus]
+      properties:
+        id: {type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", minLength: 2, maxLength: 64}
+        name: {type: string, minLength: 2, maxLength: 100}
+        family:
+          type: string
+          enum: [evm, solana, tron, hyperliquid, bitcoin_utxo, stellar, near]
+        chainId: {type: ["string", "null"], maxLength: 80}
+        addressFormat:
+          type: string
+          enum: [evm_hex, solana_base58, tron_base58, network_specific, bitcoin_script, stellar_strkey, near_account]
+        integrationStatus:
+          type: string
+          enum: [configuration_required]
+    AdditionalBlockchainNetworkInput:
+      type: object
+      additionalProperties: false
+      required: [id, name, family, chainId, addressFormat]
+      properties:
+        id: {type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", minLength: 2, maxLength: 64}
+        name: {type: string, minLength: 2, maxLength: 100}
+        family:
+          type: string
+          enum: [evm, solana, tron, hyperliquid, bitcoin_utxo, stellar, near]
+        chainId: {type: ["string", "null"], maxLength: 80}
+        addressFormat:
+          type: string
+          enum: [evm_hex, solana_base58, tron_base58, network_specific, bitcoin_script, stellar_strkey, near_account]
     FoundationStatus:
       type: object
       additionalProperties: false
@@ -2857,8 +3407,14 @@ components:
       properties:
         name: {type: string, minLength: 2, maxLength: 120}
         description: {type: string, minLength: 20, maxLength: 10000}
+        companyName: {type: ["string", "null"], maxLength: 120}
+        category: {type: ["string", "null"], maxLength: 100}
         logoPath: {type: ["string", "null"], maxLength: 512}
         bannerPath: {type: ["string", "null"], maxLength: 512}
+        projectImages:
+          type: array
+          maxItems: 8
+          items: {type: string, maxLength: 512}
         tokenName: {type: string, minLength: 1, maxLength: 120}
         tokenSymbol: {type: string, minLength: 1, maxLength: 24}
         tokenDetails: {type: string, minLength: 10, maxLength: 10000}
@@ -2866,6 +3422,7 @@ components:
         network: {type: string, minLength: 1, maxLength: 100}
         smartContractDetails: {type: string, minLength: 10, maxLength: 10000}
         website: {type: string, format: uri, maxLength: 2048}
+        documentationUrl: {type: ["string", "null"], format: uri, maxLength: 2048}
         socialLinks:
           type: array
           maxItems: 20
@@ -2877,12 +3434,19 @@ components:
         - $ref: "#/components/schemas/ProjectInput"
         - type: object
           additionalProperties: false
-          required: [id, status, isEnabled, isLocked, reviewReason, version, approvedVersion, submittedAt, reviewedAt, createdAt, updatedAt]
+          required: [id, status, isEnabled, isLocked, isPubliclyVisible, isFeatured, isVerified, adminLabels, reviewReason, version, approvedVersion, submittedAt, reviewedAt, createdAt, updatedAt]
           properties:
             id: {type: string, format: uuid}
             status: {type: string, enum: [draft, review_pending, approved, rejected]}
             isEnabled: {type: boolean}
             isLocked: {type: boolean}
+            isPubliclyVisible: {type: boolean}
+            isFeatured: {type: boolean}
+            isVerified: {type: boolean}
+            adminLabels:
+              type: array
+              maxItems: 20
+              items: {type: string, maxLength: 40}
             reviewReason: {type: ["string", "null"]}
             version: {type: integer}
             approvedVersion: {type: integer}
@@ -2903,9 +3467,15 @@ components:
         - $ref: "#/components/schemas/ProjectInput"
         - type: object
           additionalProperties: false
-          required: [id, campaigns]
+          required: [id, isFeatured, isVerified, adminLabels, campaigns]
           properties:
             id: {type: string, format: uuid}
+            isFeatured: {type: boolean}
+            isVerified: {type: boolean}
+            adminLabels:
+              type: array
+              maxItems: 20
+              items: {type: string, maxLength: 40}
             campaigns:
               type: array
               items: {$ref: "#/components/schemas/ProjectCampaignPublic"}
@@ -2917,6 +3487,215 @@ components:
         items:
           type: array
           items: {$ref: "#/components/schemas/PublicProject"}
+    DiscoverySectionKey:
+      type: string
+      enum: [featured, hot, latest, upcoming, running, claim_live, trending, complete]
+    DiscoverySort:
+      type: string
+      enum: [automatic, latest, recently_added, recently_updated, participants, completions, most_liked, highest_rewards, lowest_rewards, hot, trending, featured]
+    DiscoverySection:
+      type: object
+      additionalProperties: false
+      required: [key, title, enabled, displayOrder, projectLimit, sort]
+      properties:
+        key: {$ref: "#/components/schemas/DiscoverySectionKey"}
+        title: {type: string, minLength: 1, maxLength: 80}
+        enabled: {type: boolean}
+        displayOrder: {type: integer, minimum: 0, maximum: 100}
+        projectLimit: {type: integer, minimum: 1, maximum: 24}
+        sort: {$ref: "#/components/schemas/DiscoverySort"}
+    DiscoveryLabel:
+      type: object
+      additionalProperties: false
+      required: [key, title, enabled, assignment]
+      properties:
+        key:
+          type: string
+          enum: [hot, trending, latest, featured, verified, claim_live, upcoming, testnet, mainnet]
+        title: {type: string, minLength: 1, maxLength: 40}
+        enabled: {type: boolean}
+        assignment: {type: string, enum: [automatic, manual]}
+    DiscoveryRankingWeights:
+      type: object
+      additionalProperties: false
+      required: [participants, likes, uniqueVisitors, completedTasks, recentActivity, popularity, verifiedStatus]
+      properties:
+        participants: {type: integer, minimum: 0, maximum: 100}
+        likes: {type: integer, minimum: 0, maximum: 100}
+        uniqueVisitors: {type: integer, minimum: 0, maximum: 100}
+        completedTasks: {type: integer, minimum: 0, maximum: 100}
+        recentActivity: {type: integer, minimum: 0, maximum: 100}
+        popularity: {type: integer, minimum: 0, maximum: 100}
+        verifiedStatus: {type: integer, minimum: 0, maximum: 100}
+    DiscoveryConfig:
+      type: object
+      additionalProperties: false
+      required: [categories, sections, labels]
+      properties:
+        categories:
+          type: array
+          maxItems: 30
+          items: {type: string, minLength: 1, maxLength: 100}
+        sections:
+          type: array
+          maxItems: 8
+          items: {$ref: "#/components/schemas/DiscoverySection"}
+        labels:
+          type: array
+          maxItems: 9
+          items: {$ref: "#/components/schemas/DiscoveryLabel"}
+    DiscoveryProjectSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, companyName, category, logoPath, bannerPath, projectImages, tokenName, tokenSymbol, tokenDetails, tokenContractAddress, network, smartContractDetails, website, documentationUrl, socialLinks, isFeatured, isVerified, adminLabels, likedByViewer, likeCount, listedAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        companyName: {type: ["string", "null"]}
+        category: {type: ["string", "null"]}
+        logoPath: {type: ["string", "null"]}
+        bannerPath: {type: ["string", "null"]}
+        projectImages:
+          type: array
+          items: {type: string}
+        tokenName: {type: string}
+        tokenSymbol: {type: string}
+        tokenDetails: {type: string}
+        tokenContractAddress: {type: string}
+        network: {type: string}
+        smartContractDetails: {type: string}
+        website: {type: string}
+        documentationUrl: {type: ["string", "null"]}
+        socialLinks:
+          type: array
+          items: {$ref: "#/components/schemas/ProjectSocialLink"}
+        isFeatured: {type: boolean}
+        isVerified: {type: boolean}
+        adminLabels:
+          type: array
+          items: {type: string}
+        likedByViewer: {type: boolean}
+        likeCount: {type: integer, minimum: 0}
+        listedAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    DiscoveryCampaignSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, startsAt, endsAt, network, airdropType, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer, discoveryStatus, statusOverride, fundingExhausted, displayOrder, isPinned, adminLabels, totalRewardPerParticipant, taskRewardAllocation, referralRewardAllocation, totalAllocatedTokens, availableRewards, claimAvailability]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        network: {type: string}
+        airdropType: {type: ["string", "null"], enum: [testnet, mainnet, null]}
+        tokenSymbol: {type: string}
+        tasks:
+          type: array
+          items: {$ref: "#/components/schemas/CampaignTaskPublic"}
+        referralRewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        referralRewardDetails: {type: ["string", "null"]}
+        tokenDistributionDetails: {type: string}
+        gasPayer: {type: string, enum: [project_owner, user]}
+        discoveryStatus: {type: string, enum: [upcoming, running, inactive, complete]}
+        statusOverride: {type: ["string", "null"], enum: [inactive, complete, null]}
+        fundingExhausted: {type: boolean}
+        displayOrder: {type: integer, minimum: 0}
+        isPinned: {type: boolean}
+        adminLabels:
+          type: array
+          items: {type: string}
+        totalRewardPerParticipant: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        taskRewardAllocation: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        referralRewardAllocation: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
+        totalAllocatedTokens: {type: ["string", "null"]}
+        availableRewards: {type: ["string", "null"]}
+        claimAvailability:
+          type: string
+          enum: [available, not_available, contract_not_configured, network_integration_required]
+    DiscoveryCampaignMetrics:
+      type: object
+      additionalProperties: false
+      required: [participants, uniqueVisitors, likes, taskCompletions, successfulClaims]
+      properties:
+        participants: {type: integer, minimum: 0}
+        uniqueVisitors: {type: integer, minimum: 0}
+        likes: {type: integer, minimum: 0}
+        taskCompletions: {type: integer, minimum: 0}
+        successfulClaims: {type: integer, minimum: 0}
+    DiscoveryCampaignItem:
+      type: object
+      additionalProperties: false
+      required: [project, campaign, metrics]
+      properties:
+        project: {$ref: "#/components/schemas/DiscoveryProjectSummary"}
+        campaign: {$ref: "#/components/schemas/DiscoveryCampaignSummary"}
+        metrics: {$ref: "#/components/schemas/DiscoveryCampaignMetrics"}
+    DiscoveryCampaignList:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/DiscoveryCampaignItem"}
+        page: {type: integer, minimum: 1}
+        pageSize: {type: integer, minimum: 1, maximum: 50}
+        total: {type: integer, minimum: 0}
+    ProjectDiscoveryMetrics:
+      type: object
+      additionalProperties: false
+      required: [projectId, participants, uniqueVisitors, likes, taskCompletions, successfulClaims, taskRewardsAllocated, referralRewardsAccrued, totalRewardsClaimed, remainingRewardBalance, engagementLastSevenDays, generatedAt]
+      properties:
+        projectId: {type: string, format: uuid}
+        participants: {type: integer, minimum: 0}
+        uniqueVisitors: {type: integer, minimum: 0}
+        likes: {type: integer, minimum: 0}
+        taskCompletions: {type: integer, minimum: 0}
+        successfulClaims: {type: integer, minimum: 0}
+        taskRewardsAllocated: {type: ["string", "null"]}
+        referralRewardsAccrued: {type: ["string", "null"]}
+        totalRewardsClaimed: {type: ["string", "null"]}
+        remainingRewardBalance: {type: ["string", "null"]}
+        engagementLastSevenDays: {type: integer, minimum: 0}
+        generatedAt: {type: string, format: date-time}
+    ProjectDiscoveryAnalytics:
+      allOf:
+        - $ref: "#/components/schemas/ProjectDiscoveryMetrics"
+    PublicProjectDetail:
+      type: object
+      additionalProperties: false
+      required: [project, campaigns, metrics]
+      properties:
+        project: {$ref: "#/components/schemas/DiscoveryProjectSummary"}
+        campaigns:
+          type: array
+          items: {$ref: "#/components/schemas/DiscoveryCampaignItem"}
+        metrics: {$ref: "#/components/schemas/ProjectDiscoveryMetrics"}
+    ProjectLikeInput:
+      type: object
+      additionalProperties: false
+      required: [liked]
+      properties:
+        liked: {type: boolean}
+    ProjectLikeResponse:
+      type: object
+      additionalProperties: false
+      required: [projectId, liked, likeCount]
+      properties:
+        projectId: {type: string, format: uuid}
+        liked: {type: boolean}
+        likeCount: {type: integer, minimum: 0}
+    ProjectViewResponse:
+      type: object
+      additionalProperties: false
+      required: [projectId, recorded, uniqueVisitors]
+      properties:
+        projectId: {type: string, format: uuid}
+        recorded: {type: boolean}
+        uniqueVisitors: {type: integer, minimum: 0}
     CampaignTaskInput:
       type: object
       additionalProperties: false
@@ -3047,6 +3826,7 @@ components:
         startsAt: {type: string, format: date-time}
         endsAt: {type: string, format: date-time}
         network: {type: string, minLength: 1, maxLength: 100}
+        airdropType: {type: ["string", "null"], enum: [testnet, mainnet, null]}
         campaignContractAddress: {type: ["string", "null"], maxLength: 256}
         tasks:
           type: array
@@ -3062,7 +3842,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/ProjectCampaignInput"
         - type: object
-          required: [referralRewardAmount]
+          required: [referralRewardAmount, airdropType]
           properties:
             referralRewardDetails: {type: ["string", "null"], maxLength: 5000}
             tasks:
@@ -3077,7 +3857,7 @@ components:
       properties:
         assetKind:
           type: string
-          enum: [logo, banner]
+          enum: [logo, banner, gallery]
         fileName: {type: string, minLength: 1, maxLength: 255}
         size: {type: integer, minimum: 1, maximum: 5242880}
         contentType:
@@ -3095,13 +3875,19 @@ components:
         - $ref: "#/components/schemas/ProjectCampaignInput"
         - type: object
           additionalProperties: false
-          required: [id, projectId, status, isEnabled, isLocked, reviewReason, createdAt, updatedAt]
+          required: [id, projectId, status, isEnabled, isLocked, statusOverride, isPinned, adminLabels, reviewReason, createdAt, updatedAt]
           properties:
             id: {type: string, format: uuid}
             projectId: {type: string, format: uuid}
             status: {type: string, enum: [draft, review_pending, approved, rejected]}
             isEnabled: {type: boolean}
             isLocked: {type: boolean}
+            statusOverride: {type: ["string", "null"], enum: [inactive, complete, null]}
+            isPinned: {type: boolean}
+            adminLabels:
+              type: array
+              maxItems: 20
+              items: {type: string, maxLength: 40}
             reviewReason: {type: ["string", "null"]}
             createdAt: {type: string, format: date-time}
             updatedAt: {type: string, format: date-time}
@@ -3173,7 +3959,7 @@ components:
     ProjectCampaignPublic:
       type: object
       additionalProperties: false
-      required: [id, name, description, startsAt, endsAt, network, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer, status, fundingExhausted, displayOrder]
+      required: [id, name, description, startsAt, endsAt, network, airdropType, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer, status, discoveryStatus, fundingExhausted, displayOrder]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -3181,6 +3967,7 @@ components:
         startsAt: {type: string, format: date-time}
         endsAt: {type: string, format: date-time}
         network: {type: string}
+        airdropType: {type: ["string", "null"], enum: [testnet, mainnet, null]}
         tokenSymbol: {type: string}
         tasks:
           type: array
@@ -3190,6 +3977,7 @@ components:
         tokenDistributionDetails: {type: string}
         gasPayer: {type: string, enum: [project_owner, user]}
         status: {type: string, enum: [active, upcoming, completed]}
+        discoveryStatus: {type: string, enum: [upcoming, running, inactive, complete]}
         fundingExhausted: {type: boolean}
         displayOrder: {type: integer, minimum: 0}
     OfficialCampaignAnnouncement:
@@ -3786,6 +4574,194 @@ components:
           type: array
           maxItems: 500
           items: {type: string, format: uuid}
+    AdminDiscoveryRankingHistory:
+      type: object
+      additionalProperties: false
+      required: [id, mode, projectCount, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        mode: {type: string, enum: [manual, automatic, hybrid]}
+        projectCount: {type: integer, minimum: 0}
+        createdAt: {type: string, format: date-time}
+    AdminDiscoverySettings:
+      type: object
+      additionalProperties: false
+      required: [categories, sections, labels, additionalNetworks, rankingMode, rankingWeights, rankingHistory]
+      properties:
+        categories:
+          type: array
+          maxItems: 30
+          items: {type: string, minLength: 1, maxLength: 100}
+        sections:
+          type: array
+          maxItems: 8
+          items: {$ref: "#/components/schemas/DiscoverySection"}
+        labels:
+          type: array
+          maxItems: 9
+          items: {$ref: "#/components/schemas/DiscoveryLabel"}
+        additionalNetworks:
+          type: array
+          maxItems: 85
+          items: {$ref: "#/components/schemas/AdditionalBlockchainNetwork"}
+        rankingMode: {type: string, enum: [manual, automatic, hybrid]}
+        rankingWeights: {$ref: "#/components/schemas/DiscoveryRankingWeights"}
+        rankingHistory:
+          type: array
+          maxItems: 20
+          items: {$ref: "#/components/schemas/AdminDiscoveryRankingHistory"}
+    AdminDiscoverySettingsInput:
+      type: object
+      additionalProperties: false
+      required: [categories, sections, labels, additionalNetworks, rankingMode, rankingWeights]
+      properties:
+        categories:
+          type: array
+          maxItems: 30
+          uniqueItems: true
+          items: {type: string, minLength: 1, maxLength: 100}
+        sections:
+          type: array
+          minItems: 8
+          maxItems: 8
+          items: {$ref: "#/components/schemas/DiscoverySection"}
+        labels:
+          type: array
+          minItems: 9
+          maxItems: 9
+          items: {$ref: "#/components/schemas/DiscoveryLabel"}
+        additionalNetworks:
+          type: array
+          maxItems: 85
+          uniqueItems: true
+          items: {$ref: "#/components/schemas/AdditionalBlockchainNetworkInput"}
+        rankingMode: {type: string, enum: [manual, automatic, hybrid]}
+        rankingWeights: {$ref: "#/components/schemas/DiscoveryRankingWeights"}
+    AdminDiscoveryOrderItem:
+      type: object
+      additionalProperties: false
+      required: [projectId, projectName, category, isPinned, displayOrder, participants, uniqueVisitors, likes, taskCompletions, verified]
+      properties:
+        projectId: {type: string, format: uuid}
+        projectName: {type: string}
+        category: {type: ["string", "null"]}
+        isPinned: {type: boolean}
+        displayOrder: {type: integer, minimum: 0}
+        participants: {type: integer, minimum: 0}
+        uniqueVisitors: {type: integer, minimum: 0}
+        likes: {type: integer, minimum: 0}
+        taskCompletions: {type: integer, minimum: 0}
+        verified: {type: boolean}
+    AdminDiscoveryOrder:
+      type: object
+      additionalProperties: false
+      required: [mode, items]
+      properties:
+        mode: {type: string, enum: [manual, automatic, hybrid]}
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/AdminDiscoveryOrderItem"}
+    AdminDiscoveryOrderInput:
+      type: object
+      additionalProperties: false
+      required: [mode, orderedProjectIds, pinnedProjectIds]
+      properties:
+        mode: {type: string, enum: [manual, automatic, hybrid]}
+        orderedProjectIds:
+          type: array
+          maxItems: 500
+          uniqueItems: true
+          items: {type: string, format: uuid}
+        pinnedProjectIds:
+          type: array
+          maxItems: 500
+          uniqueItems: true
+          items: {type: string, format: uuid}
+    AdminProjectDiscoverySettingsInput:
+      type: object
+      additionalProperties: false
+      required: [isPubliclyVisible, isFeatured, isVerified, adminLabels]
+      properties:
+        isPubliclyVisible: {type: boolean}
+        isFeatured: {type: boolean}
+        isVerified: {type: boolean}
+        adminLabels:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: {type: string, minLength: 1, maxLength: 40}
+    AdminProjectDiscoverySettings:
+      allOf:
+        - $ref: "#/components/schemas/AdminProjectDiscoverySettingsInput"
+        - type: object
+          additionalProperties: false
+          required: [projectId]
+          properties:
+            projectId: {type: string, format: uuid}
+    AdminCampaignDiscoverySettingsInput:
+      type: object
+      additionalProperties: false
+      required: [airdropType, statusOverride, isEnabled, isPinned, displayOrder, adminLabels]
+      properties:
+        airdropType: {type: string, enum: [testnet, mainnet]}
+        statusOverride: {type: ["string", "null"], enum: [inactive, complete, null]}
+        isEnabled: {type: boolean}
+        isPinned: {type: boolean}
+        displayOrder: {type: integer, minimum: 0, maximum: 10000}
+        adminLabels:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: {type: string, minLength: 1, maxLength: 40}
+    AdminCampaignDiscoverySettings:
+      allOf:
+        - $ref: "#/components/schemas/AdminCampaignDiscoverySettingsInput"
+        - type: object
+          additionalProperties: false
+          required: [campaignId]
+          properties:
+            campaignId: {type: string, format: uuid}
+    AdminDiscoveryProjectAnalytics:
+      type: object
+      additionalProperties: false
+      required: [projectId, projectName, category, participants, uniqueVisitors, likes, taskCompletions, successfulClaims]
+      properties:
+        projectId: {type: string, format: uuid}
+        projectName: {type: string}
+        category: {type: ["string", "null"]}
+        participants: {type: integer, minimum: 0}
+        uniqueVisitors: {type: integer, minimum: 0}
+        likes: {type: integer, minimum: 0}
+        taskCompletions: {type: integer, minimum: 0}
+        successfulClaims: {type: integer, minimum: 0}
+    AdminDiscoveryAnalytics:
+      type: object
+      additionalProperties: false
+      required: [listedProjects, pendingApprovals, upcomingAirdrops, runningAirdrops, inactiveAirdrops, completeAirdrops, testnetAirdrops, mainnetAirdrops, featuredProjects, claimActivity, mostPopular, mostLiked, highestParticipation, generatedAt]
+      properties:
+        listedProjects: {type: integer, minimum: 0}
+        pendingApprovals: {type: integer, minimum: 0}
+        upcomingAirdrops: {type: integer, minimum: 0}
+        runningAirdrops: {type: integer, minimum: 0}
+        inactiveAirdrops: {type: integer, minimum: 0}
+        completeAirdrops: {type: integer, minimum: 0}
+        testnetAirdrops: {type: integer, minimum: 0}
+        mainnetAirdrops: {type: integer, minimum: 0}
+        featuredProjects: {type: integer, minimum: 0}
+        claimActivity: {type: integer, minimum: 0}
+        mostPopular:
+          type: array
+          maxItems: 10
+          items: {$ref: "#/components/schemas/AdminDiscoveryProjectAnalytics"}
+        mostLiked:
+          type: array
+          maxItems: 10
+          items: {$ref: "#/components/schemas/AdminDiscoveryProjectAnalytics"}
+        highestParticipation:
+          type: array
+          maxItems: 10
+          items: {$ref: "#/components/schemas/AdminDiscoveryProjectAnalytics"}
+        generatedAt: {type: string, format: date-time}
     SupportConversationInput:
       type: object
       additionalProperties: false

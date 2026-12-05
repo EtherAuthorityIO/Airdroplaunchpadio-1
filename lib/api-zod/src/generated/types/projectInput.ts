@@ -19,6 +19,16 @@ export interface ProjectInput {
      */
   description: string;
   /**
+     * @maxLength 120
+     * @nullable
+     */
+  companyName?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  category?: string | null;
+  /**
      * @maxLength 512
      * @nullable
      */
@@ -28,6 +38,11 @@ export interface ProjectInput {
      * @nullable
      */
   bannerPath?: string | null;
+  /**
+     * @maxItems 8
+     * @items.maxLength 512
+     */
+  projectImages?: string[];
   /**
      * @minLength 1
      * @maxLength 120
@@ -60,6 +75,11 @@ export interface ProjectInput {
   smartContractDetails: string;
   /** @maxLength 2048 */
   website: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  documentationUrl?: string | null;
   /** @maxItems 20 */
   socialLinks: ProjectSocialLink[];
   /**

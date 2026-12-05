@@ -21,12 +21,16 @@ import OfficialCampaignAdmin from '@/components/official-campaign-admin';
 import AdminBlockchainPanel from '@/components/admin-blockchain-panel';
 import AdminCommunityActivityPanel from '@/components/admin-community-activity-panel';
 import AdminOperationsPanel from '@/components/admin-operations-panel';
+import AdminDiscoveryPanel from '@/components/admin-discovery-panel';
 import CommunityActivityStream from '@/components/community-activity-stream';
 import SupportPage from '@/pages/support';
 import SupportInbox from '@/components/support-inbox';
 import SignupOtpGate from '@/components/signup-otp-gate';
 import SessionRecovery from '@/components/session-recovery';
 import GlobalActionFeedback from '@/components/global-action-feedback';
+import DiscoveryRoute from '@/pages/discovery';
+import ProjectDetailRoute from '@/pages/project-detail';
+import CommunityPage from '@/pages/community';
 import { panelAccessFailureFrom, type PanelAccessFailure } from '@/lib/panel-access-error';
 import { emitGlobalActionError, safeErrorDetails } from '@/lib/error-feedback';
 import { createFeedbackQueryClient } from '@/lib/query-client';
@@ -438,7 +442,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           </button>
         </div>
         {panel === 'user' && <><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
-        {panel === 'admin' && <><AdminOperationsPanel /><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminCommunityActivityPanel /><AdminEmailPanel /></>}
+        {panel === 'admin' && <><AdminOperationsPanel /><AdminDiscoveryPanel /><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminCommunityActivityPanel /><AdminEmailPanel /></>}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
         <Link href="/login" data-testid="link-switch-panel" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
           Choose another panel
@@ -541,6 +545,9 @@ function ClerkRoutes() {
         <Show when="signed-in">
           <Switch>
             <Route path="/" component={HomeRedirect} />
+            <Route path="/discover" component={DiscoveryRoute} />
+            <Route path="/project/:projectId" component={ProjectDetailRoute} />
+            <Route path="/community" component={CommunityPage} />
             <Route path="/login" component={LoginChooserRoute} />
             <Route path="/support" component={SupportPage} />
             <Route path="/sign-in/*?" component={SignInPage} />
@@ -554,6 +561,9 @@ function ClerkRoutes() {
         <Show when="signed-out">
           <Switch>
             <Route path="/" component={Home} />
+            <Route path="/discover" component={DiscoveryRoute} />
+            <Route path="/project/:projectId" component={ProjectDetailRoute} />
+            <Route path="/community" component={CommunityPage} />
             <Route path="/login" component={LoginChooserRoute} />
             <Route path="/support" component={() => <Redirect to="/login" />} />
             <Route path="/sign-in/*?" component={SignInPage} />

@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CampaignTaskPublic } from './campaignTaskPublic';
+import type { ProjectCampaignPublicAirdropType } from './projectCampaignPublicAirdropType';
+import type { ProjectCampaignPublicDiscoveryStatus } from './projectCampaignPublicDiscoveryStatus';
 import type { ProjectCampaignPublicGasPayer } from './projectCampaignPublicGasPayer';
 import type { ProjectCampaignPublicStatus } from './projectCampaignPublicStatus';
 
@@ -16,6 +18,8 @@ export interface ProjectCampaignPublic {
   startsAt: Date;
   endsAt: Date;
   network: string;
+  /** @nullable */
+  airdropType: ProjectCampaignPublicAirdropType;
   tokenSymbol: string;
   tasks: CampaignTaskPublic[];
   /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
@@ -25,6 +29,7 @@ export interface ProjectCampaignPublic {
   tokenDistributionDetails: string;
   gasPayer: ProjectCampaignPublicGasPayer;
   status: ProjectCampaignPublicStatus;
+  discoveryStatus: ProjectCampaignPublicDiscoveryStatus;
   fundingExhausted: boolean;
   /** @minimum 0 */
   displayOrder: number;

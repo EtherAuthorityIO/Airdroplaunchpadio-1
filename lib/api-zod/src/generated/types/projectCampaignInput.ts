@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CampaignTaskInput } from './campaignTaskInput';
+import type { ProjectCampaignInputAirdropType } from './projectCampaignInputAirdropType';
 import type { ProjectCampaignInputGasPayer } from './projectCampaignInputGasPayer';
 
 export interface ProjectCampaignInput {
@@ -26,6 +27,8 @@ export interface ProjectCampaignInput {
      * @maxLength 100
      */
   network: string;
+  /** @nullable */
+  airdropType?: ProjectCampaignInputAirdropType;
   /**
      * @maxLength 256
      * @nullable

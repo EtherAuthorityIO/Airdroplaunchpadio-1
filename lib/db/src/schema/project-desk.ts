@@ -24,8 +24,11 @@ export type ProjectSocialLink = { label: string; url: string };
 export type ProjectPublicSnapshot = {
   name: string;
   description: string;
+  companyName: string | null;
+  category: string | null;
   logoPath: string | null;
   bannerPath: string | null;
+  projectImages: string[];
   tokenName: string;
   tokenSymbol: string;
   tokenDetails: string;
@@ -33,6 +36,7 @@ export type ProjectPublicSnapshot = {
   network: string;
   smartContractDetails: string;
   website: string;
+  documentationUrl: string | null;
   socialLinks: ProjectSocialLink[];
   additionalInformation: string | null;
 };
@@ -66,8 +70,11 @@ export const projects = pgTable("projects", {
   ownerUserId: text("owner_user_id").notNull().references(() => appUsers.clerkUserId, { onDelete: "restrict" }),
   name: text("name").notNull(),
   description: text("description").notNull(),
+  companyName: text("company_name"),
+  category: text("category"),
   logoPath: text("logo_path"),
   bannerPath: text("banner_path"),
+  projectImages: jsonb("project_images").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   tokenName: text("token_name").notNull(),
   tokenSymbol: text("token_symbol").notNull(),
   tokenDetails: text("token_details").notNull(),
@@ -75,8 +82,15 @@ export const projects = pgTable("projects", {
   network: text("network").notNull(),
   smartContractDetails: text("smart_contract_details").notNull(),
   website: text("website").notNull(),
+  documentationUrl: text("documentation_url"),
   socialLinks: jsonb("social_links").$type<ProjectSocialLink[]>().notNull().default(sql`'[]'::jsonb`),
   additionalInformation: text("additional_information"),
+  isPubliclyVisible: boolean("is_publicly_visible").notNull().default(true),
+  isFeatured: boolean("is_featured").notNull().default(false),
+  isVerified: boolean("is_verified").notNull().default(false),
+  adminLabels: jsonb("admin_labels").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  displayOrder: integer("display_order").notNull().default(0),
+  isPinned: boolean("is_pinned").notNull().default(false),
   status: text("status").notNull().default("draft"),
   isEnabled: boolean("is_enabled").notNull().default(false),
   isLocked: boolean("is_locked").notNull().default(false),
@@ -94,6 +108,7 @@ export const projects = pgTable("projects", {
   check("project_versions_valid", sql`${table.version} > 0 AND ${table.approvedVersion} >= 0 AND ${table.approvedVersion} <= ${table.version}`),
   index("projects_owner_updated_idx").on(table.ownerUserId, table.updatedAt),
   index("projects_public_idx").on(table.isEnabled, table.isLocked, table.status),
+  index("projects_discovery_order_idx").on(table.isPinned, table.displayOrder, table.createdAt),
 ]);
 
 export const projectCampaigns = pgTable("project_campaigns", {
@@ -106,10 +121,14 @@ export const projectCampaigns = pgTable("project_campaigns", {
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
   endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
   network: text("network").notNull(),
+  airdropType: text("airdrop_type"),
   campaignContractAddress: text("campaign_contract_address"),
   tokenSymbol: text("token_symbol").notNull(),
   tasks: jsonb("tasks").$type<CampaignTaskConfig[]>().notNull().default(sql`'[]'::jsonb`),
   displayOrder: integer("display_order").notNull().default(0),
+  isPinned: boolean("is_pinned").notNull().default(false),
+  statusOverride: text("status_override"),
+  adminLabels: jsonb("admin_labels").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   referralRewardAmount: numeric("referral_reward_amount", { precision: 78, scale: 18 }).notNull().default("0"),
   referralRewardDetails: text("referral_reward_details"),
   tokenDistributionDetails: text("token_distribution_details").notNull(),
@@ -127,6 +146,8 @@ export const projectCampaigns = pgTable("project_campaigns", {
 }, (table) => [
   check("project_campaign_status_valid", sql`${table.status} IN ('draft', 'review_pending', 'approved', 'rejected')`),
   check("project_campaign_gas_payer_valid", sql`${table.gasPayer} IN ('project_owner', 'user')`),
+  check("project_campaign_airdrop_type_valid", sql`${table.airdropType} IS NULL OR ${table.airdropType} IN ('testnet', 'mainnet')`),
+  check("project_campaign_status_override_valid", sql`${table.statusOverride} IS NULL OR ${table.statusOverride} IN ('inactive', 'complete')`),
   check("project_campaign_referral_reward_nonnegative", sql`${table.referralRewardAmount} >= 0`),
   check("project_campaign_scope_valid", sql`(${table.isOfficial} = true AND ${table.projectId} IS NULL) OR (${table.isOfficial} = false AND ${table.projectId} IS NOT NULL)`),
   uniqueIndex("project_campaign_single_official_idx").on(table.isOfficial).where(sql`${table.isOfficial} = true`),
