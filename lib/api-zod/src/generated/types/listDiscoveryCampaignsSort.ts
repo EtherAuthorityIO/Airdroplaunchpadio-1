@@ -17,6 +17,7 @@ export const ListDiscoveryCampaignsSort = {
   participants: 'participants',
   completions: 'completions',
   most_liked: 'most_liked',
+  popular: 'popular',
   highest_rewards: 'highest_rewards',
   lowest_rewards: 'lowest_rewards',
   hot: 'hot',

@@ -17,6 +17,12 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => {
       isError: false,
       refetch: vi.fn(),
     }),
+    useGetDiscoveryConfig: () => ({
+      data: { categories: [] },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
   };
 });
 

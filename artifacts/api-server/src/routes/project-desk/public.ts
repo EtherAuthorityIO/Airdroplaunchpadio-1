@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { getAuth } from "@clerk/express";
 import {
   GetProjectAssetParams,
+  GetProjectGalleryImageParams,
   ListPublicProjectsResponse,
 } from "@workspace/api-zod";
 import { campaignFundingMonitor, db, platformSettings, projectCampaigns, projects } from "@workspace/db";
@@ -14,13 +15,14 @@ import { HttpError } from "../../middlewares/errors";
 const router: IRouter = Router();
 
 function isPublicProject(project: typeof projects.$inferSelect): boolean {
-  return project.isEnabled && !project.isLocked && project.publishedSnapshot !== null;
+  return project.isEnabled && project.isPubliclyVisible && !project.isLocked && project.publishedSnapshot !== null;
 }
 
 router.get("/projects", async (_req, res): Promise<void> => {
   const rows = await db.select().from(projects)
     .where(and(
       eq(projects.isEnabled, true),
+      eq(projects.isPubliclyVisible, true),
       eq(projects.isLocked, false),
       isNotNull(projects.publishedSnapshot),
     ))
@@ -63,6 +65,7 @@ router.get("/projects", async (_req, res): Promise<void> => {
   res.json(ListPublicProjectsResponse.parse({
     items: rows.flatMap((project) => {
       if (!project.publishedSnapshot) return [];
+      const projectSnapshot = project.publishedSnapshot;
       const campaigns = (campaignsByProject.get(project.id) ?? []).flatMap((campaignRow) => {
         const campaign = campaignRow.campaign;
         if (!campaign.publishedSnapshot) return [];
@@ -70,6 +73,11 @@ router.get("/projects", async (_req, res): Promise<void> => {
         const start = typeof snapshot.startsAt === "string" ? Date.parse(snapshot.startsAt) : Number.NaN;
         const end = typeof snapshot.endsAt === "string" ? Date.parse(snapshot.endsAt) : Number.NaN;
         const status = campaignFundingStatus(campaignRow.completedAt, start, end);
+        const discoveryStatus = campaignRow.completedAt || (Number.isFinite(end) && Date.now() >= end)
+          ? "complete"
+          : Number.isFinite(start) && Date.now() < start
+            ? "upcoming"
+            : campaign.isEnabled ? "running" : "inactive";
         return [{
           id: campaign.id,
           name: snapshot.name,
@@ -77,6 +85,7 @@ router.get("/projects", async (_req, res): Promise<void> => {
           startsAt: snapshot.startsAt,
           endsAt: snapshot.endsAt,
           network: snapshot.network,
+          airdropType: snapshot.airdropType === "testnet" || snapshot.airdropType === "mainnet" ? snapshot.airdropType : null,
           tokenSymbol: snapshot.tokenSymbol,
           tasks: snapshot.tasks,
           referralRewardAmount: snapshot.referralRewardAmount ?? "0",
@@ -84,11 +93,23 @@ router.get("/projects", async (_req, res): Promise<void> => {
           tokenDistributionDetails: snapshot.tokenDistributionDetails,
           gasPayer: snapshot.gasPayer,
           status,
+          discoveryStatus,
           fundingExhausted: Boolean(campaignRow.completedAt),
           displayOrder: campaign.displayOrder,
         }];
       });
-      return [{ id: project.id, ...project.publishedSnapshot, campaigns }];
+      return [{
+        id: project.id,
+        ...projectSnapshot,
+        companyName: projectSnapshot.companyName ?? null,
+        category: projectSnapshot.category ?? null,
+        projectImages: projectSnapshot.projectImages ?? [],
+        documentationUrl: projectSnapshot.documentationUrl ?? null,
+        isFeatured: project.isFeatured,
+        isVerified: project.isVerified,
+        adminLabels: project.adminLabels,
+        campaigns,
+      }];
     }),
   }));
 });
@@ -125,6 +146,33 @@ router.get("/projects/:projectId/assets/:assetKind", async (req, res): Promise<v
       || account.role === "super_admin"
     ) {
       objectPath = params.data.assetKind === "logo" ? project.logoPath : project.bannerPath;
+    }
+  }
+  if (!objectPath) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");
+  const signedUrl = await createProjectAssetReadUrl(objectPath, project.id);
+  res.setHeader("Cache-Control", isPublic ? "public, max-age=300" : "private, no-store");
+  res.redirect(302, signedUrl);
+});
+
+router.get("/projects/:projectId/gallery/:index", async (req, res): Promise<void> => {
+  const params = GetProjectGalleryImageParams.safeParse(req.params);
+  if (!params.success) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");
+  const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
+  if (!project) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");
+  const publishedImages = project.publishedSnapshot?.projectImages ?? [];
+  let objectPath: string | null = null;
+  let isPublic = false;
+  if (isPublicProject(project) && project.isPubliclyVisible && publishedImages[params.data.index]) {
+    objectPath = publishedImages[params.data.index];
+    isPublic = true;
+  } else if (getAuth(req).userId) {
+    const account = await requireAccount(req);
+    if (
+      account.clerkUserId === project.ownerUserId
+      || account.role === "admin"
+      || account.role === "super_admin"
+    ) {
+      objectPath = project.projectImages[params.data.index] ?? null;
     }
   }
   if (!objectPath) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");

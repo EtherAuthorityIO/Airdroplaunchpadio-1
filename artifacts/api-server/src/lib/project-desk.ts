@@ -5,8 +5,11 @@ export function projectInputFromRow(project: Project) {
   return {
     name: project.name,
     description: project.description,
+    companyName: project.companyName,
+    category: project.category,
     logoPath: project.logoPath,
     bannerPath: project.bannerPath,
+    projectImages: project.projectImages,
     tokenName: project.tokenName,
     tokenSymbol: project.tokenSymbol,
     tokenDetails: project.tokenDetails,
@@ -14,6 +17,7 @@ export function projectInputFromRow(project: Project) {
     network: project.network,
     smartContractDetails: project.smartContractDetails,
     website: project.website,
+    documentationUrl: project.documentationUrl,
     socialLinks: project.socialLinks,
     additionalInformation: project.additionalInformation,
   };
@@ -26,6 +30,10 @@ export function projectRecord(project: Project) {
     status: project.status as "draft" | "review_pending" | "approved" | "rejected",
     isEnabled: project.isEnabled,
     isLocked: project.isLocked,
+    isPubliclyVisible: project.isPubliclyVisible,
+    isFeatured: project.isFeatured,
+    isVerified: project.isVerified,
+    adminLabels: project.adminLabels,
     reviewReason: project.reviewReason,
     version: project.version,
     approvedVersion: project.approvedVersion,
@@ -47,6 +55,7 @@ export function campaignInputFromRow(campaign: ProjectCampaign) {
     startsAt: campaign.startsAt.toISOString(),
     endsAt: campaign.endsAt.toISOString(),
     network: campaign.network,
+    airdropType: campaign.airdropType,
     campaignContractAddress: campaign.campaignContractAddress,
     tasks: campaign.tasks,
     referralRewardAmount: campaign.referralRewardAmount,
@@ -64,6 +73,10 @@ export function campaignRecord(campaign: ProjectCampaign) {
     status: campaign.status as "draft" | "review_pending" | "approved" | "rejected",
     isEnabled: campaign.isEnabled,
     isLocked: campaign.isLocked,
+    statusOverride: campaign.statusOverride,
+    isPinned: campaign.isPinned,
+    displayOrder: campaign.displayOrder,
+    adminLabels: campaign.adminLabels,
     reviewReason: campaign.reviewReason,
     createdAt: campaign.createdAt.toISOString(),
     updatedAt: campaign.updatedAt.toISOString(),
@@ -106,4 +119,12 @@ export function isCompleteProject(project: Project): boolean {
 
 export function projectAssetPath(projectId: string, path: string | null | undefined): boolean {
   return !path || path.startsWith(`/objects/projects/${projectId}/`);
+}
+
+export function projectImagePathsValid(projectId: string, paths: string[] | null | undefined): boolean {
+  return !paths || (
+    paths.length <= 8
+    && new Set(paths).size === paths.length
+    && paths.every((path) => projectAssetPath(projectId, path))
+  );
 }

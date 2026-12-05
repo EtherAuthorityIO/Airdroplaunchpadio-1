@@ -37,11 +37,11 @@ import {
   projectOwnerRequests,
   projects,
 } from "@workspace/db";
-import { campaignRecord, campaignSnapshot, projectAssetPath, projectRecord, projectSnapshot } from "../../lib/project-desk";
+import { campaignRecord, campaignSnapshot, projectAssetPath, projectImagePathsValid, projectRecord, projectSnapshot } from "../../lib/project-desk";
 import { isValidProjectImage } from "../../lib/project-asset-storage";
 import { requireAdmin } from "../../lib/authz";
 import { normalizeCampaignTasks } from "../../lib/campaign-tasks";
-import { getBlockchainNetwork } from "../../lib/blockchain";
+import { getAdditionalNetworkForListing, readDiscoverySettings } from "../../lib/discovery";
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
@@ -144,18 +144,30 @@ router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promis
   const parsed = AdminUpdateProjectBody.safeParse(req.body);
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT", "Complete the required project fields.");
-  const network = getBlockchainNetwork(parsed.data.network);
+  const discoverySettings = await readDiscoverySettings();
+  const network = getAdditionalNetworkForListing(parsed.data.network, discoverySettings.additionalNetworks);
   if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
-  if (!projectAssetPath(params.data.projectId, parsed.data.logoPath) || !projectAssetPath(params.data.projectId, parsed.data.bannerPath)) {
+  if (!projectAssetPath(params.data.projectId, parsed.data.logoPath)
+    || !projectAssetPath(params.data.projectId, parsed.data.bannerPath)
+    || !projectImagePathsValid(params.data.projectId, parsed.data.projectImages)) {
     throw new HttpError(400, "INVALID_PROJECT_ASSET", "Project images must use this project's private storage.");
+  }
+  const category = parsed.data.category?.trim() || null;
+  if (category && discoverySettings.categories.length > 0
+    && !discoverySettings.categories.some((option) => option.toLocaleLowerCase() === category.toLocaleLowerCase())) {
+    throw new HttpError(400, "INVALID_PROJECT_CATEGORY", "Choose a project category configured by Admin.");
   }
   const [existing] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
   if (!existing) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   const next = {
     ...parsed.data,
     network: network.name,
+    companyName: parsed.data.companyName?.trim() || null,
+    category,
     logoPath: parsed.data.logoPath ?? null,
     bannerPath: parsed.data.bannerPath ?? null,
+    projectImages: parsed.data.projectImages ?? [],
+    documentationUrl: parsed.data.documentationUrl?.trim() || null,
     additionalInformation: parsed.data.additionalInformation ?? null,
   };
   const updated = await db.transaction(async (tx) => {
@@ -200,6 +212,7 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
     const mediaValid = await Promise.all([
       isValidProjectImage(project.logoPath, project.id),
       isValidProjectImage(project.bannerPath, project.id),
+      ...project.projectImages.map((imagePath) => isValidProjectImage(imagePath, project.id)),
     ]);
     if (mediaValid.some((valid) => !valid)) {
       throw new HttpError(409, "PROJECT_IMAGES_INVALID", "Upload valid PNG, JPEG or WebP logo and banner files under 5 MB.");
@@ -298,7 +311,8 @@ router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Prom
   if (new Date(parsed.data.endsAt).getTime() <= new Date(parsed.data.startsAt).getTime()) {
     throw new HttpError(400, "INVALID_CAMPAIGN_DATES", "Campaign end time must be after its start time.");
   }
-  const network = getBlockchainNetwork(parsed.data.network);
+  const discoverySettings = await readDiscoverySettings();
+  const network = getAdditionalNetworkForListing(parsed.data.network, discoverySettings.additionalNetworks);
   if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
   const [existing] = await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1);
   if (!existing) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
@@ -312,6 +326,7 @@ router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Prom
     const [saved] = await tx.update(projectCampaigns).set({
       ...parsed.data,
       network: network.name,
+      airdropType: parsed.data.airdropType ?? null,
       startsAt: new Date(parsed.data.startsAt),
       endsAt: new Date(parsed.data.endsAt),
       campaignContractAddress: parsed.data.campaignContractAddress?.trim() || null,
@@ -352,6 +367,9 @@ router.post("/admin/project-desk/campaigns/:campaignId/review", async (req, res)
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Manage the official ALC campaign in its separate Admin section.");
   }
   if (campaign.status !== "review_pending") throw new HttpError(409, "CAMPAIGN_NOT_PENDING", "Only a submitted campaign can be reviewed.");
+  if (parsed.data.decision === "approve" && campaign.airdropType !== "testnet" && campaign.airdropType !== "mainnet") {
+    throw new HttpError(409, "CAMPAIGN_TYPE_REQUIRED", "Set this campaign as Testnet or Mainnet before approval.");
+  }
   const [funding] = await db.select().from(campaignFundingMonitor)
     .where(eq(campaignFundingMonitor.campaignId, campaign.id))
     .limit(1);

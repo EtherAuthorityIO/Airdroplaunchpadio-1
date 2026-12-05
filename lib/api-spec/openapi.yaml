@@ -2097,7 +2097,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [automatic, latest, recently_added, recently_updated, participants, completions, most_liked, highest_rewards, lowest_rewards, hot, trending, featured]
+            enum: [automatic, latest, recently_added, recently_updated, participants, completions, most_liked, popular, highest_rewards, lowest_rewards, hot, trending, featured]
         - name: section
           in: query
           schema:
@@ -3492,7 +3492,7 @@ components:
       enum: [featured, hot, latest, upcoming, running, claim_live, trending, complete]
     DiscoverySort:
       type: string
-      enum: [automatic, latest, recently_added, recently_updated, participants, completions, most_liked, highest_rewards, lowest_rewards, hot, trending, featured]
+      enum: [automatic, latest, recently_added, recently_updated, participants, completions, most_liked, popular, highest_rewards, lowest_rewards, hot, trending, featured]
     DiscoverySection:
       type: object
       additionalProperties: false
@@ -3875,7 +3875,7 @@ components:
         - $ref: "#/components/schemas/ProjectCampaignInput"
         - type: object
           additionalProperties: false
-          required: [id, projectId, status, isEnabled, isLocked, statusOverride, isPinned, adminLabels, reviewReason, createdAt, updatedAt]
+          required: [id, projectId, status, isEnabled, isLocked, statusOverride, isPinned, displayOrder, adminLabels, reviewReason, createdAt, updatedAt]
           properties:
             id: {type: string, format: uuid}
             projectId: {type: string, format: uuid}
@@ -3884,6 +3884,7 @@ components:
             isLocked: {type: boolean}
             statusOverride: {type: ["string", "null"], enum: [inactive, complete, null]}
             isPinned: {type: boolean}
+            displayOrder: {type: integer, minimum: 0, maximum: 1000000}
             adminLabels:
               type: array
               maxItems: 20
@@ -4586,7 +4587,7 @@ components:
     AdminDiscoverySettings:
       type: object
       additionalProperties: false
-      required: [categories, sections, labels, additionalNetworks, rankingMode, rankingWeights, rankingHistory]
+      required: [categories, sections, labels, additionalNetworks, rankingMode, campaignSortMode, rankingWeights, rankingHistory]
       properties:
         categories:
           type: array
@@ -4605,6 +4606,7 @@ components:
           maxItems: 85
           items: {$ref: "#/components/schemas/AdditionalBlockchainNetwork"}
         rankingMode: {type: string, enum: [manual, automatic, hybrid]}
+        campaignSortMode: {type: string, enum: [manual, automatic]}
         rankingWeights: {$ref: "#/components/schemas/DiscoveryRankingWeights"}
         rankingHistory:
           type: array
@@ -4613,7 +4615,7 @@ components:
     AdminDiscoverySettingsInput:
       type: object
       additionalProperties: false
-      required: [categories, sections, labels, additionalNetworks, rankingMode, rankingWeights]
+      required: [categories, sections, labels, additionalNetworks, rankingMode, campaignSortMode, rankingWeights]
       properties:
         categories:
           type: array
@@ -4636,6 +4638,7 @@ components:
           uniqueItems: true
           items: {$ref: "#/components/schemas/AdditionalBlockchainNetworkInput"}
         rankingMode: {type: string, enum: [manual, automatic, hybrid]}
+        campaignSortMode: {type: string, enum: [manual, automatic]}
         rankingWeights: {$ref: "#/components/schemas/DiscoveryRankingWeights"}
     AdminDiscoveryOrderItem:
       type: object

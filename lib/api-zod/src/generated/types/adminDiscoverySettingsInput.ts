@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AdditionalBlockchainNetworkInput } from './additionalBlockchainNetworkInput';
+import type { AdminDiscoverySettingsInputCampaignSortMode } from './adminDiscoverySettingsInputCampaignSortMode';
 import type { AdminDiscoverySettingsInputRankingMode } from './adminDiscoverySettingsInputRankingMode';
 import type { DiscoveryLabel } from './discoveryLabel';
 import type { DiscoveryRankingWeights } from './discoveryRankingWeights';
@@ -31,5 +32,6 @@ export interface AdminDiscoverySettingsInput {
   /** @maxItems 85 */
   additionalNetworks: AdditionalBlockchainNetworkInput[];
   rankingMode: AdminDiscoverySettingsInputRankingMode;
+  campaignSortMode: AdminDiscoverySettingsInputCampaignSortMode;
   rankingWeights: DiscoveryRankingWeights;
 }

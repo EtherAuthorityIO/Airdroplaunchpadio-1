@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Image,
   Easing,
   Platform,
   Pressable,
@@ -18,7 +19,17 @@ import { useListCommunityActivities, type CommunityActivityItem } from '@workspa
 import { useColors } from '@/hooks/useColors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { getGetOfficialCampaignQueryKey, getListDiscoveryCampaignsQueryKey, useGetOfficialCampaign, useListDiscoveryCampaigns } from '@workspace/api-client-react';
+import {
+  getGetBlockchainNetworksQueryKey,
+  getGetDiscoveryConfigQueryKey,
+  getGetOfficialCampaignQueryKey,
+  getListDiscoveryCampaignsQueryKey,
+  useGetBlockchainNetworks,
+  useGetDiscoveryConfig,
+  useGetOfficialCampaign,
+  useListDiscoveryCampaigns,
+} from '@workspace/api-client-react';
+import type { ListDiscoveryCampaignsParams } from '@workspace/api-client-react';
 import {
   CommunityActivityPopupController,
   getActivityErrorMessage,
@@ -46,6 +57,21 @@ const eventIcons: Record<CommunityActivityItem['eventType'], ComponentProps<type
   deposit_verified: 'arrow-down-circle-outline',
   withdrawal_verified: 'arrow-up-circle-outline',
 };
+
+function formatCampaignDate(value: string): string {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
+}
+
+function campaignCountdown(value: string, now: number): string {
+  const milliseconds = new Date(value).getTime() - now;
+  if (!Number.isFinite(milliseconds)) return 'Date unavailable';
+  if (milliseconds <= 0) return 'Time reached';
+  const minutes = Math.floor(milliseconds / 60_000);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const remainder = minutes % 60;
+  return days ? `${days}d ${hours}h` : hours ? `${hours}h ${remainder}m` : `${Math.max(1, remainder)}m`;
+}
 
 function starPoints(cx: number, cy: number, outer: number, inner: number): string {
   return Array.from({ length: 10 }, (_, index) => {
@@ -422,23 +448,111 @@ const mobileSections = [
   ['complete', 'Complete Airdrop'],
 ] as const;
 
+function useMobileDiscoverySection(params: ListDiscoveryCampaignsParams) {
+  return useListDiscoveryCampaigns(params, {
+    query: { queryKey: getListDiscoveryCampaignsQueryKey(params), refetchInterval: 30000 },
+  });
+}
+
 function MobileHome() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const [now, setNow] = useState(() => Date.now());
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [company, setCompany] = useState('');
+  const [network, setNetwork] = useState('');
   const [networkType, setNetworkType] = useState('');
-  const params = {
-    q: search.trim() || undefined,
+  const [category, setCategory] = useState('');
+  const [sort, setSort] = useState<ListDiscoveryCampaignsParams['sort']>('automatic');
+  const [verified, setVerified] = useState(false);
+  const [featured, setFeatured] = useState(false);
+  const [claimLive, setClaimLive] = useState(false);
+  const [activeTasks, setActiveTasks] = useState(false);
+  const [tokenRewards, setTokenRewards] = useState(false);
+  const [availableRewards, setAvailableRewards] = useState(false);
+  const [minimumReward, setMinimumReward] = useState('');
+  const [maximumReward, setMaximumReward] = useState('');
+  const [startPreset, setStartPreset] = useState('');
+  const [endPreset, setEndPreset] = useState('');
+  const [startFrom, setStartFrom] = useState('');
+  const [startTo, setStartTo] = useState('');
+  const [endFrom, setEndFrom] = useState('');
+  const [endTo, setEndTo] = useState('');
+  const [pages, setPages] = useState<Record<(typeof mobileSections)[number][0], number>>({
+    upcoming: 1, running: 1, inactive: 1, complete: 1,
+  });
+  const config = useGetDiscoveryConfig({ query: { queryKey: getGetDiscoveryConfigQueryKey() } });
+  const networkList = useGetBlockchainNetworks({ query: { queryKey: getGetBlockchainNetworksQueryKey() } });
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    setPages({ upcoming: 1, running: 1, inactive: 1, complete: 1 });
+  }, [debouncedSearch, company, network, networkType, category, sort, verified, featured, claimLive, activeTasks, tokenRewards, availableRewards, minimumReward, maximumReward, startPreset, endPreset, startFrom, startTo, endFrom, endTo]);
+  const amountPattern = /^[0-9]+(?:\.[0-9]{1,18})?$/;
+  const minValid = !minimumReward || amountPattern.test(minimumReward);
+  const maxValid = !maximumReward || amountPattern.test(maximumReward);
+  const rangeValid = minValid && maxValid && (!minimumReward || !maximumReward || Number(minimumReward) <= Number(maximumReward));
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  const dateValid = [startFrom, startTo, endFrom, endTo].every((value) => !value || (datePattern.test(value) && Number.isFinite(new Date(`${value}T00:00:00.000Z`).getTime())))
+    && (!startFrom || !startTo || startFrom <= startTo)
+    && (!endFrom || !endTo || endFrom <= endTo);
+  const dateTime = (value: string, endOfDay = false) => value ? `${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}Z` : undefined;
+  const baseParams: Omit<ListDiscoveryCampaignsParams, 'page' | 'status'> = {
+    q: debouncedSearch || undefined,
+    company: company.trim() || undefined,
+    networks: network ? [network] : undefined,
     airdropTypes: networkType ? [networkType as 'testnet' | 'mainnet'] : undefined,
-    page: 1,
-    pageSize: 50,
-    sort: 'automatic' as const,
+    categories: category ? [category] : undefined,
+    verified: verified || undefined,
+    featured: featured || undefined,
+    claimLive: claimLive || undefined,
+    activeTasks: activeTasks || undefined,
+    tokenRewards: tokenRewards || undefined,
+    availableRewards: availableRewards || undefined,
+    minimumReward: rangeValid ? minimumReward || undefined : undefined,
+    maximumReward: rangeValid ? maximumReward || undefined : undefined,
+    startPreset: startFrom || startTo ? undefined : startPreset ? startPreset as ListDiscoveryCampaignsParams['startPreset'] : undefined,
+    endPreset: endFrom || endTo ? undefined : endPreset ? endPreset as ListDiscoveryCampaignsParams['endPreset'] : undefined,
+    startFrom: dateValid ? dateTime(startFrom) : undefined,
+    startTo: dateValid ? dateTime(startTo, true) : undefined,
+    endFrom: dateValid ? dateTime(endFrom) : undefined,
+    endTo: dateValid ? dateTime(endTo, true) : undefined,
+    pageSize: 6,
+    sort,
   };
-  const query = useListDiscoveryCampaigns(params, { query: { queryKey: getListDiscoveryCampaignsQueryKey(params) } });
+  const upcoming = useMobileDiscoverySection({ ...baseParams, status: 'upcoming', page: pages.upcoming });
+  const running = useMobileDiscoverySection({ ...baseParams, status: 'running', page: pages.running });
+  const inactive = useMobileDiscoverySection({ ...baseParams, status: 'inactive', page: pages.inactive });
+  const complete = useMobileDiscoverySection({ ...baseParams, status: 'complete', page: pages.complete });
+  const sectionQueries = { upcoming, running, inactive, complete };
   const official = useGetOfficialCampaign({ query: { queryKey: getGetOfficialCampaignQueryKey() } });
   const topInset = Platform.OS === 'web' ? Math.max(insets.top, 67) : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
-  const items = query.data?.items ?? [];
+  const networks = networkList.data?.items ?? [];
+  const categories = config.data?.categories ?? [];
+  const domain = process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : '';
+  const networkChip = (value: string, title: string) => (
+    <Pressable key={value || 'all'} onPress={() => setNetwork(value)} style={[mobileStyles.filterChip, { backgroundColor: network === value ? colors.primary : colors.card, borderColor: network === value ? colors.primary : colors.border }]} accessibilityRole="button" accessibilityState={{ selected: network === value }} testID={`button-mobile-network-${value || 'all'}`}>
+      <Text style={[mobileStyles.filterText, { color: network === value ? colors.primaryForeground : colors.foreground }]}>{title}</Text>
+    </Pressable>
+  );
+  const categoryChip = (value: string, title: string) => (
+    <Pressable key={value || 'all'} onPress={() => setCategory(value)} style={[mobileStyles.filterChip, { backgroundColor: category === value ? colors.primary : colors.card, borderColor: category === value ? colors.primary : colors.border }]} accessibilityRole="button" accessibilityState={{ selected: category === value }} testID={`button-mobile-category-${value || 'all'}`}>
+      <Text style={[mobileStyles.filterText, { color: category === value ? colors.primaryForeground : colors.foreground }]}>{title}</Text>
+    </Pressable>
+  );
+  const toggleChip = (value: boolean, setter: (value: boolean) => void, label: string, id: string) => (
+    <Pressable key={id} onPress={() => setter(!value)} style={[mobileStyles.filterChip, { backgroundColor: value ? colors.primary : colors.card, borderColor: value ? colors.primary : colors.border }]} accessibilityRole="button" accessibilityState={{ selected: value }} testID={`button-mobile-filter-${id}`}>
+      <Text style={[mobileStyles.filterText, { color: value ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
+    </Pressable>
+  );
   return (
     <View style={[mobileStyles.screen, { backgroundColor: colors.background, paddingTop: topInset, paddingBottom: bottomInset }]} testID="mobile-discovery-home">
       <ScrollView contentContainerStyle={mobileStyles.homeContent} keyboardShouldPersistTaps="handled">
@@ -454,43 +568,101 @@ function MobileHome() {
         </View>
         <View style={[mobileStyles.officialCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]} testID="mobile-official-campaign">
           <View style={mobileStyles.officialCardHeading}><View style={[mobileStyles.officialMark, { backgroundColor: colors.primary }]}><Ionicons name="ribbon-outline" size={16} color={colors.primaryForeground} /></View><View style={{ flex: 1 }}><Text style={[mobileStyles.officialLabel, { color: colors.primary }]}>OFFICIAL · AIRDROP LAUNCHPAD</Text><Text style={[mobileStyles.officialName, { color: colors.foreground }]}>{official.data?.name ?? 'Official campaign'}</Text></View><Text style={[mobileStyles.officialStatus, { color: colors.mutedForeground }]}>{official.data?.status ?? (official.isLoading ? 'Loading' : 'Unavailable')}</Text></View>
-          {official.isLoading ? <View style={[mobileStyles.officialSkeleton, { backgroundColor: colors.muted }]} /> : official.isError ? <Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>Official campaign status could not load. Retry from the campaign service.</Text> : official.data?.campaign ? <><Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>{official.data.campaign.description}</Text><Text style={[mobileStyles.officialMeta, { color: colors.foreground }]}>{official.data.campaign.network} · {official.data.campaign.tokenSymbol}</Text><Text style={[mobileStyles.officialMeta, { color: colors.mutedForeground }]}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(official.data.campaign.startsAt))} – {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(official.data.campaign.endsAt))}</Text></> : <Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>Official campaign configuration has not been provided.</Text>}
+          {official.isLoading ? <View style={[mobileStyles.officialSkeleton, { backgroundColor: colors.muted }]} /> : official.isError ? <View><Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>Official campaign status could not load.</Text><Pressable onPress={() => void official.refetch()} style={[mobileStyles.retryButton, { backgroundColor: colors.primary }]} testID="button-retry-mobile-official"><Text style={[mobileStyles.retryText, { color: colors.primaryForeground }]}>Try again</Text></Pressable></View> : official.data?.campaign ? <><Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>{official.data.campaign.description}</Text><Text style={[mobileStyles.officialMeta, { color: colors.foreground }]}>{official.data.campaign.network} · {official.data.campaign.tokenSymbol}</Text><Text style={[mobileStyles.officialMeta, { color: colors.mutedForeground }]}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(official.data.campaign.startsAt))} – {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(official.data.campaign.endsAt))}</Text></> : <Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>Official campaign configuration has not been provided.</Text>}
         </View>
         <View style={[mobileStyles.searchBox, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
           <Ionicons name="search-outline" size={17} color={colors.mutedForeground} />
           <TextInput value={search} onChangeText={setSearch} placeholder="Search campaigns, projects, tokens" placeholderTextColor={colors.mutedForeground} style={[mobileStyles.searchInput, { color: colors.foreground }]} accessibilityLabel="Search campaigns" testID="input-mobile-discovery-search" />
         </View>
-        <View style={mobileStyles.filterLine}>
+        <TextInput value={company} onChangeText={setCompany} placeholder="Filter by company or project team" placeholderTextColor={colors.mutedForeground} style={[mobileStyles.companyInput, { backgroundColor: colors.card, borderColor: colors.cardBorder, color: colors.foreground }]} accessibilityLabel="Filter by company" testID="input-mobile-company-filter" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={mobileStyles.filterLine}>
+          {networkChip('', 'All networks')}
+          {networks.map((item) => networkChip(item.id, item.name))}
+        </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={mobileStyles.filterLine}>
           {([['', 'All types'], ['testnet', 'Testnet'], ['mainnet', 'Mainnet']] as const).map(([key, title]) => (
             <Pressable key={key || 'all'} onPress={() => setNetworkType(key)} style={[mobileStyles.filterChip, { backgroundColor: networkType === key ? colors.primary : colors.card, borderColor: networkType === key ? colors.primary : colors.border }]} accessibilityRole="button" accessibilityState={{ selected: networkType === key }} testID={`button-mobile-filter-${key || 'all'}`}>
               <Text style={[mobileStyles.filterText, { color: networkType === key ? colors.primaryForeground : colors.foreground }]}>{title}</Text>
             </Pressable>
           ))}
+        </ScrollView>
+        {categories.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={mobileStyles.filterLine}>
+          {categoryChip('', 'All categories')}
+          {categories.map((item) => categoryChip(item, item))}
+        </ScrollView> : null}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={mobileStyles.filterLine}>
+          {toggleChip(verified, setVerified, 'Verified', 'verified')}
+          {toggleChip(featured, setFeatured, 'Featured', 'featured')}
+          {toggleChip(claimLive, setClaimLive, 'Claim live', 'claim-live')}
+          {toggleChip(activeTasks, setActiveTasks, 'Active tasks', 'active-tasks')}
+          {toggleChip(tokenRewards, setTokenRewards, 'Token rewards', 'token-rewards')}
+          {toggleChip(availableRewards, setAvailableRewards, 'Rewards available', 'available-rewards')}
+        </ScrollView>
+        <View style={mobileStyles.rewardFilters}>
+          <TextInput value={minimumReward} onChangeText={setMinimumReward} keyboardType="decimal-pad" placeholder="Minimum reward" placeholderTextColor={colors.mutedForeground} style={[mobileStyles.rewardInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]} accessibilityLabel="Minimum reward filter" testID="input-mobile-minimum-reward" />
+          <TextInput value={maximumReward} onChangeText={setMaximumReward} keyboardType="decimal-pad" placeholder="Maximum reward" placeholderTextColor={colors.mutedForeground} style={[mobileStyles.rewardInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]} accessibilityLabel="Maximum reward filter" testID="input-mobile-maximum-reward" />
         </View>
-        {query.isLoading ? <View style={[mobileStyles.stateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]} testID="status-mobile-discovery-loading"><ActivityIndicator color={colors.primary} /><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>Loading approved campaigns…</Text></View>
-          : query.isError ? <View style={[mobileStyles.stateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]} testID="alert-mobile-discovery"><Ionicons name="cloud-offline-outline" size={22} color={colors.destructive} /><Text style={[mobileStyles.stateTitle, { color: colors.foreground }]}>Discovery could not load</Text><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>The published campaign service did not respond.</Text><Pressable onPress={() => void query.refetch()} style={[mobileStyles.retryButton, { backgroundColor: colors.primary }]} testID="button-retry-mobile-discovery"><Text style={[mobileStyles.retryText, { color: colors.primaryForeground }]}>Try again</Text></Pressable></View>
-            : <View style={mobileStyles.sectionStack}>
+        {!rangeValid ? <Text style={[mobileStyles.validationText, { color: colors.destructive }]} testID="error-mobile-reward-range">Enter valid non-negative amounts; the minimum must not exceed the maximum.</Text> : null}
+        <View style={mobileStyles.rewardFilters}>
+          <TextInput value={startFrom} onChangeText={setStartFrom} placeholder="Start from YYYY-MM-DD" placeholderTextColor={colors.mutedForeground} style={[mobileStyles.rewardInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]} accessibilityLabel="Custom start date from" testID="input-mobile-start-from" />
+          <TextInput value={startTo} onChangeText={setStartTo} placeholder="Start to YYYY-MM-DD" placeholderTextColor={colors.mutedForeground} style={[mobileStyles.rewardInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]} accessibilityLabel="Custom start date to" testID="input-mobile-start-to" />
+        </View>
+        <View style={mobileStyles.rewardFilters}>
+          <TextInput value={endFrom} onChangeText={setEndFrom} placeholder="End from YYYY-MM-DD" placeholderTextColor={colors.mutedForeground} style={[mobileStyles.rewardInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]} accessibilityLabel="Custom end date from" testID="input-mobile-end-from" />
+          <TextInput value={endTo} onChangeText={setEndTo} placeholder="End to YYYY-MM-DD" placeholderTextColor={colors.mutedForeground} style={[mobileStyles.rewardInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]} accessibilityLabel="Custom end date to" testID="input-mobile-end-to" />
+        </View>
+        {!dateValid ? <Text style={[mobileStyles.validationText, { color: colors.destructive }]} accessibilityRole="alert" testID="error-mobile-date-range">Use YYYY-MM-DD and ensure each start/end range is ordered correctly.</Text> : null}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={mobileStyles.filterLine}>
+          {([
+            ['automatic', 'Admin order'], ['latest', 'Latest'], ['recently_added', 'Recently added'],
+            ['recently_updated', 'Recently updated'], ['participants', 'Participants'], ['completions', 'Completions'],
+            ['most_liked', 'Most liked'], ['popular', 'Most popular'], ['highest_rewards', 'Highest rewards'], ['lowest_rewards', 'Lowest rewards'],
+            ['hot', 'Recent activity'], ['trending', 'Trending'], ['featured', 'Featured first'],
+          ] as const).map(([value, label]) => <Pressable key={value} onPress={() => setSort(value)} style={[mobileStyles.filterChip, { backgroundColor: sort === value ? colors.primary : colors.card, borderColor: sort === value ? colors.primary : colors.border }]} accessibilityRole="button" accessibilityState={{ selected: sort === value }} testID={`button-mobile-sort-${value}`}><Text style={[mobileStyles.filterText, { color: sort === value ? colors.primaryForeground : colors.foreground }]}>{label}</Text></Pressable>)}
+        </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={mobileStyles.filterLine}>
+          {([['', 'Any start'], ['starting_soon', 'Starting soon'], ['just_started', 'Just started'], ['recently_started', 'This week']] as const).map(([value, label]) => <Pressable key={value || 'any-start'} onPress={() => setStartPreset(value)} style={[mobileStyles.filterChip, { backgroundColor: startPreset === value ? colors.primary : colors.card, borderColor: startPreset === value ? colors.primary : colors.border }]} accessibilityState={{ selected: startPreset === value }} testID={`button-mobile-start-${value || 'any'}`}><Text style={[mobileStyles.filterText, { color: startPreset === value ? colors.primaryForeground : colors.foreground }]}>{label}</Text></Pressable>)}
+          {([['', 'Any end'], ['ending_soon', 'Ending soon'], ['near_to_close', 'Ends in 3 days'], ['ending_today', 'Ends today']] as const).map(([value, label]) => <Pressable key={value || 'any-end'} onPress={() => setEndPreset(value)} style={[mobileStyles.filterChip, { backgroundColor: endPreset === value ? colors.primary : colors.card, borderColor: endPreset === value ? colors.primary : colors.border }]} accessibilityState={{ selected: endPreset === value }} testID={`button-mobile-end-${value || 'any'}`}><Text style={[mobileStyles.filterText, { color: endPreset === value ? colors.primaryForeground : colors.foreground }]}>{label}</Text></Pressable>)}
+        </ScrollView>
+        {networkList.isError || config.isError ? <View style={[mobileStyles.noticeCard, { backgroundColor: colors.card, borderColor: colors.border }]}><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>Some filter options could not load.</Text><Pressable onPress={() => { void networkList.refetch(); void config.refetch(); }} testID="button-retry-mobile-filters"><Text style={[mobileStyles.retryText, { color: colors.primary }]}>Retry filters</Text></Pressable></View> : null}
+        <View style={mobileStyles.sectionStack}>
               {mobileSections.map(([status, title]) => {
-                const group = items.filter(({ campaign }) => campaign.discoveryStatus === status);
+                const sectionQuery = sectionQueries[status];
+                const group = sectionQuery.data?.items ?? [];
                 return <View key={status} testID={`mobile-section-${status}`}>
-                  <View style={[mobileStyles.sectionHeading, { borderBottomColor: colors.border }]}><Text style={[mobileStyles.sectionTitle, { color: colors.foreground }]}>{title}</Text><Text style={[mobileStyles.sectionCount, { color: colors.mutedForeground }]}>{group.length}</Text></View>
-                  {!group.length ? <View style={[mobileStyles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}><Text style={[mobileStyles.emptyText, { color: colors.mutedForeground }]}>No published campaigns here yet.</Text></View> : <View style={mobileStyles.cardStack}>{group.map(({ project, campaign }) => (
+                  <View style={[mobileStyles.sectionHeading, { borderBottomColor: colors.border }]}><Text style={[mobileStyles.sectionTitle, { color: colors.foreground }]}>{title}</Text><Text style={[mobileStyles.sectionCount, { color: colors.mutedForeground }]}>{sectionQuery.data?.total ?? '—'}</Text></View>
+                  {sectionQuery.isLoading && !sectionQuery.data ? <View style={[mobileStyles.stateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]} testID={`status-mobile-${status}`}><ActivityIndicator color={colors.primary} /><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>Loading approved campaigns…</Text></View>
+                    : sectionQuery.isError ? <View style={[mobileStyles.noticeCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID={`alert-mobile-${status}`}><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>This section could not load.</Text><Pressable onPress={() => void sectionQuery.refetch()}><Text style={[mobileStyles.retryText, { color: colors.primary }]}>Try again</Text></Pressable></View>
+                       : !group.length ? <View style={[mobileStyles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}><Text style={[mobileStyles.emptyText, { color: colors.mutedForeground }]}>No published campaigns here yet.</Text></View> : <View style={mobileStyles.cardStack}>{group.map(({ project, campaign, metrics }) => (
                     <Pressable key={campaign.id} onPress={() => router.push(`/project/${project.id}`)} style={({ pressed }) => [mobileStyles.campaignCard, { backgroundColor: colors.card, borderColor: colors.cardBorder, borderRadius: colors.radius + 4, opacity: pressed ? 0.82 : 1 }]} testID={`card-mobile-campaign-${campaign.id}`}>
                       <View style={mobileStyles.campaignTop}>
-                        <View style={[mobileStyles.projectInitial, { backgroundColor: colors.secondary, borderRadius: colors.radius }]}><Text style={[mobileStyles.projectInitialText, { color: colors.secondaryForeground }]}>{project.name.slice(0, 1).toUpperCase()}</Text></View>
-                        <View style={mobileStyles.campaignNameBlock}><Text numberOfLines={1} style={[mobileStyles.companyName, { color: colors.mutedForeground }]}>{project.companyName || project.name}</Text><Text style={[mobileStyles.networkText, { color: colors.foreground }]}>{campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</Text></View>
+                        <View style={[mobileStyles.projectInitial, { backgroundColor: colors.secondary, borderRadius: colors.radius }]}>{project.logoPath ? <Image source={{ uri: `${domain}/api/projects/${project.id}/assets/logo` }} style={mobileStyles.projectLogo} resizeMode="cover" /> : <Text style={[mobileStyles.projectInitialText, { color: colors.secondaryForeground }]}>{project.name.slice(0, 1).toUpperCase()}</Text>}</View>
+                        <View style={mobileStyles.campaignNameBlock}><Text numberOfLines={1} style={[mobileStyles.companyName, { color: colors.mutedForeground }]}>{project.companyName || project.name}</Text>{project.companyName ? <Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.foreground }]}>{project.name}</Text> : null}<Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.mutedForeground }]}>{project.tokenName} · {project.tokenSymbol} · {campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</Text></View>
                         {project.isVerified ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
                       </View>
                       <Text style={[mobileStyles.campaignTitle, { color: colors.foreground }]}>{campaign.name}</Text>
                       <Text numberOfLines={2} style={[mobileStyles.campaignDescription, { color: colors.mutedForeground }]}>{campaign.description}</Text>
-                      <View style={[mobileStyles.rewardLine, { backgroundColor: colors.muted }]}><Text style={[mobileStyles.rewardLabel, { color: colors.mutedForeground }]}>Per participant</Text><Text style={[mobileStyles.rewardValue, { color: colors.primary }]}>{campaign.totalRewardPerParticipant} {campaign.tokenSymbol}</Text></View>
+                      <View style={[mobileStyles.rewardLine, { backgroundColor: colors.muted }]}><Text style={[mobileStyles.rewardLabel, { color: colors.mutedForeground }]}>Potential reward per participant</Text><Text style={[mobileStyles.rewardValue, { color: colors.primary }]}>{campaign.totalRewardPerParticipant} {campaign.tokenSymbol}</Text></View>
+                      <Text style={[mobileStyles.campaignWindow, { color: colors.mutedForeground }]}>{formatCampaignDate(campaign.startsAt)} – {formatCampaignDate(campaign.endsAt)}{campaign.discoveryStatus === 'upcoming' ? ` · starts in ${campaignCountdown(campaign.startsAt, now)}` : campaign.discoveryStatus === 'running' ? ` · ends in ${campaignCountdown(campaign.endsAt, now)}` : ''}</Text>
+                       <View style={mobileStyles.cardMetrics}>{[['Participants', metrics.participants], ['Tasks done', metrics.taskCompletions], ['Claims', metrics.successfulClaims]].map(([metric, value]) => <View key={String(metric)} style={[mobileStyles.metricCell, { backgroundColor: colors.background }]}><Text style={[mobileStyles.metricLabel, { color: colors.mutedForeground }]}>{metric}</Text><Text style={[mobileStyles.metricValue, { color: colors.foreground }]}>{new Intl.NumberFormat().format(Number(value))}</Text></View>)}</View>
+                      {campaign.availableRewards !== null ? <Text style={[mobileStyles.availableRewards, { color: colors.primary, backgroundColor: colors.secondary }]}>{campaign.availableRewards} {campaign.tokenSymbol} available</Text> : null}
                       <View style={mobileStyles.cardFooter}><Text style={[mobileStyles.statusTag, { color: colors.secondaryForeground, backgroundColor: colors.secondary }]}>{status}</Text><Text style={[mobileStyles.detailsText, { color: colors.primary }]}>Project details <Ionicons name="arrow-forward" size={12} color={colors.primary} /></Text></View>
                     </Pressable>
                   ))}</View>}
+                  {(sectionQuery.data?.total ?? 0) > 6 ? <View style={mobileStyles.pageControls}>
+                    <Pressable onPress={() => setPages((current) => ({ ...current, [status]: Math.max(1, current[status] - 1) }))} disabled={pages[status] <= 1 || sectionQuery.isFetching} style={[mobileStyles.pageButton, { borderColor: colors.border, opacity: pages[status] <= 1 ? 0.4 : 1 }]} testID={`button-mobile-${status}-previous`}><Text style={[mobileStyles.filterText, { color: colors.foreground }]}>Previous</Text></Pressable>
+                    <Text style={[mobileStyles.pageLabel, { color: colors.mutedForeground }]}>{pages[status]} / {Math.ceil((sectionQuery.data?.total ?? 0) / 6)}</Text>
+                    <Pressable onPress={() => setPages((current) => ({ ...current, [status]: current[status] + 1 }))} disabled={pages[status] >= Math.ceil((sectionQuery.data?.total ?? 0) / 6) || sectionQuery.isFetching} style={[mobileStyles.pageButton, { borderColor: colors.border }]} testID={`button-mobile-${status}-next`}><Text style={[mobileStyles.filterText, { color: colors.foreground }]}>Next</Text></Pressable>
+                  </View> : null}
                 </View>;
               })}
-              {query.data && query.data.total === 0 ? <View style={[mobileStyles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]} testID="empty-mobile-discovery"><Text style={[mobileStyles.stateTitle, { color: colors.foreground }]}>No campaigns match</Text><Text style={[mobileStyles.emptyText, { color: colors.mutedForeground }]}>Adjust search or network type, or check back when listings are published.</Text></View> : null}
-            </View>}
+        </View>
+        <Pressable onPress={() => {
+          setSearch(''); setCompany(''); setNetwork(''); setNetworkType(''); setCategory(''); setSort('automatic');
+          setVerified(false); setFeatured(false); setClaimLive(false); setActiveTasks(false); setTokenRewards(false); setAvailableRewards(false);
+          setMinimumReward(''); setMaximumReward(''); setStartPreset(''); setEndPreset('');
+          setStartFrom(''); setStartTo(''); setEndFrom(''); setEndTo('');
+        }} style={mobileStyles.clearFilters} testID="button-mobile-clear-filters"><Text style={[mobileStyles.retryText, { color: colors.primary }]}>Clear all filters</Text></Pressable>
         <View style={mobileStyles.trustNote}><Ionicons name="information-circle-outline" size={14} color={colors.mutedForeground} /><Text style={[mobileStyles.trustText, { color: colors.mutedForeground }]}>Network classifications and campaign details are never inferred.</Text></View>
       </ScrollView>
     </View>
@@ -502,8 +674,12 @@ export default function MobileDiscoveryHome() {
 }
 
 const mobileStyles = StyleSheet.create({
+  screen: { flex: 1 },
   homeContent: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 22, gap: 15 },
   homeHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  brandCopy: { flex: 1, gap: 2 },
+  brandName: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 10, letterSpacing: 0.85 },
+  brandCaption: { fontFamily: 'PlusJakartaSans_500Medium', fontSize: 10 },
   activityNav: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12 },
   activityNavText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 11 },
   homeHero: { overflow: 'hidden', padding: 20 },
@@ -523,7 +699,11 @@ const mobileStyles = StyleSheet.create({
   officialSkeleton: { height: 42, marginTop: 12, borderRadius: 9 },
   searchBox: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 9, borderWidth: 1, borderRadius: 13, paddingHorizontal: 13 },
   searchInput: { flex: 1, height: 44, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12 },
+  companyInput: { minHeight: 44, borderWidth: 1, borderRadius: 13, paddingHorizontal: 13, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11 },
   filterLine: { flexDirection: 'row', gap: 8 },
+  rewardFilters: { flexDirection: 'row', gap: 8 },
+  rewardInput: { flex: 1, minHeight: 39, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 10 },
+  validationText: { marginTop: -8, fontFamily: 'PlusJakartaSans_500Medium', fontSize: 9, lineHeight: 14 },
   filterChip: { minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 20, paddingHorizontal: 12 },
   filterText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 10 },
   sectionStack: { gap: 19 },
@@ -534,6 +714,7 @@ const mobileStyles = StyleSheet.create({
   campaignCard: { borderWidth: 1, padding: 14 },
   campaignTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   projectInitial: { width: 39, height: 39, alignItems: 'center', justifyContent: 'center' },
+  projectLogo: { width: '100%', height: '100%', borderRadius: 11 },
   projectInitialText: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 15 },
   campaignNameBlock: { flex: 1, minWidth: 0, gap: 3 },
   companyName: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -543,6 +724,12 @@ const mobileStyles = StyleSheet.create({
   rewardLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 9, marginTop: 13, borderRadius: 10, padding: 10 },
   rewardLabel: { fontFamily: 'PlusJakartaSans_500Medium', fontSize: 9 },
   rewardValue: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 11 },
+  campaignWindow: { marginTop: 8, fontFamily: 'PlusJakartaSans_500Medium', fontSize: 9, lineHeight: 14 },
+  cardMetrics: { flexDirection: 'row', gap: 6, marginTop: 9 },
+  metricCell: { flex: 1, alignItems: 'center', borderRadius: 9, paddingVertical: 7, paddingHorizontal: 3 },
+  metricLabel: { fontFamily: 'PlusJakartaSans_500Medium', fontSize: 8 },
+  metricValue: { marginTop: 2, fontFamily: 'PlusJakartaSans_700Bold', fontSize: 10 },
+  availableRewards: { marginTop: 8, overflow: 'hidden', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 7, fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 9 },
   cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 11 },
   statusTag: { overflow: 'hidden', borderRadius: 15, paddingHorizontal: 9, paddingVertical: 5, fontFamily: 'PlusJakartaSans_700Bold', fontSize: 8, textTransform: 'uppercase' },
   detailsText: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 10 },
@@ -550,6 +737,16 @@ const mobileStyles = StyleSheet.create({
   emptyText: { marginTop: 5, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 10, lineHeight: 16, textAlign: 'center' },
   trustNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   trustText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 9, lineHeight: 15, textAlign: 'center' },
+  stateCard: { alignItems: 'center', gap: 9, borderWidth: 1, borderRadius: 15, padding: 18, marginTop: 10 },
+  noticeCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderWidth: 1, borderRadius: 12, padding: 11 },
+  stateTitle: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 13, textAlign: 'center' },
+  stateText: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 10, lineHeight: 16, textAlign: 'center' },
+  retryButton: { minHeight: 37, justifyContent: 'center', borderRadius: 10, paddingHorizontal: 14, marginTop: 4 },
+  retryText: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 10 },
+  pageControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 10 },
+  pageButton: { minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 11 },
+  pageLabel: { minWidth: 50, textAlign: 'center', fontFamily: 'PlusJakartaSans_500Medium', fontSize: 9 },
+  clearFilters: { alignSelf: 'center', padding: 8 },
 });
 
 const styles = StyleSheet.create({

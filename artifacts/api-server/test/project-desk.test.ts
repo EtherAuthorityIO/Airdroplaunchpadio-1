@@ -6,9 +6,11 @@ import {
   CreateProjectCampaignResponse,
   GetAdminOfficialCampaignResponse,
   GetOfficialCampaignResponse,
+  ListMyProjectCampaignsResponse,
+  ListMyProjectsResponse,
   SaveAdminOfficialCampaignBody,
 } from "@workspace/api-zod";
-import { isCompleteProject, projectAssetPath } from "../src/lib/project-desk";
+import { campaignRecord, isCompleteProject, projectAssetPath, projectRecord } from "../src/lib/project-desk";
 import { isValidProjectImageMetadata } from "../src/lib/project-asset-storage";
 
 const projectId = "12c3106f-229d-4ad8-ae4f-2b36cb3f4558";
@@ -39,6 +41,64 @@ test("project image paths stay scoped to their own project", () => {
   assert.equal(projectAssetPath(projectId, `/objects/projects/${projectId}-extra/asset-id`), false);
 });
 
+test("project record responses include the public discovery controls required by the API schema", () => {
+  const row = {
+    ...completeProject,
+    companyName: "Example Company",
+    category: "Infrastructure",
+    projectImages: [],
+    documentationUrl: null,
+    socialLinks: [],
+    additionalInformation: null,
+    id: projectId,
+    status: "approved",
+    isEnabled: true,
+    isLocked: false,
+    isPubliclyVisible: true,
+    isFeatured: false,
+    isVerified: true,
+    adminLabels: [],
+    reviewReason: null,
+    version: 1,
+    approvedVersion: 1,
+    submittedAt: null,
+    reviewedAt: null,
+    createdAt: new Date("2026-12-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+  } as Project;
+  assert.equal(ListMyProjectsResponse.safeParse({ items: [projectRecord(row)] }).success, true);
+});
+
+test("campaign record responses include dynamic discovery state and order fields", () => {
+  const campaign = {
+    id: projectId,
+    projectId,
+    name: "Launch Rewards",
+    description: "Complete these campaign tasks for possible token rewards.",
+    startsAt: new Date("2026-12-01T00:00:00.000Z"),
+    endsAt: new Date("2026-12-31T00:00:00.000Z"),
+    network: "Ethereum",
+    airdropType: "mainnet",
+    campaignContractAddress: null,
+    tasks: [],
+    referralRewardAmount: "0",
+    referralRewardDetails: null,
+    tokenDistributionDetails: "Rewards are distributed after campaign review.",
+    gasPayer: "project_owner",
+    status: "approved",
+    isEnabled: true,
+    isLocked: false,
+    statusOverride: null,
+    isPinned: false,
+    displayOrder: 0,
+    adminLabels: [],
+    reviewReason: null,
+    createdAt: new Date("2026-12-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+  } as unknown as Parameters<typeof campaignRecord>[0];
+  assert.equal(ListMyProjectCampaignsResponse.safeParse({ items: [campaignRecord(campaign)] }).success, true);
+});
+
 test("campaigns require at least one task with a valid reward", () => {
   const campaign = {
     name: "Launch Rewards",
@@ -46,6 +106,7 @@ test("campaigns require at least one task with a valid reward", () => {
     startsAt: "2030-01-01T00:00:00.000Z",
     endsAt: "2030-02-01T00:00:00.000Z",
     network: "Ethereum",
+    airdropType: "mainnet",
     referralRewardAmount: "0",
     tasks: [],
     tokenDistributionDetails: "Rewards are delivered after the campaign review.",
@@ -80,6 +141,7 @@ test("legacy campaign records remain readable when earlier drafts have no tasks"
     startsAt: "2030-01-01T00:00:00.000Z",
     endsAt: "2030-02-01T00:00:00.000Z",
     network: "Ethereum",
+    airdropType: null,
     tasks: [],
     referralRewardAmount: "0",
     referralRewardDetails: null,
@@ -90,6 +152,10 @@ test("legacy campaign records remain readable when earlier drafts have no tasks"
     status: "draft",
     isEnabled: false,
     isLocked: false,
+    statusOverride: null,
+    isPinned: false,
+    displayOrder: 0,
+    adminLabels: [],
     reviewReason: null,
     createdAt: "2029-12-01T00:00:00.000Z",
     updatedAt: "2029-12-01T00:00:00.000Z",
@@ -103,6 +169,7 @@ test("official ALC campaign configuration and public response keep a fixed ident
     startsAt: "2030-01-01T00:00:00.000Z",
     endsAt: "2030-02-01T00:00:00.000Z",
     network: "Ethereum",
+    airdropType: "mainnet",
     campaignContractAddress: null,
     tasks: [{
       type: "other",

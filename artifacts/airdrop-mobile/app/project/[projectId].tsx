@@ -1,4 +1,5 @@
 import { useLocalSearchParams, router } from 'expo-router';
+import { useState } from 'react';
 import { useGetPublicProjectDetail, getGetPublicProjectDetailQueryKey } from '@workspace/api-client-react';
 import { useColors } from '@/hooks/useColors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,11 +23,21 @@ export default function MobileProjectDetail() {
   const { projectId } = useLocalSearchParams<{ projectId: string }>();
   const id = typeof projectId === 'string' ? projectId : '';
   const query = useGetPublicProjectDetail(id, { query: { enabled: Boolean(id), queryKey: getGetPublicProjectDetailQueryKey(id) } });
-  const project = query.data?.project;
+  const [linkError, setLinkError] = useState('');
+  const detail = query.data;
+  const project = detail?.project;
   const topInset = Platform.OS === 'web' ? Math.max(insets.top, 67) : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const domain = process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : '';
-  const assetUrl = (path: string) => path.startsWith('http') ? path : `${domain}/api/storage${path}`;
+  const assetUrl = (index: number) => `${domain}/api/projects/${id}/gallery/${index}`;
+  const openExternal = async (url: string) => {
+    try {
+      await Linking.openURL(url);
+      setLinkError('');
+    } catch {
+      setLinkError('Could not open that link. Please try again or copy the address.');
+    }
+  };
   return (
     <View style={[styles.page, { backgroundColor: colors.background, paddingTop: topInset, paddingBottom: bottomInset }]} testID="mobile-project-detail">
       <View style={styles.topBar}>
@@ -37,7 +48,7 @@ export default function MobileProjectDetail() {
         : query.isError || !project ? <View style={[styles.stateCard, { borderColor: colors.cardBorder, backgroundColor: colors.card }]} testID="alert-mobile-project-detail"><Ionicons name="cloud-offline-outline" size={24} color={colors.destructive} /><Text style={[styles.sectionTitle, { color: colors.foreground }]}>Project detail unavailable</Text><Text style={[styles.body, { color: colors.mutedForeground }]}>This listing may be unpublished, or the detail service could not load it.</Text><Pressable onPress={() => void query.refetch()} style={[styles.actionButton, { backgroundColor: colors.primary }]} testID="button-retry-mobile-project"><Text style={[styles.actionText, { color: colors.primaryForeground }]}>Try again</Text></Pressable></View>
           : <ScrollView contentContainerStyle={styles.content}>
             <View style={[styles.hero, { backgroundColor: colors.primary, borderRadius: colors.radius + 8 }]}>
-              {project.bannerPath ? <Image source={{ uri: `${domain}/api/projects/${project.id}/assets/banner` }} style={StyleSheet.absoluteFillObject} resizeMode="cover" /> : null}
+              {project.bannerPath ? <Image source={{ uri: `${domain}/api/projects/${project.id}/assets/banner` }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
               <View style={[styles.heroTint, { backgroundColor: colors.primary }]} />
               <View style={styles.heroBrand}>
                 <View style={[styles.logo, { backgroundColor: colors.primaryForeground }]}>{project.logoPath ? <Image source={{ uri: `${domain}/api/projects/${project.id}/assets/logo` }} style={styles.logoImage} /> : <Text style={[styles.logoFallback, { color: colors.primary }]}>{project.name.slice(0, 1).toUpperCase()}</Text>}</View>
@@ -56,17 +67,36 @@ export default function MobileProjectDetail() {
                 <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Token</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{project.tokenName} ({project.tokenSymbol})</Text></View>
                 <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Network</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{project.network}</Text></View>
               </View>
+                <Text style={[styles.body, { color: colors.mutedForeground }]}>{project.tokenDetails}</Text>
+                <Text style={[styles.metaLabel, { color: colors.mutedForeground, marginTop: 12 }]}>Smart contract details</Text><Text style={[styles.body, { color: colors.foreground }]}>{project.smartContractDetails}</Text>
               <Text style={[styles.metaLabel, { color: colors.mutedForeground, marginTop: 12 }]}>Contract address</Text><Text selectable style={[styles.contract, { color: colors.foreground }]}>{project.tokenContractAddress}</Text>
             </View>
-            {project.projectImages.length > 0 ? <View style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><Text style={[styles.sectionTitle, { color: colors.foreground }]}>Project gallery</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>{project.projectImages.map((path, index) => <Image key={`${path}-${index}`} source={{ uri: assetUrl(path) }} style={styles.galleryImage} resizeMode="cover" testID={`mobile-project-gallery-${index}`} />)}</ScrollView></View> : null}
-            <View style={styles.sectionHead}><Text style={[styles.sectionTitle, { color: colors.foreground }]}>Published campaigns</Text><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>{query.data.campaigns.length}</Text></View>
-            {!query.data.campaigns.length ? <View style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><Text style={[styles.body, { color: colors.mutedForeground }]}>No campaign details are currently public.</Text></View> : query.data.campaigns.map(({ campaign }) => (
+              <View style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Project links</Text>
+                <Pressable accessibilityRole="link" onPress={() => void openExternal(project.website)} testID="mobile-project-website"><Text style={[styles.linkText, { color: colors.primary }]}>Open official website</Text></Pressable>
+                {project.documentationUrl ? <Pressable accessibilityRole="link" onPress={() => void openExternal(project.documentationUrl!)} testID="mobile-project-documentation"><Text style={[styles.linkText, { color: colors.primary }]}>Open documentation</Text></Pressable> : null}
+                {project.socialLinks.map((link, index) => <Pressable key={`${link.url}-${index}`} accessibilityRole="link" onPress={() => void openExternal(link.url)} testID={`mobile-project-social-${index}`}><Text style={[styles.linkText, { color: colors.primary }]}>{link.label}</Text></Pressable>)}
+                {linkError ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{linkError}</Text> : null}
+              </View>
+            {project.projectImages.length > 0 ? <View style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><Text style={[styles.sectionTitle, { color: colors.foreground }]}>Project gallery</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>{project.projectImages.map((path, index) => <Image key={`${path}-${index}`} source={{ uri: assetUrl(index) }} style={styles.galleryImage} resizeMode="cover" testID={`mobile-project-gallery-${index}`} />)}</ScrollView></View> : null}
+            <View style={styles.sectionHead}><Text style={[styles.sectionTitle, { color: colors.foreground }]}>Published campaigns</Text><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>{detail?.campaigns.length ?? 0}</Text></View>
+            {!detail?.campaigns.length ? <View style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><Text style={[styles.body, { color: colors.mutedForeground }]}>No campaign details are currently public.</Text></View> : detail.campaigns.map(({ campaign, metrics }) => (
               <View key={campaign.id} style={[styles.campaignPanel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]} testID={`mobile-detail-campaign-${campaign.id}`}>
                 <View style={styles.campaignHeader}><View style={{ flex: 1 }}><Text style={[styles.metaLabel, { color: colors.primary }]}>{stageNames[campaign.discoveryStatus]}</Text><Text style={[styles.campaignTitle, { color: colors.foreground }]}>{campaign.name}</Text></View><Text style={[styles.status, { backgroundColor: colors.secondary, color: colors.secondaryForeground }]}>{campaign.tokenSymbol}</Text></View>
                 <Text style={[styles.body, { color: colors.mutedForeground }]}>{campaign.description}</Text>
                 <View style={styles.metaGrid}>
                   <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Network</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</Text></View>
                   <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Campaign window</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{date(campaign.startsAt)} – {date(campaign.endsAt)}</Text></View>
+                </View>
+                <Text style={[styles.body, { color: colors.primary }]}>Potential rewards per participant: {campaign.totalRewardPerParticipant} {campaign.tokenSymbol}</Text>
+                <View style={styles.metaGrid}>
+                  <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Task allocation</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{campaign.taskRewardAllocation} {campaign.tokenSymbol}</Text></View>
+                  <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Referral allocation</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{campaign.referralRewardAllocation} {campaign.tokenSymbol}</Text></View>
+                </View>
+                <View style={styles.metaGrid}>
+                  <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Participants</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{metrics.participants}</Text></View>
+                  <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Tasks completed</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{metrics.taskCompletions}</Text></View>
+                  <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Verified claims</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{metrics.successfulClaims}</Text></View>
                 </View>
                 <View style={styles.badges}>
                   {campaign.claimAvailability === 'available' ? <Text style={[styles.status, { backgroundColor: colors.primary, color: colors.primaryForeground }]} testID={`mobile-claim-availability-${campaign.id}`}>Claim available</Text> : <Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>{campaign.claimAvailability === 'not_available' ? 'Claim unavailable' : campaign.claimAvailability === 'contract_not_configured' ? 'Claim setup incomplete' : campaign.claimAvailability === 'network_integration_required' ? 'Network integration required' : 'Claim status not provided'}</Text>}
@@ -94,7 +124,7 @@ const styles = StyleSheet.create({
   brandSub: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 10 },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: 13, paddingHorizontal: 16, paddingBottom: 20 },
   hero: { minHeight: 165, justifyContent: 'flex-end', overflow: 'hidden', padding: 17 },
-  heroTint: { ...StyleSheet.absoluteFillObject, opacity: 0.86 },
+  heroTint: { ...StyleSheet.absoluteFill, opacity: 0.86 },
   heroBrand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   logo: { width: 52, height: 52, borderRadius: 15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   logoImage: { width: '100%', height: '100%' },

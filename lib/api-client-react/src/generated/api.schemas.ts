@@ -758,6 +758,7 @@ export const DiscoverySort = {
   participants: 'participants',
   completions: 'completions',
   most_liked: 'most_liked',
+  popular: 'popular',
   highest_rewards: 'highest_rewards',
   lowest_rewards: 'lowest_rewards',
   hot: 'hot',
@@ -1390,6 +1391,11 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
   /** @nullable */
   statusOverride: 'inactive' | 'complete' | null;
   isPinned: boolean;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  displayOrder: number;
   /**
      * @maxItems 20
      * @items.maxLength 40
@@ -2240,6 +2246,14 @@ export const AdminDiscoverySettingsRankingMode = {
   hybrid: 'hybrid',
 } as const;
 
+export type AdminDiscoverySettingsCampaignSortMode = typeof AdminDiscoverySettingsCampaignSortMode[keyof typeof AdminDiscoverySettingsCampaignSortMode];
+
+
+export const AdminDiscoverySettingsCampaignSortMode = {
+  manual: 'manual',
+  automatic: 'automatic',
+} as const;
+
 export interface AdminDiscoverySettings {
   /**
      * @maxItems 30
@@ -2254,6 +2268,7 @@ export interface AdminDiscoverySettings {
   /** @maxItems 85 */
   additionalNetworks: AdditionalBlockchainNetwork[];
   rankingMode: AdminDiscoverySettingsRankingMode;
+  campaignSortMode: AdminDiscoverySettingsCampaignSortMode;
   rankingWeights: DiscoveryRankingWeights;
   /** @maxItems 20 */
   rankingHistory: AdminDiscoveryRankingHistory[];
@@ -2266,6 +2281,14 @@ export const AdminDiscoverySettingsInputRankingMode = {
   manual: 'manual',
   automatic: 'automatic',
   hybrid: 'hybrid',
+} as const;
+
+export type AdminDiscoverySettingsInputCampaignSortMode = typeof AdminDiscoverySettingsInputCampaignSortMode[keyof typeof AdminDiscoverySettingsInputCampaignSortMode];
+
+
+export const AdminDiscoverySettingsInputCampaignSortMode = {
+  manual: 'manual',
+  automatic: 'automatic',
 } as const;
 
 export interface AdminDiscoverySettingsInput {
@@ -2288,6 +2311,7 @@ export interface AdminDiscoverySettingsInput {
   /** @maxItems 85 */
   additionalNetworks: AdditionalBlockchainNetworkInput[];
   rankingMode: AdminDiscoverySettingsInputRankingMode;
+  campaignSortMode: AdminDiscoverySettingsInputCampaignSortMode;
   rankingWeights: DiscoveryRankingWeights;
 }
 
@@ -2761,6 +2785,7 @@ export const ListDiscoveryCampaignsSort = {
   participants: 'participants',
   completions: 'completions',
   most_liked: 'most_liked',
+  popular: 'popular',
   highest_rewards: 'highest_rewards',
   lowest_rewards: 'lowest_rewards',
   hot: 'hot',

@@ -17,6 +17,11 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
   statusOverride: 'inactive' | 'complete' | null;
   isPinned: boolean;
   /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  displayOrder: number;
+  /**
      * @maxItems 20
      * @items.maxLength 40
      */

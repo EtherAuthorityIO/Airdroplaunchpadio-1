@@ -7,6 +7,7 @@
  */
 import type { AdditionalBlockchainNetwork } from './additionalBlockchainNetwork';
 import type { AdminDiscoveryRankingHistory } from './adminDiscoveryRankingHistory';
+import type { AdminDiscoverySettingsCampaignSortMode } from './adminDiscoverySettingsCampaignSortMode';
 import type { AdminDiscoverySettingsRankingMode } from './adminDiscoverySettingsRankingMode';
 import type { DiscoveryLabel } from './discoveryLabel';
 import type { DiscoveryRankingWeights } from './discoveryRankingWeights';
@@ -26,6 +27,7 @@ export interface AdminDiscoverySettings {
   /** @maxItems 85 */
   additionalNetworks: AdditionalBlockchainNetwork[];
   rankingMode: AdminDiscoverySettingsRankingMode;
+  campaignSortMode: AdminDiscoverySettingsCampaignSortMode;
   rankingWeights: DiscoveryRankingWeights;
   /** @maxItems 20 */
   rankingHistory: AdminDiscoveryRankingHistory[];

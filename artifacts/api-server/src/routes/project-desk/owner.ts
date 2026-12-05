@@ -51,14 +51,13 @@ import {
   isCompleteProject,
   ownerRequestRecord,
   projectAssetPath,
+  projectImagePathsValid,
   projectRecord,
 } from "../../lib/project-desk";
 import { normalizeCampaignTasks } from "../../lib/campaign-tasks";
 import { publishedCampaignTasks, sumTokenAmounts } from "../../lib/campaign-tasks";
 import { calculateCampaignFunding } from "../../lib/campaign-funding";
-import {
-  getBlockchainNetwork,
-} from "../../lib/blockchain";
+import { getAdditionalNetworkForListing, readDiscoverySettings } from "../../lib/discovery";
 import { createProjectAssetUpload, isValidProjectImage } from "../../lib/project-asset-storage";
 import { HttpError } from "../../middlewares/errors";
 
@@ -82,27 +81,38 @@ function requiredCampaign(campaign: typeof projectCampaigns.$inferSelect | undef
   return campaign;
 }
 
-function projectValues(input: ReturnType<typeof CreateProjectBody.parse>) {
-  const network = getBlockchainNetwork(input.network);
+async function projectValues(input: ReturnType<typeof CreateProjectBody.parse>) {
+  const settings = await readDiscoverySettings();
+  const network = getAdditionalNetworkForListing(input.network, settings.additionalNetworks);
   if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
+  const category = input.category?.trim() || null;
+  if (category && settings.categories.length > 0 && !settings.categories.some((option) => option.toLocaleLowerCase() === category.toLocaleLowerCase())) {
+    throw new HttpError(400, "INVALID_PROJECT_CATEGORY", "Choose a project category configured by Admin.");
+  }
   return {
     ...input,
     network: network.name,
+    companyName: input.companyName?.trim() || null,
+    category,
     logoPath: input.logoPath ?? null,
     bannerPath: input.bannerPath ?? null,
+    projectImages: input.projectImages ?? [],
+    documentationUrl: input.documentationUrl?.trim() || null,
     additionalInformation: input.additionalInformation ?? null,
   };
 }
 
-function campaignValues(
+async function campaignValues(
   input: ReturnType<typeof CreateProjectCampaignBody.parse>,
   existingTasks: typeof projectCampaigns.$inferSelect["tasks"] = [],
 ) {
-  const network = getBlockchainNetwork(input.network);
+  const settings = await readDiscoverySettings();
+  const network = getAdditionalNetworkForListing(input.network, settings.additionalNetworks);
   if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
   return {
     ...input,
     network: network.name,
+    airdropType: input.airdropType ?? null,
     startsAt: new Date(input.startsAt),
     endsAt: new Date(input.endsAt),
     campaignContractAddress: input.campaignContractAddress?.trim() || null,
@@ -113,7 +123,9 @@ function campaignValues(
 }
 
 function validateProjectAssets(projectId: string, input: ReturnType<typeof CreateProjectBody.parse>): void {
-  if (!projectAssetPath(projectId, input.logoPath) || !projectAssetPath(projectId, input.bannerPath)) {
+  if (!projectAssetPath(projectId, input.logoPath)
+    || !projectAssetPath(projectId, input.bannerPath)
+    || !projectImagePathsValid(projectId, input.projectImages)) {
     throw new HttpError(400, "INVALID_PROJECT_ASSET", "Project images must be uploaded to this project's private storage.");
   }
 }
@@ -199,7 +211,7 @@ router.post("/project-desk/projects", async (req, res): Promise<void> => {
   const parsed = CreateProjectBody.safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT", "Complete the required project fields.");
   const [project] = await db.insert(projects).values({
-    ...projectValues(parsed.data),
+    ...await projectValues(parsed.data),
     ownerUserId: account.clerkUserId,
   }).returning();
   res.status(201).json(CreateProjectResponse.parse(projectRecord(project)));
@@ -239,7 +251,7 @@ router.patch("/project-desk/projects/:projectId", async (req, res): Promise<void
   const now = new Date();
   const status = project.publishedSnapshot ? "review_pending" : "draft";
   const updateValues = {
-    ...projectValues(parsed.data),
+    ...await projectValues(parsed.data),
     status,
     reviewReason: null,
     submittedAt: project.publishedSnapshot ? now : null,
@@ -483,7 +495,7 @@ router.post("/project-desk/projects/:projectId/campaigns", async (req, res): Pro
     )).limit(1);
   requiredProject(project);
   const [campaign] = await db.insert(projectCampaigns).values({
-    ...campaignValues(parsed.data),
+    ...await campaignValues(parsed.data),
     projectId: project.id,
     ownerUserId: account.clerkUserId,
     tokenSymbol: project.tokenSymbol,
@@ -521,7 +533,7 @@ router.patch("/project-desk/campaigns/:campaignId", async (req, res): Promise<vo
     )).limit(1);
   requiredProject(project);
   const updateValues = {
-    ...campaignValues(parsed.data, campaign.tasks),
+    ...await campaignValues(parsed.data, campaign.tasks),
     tokenSymbol: project.tokenSymbol,
     status: campaign.publishedSnapshot ? "review_pending" : "draft",
     reviewReason: null,
@@ -565,6 +577,9 @@ router.post("/project-desk/campaigns/:campaignId/submit", async (req, res): Prom
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "The official campaign is managed separately by Admin.");
   }
   if (found.endsAt <= found.startsAt) throw new HttpError(409, "CAMPAIGN_INCOMPLETE", "Campaign end time must be after its start time.");
+  if (found.airdropType !== "testnet" && found.airdropType !== "mainnet") {
+    throw new HttpError(409, "CAMPAIGN_TYPE_REQUIRED", "Choose Testnet or Mainnet before submitting this campaign for review.");
+  }
   if (found.publishedSnapshot && found.status === "approved") {
     throw new HttpError(409, "CAMPAIGN_ALREADY_APPROVED", "Make an edit before submitting this approved campaign again.");
   }
@@ -631,7 +646,12 @@ router.post("/project-desk/projects/:projectId/assets/upload-url", async (req, r
       eq(projects.isLocked, false),
     )).limit(1);
   requiredProject(project);
-  if (!projectAssetPath(project.id, parsed.data.assetKind === "logo" ? project.logoPath : project.bannerPath)) {
+  const existingPath = parsed.data.assetKind === "logo"
+    ? project.logoPath
+    : parsed.data.assetKind === "banner"
+      ? project.bannerPath
+      : project.projectImages[0] ?? null;
+  if (!projectAssetPath(project.id, existingPath)) {
     throw new HttpError(400, "INVALID_PROJECT_ASSET", "Project image path is invalid.");
   }
   const upload = await createProjectAssetUpload(project.id);

@@ -38,6 +38,7 @@ test("versioned migrations install cleanly and constraints reject invalid record
   // Transactional test namespace, never a backup. Always rolled back, including on failure.
   const client = await pool.connect();
   const namespace = `foundation_test_${process.pid}`;
+  let legacyProjectId: string | undefined;
   let legacyCampaignId: string | undefined;
   try {
     await client.query("BEGIN");
@@ -64,6 +65,7 @@ test("versioned migrations install cleanly and constraints reject invalid record
             "https://legacy.example.org",
           ],
         );
+        legacyProjectId = project.rows[0].id;
         const legacyTasks = [{
           type: "other", name: "Open project site", instructions: "Visit the official project site.",
           rewardAmount: "2.5", required: true,
@@ -240,6 +242,21 @@ test("versioned migrations install cleanly and constraints reject invalid record
       "INSERT INTO app_users (clerk_user_id, email, normalized_email, email_verified_at) VALUES ($1,$2,$3,now())",
       ["clerk-user-a", "example@gmail.com", "example@gmail.com"],
     );
+    assert.ok(legacyProjectId);
+    await client.query("INSERT INTO project_likes (project_id,user_id) VALUES ($1,$2)", [legacyProjectId, "clerk-user-a"]);
+    await client.query("SAVEPOINT duplicate_project_like");
+    await assert.rejects(
+      client.query("INSERT INTO project_likes (project_id,user_id) VALUES ($1,$2)", [legacyProjectId, "clerk-user-a"]),
+      (error: { code?: string }) => error.code === "23505",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT duplicate_project_like");
+    await client.query("INSERT INTO project_views (project_id,user_id) VALUES ($1,$2)", [legacyProjectId, "clerk-user-a"]);
+    await client.query("SAVEPOINT duplicate_project_view");
+    await assert.rejects(
+      client.query("INSERT INTO project_views (project_id,user_id) VALUES ($1,$2)", [legacyProjectId, "clerk-user-a"]),
+      (error: { code?: string }) => error.code === "23505",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT duplicate_project_view");
     await client.query("UPDATE app_users SET country_name='India' WHERE clerk_user_id='clerk-user-a'");
     const storedCountry = await client.query("SELECT country_name FROM app_users WHERE clerk_user_id='clerk-user-a'");
     assert.equal(storedCountry.rows[0].country_name, "India");

@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
+import { useUser } from '@clerk/react';
 import { ArrowUpRight, Check, Heart, Layers3, Search, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { useLocation } from 'wouter';
 import {
   getGetDiscoveryConfigQueryKey, getGetPublicProjectDetailQueryKey, getListDiscoveryCampaignsQueryKey,
-  getGetOfficialCampaignQueryKey, useGetDiscoveryConfig, useGetOfficialCampaign, useGetPublicProjectDetail, useListDiscoveryCampaigns, useRecordProjectView,
+  getGetOfficialCampaignQueryKey, getGetBlockchainNetworksQueryKey, useGetBlockchainNetworks, useGetDiscoveryConfig, useGetOfficialCampaign, useGetPublicProjectDetail, useListDiscoveryCampaigns, useRecordProjectView,
   useSetProjectLike,
 } from '@workspace/api-client-react';
 import type { DiscoveryCampaignItem, ListDiscoveryCampaignsParams } from '@workspace/api-client-react';
 import { BrandLogo } from '@/components/brand-mark';
+import { useToast } from '@/hooks/use-toast';
 
 const stages = [
   ['upcoming', 'Upcoming Airdrop', 'Opens soon'],
@@ -18,6 +21,16 @@ const stages = [
 ] as const;
 const date = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
 const amount = (value: string | null | undefined, symbol: string) => value ? `${value} ${symbol}` : null;
+const countdown = (value: string, now = Date.now()) => {
+  const milliseconds = new Date(value).getTime() - now;
+  if (!Number.isFinite(milliseconds)) return 'Date unavailable';
+  if (milliseconds <= 0) return 'Time reached';
+  const minutes = Math.floor(milliseconds / 60_000);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const remainder = minutes % 60;
+  return days ? `${days}d ${hours}h` : hours ? `${hours}h ${remainder}m` : `${Math.max(1, remainder)}m`;
+};
 
 function BrandHeader() {
   return <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8" data-testid="discovery-header">
@@ -32,6 +45,9 @@ function BrandHeader() {
 
 function CampaignTile({ item }: { item: DiscoveryCampaignItem }) {
   const queryClient = useQueryClient();
+  const { user } = useUser();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const like = useSetProjectLike();
   const project = item.project;
   const campaign = item.campaign;
@@ -43,21 +59,42 @@ function CampaignTile({ item }: { item: DiscoveryCampaignItem }) {
         <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-secondary font-display text-lg font-bold text-primary" data-testid={`project-mark-${project.id}`}>
           {project.logoPath ? <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/logo`} alt={`${project.name} logo`} className="h-full w-full object-cover" /> : project.name.slice(0, 1).toUpperCase()}
         </div>
-        <div className="min-w-0"><p className="truncate text-[10px] font-semibold uppercase tracking-[.13em] text-muted-foreground" data-testid={`text-project-name-${project.id}`}>{project.companyName || project.name}</p><p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType === 'testnet' ? 'Testnet' : 'Mainnet'}` : ''}</p></div>
+         <div className="min-w-0"><p className="truncate text-[10px] font-semibold uppercase tracking-[.13em] text-muted-foreground" data-testid={`text-project-company-${project.id}`}>{project.companyName || project.name}</p>{project.companyName && <p className="mt-0.5 truncate text-xs font-semibold" data-testid={`text-project-name-${project.id}`}>{project.name}</p>}<p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{project.tokenName} · {project.tokenSymbol} · {campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType === 'testnet' ? 'Testnet' : 'Mainnet'}` : ''}</p></div>
       </div>
-      <button type="button" onClick={() => like.mutate({ projectId: project.id, data: { liked: !project.likedByViewer } }, { onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: getListDiscoveryCampaignsQueryKey() }); } })} disabled={like.isPending} aria-label={project.likedByViewer ? 'Remove project from saved' : 'Save project'} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition hover:border-primary/40 ${project.likedByViewer ? 'border-primary/25 bg-primary/10 text-primary' : 'border-border text-muted-foreground'}`} data-testid={`button-like-project-${project.id}`}><Heart className={`h-4 w-4 ${project.likedByViewer ? 'fill-current' : ''}`} /></button>
+       <div className="flex shrink-0 items-center gap-1.5">
+         <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground" aria-label={`${project.likeCount} likes`}><Heart className="h-3.5 w-3.5" />{project.likeCount}</span>
+         <button type="button" onClick={() => {
+           if (!user) {
+             setLocation('/login?panel=user');
+             return;
+           }
+           if (user.primaryEmailAddress?.verification.status !== 'verified') {
+             toast({ title: 'Verify your email first', description: 'A verified account is required to save a project.' });
+             return;
+           }
+           like.mutate({ projectId: project.id, data: { liked: !project.likedByViewer } }, {
+             onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: getListDiscoveryCampaignsQueryKey() }); },
+             onError: (error) => toast({ title: 'Could not update saved project', description: error instanceof Error ? error.message : 'Try again after signing in.' }),
+           });
+         }} disabled={like.isPending} aria-label={project.likedByViewer ? 'Remove project from saved' : 'Save project'} className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition hover:border-primary/40 ${project.likedByViewer ? 'border-primary/25 bg-primary/10 text-primary' : 'border-border text-muted-foreground'}`} data-testid={`button-like-project-${project.id}`}><Heart className={`h-4 w-4 ${project.likedByViewer ? 'fill-current' : ''}`} /></button>
+       </div>
     </div>
-    <div className="mt-5 flex flex-wrap gap-1.5">
+     <div className="mt-5 flex flex-wrap gap-1.5">
+       {project.category && <span className="rounded-full border border-border px-2.5 py-1 font-mono text-[9px] text-muted-foreground" data-testid={`badge-category-${project.id}`}>{project.category}</span>}
       <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[9px] uppercase text-secondary-foreground" data-testid={`status-discovery-${campaign.id}`}>{campaign.discoveryStatus}</span>
       {project.isVerified && <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 font-mono text-[9px] text-primary" data-testid={`badge-verified-${project.id}`}><ShieldCheck className="h-3 w-3" />Verified</span>}
       {campaign.adminLabels.map((label) => <span key={label} className="rounded-full border border-border px-2.5 py-1 font-mono text-[9px] text-muted-foreground" data-testid={`label-${campaign.id}-${label}`}>{label}</span>)}
     </div>
-    <h3 className="font-display mt-3 text-lg font-bold leading-tight" data-testid={`text-campaign-title-${campaign.id}`}>{campaign.name}</h3>
+     <h3 className="font-display mt-3 text-lg font-bold leading-tight" data-testid={`text-campaign-title-${campaign.id}`}><Link href={`/project/${project.id}`} className="hover:text-primary">{campaign.name}</Link></h3>
     <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{campaign.description}</p>
     <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
-      <div className="rounded-lg bg-background/75 px-3 py-2"><p className="font-mono text-[8px] uppercase tracking-wide text-muted-foreground">Participant reward</p><p className="mt-1 truncate font-mono text-xs font-bold text-primary">{reward ?? 'Not specified'}</p></div>
-      <div className="rounded-lg bg-background/75 px-3 py-2"><p className="font-mono text-[8px] uppercase tracking-wide text-muted-foreground">Campaign dates</p><p className="mt-1 truncate text-[10px] font-semibold">{date(campaign.startsAt)} – {date(campaign.endsAt)}</p></div>
+       <div className="rounded-lg bg-background/75 px-3 py-2"><p className="font-mono text-[8px] uppercase tracking-wide text-muted-foreground">Potential rewards per participant</p><p className="mt-1 truncate font-mono text-xs font-bold text-primary">{reward ?? 'Not specified'}</p></div>
+       <div className="rounded-lg bg-background/75 px-3 py-2"><p className="font-mono text-[8px] uppercase tracking-wide text-muted-foreground">Campaign window</p><p className="mt-1 truncate text-[10px] font-semibold">{date(campaign.startsAt)} – {date(campaign.endsAt)}</p><p className="mt-1 text-[9px] text-muted-foreground">{campaign.discoveryStatus === 'upcoming' ? `Starts in ${countdown(campaign.startsAt)}` : campaign.discoveryStatus === 'running' ? `Ends in ${countdown(campaign.endsAt)}` : campaign.discoveryStatus}</p></div>
     </div>
+     <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
+       {[['Participants', item.metrics.participants], ['Tasks done', item.metrics.taskCompletions], ['Claims', item.metrics.successfulClaims]].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-border/70 px-2 py-1.5" data-testid={`metric-${String(label).toLowerCase().replaceAll(' ', '-')}-${campaign.id}`}><p className="font-mono text-[8px] uppercase text-muted-foreground">{label}</p><p className="mt-0.5 text-[10px] font-semibold">{new Intl.NumberFormat().format(Number(value))}</p></div>)}
+     </div>
+     {campaign.availableRewards !== null && <p className="mt-2 rounded-lg bg-primary/5 px-3 py-2 font-mono text-[9px] text-primary" data-testid={`text-available-rewards-${campaign.id}`}>Available rewards: {campaign.availableRewards} {campaign.tokenSymbol}</p>}
     <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
       {campaign.claimAvailability === 'available' ? <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-primary" data-testid={`claim-availability-${campaign.id}`}><Check className="h-3.5 w-3.5" />Claim available</span> : <span className="text-[10px] text-muted-foreground">{campaign.claimAvailability === 'not_available' ? 'Claim unavailable' : campaign.claimAvailability === 'contract_not_configured' ? 'Claim setup incomplete' : campaign.claimAvailability === 'network_integration_required' ? 'Network integration required' : 'Claim status not provided'}</span>}
       <Link href={`/project/${project.id}`} className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-[10px] font-bold text-primary-foreground transition hover:bg-primary/90" data-testid={`link-project-detail-${project.id}`}>Project details <ArrowUpRight className="h-3.5 w-3.5" /></Link>
@@ -73,9 +110,8 @@ function CampaignGrid({ items, loading, error, retry, empty }: { items: Discover
 }
 
 export function HomeDiscovery() {
-  const query = useListDiscoveryCampaigns({ page: 1, pageSize: 6, sort: 'automatic' }, { query: { queryKey: getListDiscoveryCampaignsQueryKey({ page: 1, pageSize: 6, sort: 'automatic' }) } });
+  const config = useGetDiscoveryConfig({ query: { queryKey: getGetDiscoveryConfigQueryKey() } });
   const official = useGetOfficialCampaign({ query: { queryKey: getGetOfficialCampaignQueryKey() } });
-  const featured = query.data?.items ?? [];
   return <div className="space-y-7" data-testid="home-discovery">
     <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-[#edf4ed] p-5 sm:p-7" data-testid="official-campaign-home">
       <div className="absolute -right-10 -top-14 h-52 w-52 rounded-full border border-primary/15"><div className="absolute inset-8 rounded-full border border-primary/15" /></div>
@@ -90,21 +126,106 @@ export function HomeDiscovery() {
     </section>
     <section>
       <div className="mb-4 flex items-end justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.16em] text-primary">Published by project owners</p><h2 className="font-display mt-1 text-2xl font-bold">Campaigns to explore</h2></div><Link href="/discover" className="text-xs font-bold text-primary hover:underline" data-testid="link-view-all-discover">Browse all</Link></div>
-      <CampaignGrid items={featured} loading={query.isLoading} error={query.isError} retry={() => void query.refetch()} empty="Approved campaigns will appear here when discovery is configured." />
+      {config.isLoading ? <div role="status" className="grid gap-4 sm:grid-cols-2"><div className="skeleton h-52 rounded-2xl" /><div className="skeleton h-52 rounded-2xl" /></div>
+        : config.isError || !config.data ? <div role="alert" className="rounded-xl border border-destructive/25 bg-card p-5 text-xs text-destructive">Discovery sections could not load. <button type="button" onClick={() => void config.refetch()} className="underline" data-testid="button-retry-home-discovery">Retry</button></div>
+          : <div className="space-y-7">{config.data.sections.filter((section) => section.enabled).map((section) => <HomeDiscoverySection key={section.key} section={section} />)}</div>}
     </section>
   </div>;
 }
 
+type HomeDiscoverySectionConfig = {
+  key: NonNullable<ListDiscoveryCampaignsParams['section']>;
+  title: string;
+  enabled: boolean;
+  displayOrder: number;
+  projectLimit: number;
+  sort: NonNullable<ListDiscoveryCampaignsParams['sort']>;
+};
+
+function HomeDiscoverySection({ section }: { section: HomeDiscoverySectionConfig }) {
+  const params: ListDiscoveryCampaignsParams = {
+    section: section.key,
+    page: 1,
+    pageSize: section.projectLimit,
+  };
+  const query = useListDiscoveryCampaigns(params, {
+    query: { queryKey: getListDiscoveryCampaignsQueryKey(params), refetchInterval: 30000 },
+  });
+  const items = query.data?.items ?? [];
+  return <section data-testid={`home-discovery-section-${section.key}`}>
+    <div className="mb-3 flex items-end justify-between gap-3">
+      <div><h3 className="font-display text-lg font-bold">{section.title}</h3><p className="mt-1 text-[10px] text-muted-foreground">{query.data?.total ?? '—'} campaigns</p></div>
+      <Link href="/discover" className="text-[10px] font-bold text-primary hover:underline">View all</Link>
+    </div>
+    <CampaignGrid items={items} loading={query.isLoading} error={query.isError} retry={() => void query.refetch()} empty="No published campaigns currently match this section." />
+  </section>;
+}
+
 export function DiscoveryPage() {
   const config = useGetDiscoveryConfig({ query: { queryKey: getGetDiscoveryConfigQueryKey() } });
+  const networkList = useGetBlockchainNetworks({ query: { queryKey: getGetBlockchainNetworksQueryKey() } });
   const [search, setSearch] = useState('');
   const [network, setNetwork] = useState('');
   const [kind, setKind] = useState('');
   const [category, setCategory] = useState('');
-  const params = useMemo<ListDiscoveryCampaignsParams>(() => ({ q: search.trim() || undefined, networks: network ? [network] : undefined, airdropTypes: kind ? [kind as 'testnet' | 'mainnet'] : undefined, categories: category ? [category] : undefined, page: 1, pageSize: 50, sort: 'automatic' }), [search, network, kind, category]);
-  const query = useListDiscoveryCampaigns(params, { query: { queryKey: getListDiscoveryCampaignsQueryKey(params) } });
+  const [company, setCompany] = useState('');
+  const [projectName, setProjectName] = useState('');
+  const [token, setToken] = useState('');
+  const [verified, setVerified] = useState(false);
+  const [featured, setFeatured] = useState(false);
+  const [claimLive, setClaimLive] = useState(false);
+  const [activeTasks, setActiveTasks] = useState(false);
+  const [tokenRewards, setTokenRewards] = useState(false);
+  const [availableRewards, setAvailableRewards] = useState(false);
+  const [minimumReward, setMinimumReward] = useState('');
+  const [maximumReward, setMaximumReward] = useState('');
+  const [startPreset, setStartPreset] = useState('');
+  const [endPreset, setEndPreset] = useState('');
+  const [startFrom, setStartFrom] = useState('');
+  const [startTo, setStartTo] = useState('');
+  const [endFrom, setEndFrom] = useState('');
+  const [endTo, setEndTo] = useState('');
+  const [sort, setSort] = useState<ListDiscoveryCampaignsParams['sort']>('automatic');
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    setPage(1);
+  }, [search, network, kind, category, company, projectName, token, verified, featured, claimLive, activeTasks, tokenRewards, availableRewards, minimumReward, maximumReward, startPreset, endPreset, startFrom, startTo, endFrom, endTo, sort]);
+  const params = useMemo<ListDiscoveryCampaignsParams>(() => ({
+    q: search.trim() || undefined,
+    networks: network ? [network] : undefined,
+    airdropTypes: kind ? [kind as 'testnet' | 'mainnet'] : undefined,
+    categories: category ? [category] : undefined,
+    company: company.trim() || undefined,
+    projectName: projectName.trim() || undefined,
+    token: token.trim() || undefined,
+    verified: verified || undefined,
+    featured: featured || undefined,
+    claimLive: claimLive || undefined,
+    activeTasks: activeTasks || undefined,
+    tokenRewards: tokenRewards || undefined,
+    availableRewards: availableRewards || undefined,
+    minimumReward: minimumReward || undefined,
+    maximumReward: maximumReward || undefined,
+    startPreset: startPreset ? startPreset as ListDiscoveryCampaignsParams['startPreset'] : undefined,
+    endPreset: endPreset ? endPreset as ListDiscoveryCampaignsParams['endPreset'] : undefined,
+    startFrom: startFrom ? new Date(startFrom).toISOString() : undefined,
+    startTo: startTo ? new Date(startTo).toISOString() : undefined,
+    endFrom: endFrom ? new Date(endFrom).toISOString() : undefined,
+    endTo: endTo ? new Date(endTo).toISOString() : undefined,
+    page,
+    pageSize: 12,
+    sort,
+  }), [search, network, kind, category, company, projectName, token, verified, featured, claimLive, activeTasks, tokenRewards, availableRewards, minimumReward, maximumReward, startPreset, endPreset, startFrom, startTo, endFrom, endTo, page, sort]);
+  const query = useListDiscoveryCampaigns(params, { query: { queryKey: getListDiscoveryCampaignsQueryKey(params), refetchInterval: 30000 } });
   const campaigns = query.data?.items ?? [];
-  const networks = [...new Set(campaigns.map(({ campaign }) => campaign.network).filter(Boolean))];
+  const networkOptions = networkList.data?.items ?? [];
+  const totalPages = Math.max(1, Math.ceil((query.data?.total ?? 0) / 12));
+  const resetFilters = () => {
+    setSearch(''); setNetwork(''); setKind(''); setCategory(''); setCompany(''); setProjectName(''); setToken('');
+    setVerified(false); setFeatured(false); setClaimLive(false); setActiveTasks(false); setTokenRewards(false); setAvailableRewards(false);
+    setMinimumReward(''); setMaximumReward(''); setStartPreset(''); setEndPreset('');
+    setStartFrom(''); setStartTo(''); setEndFrom(''); setEndTo(''); setSort('automatic');
+  };
   return <div className="min-h-[100dvh] bg-background">
     <BrandHeader />
     <main className="mx-auto max-w-7xl px-5 pb-16 sm:px-8">
@@ -115,12 +236,32 @@ export function DiscoveryPage() {
         <p className="mt-3 max-w-xl text-xs leading-6 text-[#d1e1d9] sm:text-sm">Search published campaigns, compare their configured rewards and check the network and campaign window before you take part.</p>
       </header>
       <section className="mb-7 rounded-2xl border border-border bg-card p-4 sm:p-5" aria-label="Campaign filters" data-testid="discovery-filters">
-        <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_repeat(3,minmax(140px,.45fr))]">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <label className="relative block"><span className="sr-only">Search campaigns</span><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Project, campaign, token or network" className="h-10 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-ring" data-testid="input-discovery-search" /></label>
-          <label><span className="sr-only">Network</span><select value={network} onChange={(e) => setNetwork(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs" data-testid="select-discovery-network"><option value="">All networks</option>{networks.map((value) => <option key={value}>{value}</option>)}</select></label>
+          <label><span className="sr-only">Network</span><select value={network} onChange={(e) => setNetwork(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs" data-testid="select-discovery-network"><option value="">All networks</option>{networkOptions.map((value) => <option key={value.id} value={value.id}>{value.name}</option>)}</select></label>
           <label><span className="sr-only">Network type</span><select value={kind} onChange={(e) => setKind(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs" data-testid="select-discovery-type"><option value="">Testnet + Mainnet</option><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select></label>
           <label><span className="sr-only">Category</span><select value={category} onChange={(e) => setCategory(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs" data-testid="select-discovery-category"><option value="">All categories</option>{(config.data?.categories ?? []).map((value) => <option key={value}>{value}</option>)}</select></label>
+          <label><span className="sr-only">Company</span><input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs" data-testid="input-discovery-company" /></label>
+          <label><span className="sr-only">Project name</span><input value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="Project name" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs" data-testid="input-discovery-project" /></label>
+          <label><span className="sr-only">Token name or symbol</span><input value={token} onChange={(e) => setToken(e.target.value)} placeholder="Token name or symbol" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs" data-testid="input-discovery-token" /></label>
+          <label><span className="sr-only">Sort campaigns</span><select value={sort} onChange={(e) => setSort(e.target.value as ListDiscoveryCampaignsParams['sort'])} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs" data-testid="select-discovery-sort"><option value="automatic">Admin's current order</option><option value="latest">Recently listed</option><option value="recently_updated">Recently updated</option><option value="participants">Most participants</option><option value="completions">Most task completions</option><option value="popular">Most popular</option><option value="most_liked">Most liked</option><option value="highest_rewards">Highest rewards</option><option value="lowest_rewards">Lowest rewards</option><option value="hot">Recent activity</option><option value="trending">Trending</option><option value="featured">Featured first</option></select></label>
         </div>
+        <details className="mt-4 rounded-xl border border-border/70 bg-background/50 p-3">
+          <summary className="cursor-pointer text-xs font-bold">More filters</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[['Verified project', verified, setVerified], ['Featured project', featured, setFeatured], ['Claim-ready campaign', claimLive, setClaimLive], ['Active tasks', activeTasks, setActiveTasks], ['Has token rewards', tokenRewards, setTokenRewards], ['Rewards available', availableRewards, setAvailableRewards]].map(([label, checked, setter]) => <label key={String(label)} className="flex items-center gap-2 text-[11px]"><input type="checkbox" checked={Boolean(checked)} onChange={(event) => (setter as (value: boolean) => void)(event.target.checked)} className="accent-primary" />{String(label)}</label>)}
+            <label className="text-[10px] text-muted-foreground">Minimum reward<input inputMode="decimal" value={minimumReward} onChange={(event) => setMinimumReward(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground" data-testid="input-discovery-minimum-reward" /></label>
+            <label className="text-[10px] text-muted-foreground">Maximum reward<input inputMode="decimal" value={maximumReward} onChange={(event) => setMaximumReward(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground" data-testid="input-discovery-maximum-reward" /></label>
+            <label className="text-[10px] text-muted-foreground">Start window<select value={startPreset} onChange={(event) => setStartPreset(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground" data-testid="select-discovery-start-preset"><option value="">Any start date</option><option value="starting_soon">Starting soon</option><option value="just_started">Just started</option><option value="recently_started">Started this week</option></select></label>
+            <label className="text-[10px] text-muted-foreground">End window<select value={endPreset} onChange={(event) => setEndPreset(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground" data-testid="select-discovery-end-preset"><option value="">Any end date</option><option value="ending_soon">Ending in 24 hours</option><option value="near_to_close">Ending in 3 days</option><option value="ending_today">Ending today</option></select></label>
+            <label className="text-[10px] text-muted-foreground">Starts from<input type="datetime-local" value={startFrom} onChange={(event) => setStartFrom(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-xs text-foreground" data-testid="input-discovery-start-from" /></label>
+            <label className="text-[10px] text-muted-foreground">Starts before<input type="datetime-local" value={startTo} onChange={(event) => setStartTo(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-xs text-foreground" data-testid="input-discovery-start-to" /></label>
+            <label className="text-[10px] text-muted-foreground">Ends from<input type="datetime-local" value={endFrom} onChange={(event) => setEndFrom(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-xs text-foreground" data-testid="input-discovery-end-from" /></label>
+            <label className="text-[10px] text-muted-foreground">Ends before<input type="datetime-local" value={endTo} onChange={(event) => setEndTo(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-2 text-xs text-foreground" data-testid="input-discovery-end-to" /></label>
+          </div>
+          <button type="button" onClick={resetFilters} className="mt-3 text-[10px] font-bold text-primary underline" data-testid="button-reset-discovery-filters">Clear all filters</button>
+        </details>
+        {networkList.isError && <div role="alert" className="mt-3 text-[11px] text-amber-900" data-testid="notice-discovery-networks-unavailable">Network options could not load. <button type="button" onClick={() => void networkList.refetch()} className="underline">Retry</button></div>}
         {config.isError && <div role="alert" className="mt-3 text-[11px] text-amber-900" data-testid="notice-discovery-config-unavailable">Discovery settings are unavailable. Campaign data can still be searched. <button type="button" onClick={() => void config.refetch()} className="underline" data-testid="button-retry-discovery-config">Retry settings</button></div>}
       </section>
       <div className="mb-5 flex items-center gap-2 text-[10px] text-muted-foreground"><SlidersHorizontal className="h-3.5 w-3.5" /><span data-testid="text-discovery-result-count">{query.data ? `${query.data.total} campaign${query.data.total === 1 ? '' : 's'} found` : 'Campaign count unavailable'}</span></div>
@@ -133,30 +274,36 @@ export function DiscoveryPage() {
           </section>;
         })}
       </div>}
-      {query.data && query.data.total > query.data.items.length && <p className="mt-8 text-center text-xs text-muted-foreground" data-testid="notice-discovery-page-limit">Showing {query.data.items.length} of {query.data.total}. Refine your search to narrow the results.</p>}
+      {query.data && query.data.total > 0 && <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Campaign result pages" data-testid="pagination-discovery">
+        <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1 || query.isFetching} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-40" data-testid="button-discovery-previous">Previous</button>
+        <span className="text-xs text-muted-foreground" data-testid="text-discovery-pagination">Page {page} of {totalPages}</span>
+        <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages || query.isFetching} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-40" data-testid="button-discovery-next">Next</button>
+      </nav>}
     </main>
   </div>;
 }
 
 export function PublicProjectPage() {
   const { projectId = '' } = useParams<{ projectId: string }>();
+  const { user } = useUser();
   const query = useGetPublicProjectDetail(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetPublicProjectDetailQueryKey(projectId) } });
+  const detail = query.data;
   const view = useRecordProjectView();
   const recordViewRef = useRef(view.mutate);
   recordViewRef.current = view.mutate;
-  const project = query.data?.project;
+  const project = detail?.project;
   useEffect(() => {
-    if (!project || !projectId) return;
+    if (!project || !projectId || user?.primaryEmailAddress?.verification.status !== 'verified') return;
     try {
       const key = `airdrop-launchpad-view:${projectId}`;
       if (window.sessionStorage.getItem(key)) return;
       window.sessionStorage.setItem(key, '1');
       recordViewRef.current({ projectId });
     } catch { /* View tracking is optional. */ }
-  }, [project, projectId]);
+  }, [project, projectId, user]);
   return <div className="min-h-[100dvh] bg-background"><BrandHeader /><main className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
     {query.isLoading ? <div role="status" className="space-y-4" data-testid="status-project-detail-loading"><div className="skeleton h-64 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /></div>
-      : query.isError || !project ? <section role="alert" className="rounded-2xl border border-border bg-card p-7 text-center" data-testid="alert-project-detail"><h1 className="font-display text-xl font-bold">Project detail unavailable</h1><p className="mt-2 text-sm text-muted-foreground">This listing may be unpublished, or the detail service could not load it.</p><button type="button" onClick={() => void query.refetch()} className="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground" data-testid="button-retry-project-detail">Retry</button><Link href="/discover" className="ml-3 text-xs font-semibold text-primary" data-testid="link-back-discover">Back to discovery</Link></section>
+       : query.isError || !project || !detail ? <section role="alert" className="rounded-2xl border border-border bg-card p-7 text-center" data-testid="alert-project-detail"><h1 className="font-display text-xl font-bold">Project detail unavailable</h1><p className="mt-2 text-sm text-muted-foreground">This listing may be unpublished, or the detail service could not load it.</p><button type="button" onClick={() => void query.refetch()} className="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground" data-testid="button-retry-project-detail">Retry</button><Link href="/discover" className="ml-3 text-xs font-semibold text-primary" data-testid="link-back-discover">Back to discovery</Link></section>
       : <>
         <Link href="/discover" className="mb-4 inline-flex items-center gap-2 text-xs font-semibold text-primary" data-testid="link-project-back">← Back to discovery</Link>
         <section className="overflow-hidden rounded-2xl border border-card-border bg-card" data-testid={`project-detail-${project.id}`}>
@@ -170,23 +317,26 @@ export function PublicProjectPage() {
           </div>
           <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[1fr_260px]">
             <div><h2 className="font-display text-lg font-bold">About the project</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-muted-foreground" data-testid="text-project-description">{project.description}</p>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2"><div className="rounded-xl border border-border p-4"><p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Token</p><p className="mt-2 text-sm font-bold">{project.tokenName} <span className="font-mono text-primary">{project.tokenSymbol}</span></p><p className="mt-1 break-all font-mono text-[10px] text-muted-foreground">{project.tokenContractAddress}</p></div><div className="rounded-xl border border-border p-4"><p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Project network</p><p className="mt-2 text-sm font-bold">{project.network}</p></div></div>
-              {project.projectImages.length > 0 && <section className="mt-6"><h2 className="font-display text-lg font-bold">Project gallery</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{project.projectImages.map((image, index) => <img key={`${image}-${index}`} src={image.startsWith('http') ? image : `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/storage${image}`} alt={`${project.name} gallery ${index + 1}`} className="aspect-[4/3] w-full rounded-xl border border-border object-cover" data-testid={`img-project-gallery-${index}`} />)}</div></section>}
-              <section className="mt-7"><div className="mb-3 flex items-end justify-between"><div><p className="font-mono text-[9px] uppercase tracking-wider text-primary">Approved campaign configuration</p><h2 className="font-display mt-1 text-xl font-bold">Campaigns</h2></div><span className="text-[10px] text-muted-foreground">{query.data.campaigns.length} published</span></div>
-                {!query.data.campaigns.length ? <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">No public campaign details are currently available.</p> : <div className="space-y-4">{query.data.campaigns.map(({ campaign, metrics }) => <article key={campaign.id} className="rounded-2xl border border-border bg-background/60 p-4 sm:p-5" data-testid={`detail-campaign-${campaign.id}`}>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2"><div className="rounded-xl border border-border p-4"><p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Token</p><p className="mt-2 text-sm font-bold">{project.tokenName} <span className="font-mono text-primary">{project.tokenSymbol}</span></p><p className="mt-1 break-all font-mono text-[10px] text-muted-foreground">{project.tokenContractAddress}</p><p className="mt-3 text-xs leading-5 text-muted-foreground">{project.tokenDetails}</p></div><div className="rounded-xl border border-border p-4"><p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Project network and contract</p><p className="mt-2 text-sm font-bold">{project.network}</p><p className="mt-3 text-xs leading-5 text-muted-foreground">{project.smartContractDetails}</p></div></div>
+               {project.projectImages.length > 0 && <section className="mt-6"><h2 className="font-display text-lg font-bold">Project gallery</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{project.projectImages.map((image, index) => <img key={`${image}-${index}`} src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/gallery/${index}`} alt={`${project.name} gallery ${index + 1}`} className="aspect-[4/3] w-full rounded-xl border border-border object-cover" data-testid={`img-project-gallery-${index}`} />)}</div></section>}
+               <section className="mt-7"><div className="mb-3 flex items-end justify-between"><div><p className="font-mono text-[9px] uppercase tracking-wider text-primary">Approved campaign configuration</p><h2 className="font-display mt-1 text-xl font-bold">Campaigns</h2></div><span className="text-[10px] text-muted-foreground">{detail.campaigns.length} published</span></div>
+                 {!detail.campaigns.length ? <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">No public campaign details are currently available.</p> : <div className="space-y-4">{detail.campaigns.map(({ campaign, metrics }) => <article key={campaign.id} className="rounded-2xl border border-border bg-background/60 p-4 sm:p-5" data-testid={`detail-campaign-${campaign.id}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap gap-1.5"><span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[9px] uppercase">{campaign.discoveryStatus}</span>{campaign.airdropType && <span className="rounded-full bg-primary/10 px-2.5 py-1 font-mono text-[9px] uppercase text-primary">{campaign.airdropType}</span>}{campaign.adminLabels.map((label) => <span key={label} className="rounded-full border border-border px-2.5 py-1 font-mono text-[9px]">{label}</span>)}</div><h3 className="font-display mt-2 text-lg font-bold">{campaign.name}</h3></div><span className="rounded-lg bg-primary/10 px-3 py-2 font-mono text-xs font-bold text-primary">{campaign.tokenSymbol}</span></div>
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">{campaign.description}</p>
-                  <div className="mt-4 grid gap-2 sm:grid-cols-3"><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Network</p><p className="mt-1 text-xs font-semibold">{campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Starts</p><p className="mt-1 text-xs font-semibold">{date(campaign.startsAt)}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Ends</p><p className="mt-1 text-xs font-semibold">{date(campaign.endsAt)}</p></div></div>
+                   <div className="mt-4 grid gap-2 sm:grid-cols-3"><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Network</p><p className="mt-1 text-xs font-semibold">{campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Starts</p><p className="mt-1 text-xs font-semibold">{date(campaign.startsAt)}</p>{campaign.discoveryStatus === 'upcoming' && <p className="mt-1 text-[9px] text-muted-foreground">Starts in {countdown(campaign.startsAt)}</p>}</div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Ends</p><p className="mt-1 text-xs font-semibold">{date(campaign.endsAt)}</p>{campaign.discoveryStatus === 'running' && <p className="mt-1 text-[9px] text-muted-foreground">Ends in {countdown(campaign.endsAt)}</p>}</div></div>
+                   <div className="mt-3 grid gap-2 sm:grid-cols-3"><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Potential rewards per participant</p><p className="mt-1 font-mono text-xs font-semibold text-primary">{campaign.totalRewardPerParticipant} {campaign.tokenSymbol}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Task reward allocation</p><p className="mt-1 font-mono text-xs font-semibold">{campaign.taskRewardAllocation} {campaign.tokenSymbol}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Referral reward allocation</p><p className="mt-1 font-mono text-xs font-semibold">{campaign.referralRewardAllocation} {campaign.tokenSymbol}</p></div></div>
                   <div className="mt-3 flex flex-wrap gap-2">{campaign.claimAvailability === 'available' && <span className="rounded-full bg-primary/10 px-2.5 py-1.5 text-[10px] font-semibold text-primary" data-testid={`claim-live-${campaign.id}`}>Claim availability: available</span>}{campaign.fundingExhausted && <span className="rounded-full bg-muted px-2.5 py-1.5 text-[10px] font-semibold text-muted-foreground" data-testid={`funding-exhausted-${campaign.id}`}>Campaign funding exhausted</span>}{campaign.availableRewards !== null && <span className="rounded-full bg-muted px-2.5 py-1.5 font-mono text-[10px]" data-testid={`available-rewards-${campaign.id}`}>Available rewards: {campaign.availableRewards} {campaign.tokenSymbol}</span>}</div>
                   <div className="mt-5"><h4 className="text-xs font-bold">Tasks and rewards</h4>{campaign.tasks.length ? <div className="mt-2 grid gap-2 sm:grid-cols-2">{campaign.tasks.map((task) => <div key={task.id} className="rounded-lg border border-border/70 bg-card p-3" data-testid={`detail-task-${task.id}`}><div className="flex justify-between gap-2"><p className="text-xs font-semibold">{task.name}</p><span className="shrink-0 font-mono text-[10px] text-primary">{task.rewardAmount} {campaign.tokenSymbol}</span></div><p className="mt-1 text-[10px] leading-4 text-muted-foreground">{task.instructions}</p>{task.url && <a href={task.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-[10px] font-semibold text-primary underline" data-testid={`link-task-${task.id}`}>Open official task</a>}</div>)}</div> : <p className="mt-2 text-xs text-muted-foreground">No tasks configured.</p>}</div>
                   <div className="mt-4 grid gap-2 sm:grid-cols-2"><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Referral reward details</p><p className="mt-1 text-xs">{campaign.referralRewardDetails || 'Not specified'}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Token distribution</p><p className="mt-1 text-xs">{campaign.tokenDistributionDetails || 'Not specified'}</p></div></div>
-                  <p className="mt-3 text-[10px] text-muted-foreground">Gas paid by {campaign.gasPayer === 'user' ? 'participant' : 'project owner'} · {metrics.participants} participants recorded</p>
+                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">{[['Participants', metrics.participants], ['Tasks completed', metrics.taskCompletions], ['Verified claims', metrics.successfulClaims]].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-border/70 px-2 py-2"><p className="font-mono text-[8px] uppercase text-muted-foreground">{label}</p><p className="mt-1 text-xs font-semibold">{new Intl.NumberFormat().format(Number(value))}</p></div>)}</div>
+                   <p className="mt-3 text-[10px] text-muted-foreground">Gas paid by {campaign.gasPayer === 'user' ? 'participant' : 'project owner'}</p>
+                   <Link href={`/panel/user/campaign/${campaign.id}`} className="mt-3 inline-flex rounded-lg bg-primary px-3 py-2 text-[10px] font-bold text-primary-foreground" data-testid={`link-campaign-participation-${campaign.id}`}>Open participation and claim status <ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
                 </article>)}</div>}
               </section>
             </div>
             <aside className="space-y-3">
               <div className="rounded-xl border border-border bg-background/60 p-4"><h2 className="font-display text-base font-bold">Project links</h2><a href={project.website} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-primary" data-testid="link-project-website"><ArrowUpRight className="h-4 w-4" />Official website</a>{project.documentationUrl && <a href={project.documentationUrl} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-2 text-xs font-semibold text-primary" data-testid="link-project-docs"><ArrowUpRight className="h-4 w-4" />Documentation</a>}{project.socialLinks.map((link, i) => <a key={`${link.url}-${i}`} href={link.url} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-2 text-xs text-muted-foreground hover:text-primary" data-testid={`link-project-social-${i}`}><ArrowUpRight className="h-3.5 w-3.5" />{link.label}</a>)}</div>
-              <div className="rounded-xl border border-border bg-background/60 p-4"><p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Project metrics</p><div className="mt-3 space-y-3 text-xs"><p className="flex justify-between"><span>Unique visits</span><b>{query.data.metrics.uniqueVisitors}</b></p><p className="flex justify-between"><span>Likes</span><b>{query.data.metrics.likes}</b></p><p className="flex justify-between"><span>Task completions</span><b>{query.data.metrics.taskCompletions}</b></p></div><p className="mt-3 text-[9px] text-muted-foreground">Reported by the platform · {date(query.data.metrics.generatedAt)}</p></div>
+              <div className="rounded-xl border border-border bg-background/60 p-4"><p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Project metrics</p><div className="mt-3 space-y-3 text-xs"><p className="flex justify-between"><span>Unique verified visitors</span><b>{detail.metrics.uniqueVisitors}</b></p><p className="flex justify-between"><span>Likes</span><b>{detail.metrics.likes}</b></p><p className="flex justify-between"><span>Task completions</span><b>{detail.metrics.taskCompletions}</b></p></div><p className="mt-3 text-[9px] text-muted-foreground">Verified account views · {date(detail.metrics.generatedAt)}</p></div>
             </aside>
           </div>
         </section>

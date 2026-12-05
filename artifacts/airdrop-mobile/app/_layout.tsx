@@ -19,15 +19,14 @@ import * as SplashScreen from 'expo-splash-screen';
 const apiDomain = process.env.EXPO_PUBLIC_DOMAIN;
 setBaseUrl(Platform.OS === 'web' || !apiDomain ? null : `https://${apiDomain}`);
 
-// Prevent the splash screen from auto-hiding before asset loading is complete.
-SplashScreen.preventAutoHideAsync();
-
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="community" />
+      <Stack.Screen name="project/[projectId]" />
     </Stack>
   );
 }
@@ -45,8 +44,6 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError]);
-
-  if (!fontsLoaded && !fontError) return null;
 
   return (
     <SafeAreaProvider>

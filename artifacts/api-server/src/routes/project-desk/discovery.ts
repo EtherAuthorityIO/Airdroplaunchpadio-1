@@ -11,17 +11,13 @@ import {
   ilike,
   inArray,
   isNotNull,
-  lt,
   lte,
   or,
   sql,
   type SQL,
 } from "drizzle-orm";
 import {
-  AdminDiscoveryAnalyticsResponse,
-  AdminDiscoveryOrderResponse,
-  AdminDiscoverySettingsResponse,
-  GetAdminDiscoveryAnalyticsParams,
+  GetAdminDiscoveryAnalyticsResponse,
   GetAdminDiscoveryOrderResponse,
   GetAdminDiscoverySettingsResponse,
   GetDiscoveryConfigResponse,
@@ -49,7 +45,6 @@ import {
 } from "@workspace/api-zod";
 import {
   adminActivity,
-  appUsers,
   campaignClaimAttempts,
   campaignClaimTaskItems,
   campaignFundingMonitor,
@@ -68,10 +63,8 @@ import { BLOCKCHAIN_NETWORKS, requireBlockchainAdapter } from "../../lib/blockch
 import {
   DEFAULT_DISCOVERY_LABELS,
   DEFAULT_DISCOVERY_SECTIONS,
-  DEFAULT_DISCOVERY_WEIGHTS,
   getAdditionalNetworkForListing,
   getDiscoveryStatus,
-  isSectionKey,
   isUniqueAdditionalNetworkList,
   isValidRankingWeights,
   normalizeName,
@@ -197,14 +190,18 @@ function sortExpressions(
   settings: Awaited<ReturnType<typeof readDiscoverySettings>>,
   weights = settings.rankingWeights,
 ): SQL[] {
-  const sort = toDiscoverySort(params.sort);
+  const sectionSort = params.section
+    ? settings.sections.find((section) => section.key === params.section)?.sort
+    : undefined;
+  const sort = toDiscoverySort(params.sort ?? sectionSort);
+  const popularityScore = sql<number>`(${participantsExpr} + ${likesExpr} + ${visitorsExpr} + ${taskCompletionsExpr})`;
   const weightedScore = sql<number>`(
     ln(1 + (${participantsExpr})::numeric) * ${weights.participants}
     + ln(1 + (${likesExpr})::numeric) * ${weights.likes}
     + ln(1 + (${visitorsExpr})::numeric) * ${weights.uniqueVisitors}
     + ln(1 + (${taskCompletionsExpr})::numeric) * ${weights.completedTasks}
     + ln(1 + (${recentActivityExpr})::numeric) * ${weights.recentActivity}
-    + ln(1 + ((${participantsExpr}) + (${likesExpr}) + (${visitorsExpr}) + (${taskCompletionsExpr}))::numeric) * ${weights.popularity}
+    + ln(1 + (${popularityScore})::numeric) * ${weights.popularity}
     + CASE WHEN ${projects.isVerified} THEN ${weights.verifiedStatus} ELSE 0 END
   )`;
   const rewardFirst = desc(totalRewardExpr);
@@ -217,16 +214,21 @@ function sortExpressions(
   if (sort === "participants") return [desc(participantsExpr), earlierListing, rewardFirst];
   if (sort === "completions") return [desc(taskCompletionsExpr), earlierListing, rewardFirst];
   if (sort === "most_liked") return [desc(likesExpr), earlierListing, rewardFirst];
+  if (sort === "popular") return [desc(popularityScore), desc(likesExpr), earlierListing, rewardFirst];
   if (sort === "highest_rewards") return [desc(totalRewardExpr), earlierListing];
   if (sort === "lowest_rewards") return [asc(totalRewardExpr), earlierListing];
   if (sort === "hot") return [desc(recentActivityExpr), desc(likesExpr), earlierListing, rewardFirst];
   if (sort === "trending") return [desc(weightedScore), desc(recentActivityExpr), earlierListing, rewardFirst];
   if (sort === "featured") return [desc(projects.isFeatured), desc(weightedScore), earlierListing, rewardFirst];
+  if (settings.campaignSortMode === "manual") {
+    return [campaignManual, asc(projects.displayOrder), earlierListing, rewardFirst];
+  }
   if (settings.rankingMode === "manual") {
     return [asc(projects.displayOrder), campaignManual, earlierListing, rewardFirst];
   }
   if (settings.rankingMode === "hybrid") {
     return [
+      desc(projectCampaigns.isPinned),
       desc(projects.isPinned),
       asc(projects.displayOrder),
       desc(weightedScore),
@@ -234,7 +236,7 @@ function sortExpressions(
       rewardFirst,
     ];
   }
-  return [desc(weightedScore), earlierListing, rewardFirst];
+  return [desc(projects.isPinned), desc(projectCampaigns.isPinned), desc(weightedScore), earlierListing, rewardFirst];
 }
 
 function makeFilters(params: DiscoveryParams, settings: Awaited<ReturnType<typeof readDiscoverySettings>>, projectId?: string) {
@@ -419,7 +421,12 @@ function countValue(value: unknown): number {
   return Number.isFinite(numberValue) ? Math.max(0, Math.trunc(numberValue)) : 0;
 }
 
-function publicProjectSummary(project: typeof projects.$inferSelect, liked: boolean, likeCount: unknown) {
+function publicProjectSummary(
+  project: typeof projects.$inferSelect,
+  liked: boolean,
+  likeCount: unknown,
+  settings: Awaited<ReturnType<typeof readDiscoverySettings>>,
+) {
   const snapshot = project.publishedSnapshot;
   if (!snapshot) return null;
   return {
@@ -442,7 +449,7 @@ function publicProjectSummary(project: typeof projects.$inferSelect, liked: bool
     socialLinks: snapshot.socialLinks ?? [],
     isFeatured: project.isFeatured,
     isVerified: project.isVerified,
-    adminLabels: project.adminLabels,
+    adminLabels: project.adminLabels.filter((key) => settings.labels.some((label) => label.key === key && label.enabled)),
     likedByViewer: liked,
     likeCount: countValue(likeCount),
     listedAt: project.createdAt,
@@ -450,8 +457,12 @@ function publicProjectSummary(project: typeof projects.$inferSelect, liked: bool
   };
 }
 
-function makeCampaignItem(row: Awaited<ReturnType<typeof queryDiscoveryRows>>["rows"][number], liked: boolean) {
-  const projectSummary = publicProjectSummary(row.project, liked, row.likes);
+function makeCampaignItem(
+  row: Awaited<ReturnType<typeof queryDiscoveryRows>>["rows"][number],
+  liked: boolean,
+  settings: Awaited<ReturnType<typeof readDiscoverySettings>>,
+) {
+  const projectSummary = publicProjectSummary(row.project, liked, row.likes, settings);
   const snapshot = row.campaign.publishedSnapshot as Record<string, unknown> | null;
   if (!projectSummary || !snapshot) return null;
   const tasks = Array.isArray(snapshot.tasks) ? snapshot.tasks as typeof row.campaign.tasks : [];
@@ -466,10 +477,16 @@ function makeCampaignItem(row: Awaited<ReturnType<typeof queryDiscoveryRows>>["r
     status,
     funding: row.funding,
   });
+  const enabledManualLabels = new Set(settings.labels
+    .filter((label) => label.enabled && label.assignment === "manual")
+    .map((label) => label.key));
+  const enabledAutomaticLabels = new Set(settings.labels
+    .filter((label) => label.enabled && label.assignment === "automatic")
+    .map((label) => label.key));
   const manualLabels = [
     ...projectSummary.adminLabels,
     ...row.campaign.adminLabels,
-  ];
+  ].filter((key) => enabledManualLabels.has(key));
   const autoLabels = [
     row.airdropType === "testnet" ? "testnet" : null,
     row.airdropType === "mainnet" ? "mainnet" : null,
@@ -478,7 +495,7 @@ function makeCampaignItem(row: Awaited<ReturnType<typeof queryDiscoveryRows>>["r
     countValue(row.recentActivity) > 0 ? "hot" : null,
     countValue(row.recentActivity) > 0 && countValue(row.taskCompletions) > 0 ? "trending" : null,
     Date.now() - row.project.createdAt.getTime() <= 7 * 24 * 60 * 60 * 1000 ? "latest" : null,
-  ].filter((label): label is string => label !== null);
+  ].filter((label): label is string => label !== null && enabledAutomaticLabels.has(label));
 
   return {
     project: {
@@ -527,11 +544,7 @@ function publicProjectMetrics(rows: Awaited<ReturnType<typeof queryDiscoveryRows
   const first = selected[0];
   const total = (column: "participants" | "uniqueVisitors" | "likes" | "taskCompletions" | "successfulClaims") =>
     selected.reduce((sum, row) => sum + countValue(row[column]), 0);
-  const availableBalances = selected.flatMap((row) => row.funding?.remainingTokenBalance ? [row.funding.remainingTokenBalance] : []);
-  const allocated = selected.flatMap((row) => row.funding?.totalAllocatedTokens ? [row.funding.totalAllocatedTokens] : []);
   const distributed = selected.flatMap((row) => row.funding?.totalDistributedTokens ? [row.funding.totalDistributedTokens] : []);
-  const referralAccrued = selected.reduce((sum, row) => sum + countValue(row.campaign.id), 0); // replaced by live reward query below
-  const taskRewardAllocated = selected.flatMap((row) => row.funding?.totalAllocatedTokens ? [row.funding.totalAllocatedTokens] : []);
   return {
     projectId,
     participants: total("participants"),
@@ -539,10 +552,10 @@ function publicProjectMetrics(rows: Awaited<ReturnType<typeof queryDiscoveryRows
     likes: first ? countValue(first.likes) : 0,
     taskCompletions: total("taskCompletions"),
     successfulClaims: total("successfulClaims"),
-    taskRewardsAllocated: taskRewardAllocated.length ? sumTokenAmounts(taskRewardAllocated) : null,
-    referralRewardsAccrued: referralAccrued > 0 ? "0" : "0",
+    taskRewardsAllocated: null,
+    referralRewardsAccrued: null,
     totalRewardsClaimed: distributed.length ? sumTokenAmounts(distributed) : null,
-    remainingRewardBalance: availableBalances.length ? sumTokenAmounts(availableBalances) : null,
+    remainingRewardBalance: null,
     engagementLastSevenDays: selected.reduce((sum, row) => sum + countValue(row.recentActivity), 0),
     generatedAt: new Date(),
   };
@@ -557,7 +570,8 @@ async function getProjectAnalytics(projectId: string) {
   const summary = publicProjectMetrics(results.rows, projectId);
   const campaignIds = results.rows.map((row) => row.campaign.id);
   if (!campaignIds.length) return summary;
-  const [taskItems, referralRewards] = await Promise.all([
+  const recentSince = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const [taskItems, referralRewards, verifiedClaims, balances, recentCompletions, recentClaims, recentLikes] = await Promise.all([
     db.select({ rewardAmount: campaignClaimTaskItems.rewardAmount })
       .from(campaignClaimTaskItems)
       .innerJoin(campaignClaimAttempts, eq(campaignClaimTaskItems.attemptId, campaignClaimAttempts.id))
@@ -572,11 +586,49 @@ async function getProjectAnalytics(projectId: string) {
         inArray(campaignReferralRewards.campaignId, campaignIds),
         eq(campaignReferralRewards.status, "accrued"),
       )),
+    db.select({ rewardAmount: campaignClaimAttempts.rewardAmount })
+      .from(campaignClaimAttempts)
+      .where(and(
+        inArray(campaignClaimAttempts.campaignId, campaignIds),
+        eq(campaignClaimAttempts.status, "verified"),
+      )),
+    db.select({ remainingTokenBalance: campaignFundingMonitor.remainingTokenBalance })
+      .from(campaignFundingMonitor)
+      .where(and(
+        inArray(campaignFundingMonitor.campaignId, campaignIds),
+        isNotNull(campaignFundingMonitor.remainingTokenBalance),
+      )),
+    db.select({ value: count() })
+      .from(campaignTaskCompletions)
+      .innerJoin(projectCampaigns, eq(projectCampaigns.id, campaignTaskCompletions.campaignId))
+      .where(and(
+        eq(projectCampaigns.projectId, projectId),
+        gte(campaignTaskCompletions.completedAt, recentSince),
+      )),
+    db.select({ value: count() })
+      .from(campaignClaimAttempts)
+      .innerJoin(projectCampaigns, eq(projectCampaigns.id, campaignClaimAttempts.campaignId))
+      .where(and(
+        eq(projectCampaigns.projectId, projectId),
+        eq(campaignClaimAttempts.status, "verified"),
+        gte(campaignClaimAttempts.verifiedAt, recentSince),
+      )),
+    db.select({ value: count() }).from(projectLikes).where(and(
+      eq(projectLikes.projectId, projectId),
+      gte(projectLikes.createdAt, recentSince),
+    )),
   ]);
   return {
     ...summary,
-    taskRewardsAllocated: taskItems.length ? sumTokenAmounts(taskItems.map((row) => row.rewardAmount)) : summary.taskRewardsAllocated,
+    taskRewardsAllocated: taskItems.length ? sumTokenAmounts(taskItems.map((row) => row.rewardAmount)) : null,
     referralRewardsAccrued: referralRewards.length ? sumTokenAmounts(referralRewards.map((row) => row.rewardAmount)) : "0",
+    totalRewardsClaimed: verifiedClaims.length ? sumTokenAmounts(verifiedClaims.map((row) => row.rewardAmount)) : "0",
+    remainingRewardBalance: balances.length
+      ? sumTokenAmounts(balances.flatMap((row) => row.remainingTokenBalance ? [row.remainingTokenBalance] : []))
+      : null,
+    engagementLastSevenDays: Number(recentCompletions[0]?.value ?? 0)
+      + Number(recentClaims[0]?.value ?? 0)
+      + Number(recentLikes[0]?.value ?? 0),
   };
 }
 
@@ -607,7 +659,7 @@ router.get("/discover/campaigns", async (req, res): Promise<void> => {
   const result = await queryDiscoveryRows(parsed.data, settings, { viewerId: authUserId });
   res.json(ListDiscoveryCampaignsResponse.parse({
     items: result.rows.flatMap((row) => {
-      const item = makeCampaignItem(row, result.likedIds.has(row.project.id));
+      const item = makeCampaignItem(row, result.likedIds.has(row.project.id), settings);
       return item ? [item] : [];
     }),
     page: result.page,
@@ -632,21 +684,21 @@ router.get("/projects/:projectId", async (req, res): Promise<void> => {
   const paramsForRows = ListDiscoveryCampaignsQueryParams.parse({ page: 1, pageSize: 50 });
   const userId = getAuth(req).userId ?? undefined;
   const result = await queryDiscoveryRows(paramsForRows, settings, { projectId: project.id, viewerId: userId, all: true });
-  const summary = publicProjectSummary(project, result.likedIds.has(project.id), result.rows[0]?.likes ?? 0);
+  const summary = publicProjectSummary(project, result.likedIds.has(project.id), result.rows[0]?.likes ?? 0, settings);
   if (!summary) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
 
   const itemRows = result.rows.flatMap((row) => {
-    const item = makeCampaignItem(row, result.likedIds.has(row.project.id));
+    const item = makeCampaignItem(row, result.likedIds.has(row.project.id), settings);
     return item ? [item] : [];
   });
-  const metrics = publicProjectMetrics(result.rows, project.id);
+  const metrics = await getProjectAnalytics(project.id);
   res.json(GetPublicProjectDetailResponse.parse({
     project: {
       ...summary,
       adminLabels: [...new Set([
         ...summary.adminLabels,
-        ...(project.isFeatured ? ["featured"] : []),
-        ...(project.isVerified ? ["verified"] : []),
+        ...(project.isFeatured && settings.labels.some((label) => label.key === "featured" && label.enabled && label.assignment === "automatic") ? ["featured"] : []),
+        ...(project.isVerified && settings.labels.some((label) => label.key === "verified" && label.enabled && label.assignment === "automatic") ? ["verified"] : []),
       ])],
     },
     campaigns: itemRows,
@@ -713,34 +765,32 @@ router.put("/projects/:projectId/like", async (req, res): Promise<void> => {
   }));
 });
 
-router.get("/project-desk/projects/:projectId/analytics", async (req, res): Promise<void> => {
-  const params = GetMyProjectAnalyticsParams.safeParse(req.params);
-  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
-  const account = await requireAccount(req);
-  const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
-  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
-  if (account.clerkUserId !== project.ownerUserId && account.role !== "super_admin") {
-    throw new HttpError(403, "PROJECT_ANALYTICS_ACCESS_REQUIRED", "Only the project owner or Super Admin can view these analytics.");
-  }
-  res.json(GetMyProjectAnalyticsResponse.parse(await getProjectAnalytics(project.id)));
-});
-
 router.get("/admin/discovery/settings", async (req, res): Promise<void> => {
   await requireAdmin(req);
   const settings = await readDiscoverySettings();
+  const history = await db.select().from(discoveryRankingHistory)
+    .orderBy(desc(discoveryRankingHistory.createdAt))
+    .limit(10);
   res.json(GetAdminDiscoverySettingsResponse.parse({
     categories: settings.categories,
     sections: settings.sections,
     labels: settings.labels,
     additionalNetworks: settings.additionalNetworks,
     rankingMode: settings.rankingMode,
+    campaignSortMode: settings.campaignSortMode,
     rankingWeights: settings.rankingWeights,
-    rankingHistory: [],
+    rankingHistory: history.map((entry) => ({
+      id: entry.id,
+      mode: entry.mode,
+      projectCount: entry.projectCount,
+      createdAt: entry.createdAt,
+    })),
   }));
 });
 
 router.put("/admin/discovery/settings", async (req, res): Promise<void> => {
   const admin = await requireAdmin(req);
+  const previousSettings = await readDiscoverySettings();
   const parsed = UpdateAdminDiscoverySettingsBody.safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, "INVALID_DISCOVERY_SETTINGS", "Check categories, section order, labels, networks, and ranking weights.");
   const value = parsed.data;
@@ -750,12 +800,32 @@ router.put("/admin/discovery/settings", async (req, res): Promise<void> => {
   if (!isUniqueAdditionalNetworkList(value.additionalNetworks)) {
     throw new HttpError(409, "DUPLICATE_BLOCKCHAIN_NETWORK", "Additional network IDs and names must be unique and cannot duplicate a built-in network.");
   }
+  const requiredAddressFormats = {
+    evm: "evm_hex",
+    hyperliquid: "evm_hex",
+    solana: "solana_base58",
+    tron: "tron_base58",
+    bitcoin_utxo: "bitcoin_script",
+    stellar: "stellar_strkey",
+    near: "near_account",
+  } as const;
+  if (value.additionalNetworks.some((network) =>
+    network.addressFormat !== "network_specific"
+    && network.addressFormat !== requiredAddressFormats[network.family],
+  )) {
+    throw new HttpError(400, "INVALID_NETWORK_ADDRESS_FORMAT", "Select an address format that matches each network family.");
+  }
   const expectedSections = new Set(DEFAULT_DISCOVERY_SECTIONS.map((section) => section.key));
-  if (value.sections.length !== expectedSections.size || value.sections.some((section) => !expectedSections.has(section.key))) {
+  if (value.sections.length !== expectedSections.size
+    || new Set(value.sections.map((section) => section.key)).size !== expectedSections.size
+    || new Set(value.sections.map((section) => section.displayOrder)).size !== expectedSections.size
+    || value.sections.some((section) => !expectedSections.has(section.key))) {
     throw new HttpError(400, "INVALID_DISCOVERY_SECTIONS", "Keep one settings entry for each supported discovery section.");
   }
   const expectedLabels = new Set(DEFAULT_DISCOVERY_LABELS.map((label) => label.key));
-  if (value.labels.length !== expectedLabels.size || value.labels.some((label) => !expectedLabels.has(label.key))) {
+  if (value.labels.length !== expectedLabels.size
+    || new Set(value.labels.map((label) => label.key)).size !== expectedLabels.size
+    || value.labels.some((label) => !expectedLabels.has(label.key))) {
     throw new HttpError(400, "INVALID_DISCOVERY_LABELS", "Keep one settings entry for each supported discovery label.");
   }
   const categoryKeys = value.categories.map((category) => normalizeName(category));
@@ -767,33 +837,58 @@ router.put("/admin/discovery/settings", async (req, res): Promise<void> => {
     integrationStatus: "configuration_required" as const,
   }));
   const updatedAt = new Date();
-  await db.insert(platformSettings).values({
-    id: "primary",
-    discoveryCategories: value.categories.map((category) => category.trim()),
-    discoverySections: value.sections,
-    discoveryLabels: value.labels,
-    additionalNetworks,
-    projectRankingMode: value.rankingMode,
-    rankingWeights: value.rankingWeights,
-    updatedBy: admin.clerkUserId,
-    updatedAt,
-  }).onConflictDoUpdate({
-    target: platformSettings.id,
-    set: {
+  const rankingChanged = previousSettings.rankingMode !== value.rankingMode
+    || JSON.stringify(previousSettings.rankingWeights) !== JSON.stringify(value.rankingWeights);
+  await db.transaction(async (tx) => {
+    await tx.insert(platformSettings).values({
+      id: "primary",
       discoveryCategories: value.categories.map((category) => category.trim()),
       discoverySections: value.sections,
       discoveryLabels: value.labels,
       additionalNetworks,
       projectRankingMode: value.rankingMode,
+      campaignSortMode: value.campaignSortMode,
       rankingWeights: value.rankingWeights,
       updatedBy: admin.clerkUserId,
       updatedAt,
-    },
-  });
-  await db.insert(adminActivity).values({
-    actorUserId: admin.clerkUserId,
-    action: "discovery_settings_updated",
-    targetId: "primary",
+    }).onConflictDoUpdate({
+      target: platformSettings.id,
+      set: {
+        discoveryCategories: value.categories.map((category) => category.trim()),
+        discoverySections: value.sections,
+        discoveryLabels: value.labels,
+        additionalNetworks,
+        projectRankingMode: value.rankingMode,
+        campaignSortMode: value.campaignSortMode,
+        rankingWeights: value.rankingWeights,
+        updatedBy: admin.clerkUserId,
+        updatedAt,
+      },
+    });
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: "discovery_settings_updated",
+      targetId: "primary",
+    });
+    if (rankingChanged) {
+      const visibleProjects = await tx.select({
+        projectId: projects.id,
+        displayOrder: projects.displayOrder,
+        isPinned: projects.isPinned,
+      }).from(projects).where(and(
+        isNotNull(projects.publishedSnapshot),
+        eq(projects.isPubliclyVisible, true),
+        eq(projects.isEnabled, true),
+        eq(projects.isLocked, false),
+      )).orderBy(asc(projects.displayOrder), asc(projects.createdAt));
+      await tx.insert(discoveryRankingHistory).values({
+        mode: value.rankingMode,
+        projectCount: visibleProjects.length,
+        orderSnapshot: visibleProjects,
+        weightsSnapshot: value.rankingWeights,
+        actorUserId: admin.clerkUserId,
+      });
+    }
   });
   const history = await db.select().from(discoveryRankingHistory)
     .orderBy(desc(discoveryRankingHistory.createdAt))
@@ -804,6 +899,7 @@ router.put("/admin/discovery/settings", async (req, res): Promise<void> => {
     labels: value.labels,
     additionalNetworks,
     rankingMode: value.rankingMode,
+    campaignSortMode: value.campaignSortMode,
     rankingWeights: value.rankingWeights,
     rankingHistory: history.map((entry) => ({
       id: entry.id,
@@ -819,6 +915,7 @@ async function projectAnalyticsRows() {
     isNotNull(projects.publishedSnapshot),
     eq(projects.isPubliclyVisible, true),
     eq(projects.isEnabled, true),
+    eq(projects.isLocked, false),
   ));
   if (!visibleProjects.length) return [];
   const ids = visibleProjects.map((project) => project.id);
@@ -881,6 +978,7 @@ router.get("/admin/discovery/analytics", async (req, res): Promise<void> => {
     eq(projects.isPubliclyVisible, true),
     eq(projects.isEnabled, true),
     eq(projects.isLocked, false),
+    eq(projects.isLocked, false),
   ));
   const pendingProjects = await db.select({ value: count() }).from(projects).where(eq(projects.status, "review_pending"));
   const pendingCampaigns = await db.select({ value: count() }).from(projectCampaigns).where(eq(projectCampaigns.status, "review_pending"));
@@ -917,11 +1015,14 @@ router.get("/admin/discovery/analytics", async (req, res): Promise<void> => {
     if (snapshot.airdropType === "mainnet") statusCounts.mainnet += 1;
   }
   const rows = await projectAnalyticsRows();
-  const rank = (field: "participants" | "likes" | "taskCompletions" | "successfulClaims", first: keyof typeof rows[number], second: keyof typeof rows[number]) => {
-    void first;
-    void second;
+  const rank = (field: "participants" | "likes" | "taskCompletions" | "successfulClaims") => {
     return [...rows].sort((a, b) => b[field] - a[field] || a.projectName.localeCompare(b.projectName)).slice(0, 10);
   };
+  const mostPopular = [...rows].sort((a, b) =>
+    (b.participants + b.uniqueVisitors + b.likes + b.taskCompletions)
+      - (a.participants + a.uniqueVisitors + a.likes + a.taskCompletions)
+    || a.projectName.localeCompare(b.projectName),
+  ).slice(0, 10);
   const analyticsProject = (row: typeof rows[number]) => ({
     projectId: row.projectId,
     projectName: row.projectName,
@@ -932,7 +1033,7 @@ router.get("/admin/discovery/analytics", async (req, res): Promise<void> => {
     taskCompletions: row.taskCompletions,
     successfulClaims: row.successfulClaims,
   });
-  res.json(AdminDiscoveryAnalyticsResponse.parse({
+  res.json(GetAdminDiscoveryAnalyticsResponse.parse({
     listedProjects: publishedProjects.length,
     pendingApprovals: Number(pendingProjects[0]?.value ?? 0) + Number(pendingCampaigns[0]?.value ?? 0),
     upcomingAirdrops: statusCounts.upcoming,
@@ -943,9 +1044,9 @@ router.get("/admin/discovery/analytics", async (req, res): Promise<void> => {
     mainnetAirdrops: statusCounts.mainnet,
     featuredProjects: publishedProjects.filter((project) => project.isFeatured).length,
     claimActivity: Number(claims[0]?.value ?? 0),
-    mostPopular: rank("participants", "likes", "uniqueVisitors").map(analyticsProject),
-    mostLiked: rank("likes", "participants", "uniqueVisitors").map(analyticsProject),
-    highestParticipation: rank("participants", "taskCompletions", "successfulClaims").map(analyticsProject),
+    mostPopular: mostPopular.map(analyticsProject),
+    mostLiked: rank("likes").map(analyticsProject),
+    highestParticipation: rank("participants").map(analyticsProject),
     generatedAt: new Date(),
   }));
 });
@@ -1081,19 +1182,29 @@ router.patch("/admin/project-desk/projects/:projectId/discovery-settings", async
     throw new HttpError(409, "PROJECT_NOT_APPROVED", "A project needs an approved published version before it can be made public.");
   }
   const settings = await readDiscoverySettings();
-  const validKeys = new Set(settings.labels.map((label) => label.key));
+  const validKeys = new Set(settings.labels
+    .filter((label) => label.enabled && label.assignment === "manual")
+    .map((label) => label.key));
   if (parsed.data.adminLabels.some((label) => !validKeys.has(label))) {
     throw new HttpError(400, "INVALID_ADMIN_LABEL", "Choose labels currently configured by Admin.");
   }
-  const [updated] = await db.update(projects).set({
-    ...parsed.data,
-    updatedAt: new Date(),
-  }).where(eq(projects.id, project.id)).returning();
-  await db.insert(adminActivity).values({
-    actorUserId: admin.clerkUserId,
-    action: "project_discovery_controls_updated",
-    targetId: project.id,
+  const updated = await db.transaction(async (tx) => {
+    const [saved] = await tx.update(projects).set({
+      ...parsed.data,
+      updatedAt: new Date(),
+    }).where(and(
+      eq(projects.id, project.id),
+      eq(projects.updatedAt, project.updatedAt),
+    )).returning();
+    if (!saved) return null;
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: "project_discovery_controls_updated",
+      targetId: project.id,
+    });
+    return saved;
   });
+  if (!updated) throw new HttpError(409, "PROJECT_DISCOVERY_UPDATE_CONFLICT", "The project changed while Admin was editing its discovery settings. Refresh and try again.");
   res.json(UpdateAdminProjectDiscoverySettingsResponse.parse({
     projectId: updated.id,
     isPubliclyVisible: updated.isPubliclyVisible,
@@ -1114,34 +1225,68 @@ router.patch("/admin/project-desk/campaigns/:campaignId/discovery-settings", asy
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Only a published project-owner campaign can be updated here.");
   }
   const settings = await readDiscoverySettings();
-  const validKeys = new Set(settings.labels.map((label) => label.key));
+  const validKeys = new Set(settings.labels
+    .filter((label) => label.enabled && label.assignment === "manual")
+    .map((label) => label.key));
   if (parsed.data.adminLabels.some((label) => !validKeys.has(label))) {
     throw new HttpError(400, "INVALID_ADMIN_LABEL", "Choose labels currently configured by Admin.");
   }
   const snapshot = campaign.publishedSnapshot as Record<string, unknown>;
   const updatedSnapshot = { ...snapshot, airdropType: parsed.data.airdropType };
-  const [updated] = await db.update(projectCampaigns).set({
-    airdropType: parsed.data.airdropType,
-    statusOverride: parsed.data.statusOverride,
-    isPinned: parsed.data.isPinned,
-    displayOrder: parsed.data.displayOrder,
-    adminLabels: parsed.data.adminLabels,
-    publishedSnapshot: updatedSnapshot,
-    updatedAt: new Date(),
-  }).where(and(
-    eq(projectCampaigns.id, campaign.id),
-    eq(projectCampaigns.updatedAt, campaign.updatedAt),
-  )).returning();
-  if (!updated) throw new HttpError(409, "CAMPAIGN_DISCOVERY_UPDATE_CONFLICT", "The campaign changed while Admin was editing it. Refresh and try again.");
-  await db.insert(adminActivity).values({
-    actorUserId: admin.clerkUserId,
-    action: "campaign_discovery_controls_updated",
-    targetId: campaign.id,
+  const updated = await db.transaction(async (tx) => {
+    const ordered = await tx.select({ id: projectCampaigns.id }).from(projectCampaigns)
+      .where(and(
+        eq(projectCampaigns.isOfficial, false),
+        isNotNull(projectCampaigns.publishedSnapshot),
+      ))
+      .orderBy(asc(projectCampaigns.displayOrder), asc(projectCampaigns.createdAt));
+    const withoutTarget = ordered.map((item) => item.id).filter((id) => id !== campaign.id);
+    const insertionIndex = Math.max(0, Math.min(parsed.data.displayOrder, withoutTarget.length));
+    const orderedIds = [
+      ...withoutTarget.slice(0, insertionIndex),
+      campaign.id,
+      ...withoutTarget.slice(insertionIndex),
+    ];
+    for (const [displayOrder, campaignId] of orderedIds.entries()) {
+      if (campaignId === campaign.id) continue;
+      await tx.update(projectCampaigns).set({ displayOrder, updatedAt: new Date() })
+        .where(eq(projectCampaigns.id, campaignId));
+    }
+    const [saved] = await tx.update(projectCampaigns).set({
+      airdropType: parsed.data.airdropType,
+      statusOverride: parsed.data.statusOverride,
+      isEnabled: parsed.data.isEnabled,
+      isPinned: parsed.data.isPinned,
+      displayOrder: insertionIndex,
+      adminLabels: parsed.data.adminLabels,
+      publishedSnapshot: updatedSnapshot,
+      updatedAt: new Date(),
+    }).where(and(
+      eq(projectCampaigns.id, campaign.id),
+      eq(projectCampaigns.updatedAt, campaign.updatedAt),
+    )).returning();
+    if (!saved) return null;
+    await tx.insert(platformSettings).values({
+      id: "primary",
+      campaignSortMode: "manual",
+      updatedBy: admin.clerkUserId,
+    }).onConflictDoUpdate({
+      target: platformSettings.id,
+      set: { campaignSortMode: "manual", updatedBy: admin.clerkUserId, updatedAt: new Date() },
+    });
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: "campaign_discovery_controls_updated",
+      targetId: campaign.id,
+    });
+    return saved;
   });
+  if (!updated) throw new HttpError(409, "CAMPAIGN_DISCOVERY_UPDATE_CONFLICT", "The campaign changed while Admin was editing it. Refresh and try again.");
   res.json(UpdateAdminCampaignDiscoverySettingsResponse.parse({
     campaignId: updated.id,
     airdropType: updated.airdropType,
     statusOverride: updated.statusOverride,
+    isEnabled: updated.isEnabled,
     isPinned: updated.isPinned,
     displayOrder: updated.displayOrder,
     adminLabels: updated.adminLabels,

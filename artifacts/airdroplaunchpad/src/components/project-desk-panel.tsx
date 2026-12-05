@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowUpRight, Check, FileCheck2, FolderKanban, ImagePlus, LoaderCircle, Plus, ShieldCheck, UploadCloud } from 'lucide-react';
 import {
@@ -12,6 +12,7 @@ import { isValidTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@
 import FormErrorNotice from '@/components/form-error-notice';
 import { focusFormError } from '@/lib/form-validation';
 import { uploadSignedImage } from '@/lib/upload';
+import { resizeProjectImage } from '@/lib/project-image';
 import { CampaignFundingPanel } from '@/components/campaign-funding-panel';
 import SupportInbox from '@/components/support-inbox';
 
@@ -24,6 +25,17 @@ const asLocalDate = (value?: string) => {
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
+
+function LocalImagePreview({ file, kind }: { file: File | null; kind: 'logo' | 'banner' | 'gallery' }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    if (!file) { setSrc(''); return; }
+    const objectUrl = URL.createObjectURL(file);
+    setSrc(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+  return src ? <img src={src} alt={`${kind} preview`} className={kind === 'banner' ? 'mt-3 max-h-36 w-full rounded-lg object-cover' : 'mt-3 h-16 w-16 rounded-lg border border-border object-cover'} data-testid={`preview-project-${kind}`} /> : null;
+}
 
 type ListingFormProps = {
   initial?: ProjectRecord | null;
@@ -42,9 +54,14 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   const [bannerPath, setBannerPath] = useState(initial?.bannerPath ?? '');
   const [galleryPaths, setGalleryPaths] = useState<string[]>(initial?.projectImages ?? []);
   const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
+  const [processingImages, setProcessingImages] = useState(0);
   const [error, setError] = useState('');
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (processingImages) {
+      setError('Please wait for image preparation to finish before saving.');
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const data: ProjectInput = {
       name: String(form.get('name') ?? '').trim(),
@@ -86,8 +103,10 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       <span className="flex items-center gap-2 text-foreground"><ImagePlus className="h-4 w-4 text-primary" />{kind === 'logo' ? 'Project logo' : 'Project banner'} <span className="font-normal text-muted-foreground">· PNG, JPG or WebP · up to 5 MB</span></span>
       {current && !file && <span className="mt-2 block truncate font-mono text-[10px] font-normal text-primary">{current}</span>}
       {file && <span className="mt-2 block truncate font-mono text-[10px] font-normal text-primary">{file.name}</span>}
+      <LocalImagePreview file={file} kind={kind} />
       <input aria-label={kind === 'logo' ? 'Upload project logo' : 'Upload project banner'} data-testid={`input-project-${kind}`} className="mt-2 block w-full text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-secondary-foreground" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
         const next = event.target.files?.[0] ?? null;
+        const input = event.currentTarget;
         if (next && (!['image/png', 'image/jpeg', 'image/webp'].includes(next.type) || next.size > 5242880)) {
           const message = 'Choose a PNG, JPG or WebP image no larger than 5 MB.';
           setError(message);
@@ -95,11 +114,26 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
           event.currentTarget.value = '';
           return;
         }
+        if (!next) {
+          setFile(null);
+          setPath('');
+          setError('');
+          return;
+        }
+        setFile(null);
+        setProcessingImages((count) => count + 1);
         setError('');
-        event.currentTarget.setCustomValidity('');
-        setFile(next);
-        if (!next) setPath('');
+        void resizeProjectImage(next, kind).then((prepared) => {
+          setFile(prepared);
+          setPath('');
+          setError('');
+        }).catch((reason: unknown) => {
+          const message = reason instanceof Error ? reason.message : 'Image preparation failed. Please choose another image.';
+          setError(message);
+          input.value = '';
+        }).finally(() => setProcessingImages((count) => Math.max(0, count - 1)));
       }} />
+      {processingImages > 0 && <span role="status" className="mt-2 block text-[10px] font-normal text-primary">Preparing image preview and resizing if needed…</span>}
     </label>
   );
   const field = (key: keyof ProjectInput, title: string, required = false, type = 'text', placeholder = '') => (
@@ -119,6 +153,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
         <span className="flex items-center gap-2 text-foreground"><ImagePlus className="h-4 w-4 text-primary" />Project gallery <span className="font-normal text-muted-foreground">· up to 8 images</span></span>
         <input type="file" multiple accept="image/png,image/jpeg,image/webp" data-testid="input-project-gallery" className="mt-2 block w-full text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-secondary-foreground" onChange={(event) => {
           const selected = Array.from(event.target.files ?? []);
+          const input = event.currentTarget;
           const currentTotal = galleryPaths.length + galleryFiles.length;
           if (selected.some((file) => !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5_242_880) || selected.length + currentTotal > 8) {
             setError('Choose PNG, JPG or WebP images up to 5 MB each, with no more than 8 gallery images.');
@@ -126,10 +161,20 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
             return;
           }
           setError('');
-          setGalleryFiles((files) => [...files, ...selected]);
-          event.currentTarget.value = '';
+          setProcessingImages((count) => count + 1);
+          void Promise.all(selected.map((file) => resizeProjectImage(file, 'gallery'))).then((prepared) => {
+            setGalleryFiles((files) => [...files, ...prepared]);
+            setError('');
+          }).catch((reason: unknown) => {
+            setError(reason instanceof Error ? reason.message : 'One of the gallery images could not be prepared.');
+            input.value = '';
+          }).finally(() => {
+            setProcessingImages((count) => Math.max(0, count - 1));
+            input.value = '';
+          });
         }} />
-        <span className="mt-2 flex flex-wrap gap-2">{galleryPaths.map((path, index) => <span key={`${path}-${index}`} className="inline-flex items-center gap-2 rounded-md bg-secondary px-2 py-1 font-mono text-[9px] text-secondary-foreground">{path.split('/').at(-1)}<button type="button" aria-label={`Remove gallery image ${index + 1}`} onClick={() => setGalleryPaths((paths) => paths.filter((_, i) => i !== index))} data-testid={`button-remove-gallery-existing-${index}`}>×</button></span>)}{galleryFiles.map((file, index) => <span key={`${file.name}-${index}`} className="inline-flex items-center gap-2 rounded-md bg-primary/10 px-2 py-1 font-mono text-[9px] text-primary">{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setGalleryFiles((files) => files.filter((_, i) => i !== index))} data-testid={`button-remove-gallery-new-${index}`}>×</button></span>)}</span>
+        <span className="mt-2 flex flex-wrap gap-2">{galleryPaths.map((path, index) => <span key={`${path}-${index}`} className="inline-flex items-center gap-2 rounded-md bg-secondary px-2 py-1 font-mono text-[9px] text-secondary-foreground">{path.split('/').at(-1)}<button type="button" aria-label={`Remove gallery image ${index + 1}`} onClick={() => setGalleryPaths((paths) => paths.filter((_, i) => i !== index))} data-testid={`button-remove-gallery-existing-${index}`}>×</button></span>)}{galleryFiles.map((file, index) => <span key={`${file.name}-${index}`} className="inline-flex items-center gap-2 rounded-md bg-primary/10 px-2 py-1 font-mono text-[9px] text-primary"><LocalImagePreview file={file} kind="gallery" />{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setGalleryFiles((files) => files.filter((_, i) => i !== index))} data-testid={`button-remove-gallery-new-${index}`}>×</button></span>)}</span>
+        {processingImages > 0 && <span role="status" className="mt-2 block text-[10px] font-normal text-primary">Preparing selected images…</span>}
       </label>
     </div>
     <section className="rounded-xl border border-border/80 bg-background/50 p-4 sm:p-5">
@@ -149,7 +194,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
     </section>
     <label className={labelStyle}>Additional information <span className="font-normal">(optional)</span><textarea name="additionalInformation" maxLength={5000} defaultValue={initial?.additionalInformation ?? ''} className={`${control} min-h-20`} placeholder="Anything else reviewers should know" /></label>
     {error && <FormErrorNotice message={error} testId="alert-project-form" />}
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="max-w-lg text-[11px] leading-5 text-muted-foreground">Any edit to an approved listing returns for review. The currently approved version remains public until the revised listing is approved.</p><button type="submit" disabled={busy || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving listing…' : 'Save listing'}</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="max-w-lg text-[11px] leading-5 text-muted-foreground">Any edit to an approved listing returns for review. The currently approved version remains public until the revised listing is approved.</p><button type="submit" disabled={busy || processingImages > 0 || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy || processingImages > 0 ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{processingImages > 0 ? 'Preparing images…' : busy ? 'Saving listing…' : 'Save listing'}</button></div>
   </form>;
 }
 
