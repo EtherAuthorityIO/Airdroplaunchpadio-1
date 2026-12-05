@@ -5,7 +5,7 @@
   "scripts": {
     "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
     "build": "pnpm run typecheck && pnpm --filter @workspace/api-server run build && pnpm --filter @workspace/airdroplaunchpad run build",
-    "test": "pnpm --filter @workspace/api-server test && pnpm --filter @workspace/airdroplaunchpad test",
+    "test": "pnpm --filter @workspace/api-server test && pnpm --filter @workspace/airdroplaunchpad test && pnpm --filter @workspace/airdrop-mobile test",
     "check:secrets": "node scripts/src/check-repository.mjs",
     "verify:foundation": "node scripts/src/verify-foundation.mjs",
     "typecheck:libs": "tsc --build",
