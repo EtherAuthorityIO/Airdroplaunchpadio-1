@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CommunityActivityItemEventType = typeof CommunityActivityItemEventType[keyof typeof CommunityActivityItemEventType];
+export type CommunityActivityEventType = typeof CommunityActivityEventType[keyof typeof CommunityActivityEventType];
 
 
-export const CommunityActivityItemEventType = {
+export const CommunityActivityEventType = {
   user_joined: 'user_joined',
   task_completed: 'task_completed',
   referral_reward_accrued: 'referral_reward_accrued',

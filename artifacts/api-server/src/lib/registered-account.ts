@@ -10,7 +10,7 @@ import { HttpError } from "../middlewares/errors";
 import { normalizeEmailAddress } from "./email-address";
 import { isConfiguredSuperAdminEmail } from "./super-admin-bootstrap";
 import { attachReferralAttribution, ensureReferralLink } from "./referral-profile";
-import { countryNameFromCode, recordCommunityActivity } from "./community-activity";
+import { countryCodeFromName, countryNameFromCode, normalizeCountryCode, recordCommunityActivity } from "./community-activity";
 
 export interface VerifiedPrimaryEmail {
   email: string;
@@ -40,7 +40,8 @@ export async function syncRegisteredAccount(
   countryCode?: string,
 ): Promise<{ account: AppUser; referralAttribution: "none" | "attached" | "not_applied" }> {
   const verified = await getVerifiedPrimaryEmail(userId);
-  const countryName = countryCode === undefined ? null : countryNameFromCode(countryCode);
+  const normalizedCountryCode = countryCode === undefined ? null : normalizeCountryCode(countryCode);
+  const countryName = countryCode === undefined ? null : countryNameFromCode(normalizedCountryCode);
   if (countryCode !== undefined && !countryName) {
     throw new HttpError(400, "INVALID_COUNTRY", "Choose a valid country.");
   }
@@ -59,6 +60,9 @@ export async function syncRegisteredAccount(
             normalizedEmail: verified.normalizedEmail,
             emailVerifiedAt: existing.emailVerifiedAt ?? verified.verifiedAt,
             ...(existing.countryName === null && countryName ? { countryName } : {}),
+            ...(existing.countryCode === null && (countryCodeFromName(existing.countryName) ?? normalizedCountryCode)
+              ? { countryCode: countryCodeFromName(existing.countryName) ?? normalizedCountryCode }
+              : {}),
             ...(isBootstrapAccount ? { role: "super_admin" as const } : {}),
           })
           .where(eq(appUsers.clerkUserId, userId))
@@ -95,6 +99,7 @@ export async function syncRegisteredAccount(
         normalizedEmail: verified.normalizedEmail,
         emailVerifiedAt: verified.verifiedAt,
         countryName,
+        countryCode: normalizedCountryCode,
         role: isConfiguredSuperAdminEmail(verified.normalizedEmail) ? "super_admin" : "user",
       }).onConflictDoNothing().returning();
       if (!registered) {
@@ -105,6 +110,7 @@ export async function syncRegisteredAccount(
       await recordCommunityActivity(tx, {
         actorUserId: userId,
         countryName,
+        countryCode: normalizedCountryCode,
         eventType: "user_joined",
         campaignId: null,
         campaignName: null,

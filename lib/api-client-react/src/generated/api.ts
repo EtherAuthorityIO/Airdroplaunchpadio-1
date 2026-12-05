@@ -1746,7 +1746,7 @@ export const getListCommunityActivitiesUrl = () => {
 }
 
 /**
- * @summary List recent real community activity and current popup events
+ * @summary List recent real activity and popup settings for public display
  */
 export const listCommunityActivities = async ( options?: Parameters<typeof customFetch>[1]): Promise<CommunityActivityList> => {
 
@@ -1817,7 +1817,7 @@ export function useListCommunityActivities<TData = Awaited<ReturnType<typeof lis
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary List recent real community activity and current popup events
+ * @summary List recent real activity and popup settings for public display
  */
 
 export function useListCommunityActivities<TData = Awaited<ReturnType<typeof listCommunityActivities>>, TError = ErrorType<unknown>>(
@@ -1847,7 +1847,7 @@ export const getGetAdminCommunityActivitySettingsUrl = () => {
 }
 
 /**
- * @summary Get activity popup visibility and frequency settings
+ * @summary Get dynamic community activity popup controls
  */
 export const getAdminCommunityActivitySettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminCommunityActivitySettings> => {
 
@@ -1918,7 +1918,7 @@ export function useGetAdminCommunityActivitySettings<TData = Awaited<ReturnType<
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Get activity popup visibility and frequency settings
+ * @summary Get dynamic community activity popup controls
  */
 
 export function useGetAdminCommunityActivitySettings<TData = Awaited<ReturnType<typeof getAdminCommunityActivitySettings>>, TError = ErrorType<ApiError>>(
@@ -1948,7 +1948,7 @@ export const getUpdateAdminCommunityActivitySettingsUrl = () => {
 }
 
 /**
- * @summary Update public activity visibility and frequency
+ * @summary Update dynamic community activity popup controls
  */
 export const updateAdminCommunityActivitySettings = async (updateAdminCommunityActivitySettingsRequest: UpdateAdminCommunityActivitySettingsRequest, options?: Parameters<typeof customFetch>[1]): Promise<AdminCommunityActivitySettings> => {
 
@@ -2014,7 +2014,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateAdminCommunityActivitySettingsMutationVariables = {data: BodyType<UpdateAdminCommunityActivitySettingsRequest>}
 
     /**
- * @summary Update public activity visibility and frequency
+ * @summary Update dynamic community activity popup controls
  */
 export const useUpdateAdminCommunityActivitySettings = <TError = ErrorType<ApiError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminCommunityActivitySettings>>, TError,UpdateAdminCommunityActivitySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}

@@ -107,6 +107,57 @@ test("versioned migrations install cleanly and constraints reject invalid record
     assert.equal(officialSetting.rows[0].campaign_id, null);
     assert.equal(officialSetting.rows[0].website, "");
     assert.deepEqual(officialSetting.rows[0].social_links, []);
+    const communitySettings = await client.query<{
+      public_enabled: boolean;
+      notifications_per_minute: number;
+      enabled_event_types: string[];
+      minimum_interval_seconds: number;
+      popup_duration_seconds: number;
+      max_simultaneous_popups: number;
+    }>(
+      `INSERT INTO community_activity_settings (id) VALUES ('primary')
+       RETURNING public_enabled, notifications_per_minute, enabled_event_types,
+         minimum_interval_seconds, popup_duration_seconds, max_simultaneous_popups`,
+    );
+    assert.equal(communitySettings.rows[0].public_enabled, true);
+    assert.equal(communitySettings.rows[0].notifications_per_minute, 1);
+    assert.equal(communitySettings.rows[0].minimum_interval_seconds, 20);
+    assert.equal(communitySettings.rows[0].popup_duration_seconds, 5);
+    assert.equal(communitySettings.rows[0].max_simultaneous_popups, 1);
+    assert.equal(communitySettings.rows[0].enabled_event_types.length, 6);
+    await client.query("SAVEPOINT invalid_activity_settings");
+    await assert.rejects(
+      client.query("UPDATE community_activity_settings SET minimum_interval_seconds=0 WHERE id='primary'"),
+      (error: { code?: string }) => error.code === "23514",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT invalid_activity_settings");
+    await client.query("SAVEPOINT invalid_activity_duration");
+    await assert.rejects(
+      client.query("UPDATE community_activity_settings SET popup_duration_seconds=8 WHERE id='primary'"),
+      (error: { code?: string }) => error.code === "23514",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT invalid_activity_duration");
+    await client.query("SAVEPOINT invalid_activity_concurrency");
+    await assert.rejects(
+      client.query("UPDATE community_activity_settings SET max_simultaneous_popups=4 WHERE id='primary'"),
+      (error: { code?: string }) => error.code === "23514",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT invalid_activity_concurrency");
+    await client.query("SAVEPOINT invalid_user_country_code");
+    await assert.rejects(
+      client.query("UPDATE app_users SET country_code='IND' WHERE clerk_user_id='legacy-owner'"),
+      (error: { code?: string }) => error.code === "23514",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT invalid_user_country_code");
+    await client.query("SAVEPOINT invalid_activity_country_code");
+    await assert.rejects(
+      client.query(
+        `INSERT INTO community_activities (event_type, country_code)
+         VALUES ('user_joined', 'IND')`,
+      ),
+      (error: { code?: string }) => error.code === "23514",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT invalid_activity_country_code");
 
     const officialTasks = [{
       id: "a6b0eef8-13cf-45e1-85d0-fbe34fb4eaf8",

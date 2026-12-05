@@ -26,55 +26,157 @@ const activity = {
   eventType: 'user_joined',
   message: 'Someone joined from India.',
   countryName: 'India',
+  countryCode: 'IN',
   createdAt: '2026-11-29T10:00:00.000Z',
+};
+const secondActivity = {
+  ...activity,
+  id: '2b236c2d-35d9-4b9b-bd86-26f23333d999',
+  eventType: 'task_completed',
+  message: 'Someone completed a campaign task.',
+  countryName: null,
+  countryCode: null,
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.sessionStorage.clear();
   mocks.activityQuery = {
-    data: { publicEnabled: true, notificationsPerMinute: 1, popupDurationSeconds: 5, items: [activity], popupEvents: [activity] },
+    data: {
+      publicEnabled: true, notificationsPerMinute: 1, minimumIntervalSeconds: 20,
+      popupDurationSeconds: 5, maxSimultaneousPopups: 1,
+      items: [activity], popupEvents: [activity],
+    },
     isLoading: false, isError: false, isFetching: false, refetch: vi.fn(),
   };
   mocks.settingsQuery = {
-    data: { publicEnabled: true, notificationsPerMinute: 1, popupDurationSeconds: 5 },
+    data: {
+      publicEnabled: true,
+      notificationsPerMinute: 1,
+      enabledEventTypes: ['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'],
+      minimumIntervalSeconds: 20,
+      popupDurationSeconds: 5,
+      maxSimultaneousPopups: 1,
+    },
     isLoading: false, isError: false, isFetching: false, refetch: vi.fn(),
   };
 });
 
-test('shows the latest activity and removes a popup after exactly five seconds', () => {
+test('shows a flagged popup, allows dismissal, and removes it after the configured duration', () => {
   vi.useFakeTimers();
   try {
     render(<CommunityActivityStream />);
     expect(screen.getAllByText('Someone joined from India.').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('img', { name: 'Country: India' }).length).toBeGreaterThan(0);
     expect(screen.getByTestId(`community-activity-popup-${activity.id}`)).toBeVisible();
     act(() => vi.advanceTimersByTime(4_999));
     expect(screen.getByTestId(`community-activity-popup-${activity.id}`)).toBeVisible();
     act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByTestId(`community-activity-popup-${activity.id}`)).toHaveClass('animate-out');
+    act(() => vi.advanceTimersByTime(180));
     expect(screen.queryByTestId(`community-activity-popup-${activity.id}`)).not.toBeInTheDocument();
   } finally {
     vi.useRealTimers();
   }
 });
 
-test('the Admin rate selector and public visibility switch save real settings', () => {
+test('dismiss button closes and the activity is not shown again after navigation', () => {
+  vi.useFakeTimers();
+  try {
+    const view = render(<CommunityActivityStream />);
+    fireEvent.click(screen.getByTestId(`button-dismiss-community-popup-${activity.id}`));
+    act(() => vi.advanceTimersByTime(180));
+    expect(screen.queryByTestId(`community-activity-popup-${activity.id}`)).not.toBeInTheDocument();
+    view.unmount();
+    render(<CommunityActivityStream />);
+    expect(screen.queryByTestId(`community-activity-popup-${activity.id}`)).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('queues published activities and honors the simultaneous display limit', () => {
+  vi.useFakeTimers();
+  try {
+    mocks.activityQuery = {
+      data: {
+        publicEnabled: true,
+        notificationsPerMinute: 3,
+        minimumIntervalSeconds: 1,
+        popupDurationSeconds: 7,
+        maxSimultaneousPopups: 2,
+        items: [activity, secondActivity],
+        popupEvents: [activity, secondActivity],
+      },
+      isLoading: false, isError: false, isFetching: false, refetch: vi.fn(),
+    };
+    render(<CommunityActivityStream />);
+    expect(screen.getByTestId(`community-activity-popup-${activity.id}`)).toBeVisible();
+    expect(screen.queryByTestId(`community-activity-popup-${secondActivity.id}`)).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(screen.getByTestId(`community-activity-popup-${secondActivity.id}`)).toBeVisible();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('the Admin form saves every configured activity control', async () => {
   mocks.update.mockImplementation((_input, callbacks) => {
-    callbacks.onSuccess({ publicEnabled: false, notificationsPerMinute: 3, popupDurationSeconds: 5 });
+    callbacks.onSuccess({
+      publicEnabled: false,
+      notificationsPerMinute: 3,
+      enabledEventTypes: ['user_joined', 'claim_verified'],
+      minimumIntervalSeconds: 12,
+      popupDurationSeconds: 7,
+      maxSimultaneousPopups: 2,
+    });
   });
   render(<AdminCommunityActivityPanel />);
   fireEvent.click(screen.getByTestId('switch-public-community-activity'));
+  fireEvent.click(screen.getByTestId('checkbox-community-event-task_completed'));
   fireEvent.change(screen.getByTestId('select-community-activity-rate'), { target: { value: '3' } });
+  fireEvent.change(screen.getByTestId('range-community-activity-interval'), { target: { value: '12' } });
+  fireEvent.change(screen.getByTestId('select-community-activity-duration'), { target: { value: '7' } });
+  fireEvent.change(screen.getByTestId('select-community-activity-concurrency'), { target: { value: '2' } });
   fireEvent.submit(screen.getByTestId('form-admin-community-activity'));
 
   expect(mocks.update).toHaveBeenCalledWith(
-    { data: { publicEnabled: false, notificationsPerMinute: 3 } },
+    { data: {
+      publicEnabled: false,
+      notificationsPerMinute: 3,
+      enabledEventTypes: ['user_joined', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'],
+      minimumIntervalSeconds: 12,
+      popupDurationSeconds: 7,
+      maxSimultaneousPopups: 2,
+    } },
     expect.objectContaining({ onSuccess: expect.any(Function), onError: expect.any(Function) }),
   );
-  expect(screen.getByTestId('text-community-activity-duration')).toHaveTextContent('5 seconds · fixed');
+  expect(await screen.findByTestId('status-admin-community-activity')).toHaveTextContent('settings saved');
 });
 
-test('public feed still shows stored activities while pop-ups are disabled', () => {
+test('the Admin form displays safe server error details and a copy action', async () => {
+  mocks.update.mockImplementation((_input, callbacks) => {
+    callbacks.onError({ data: { error: { message: 'Settings database unavailable', code: 'SETTINGS_UNAVAILABLE', requestId: 'request-123' } } });
+  });
+  render(<AdminCommunityActivityPanel />);
+  fireEvent.submit(screen.getByTestId('form-admin-community-activity'));
+  expect(await screen.findByTestId('error-details-admin-community-activity')).toHaveTextContent('Settings database unavailable');
+  expect(screen.getByTestId('error-details-admin-community-activity')).toHaveTextContent('Code: SETTINGS_UNAVAILABLE');
+  fireEvent.click(screen.getByTestId('button-copy-admin-community-activity-error'));
+  expect(await screen.findByRole('status')).toHaveTextContent(/copied|copy unavailable/i);
+});
+
+test('public feed still shows recorded activities while pop-ups are disabled', () => {
   mocks.activityQuery = {
-    data: { publicEnabled: false, notificationsPerMinute: 1, popupDurationSeconds: 5, items: [activity], popupEvents: [] },
+    data: {
+      publicEnabled: false,
+      notificationsPerMinute: 1,
+      minimumIntervalSeconds: 20,
+      popupDurationSeconds: 5,
+      maxSimultaneousPopups: 1,
+      items: [activity],
+      popupEvents: [],
+    },
     isLoading: false, isError: false, isFetching: false, refetch: vi.fn(),
   };
   render(<CommunityActivityStream />);
@@ -82,3 +184,19 @@ test('public feed still shows stored activities while pop-ups are disabled', () 
   expect(screen.getByText('Pop-ups paused')).toBeVisible();
   expect(screen.queryByTestId(`community-activity-popup-${activity.id}`)).not.toBeInTheDocument();
 });
+
+test('applies dynamically configured six-second duration', () => {
+  vi.useFakeTimers();
+  try {
+    mocks.activityQuery.data.popupDurationSeconds = 6;
+    render(<CommunityActivityStream />);
+    expect(screen.getByTestId(`community-activity-popup-${activity.id}`)).toBeVisible();
+    act(() => vi.advanceTimersByTime(6_000));
+    expect(screen.getByTestId(`community-activity-popup-${activity.id}`)).toHaveClass('animate-out');
+    act(() => vi.advanceTimersByTime(180));
+    expect(screen.queryByTestId(`community-activity-popup-${activity.id}`)).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+

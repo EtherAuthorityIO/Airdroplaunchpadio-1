@@ -5,11 +5,11 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
-import type { CommunityActivityItemEventType } from './communityActivityItemEventType';
+import type { CommunityActivityEventType } from './communityActivityEventType';
 
 export interface CommunityActivityItem {
   id: string;
-  eventType: CommunityActivityItemEventType;
+  eventType: CommunityActivityEventType;
   /** @maxLength 500 */
   message: string;
   /**
@@ -17,5 +17,10 @@ export interface CommunityActivityItem {
      * @nullable
      */
   countryName: string | null;
+  /**
+     * @nullable
+     * @pattern ^[A-Z]{2}$
+     */
+  countryCode: string | null;
   createdAt: Date;
 }

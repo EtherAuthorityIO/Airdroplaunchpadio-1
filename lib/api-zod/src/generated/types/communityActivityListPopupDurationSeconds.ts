@@ -11,4 +11,6 @@ export type CommunityActivityListPopupDurationSeconds = typeof CommunityActivity
 
 export const CommunityActivityListPopupDurationSeconds = {
   NUMBER_5: 5,
+  NUMBER_6: 6,
+  NUMBER_7: 7,
 } as const;

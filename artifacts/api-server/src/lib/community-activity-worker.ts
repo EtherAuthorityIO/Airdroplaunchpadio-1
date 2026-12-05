@@ -16,7 +16,11 @@ export async function dispatchCommunityActivityPopups(now = new Date()): Promise
     const [settings] = await tx.select().from(communityActivitySettings)
       .where(eq(communityActivitySettings.id, "primary"))
       .limit(1);
-    const pending = await tx.select({ id: communityActivities.id })
+    const pending = await tx.select({
+      id: communityActivities.id,
+      eventType: communityActivities.eventType,
+      createdAt: communityActivities.createdAt,
+    })
       .from(communityActivities)
       .where(eq(communityActivities.popupStatus, "pending"))
       .orderBy(asc(communityActivities.createdAt))
@@ -37,13 +41,43 @@ export async function dispatchCommunityActivityPopups(now = new Date()): Promise
         eq(communityActivities.popupStatus, "published"),
         gte(communityActivities.popupPublishedAt, new Date(now.getTime() - WINDOW_MS)),
       ));
+    const [latestPublished] = await tx.select({ publishedAt: communityActivities.popupPublishedAt })
+      .from(communityActivities)
+      .where(and(
+        eq(communityActivities.popupStatus, "published"),
+        gte(communityActivities.popupPublishedAt, new Date(now.getTime() - WINDOW_MS)),
+      ))
+      .orderBy(sql`${communityActivities.popupPublishedAt} DESC`)
+      .limit(1);
+    const activeSince = new Date(now.getTime() - (settings?.popupDurationSeconds ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.popupDurationSeconds) * 1_000);
+    const [activeCount] = await tx.select({ total: count() })
+      .from(communityActivities)
+      .where(and(
+        eq(communityActivities.popupStatus, "published"),
+        gte(communityActivities.popupPublishedAt, activeSince),
+      ));
     const { publishCount, skipCount } = planPopupBatch({
       pendingCount: pending.length,
       publishedInLastMinute: Number(publishedCount?.total ?? 0),
       notificationsPerMinute: settings?.notificationsPerMinute ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.notificationsPerMinute,
+      pendingEventTypes: pending.map((event) => event.eventType),
+      enabledEventTypes: settings?.enabledEventTypes ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes,
+      lastPublishedAt: latestPublished?.publishedAt,
+      now,
+      minimumIntervalSeconds: settings?.minimumIntervalSeconds ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
+      activePopupCount: Number(activeCount?.total ?? 0),
+      maxSimultaneousPopups: settings?.maxSimultaneousPopups ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
     });
-    const publishIds = pending.slice(0, publishCount).map((event) => event.id);
-    const skipIds = pending.slice(publishCount, publishCount + skipCount).map((event) => event.id);
+    const enabledTypes = new Set(settings?.enabledEventTypes ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes);
+    const eligiblePending = pending.filter((event) => enabledTypes.has(event.eventType as (typeof DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes)[number]));
+    const publishIds = eligiblePending.slice(0, publishCount).map((event) => event.id);
+    const skipIds = pending
+      .filter((event) => !enabledTypes.has(event.eventType as (typeof DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes)[number]))
+      .map((event) => event.id);
+    if (skipCount > 0) {
+      const additionalSkipIds = eligiblePending.slice(publishCount, publishCount + skipCount - skipIds.length).map((event) => event.id);
+      skipIds.push(...additionalSkipIds);
+    }
     if (publishIds.length) {
       await tx.update(communityActivities)
         .set({ popupStatus: "published", popupPublishedAt: now })

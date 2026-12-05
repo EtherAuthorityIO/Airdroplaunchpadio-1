@@ -5,11 +5,20 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminCommunityActivitySettingsMaxSimultaneousPopups } from './adminCommunityActivitySettingsMaxSimultaneousPopups';
 import type { AdminCommunityActivitySettingsNotificationsPerMinute } from './adminCommunityActivitySettingsNotificationsPerMinute';
 import type { AdminCommunityActivitySettingsPopupDurationSeconds } from './adminCommunityActivitySettingsPopupDurationSeconds';
+import type { CommunityActivityEventType } from './communityActivityEventType';
 
 export interface AdminCommunityActivitySettings {
   publicEnabled: boolean;
   notificationsPerMinute: AdminCommunityActivitySettingsNotificationsPerMinute;
+  enabledEventTypes: CommunityActivityEventType[];
+  /**
+     * @minimum 1
+     * @maximum 60
+     */
+  minimumIntervalSeconds: number;
   popupDurationSeconds: AdminCommunityActivitySettingsPopupDurationSeconds;
+  maxSimultaneousPopups: AdminCommunityActivitySettingsMaxSimultaneousPopups;
 }

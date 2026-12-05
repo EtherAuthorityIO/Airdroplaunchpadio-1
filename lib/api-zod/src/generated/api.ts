@@ -355,18 +355,22 @@ export const MarkNotificationReadResponse = zod.object({
 
 
 /**
- * @summary List recent real community activity and current popup events
+ * @summary List recent real activity and popup settings for public display
  */
+export const listCommunityActivitiesResponseMinimumIntervalSecondsMax = 60;
+
 export const listCommunityActivitiesResponseItemsItemMessageMax = 500;
 
 export const listCommunityActivitiesResponseItemsItemCountryNameMax = 120;
 
+export const listCommunityActivitiesResponseItemsItemCountryCodeRegExp = new RegExp('^[A-Z]{2}$');
 export const listCommunityActivitiesResponseItemsMax = 20;
 
 export const listCommunityActivitiesResponsePopupEventsItemMessageMax = 500;
 
 export const listCommunityActivitiesResponsePopupEventsItemCountryNameMax = 120;
 
+export const listCommunityActivitiesResponsePopupEventsItemCountryCodeRegExp = new RegExp('^[A-Z]{2}$');
 export const listCommunityActivitiesResponsePopupEventsMax = 3;
 
 
@@ -374,12 +378,15 @@ export const listCommunityActivitiesResponsePopupEventsMax = 3;
 export const ListCommunityActivitiesResponse = zod.object({
   "publicEnabled": zod.boolean(),
   "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
-  "popupDurationSeconds": zod.literal(5),
+  "minimumIntervalSeconds": zod.int().min(1).max(listCommunityActivitiesResponseMinimumIntervalSecondsMax),
+  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6),zod.literal(7)]),
+  "maxSimultaneousPopups": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
   "items": zod.array(zod.object({
   "id": zod.uuid(),
   "eventType": zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified']),
   "message": zod.string().max(listCommunityActivitiesResponseItemsItemMessageMax),
   "countryName": zod.string().max(listCommunityActivitiesResponseItemsItemCountryNameMax).nullable(),
+  "countryCode": zod.string().regex(listCommunityActivitiesResponseItemsItemCountryCodeRegExp).nullable(),
   "createdAt": zod.coerce.date()
 })).max(listCommunityActivitiesResponseItemsMax),
   "popupEvents": zod.array(zod.object({
@@ -387,33 +394,56 @@ export const ListCommunityActivitiesResponse = zod.object({
   "eventType": zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified']),
   "message": zod.string().max(listCommunityActivitiesResponsePopupEventsItemMessageMax),
   "countryName": zod.string().max(listCommunityActivitiesResponsePopupEventsItemCountryNameMax).nullable(),
+  "countryCode": zod.string().regex(listCommunityActivitiesResponsePopupEventsItemCountryCodeRegExp).nullable(),
   "createdAt": zod.coerce.date()
 })).max(listCommunityActivitiesResponsePopupEventsMax)
 })
 
 
 /**
- * @summary Get activity popup visibility and frequency settings
+ * @summary Get dynamic community activity popup controls
  */
+export const getAdminCommunityActivitySettingsResponseMinimumIntervalSecondsMax = 60;
+
+
+
 export const GetAdminCommunityActivitySettingsResponse = zod.object({
   "publicEnabled": zod.boolean(),
   "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
-  "popupDurationSeconds": zod.literal(5)
+  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'])),
+  "minimumIntervalSeconds": zod.int().min(1).max(getAdminCommunityActivitySettingsResponseMinimumIntervalSecondsMax),
+  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6),zod.literal(7)]),
+  "maxSimultaneousPopups": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)])
 })
 
 
 /**
- * @summary Update public activity visibility and frequency
+ * @summary Update dynamic community activity popup controls
  */
+export const updateAdminCommunityActivitySettingsBodyMinimumIntervalSecondsMax = 60;
+
+
+
 export const UpdateAdminCommunityActivitySettingsBody = zod.object({
   "publicEnabled": zod.boolean(),
-  "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)])
+  "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
+  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'])),
+  "minimumIntervalSeconds": zod.int().min(1).max(updateAdminCommunityActivitySettingsBodyMinimumIntervalSecondsMax),
+  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6),zod.literal(7)]),
+  "maxSimultaneousPopups": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)])
 })
+
+export const updateAdminCommunityActivitySettingsResponseMinimumIntervalSecondsMax = 60;
+
+
 
 export const UpdateAdminCommunityActivitySettingsResponse = zod.object({
   "publicEnabled": zod.boolean(),
   "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
-  "popupDurationSeconds": zod.literal(5)
+  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'])),
+  "minimumIntervalSeconds": zod.int().min(1).max(updateAdminCommunityActivitySettingsResponseMinimumIntervalSecondsMax),
+  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6),zod.literal(7)]),
+  "maxSimultaneousPopups": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)])
 })
 
 

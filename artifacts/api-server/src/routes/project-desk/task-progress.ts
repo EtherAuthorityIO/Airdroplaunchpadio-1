@@ -259,6 +259,7 @@ router.post("/project-desk/campaigns/:campaignId/tasks/:taskId/completion", asyn
     await recordCommunityActivity(tx, {
       actorUserId: account.clerkUserId,
       countryName: account.countryName,
+      countryCode: account.countryCode,
       eventType: "task_completed",
       campaignId: campaign.id,
       campaignName,
@@ -279,6 +280,7 @@ router.post("/project-desk/campaigns/:campaignId/tasks/:taskId/completion", asyn
       await recordCommunityActivity(tx, {
         actorUserId: account.clerkUserId,
         countryName: account.countryName,
+        countryCode: account.countryCode,
         eventType: "referral_reward_accrued",
         campaignId: campaign.id,
         campaignName,

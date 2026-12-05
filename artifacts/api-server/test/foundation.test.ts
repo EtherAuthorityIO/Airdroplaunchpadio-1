@@ -248,11 +248,13 @@ test("public footer returns only configured links and keeps support actions avai
   assert.equal(response.body.telegramSupportUrl, null);
   assert.equal(typeof response.body.footerText, "string");
 });
-test("public community activity returns no more than twenty real records with fixed popup timing", async () => {
+test("public community activity returns real records with validated popup controls", async () => {
   const response = await request(app).get("/api/community/activities").expect(200);
   assert.equal(typeof response.body.publicEnabled, "boolean");
-  assert.equal(response.body.popupDurationSeconds, 5);
   assert.ok([1, 2, 3].includes(response.body.notificationsPerMinute));
+  assert.ok(response.body.minimumIntervalSeconds >= 1 && response.body.minimumIntervalSeconds <= 60);
+  assert.ok([5, 6, 7].includes(response.body.popupDurationSeconds));
+  assert.ok([1, 2, 3].includes(response.body.maxSimultaneousPopups));
   assert.ok(Array.isArray(response.body.items));
   assert.ok(response.body.items.length <= 20);
   assert.ok(Array.isArray(response.body.popupEvents));
@@ -260,6 +262,7 @@ test("public community activity returns no more than twenty real records with fi
   for (const item of [...response.body.items, ...response.body.popupEvents]) {
     assert.equal("actorUserId" in item, false);
     assert.equal("email" in item, false);
+    assert.equal(item.countryCode === null || /^[A-Z]{2}$/.test(item.countryCode), true);
   }
 });
 test("community activity settings require an Admin session", async () => {

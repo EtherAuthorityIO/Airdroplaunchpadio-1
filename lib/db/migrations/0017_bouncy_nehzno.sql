@@ -1,0 +1,2 @@
+ALTER TABLE "app_users" ADD CONSTRAINT "app_users_country_code_valid" CHECK ("app_users"."country_code" IS NULL OR "app_users"."country_code" ~ '^[A-Z]{2}$');--> statement-breakpoint
+ALTER TABLE "community_activities" ADD CONSTRAINT "community_activity_country_code_valid" CHECK ("community_activities"."country_code" IS NULL OR "community_activities"."country_code" ~ '^[A-Z]{2}$');

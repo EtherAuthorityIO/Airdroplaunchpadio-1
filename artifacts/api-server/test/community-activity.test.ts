@@ -1,10 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { UpdateAdminCommunityActivitySettingsBody } from "@workspace/api-zod";
 import {
   COMMUNITY_ACTIVITY_MAX_PER_MINUTE,
-  COMMUNITY_ACTIVITY_POPUP_SECONDS,
+  countryCodeFromName,
   countryNameFromCode,
   formatCommunityActivity,
+  normalizeCountryCode,
   planPopupBatch,
 } from "../src/lib/community-activity";
 
@@ -13,6 +15,11 @@ test("country codes normalize to display names and invalid regions are rejected"
   assert.equal(countryNameFromCode("KR"), "South Korea");
   assert.equal(countryNameFromCode("??"), null);
   assert.equal(countryNameFromCode("ZZ"), null);
+  assert.equal(normalizeCountryCode("in"), "IN");
+  assert.equal(normalizeCountryCode("ZZ"), null);
+  assert.equal(countryCodeFromName("India"), "IN");
+  assert.equal(countryCodeFromName("South Korea"), "KR");
+  assert.equal(countryCodeFromName("Unknown"), null);
 });
 
 test("community activity messages are privacy-safe and grounded in recorded event types", () => {
@@ -30,24 +37,79 @@ test("community activity messages are privacy-safe and grounded in recorded even
     tokenSymbol: "ALC",
     amount: "200",
   }), "Someone from India completed a campaign task in ALC Launch.");
-  assert.equal(COMMUNITY_ACTIVITY_POPUP_SECONDS, 5);
 });
 
-test("popup dispatch enforces one to three events per rolling minute and skips excess", () => {
-  assert.equal(COMMUNITY_ACTIVITY_MAX_PER_MINUTE, 3);
+test("popup dispatch skips activity types disabled by Admin", () => {
   assert.deepEqual(planPopupBatch({
-    pendingCount: 4,
+    pendingCount: 3,
+    pendingEventTypes: ["user_joined", "task_completed", "claim_verified"],
+    enabledEventTypes: ["user_joined"],
     publishedInLastMinute: 0,
+    notificationsPerMinute: 3,
+    minimumIntervalSeconds: 1,
+    maxSimultaneousPopups: 3,
+  }), { publishCount: 1, skipCount: 2, waitCount: 0, disabledCount: 2 });
+});
+
+test("Admin settings contract validates event selections and all popup bounds", () => {
+  const valid = {
+    publicEnabled: true,
     notificationsPerMinute: 2,
-  }), { publishCount: 2, skipCount: 2 });
-  assert.deepEqual(planPopupBatch({
-    pendingCount: 2,
-    publishedInLastMinute: 2,
-    notificationsPerMinute: 2,
-  }), { publishCount: 0, skipCount: 2 });
+    enabledEventTypes: ["user_joined", "task_completed"],
+    minimumIntervalSeconds: 15,
+    popupDurationSeconds: 6,
+    maxSimultaneousPopups: 2,
+  };
+  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse(valid).success, true);
+  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, minimumIntervalSeconds: 61 }).success, false);
+  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, popupDurationSeconds: 4 }).success, false);
+  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, maxSimultaneousPopups: 4 }).success, false);
+  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, notificationsPerMinute: 4 }).success, false);
+  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, enabledEventTypes: ["unknown"] }).success, false);
+});
+
+test("popup dispatch enforces rate, interval, and simultaneous limits", () => {
+  assert.equal(COMMUNITY_ACTIVITY_MAX_PER_MINUTE, 3);
   assert.deepEqual(planPopupBatch({
     pendingCount: 5,
     publishedInLastMinute: 0,
+    notificationsPerMinute: 2,
+    minimumIntervalSeconds: 1,
+    maxSimultaneousPopups: 1,
+  }), { publishCount: 1, skipCount: 3, waitCount: 1, disabledCount: 0 });
+
+  assert.deepEqual(planPopupBatch({
+    pendingCount: 3,
+    publishedInLastMinute: 1,
+    notificationsPerMinute: 3,
+    lastPublishedAt: new Date("2026-01-01T00:00:10.000Z"),
+    now: new Date("2026-01-01T00:00:15.000Z"),
+    minimumIntervalSeconds: 20,
+    maxSimultaneousPopups: 2,
+    activePopupCount: 1,
+  }), { publishCount: 0, skipCount: 1, waitCount: 2, disabledCount: 0 });
+
+  assert.deepEqual(planPopupBatch({
+    pendingCount: 2,
+    publishedInLastMinute: 3,
+    notificationsPerMinute: 3,
+    minimumIntervalSeconds: 1,
+  }), { publishCount: 0, skipCount: 2, waitCount: 0, disabledCount: 0 });
+
+  assert.deepEqual(planPopupBatch({
+    pendingCount: 3,
+    pendingEventTypes: ["task_completed", "claim_verified", "user_joined"],
+    enabledEventTypes: ["user_joined"],
+    publishedInLastMinute: 3,
+    notificationsPerMinute: 3,
+    minimumIntervalSeconds: 1,
+  }), { publishCount: 0, skipCount: 3, waitCount: 0, disabledCount: 2 });
+
+  assert.deepEqual(planPopupBatch({
+    pendingCount: 2,
+    publishedInLastMinute: 0,
     notificationsPerMinute: 99,
-  }), { publishCount: 3, skipCount: 2 });
+    minimumIntervalSeconds: 1,
+    maxSimultaneousPopups: 99,
+  }), { publishCount: 1, skipCount: 0, waitCount: 1, disabledCount: 0 });
 });

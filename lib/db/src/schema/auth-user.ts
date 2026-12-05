@@ -13,6 +13,7 @@ export const appUsers = pgTable("app_users", {
   normalizedEmail: text("normalized_email"),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   countryName: text("country_name"),
+  countryCode: text("country_code"),
   marketingSubscribed: boolean("marketing_subscribed").notNull().default(false),
   marketingSubscribedAt: timestamp("marketing_subscribed_at", { withTimezone: true }),
   role: text("role", { enum: appUserRoles }).notNull().default("user"),
@@ -23,6 +24,7 @@ export const appUsers = pgTable("app_users", {
 }, (table) => [
   check("app_users_role_valid", sql`${table.role} IN ('user', 'project_owner', 'admin', 'super_admin')`),
   check("app_users_status_valid", sql`${table.status} IN ('active', 'suspended')`),
+  check("app_users_country_code_valid", sql`${table.countryCode} IS NULL OR ${table.countryCode} ~ '^[A-Z]{2}$'`),
   uniqueIndex("app_users_normalized_email_unique")
     .on(table.normalizedEmail)
     .where(sql`${table.normalizedEmail} IS NOT NULL`),
