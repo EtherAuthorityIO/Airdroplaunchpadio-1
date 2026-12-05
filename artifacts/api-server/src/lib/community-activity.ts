@@ -5,7 +5,7 @@ export const DEFAULT_COMMUNITY_ACTIVITY_SETTINGS = {
   publicEnabled: true,
   notificationsPerMinute: 1,
   enabledEventTypes: communityActivityTypes,
-  minimumIntervalSeconds: 20,
+  minimumIntervalSeconds: 1,
   popupDurationSeconds: 5,
   maxSimultaneousPopups: 1,
 } as const;
@@ -54,20 +54,20 @@ export function formatCommunityActivity(activity: {
   tokenSymbol: string | null;
   amount: string | null;
 }): string {
-  const person = activity.countryName ? `Someone from ${activity.countryName}` : "Someone";
+  const participant = activity.countryName ? `A participant from ${activity.countryName}` : "A participant";
   const campaign = activity.campaignName ? ` in ${activity.campaignName}` : "";
   const amount = activity.amount && activity.tokenSymbol
     ? `${activity.amount} ${activity.tokenSymbol}`
     : activity.tokenSymbol ?? "";
   switch (activity.eventType) {
     case "user_joined":
-      return activity.countryName ? `Someone joined from ${activity.countryName}.` : "Someone joined Airdrop Launchpad.";
+      return activity.countryName ? `${participant} joined Airdrop Launchpad.` : "A new participant joined Airdrop Launchpad.";
     case "task_completed":
-      return `${person} completed a campaign task${campaign}.`;
+      return `${participant} completed a campaign task${campaign}.`;
     case "referral_reward_accrued":
       return `Referral rewards were recorded${campaign}.`;
     case "claim_verified":
-      return amount ? `${person} claimed ${amount}${campaign}.` : `${person} completed a verified claim${campaign}.`;
+      return amount ? `${participant} claimed ${amount}${campaign}.` : `${participant} completed a verified claim${campaign}.`;
     case "deposit_verified":
       return amount ? `A verified deposit of ${amount} was recorded${campaign}.` : `Campaign funding was verified${campaign}.`;
     case "withdrawal_verified":

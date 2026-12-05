@@ -252,9 +252,9 @@ test("public community activity returns real records with validated popup contro
   const response = await request(app).get("/api/community/activities").expect(200);
   assert.equal(typeof response.body.publicEnabled, "boolean");
   assert.ok([1, 2, 3].includes(response.body.notificationsPerMinute));
-  assert.ok(response.body.minimumIntervalSeconds >= 1 && response.body.minimumIntervalSeconds <= 60);
   assert.ok([5, 6, 7].includes(response.body.popupDurationSeconds));
-  assert.ok([1, 2, 3].includes(response.body.maxSimultaneousPopups));
+  assert.ok(Array.isArray(response.body.enabledEventTypes));
+  assert.ok(response.body.enabledEventTypes.includes("user_joined"));
   assert.ok(Array.isArray(response.body.items));
   assert.ok(response.body.items.length <= 20);
   assert.ok(Array.isArray(response.body.popupEvents));

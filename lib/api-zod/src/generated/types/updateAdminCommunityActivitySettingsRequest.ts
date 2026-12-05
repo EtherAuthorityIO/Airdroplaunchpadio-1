@@ -6,7 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CommunityActivityEventType } from './communityActivityEventType';
-import type { UpdateAdminCommunityActivitySettingsRequestMaxSimultaneousPopups } from './updateAdminCommunityActivitySettingsRequestMaxSimultaneousPopups';
 import type { UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute } from './updateAdminCommunityActivitySettingsRequestNotificationsPerMinute';
 import type { UpdateAdminCommunityActivitySettingsRequestPopupDurationSeconds } from './updateAdminCommunityActivitySettingsRequestPopupDurationSeconds';
 
@@ -14,11 +13,5 @@ export interface UpdateAdminCommunityActivitySettingsRequest {
   publicEnabled: boolean;
   notificationsPerMinute: UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute;
   enabledEventTypes: CommunityActivityEventType[];
-  /**
-     * @minimum 1
-     * @maximum 60
-     */
-  minimumIntervalSeconds: number;
   popupDurationSeconds: UpdateAdminCommunityActivitySettingsRequestPopupDurationSeconds;
-  maxSimultaneousPopups: UpdateAdminCommunityActivitySettingsRequestMaxSimultaneousPopups;
 }

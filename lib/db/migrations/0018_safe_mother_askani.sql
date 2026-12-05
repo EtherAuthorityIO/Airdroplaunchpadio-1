@@ -1,0 +1,1 @@
+ALTER TABLE "community_activity_settings" ALTER COLUMN "minimum_interval_seconds" SET DEFAULT 1;

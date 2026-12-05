@@ -53,7 +53,7 @@ export const communityActivitySettings = pgTable("community_activity_settings", 
   notificationsPerMinute: integer("notifications_per_minute").notNull().default(1),
   enabledEventTypes: jsonb("enabled_event_types").$type<CommunityActivityType[]>().notNull()
     .default(sql`'["user_joined","task_completed","referral_reward_accrued","claim_verified","deposit_verified","withdrawal_verified"]'::jsonb`),
-  minimumIntervalSeconds: integer("minimum_interval_seconds").notNull().default(20),
+  minimumIntervalSeconds: integer("minimum_interval_seconds").notNull().default(1),
   popupDurationSeconds: integer("popup_duration_seconds").notNull().default(5),
   maxSimultaneousPopups: integer("max_simultaneous_popups").notNull().default(1),
   updatedBy: text("updated_by").references(() => appUsers.clerkUserId, { onDelete: "set null" }),

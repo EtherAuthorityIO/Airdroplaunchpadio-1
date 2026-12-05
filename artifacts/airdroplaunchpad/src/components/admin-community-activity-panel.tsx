@@ -58,9 +58,7 @@ export default function AdminCommunityActivityPanel() {
         publicEnabled: value.publicEnabled,
         notificationsPerMinute: value.notificationsPerMinute,
         enabledEventTypes: value.enabledEventTypes,
-        minimumIntervalSeconds: value.minimumIntervalSeconds,
         popupDurationSeconds: value.popupDurationSeconds,
-        maxSimultaneousPopups: value.maxSimultaneousPopups,
       },
     }, {
       onSuccess: async (saved) => {
@@ -92,7 +90,7 @@ export default function AdminCommunityActivityPanel() {
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[.15em] text-primary">Community activity</p>
             <h2 id="admin-community-activity-heading" className="mt-1 text-lg font-bold">Public notification controls</h2>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">Choose which verified events may appear and set a measured pace. The public activity feed remains separate from these temporary notifications.</p>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">Choose which real events may appear and set the notification rate. One floating pop-up is shown at a time; each closes automatically.</p>
           </div>
         </div>
         <button type="button" onClick={() => settings.refetch()} disabled={settings.isFetching} aria-label="Refresh community activity settings" data-testid="button-refresh-community-activity-settings" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-50">
@@ -101,7 +99,7 @@ export default function AdminCommunityActivityPanel() {
       </header>
 
       {settings.isLoading ? (
-        <div className="space-y-3 p-5" role="status" aria-label="Loading community activity settings"><div className="skeleton h-12 rounded-lg" /><div className="skeleton h-24 rounded-lg" /><div className="skeleton h-20 rounded-lg" /></div>
+        <div className="space-y-3 p-5" role="status" aria-label="Loading community activity settings"><div className="skeleton h-12 rounded-lg" /><div className="skeleton h-24 rounded-lg" /><div className="skeleton h-16 rounded-lg" /></div>
       ) : settings.isError ? (
         <div className="p-5" data-testid="error-admin-community-activity">
           <QueryErrorNotice title="Activity settings could not load" error={settings.error} onRetry={() => settings.refetch()} />
@@ -111,7 +109,7 @@ export default function AdminCommunityActivityPanel() {
           <div className={`flex items-center justify-between gap-4 rounded-xl border p-4 transition-colors ${value.publicEnabled ? 'border-primary/25 bg-primary/[.045]' : 'border-border/80 bg-background/60'}`}>
             <div className="min-w-0">
               <p className="text-sm font-semibold">Public activity pop-ups</p>
-              <p className="mt-1 max-w-xl text-[11px] leading-5 text-muted-foreground">When off, no activity notifications are shown to visitors or participants. The latest-activity feed remains visible.</p>
+              <p className="mt-1 max-w-xl text-[11px] leading-5 text-muted-foreground">When off, no activity notifications are shown to visitors or participants.</p>
             </div>
             <label className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center" aria-label="Enable public activity pop-ups">
               <input type="checkbox" checked={value.publicEnabled} onChange={(event) => change('publicEnabled', event.target.checked)} data-testid="switch-public-community-activity" className="peer sr-only" />
@@ -149,15 +147,6 @@ export default function AdminCommunityActivityPanel() {
             </label>
 
             <label className="rounded-xl border border-border/80 bg-background/50 p-3.5 text-xs font-semibold">
-              Minimum interval
-              <span className="mt-2 flex items-center gap-3">
-                <input type="range" min={1} max={60} step={1} value={value.minimumIntervalSeconds} onChange={(event) => change('minimumIntervalSeconds', Number(event.target.value))} data-testid="range-community-activity-interval" aria-label="Minimum seconds between notifications" className="h-2 min-w-0 flex-1 cursor-pointer accent-primary" />
-                <span className="w-[4.25rem] rounded-lg border border-input bg-card px-2 py-2 text-center font-mono text-xs tabular-nums">{value.minimumIntervalSeconds}s</span>
-              </span>
-              <span className="mt-1.5 block text-[10px] font-normal text-muted-foreground">Between 1 and 60 seconds</span>
-            </label>
-
-            <label className="rounded-xl border border-border/80 bg-background/50 p-3.5 text-xs font-semibold">
               Popup duration
               <select value={value.popupDurationSeconds} onChange={(event) => change('popupDurationSeconds', Number(event.target.value) as 5 | 6 | 7)} data-testid="select-community-activity-duration" className="mt-2 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <option value={5}>5 seconds</option><option value={6}>6 seconds</option><option value={7}>7 seconds</option>
@@ -165,19 +154,12 @@ export default function AdminCommunityActivityPanel() {
               <span className="mt-1.5 block text-[10px] font-normal text-muted-foreground">Each pop-up dismisses automatically</span>
             </label>
 
-            <label className="rounded-xl border border-border/80 bg-background/50 p-3.5 text-xs font-semibold">
-              Concurrent pop-ups
-              <select value={value.maxSimultaneousPopups} onChange={(event) => change('maxSimultaneousPopups', Number(event.target.value) as 1 | 2 | 3)} data-testid="select-community-activity-concurrency" className="mt-2 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <option value={1}>1 at a time</option><option value={2}>2 at a time</option><option value={3}>3 at a time</option>
-              </select>
-              <span className="mt-1.5 block text-[10px] font-normal text-muted-foreground">Maximum visible at once</span>
-            </label>
           </div>
 
           <div className="flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-start gap-2 rounded-lg bg-primary/[.04] px-3 py-2.5 text-[11px] leading-5 text-muted-foreground">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              Notifications contain only server-recorded community events. Anything outside the rate, interval, or display limit is skipped.
+              Notifications contain only server-recorded community events. Excess events beyond the selected per-minute rate are skipped; only one pop-up is shown at a time.
             </p>
             <div className="flex shrink-0 flex-wrap items-center gap-3">
               {feedback && <div className="space-y-1">

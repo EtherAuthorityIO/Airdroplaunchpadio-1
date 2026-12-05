@@ -29,14 +29,14 @@ test("community activity messages are privacy-safe and grounded in recorded even
     campaignName: null,
     tokenSymbol: null,
     amount: null,
-  }), "Someone joined from Singapore.");
+  }), "A participant from Singapore joined Airdrop Launchpad.");
   assert.equal(formatCommunityActivity({
     eventType: "task_completed",
     countryName: "India",
     campaignName: "ALC Launch",
     tokenSymbol: "ALC",
     amount: "200",
-  }), "Someone from India completed a campaign task in ALC Launch.");
+  }), "A participant from India completed a campaign task in ALC Launch.");
 });
 
 test("popup dispatch skips activity types disabled by Admin", () => {
@@ -56,14 +56,10 @@ test("Admin settings contract validates event selections and all popup bounds", 
     publicEnabled: true,
     notificationsPerMinute: 2,
     enabledEventTypes: ["user_joined", "task_completed"],
-    minimumIntervalSeconds: 15,
     popupDurationSeconds: 6,
-    maxSimultaneousPopups: 2,
   };
   assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse(valid).success, true);
-  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, minimumIntervalSeconds: 61 }).success, false);
   assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, popupDurationSeconds: 4 }).success, false);
-  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, maxSimultaneousPopups: 4 }).success, false);
   assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, notificationsPerMinute: 4 }).success, false);
   assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, enabledEventTypes: ["unknown"] }).success, false);
 });

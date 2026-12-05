@@ -3483,23 +3483,21 @@ components:
     CommunityActivityList:
       type: object
       additionalProperties: false
-      required: [publicEnabled, notificationsPerMinute, minimumIntervalSeconds, popupDurationSeconds, maxSimultaneousPopups, items, popupEvents]
+      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, popupDurationSeconds, items, popupEvents]
       properties:
         publicEnabled:
           type: boolean
         notificationsPerMinute:
           type: integer
           enum: [1, 2, 3]
-        minimumIntervalSeconds:
-          type: integer
-          minimum: 1
-          maximum: 60
+        enabledEventTypes:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/CommunityActivityEventType"
         popupDurationSeconds:
           type: integer
           enum: [5, 6, 7]
-        maxSimultaneousPopups:
-          type: integer
-          enum: [1, 2, 3]
         items:
           type: array
           maxItems: 20
@@ -3538,7 +3536,7 @@ components:
     AdminCommunityActivitySettings:
       type: object
       additionalProperties: false
-      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, minimumIntervalSeconds, popupDurationSeconds, maxSimultaneousPopups]
+      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, popupDurationSeconds]
       properties:
         publicEnabled:
           type: boolean
@@ -3550,20 +3548,13 @@ components:
           uniqueItems: true
           items:
             $ref: "#/components/schemas/CommunityActivityEventType"
-        minimumIntervalSeconds:
-          type: integer
-          minimum: 1
-          maximum: 60
         popupDurationSeconds:
           type: integer
           enum: [5, 6, 7]
-        maxSimultaneousPopups:
-          type: integer
-          enum: [1, 2, 3]
     UpdateAdminCommunityActivitySettingsRequest:
       type: object
       additionalProperties: false
-      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, minimumIntervalSeconds, popupDurationSeconds, maxSimultaneousPopups]
+      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, popupDurationSeconds]
       properties:
         publicEnabled:
           type: boolean
@@ -3575,16 +3566,9 @@ components:
           uniqueItems: true
           items:
             $ref: "#/components/schemas/CommunityActivityEventType"
-        minimumIntervalSeconds:
-          type: integer
-          minimum: 1
-          maximum: 60
         popupDurationSeconds:
           type: integer
           enum: [5, 6, 7]
-        maxSimultaneousPopups:
-          type: integer
-          enum: [1, 2, 3]
     AdminActivityList:
       type: object
       additionalProperties: false

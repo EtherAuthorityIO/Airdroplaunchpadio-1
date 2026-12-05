@@ -1295,15 +1295,6 @@ export const CommunityActivityListPopupDurationSeconds = {
   NUMBER_7: 7,
 } as const;
 
-export type CommunityActivityListMaxSimultaneousPopups = typeof CommunityActivityListMaxSimultaneousPopups[keyof typeof CommunityActivityListMaxSimultaneousPopups];
-
-
-export const CommunityActivityListMaxSimultaneousPopups = {
-  NUMBER_1: 1,
-  NUMBER_2: 2,
-  NUMBER_3: 3,
-} as const;
-
 export type CommunityActivityEventType = typeof CommunityActivityEventType[keyof typeof CommunityActivityEventType];
 
 
@@ -1337,13 +1328,8 @@ export interface CommunityActivityItem {
 export interface CommunityActivityList {
   publicEnabled: boolean;
   notificationsPerMinute: CommunityActivityListNotificationsPerMinute;
-  /**
-     * @minimum 1
-     * @maximum 60
-     */
-  minimumIntervalSeconds: number;
+  enabledEventTypes: CommunityActivityEventType[];
   popupDurationSeconds: CommunityActivityListPopupDurationSeconds;
-  maxSimultaneousPopups: CommunityActivityListMaxSimultaneousPopups;
   /** @maxItems 20 */
   items: CommunityActivityItem[];
   /** @maxItems 3 */
@@ -1368,26 +1354,11 @@ export const AdminCommunityActivitySettingsPopupDurationSeconds = {
   NUMBER_7: 7,
 } as const;
 
-export type AdminCommunityActivitySettingsMaxSimultaneousPopups = typeof AdminCommunityActivitySettingsMaxSimultaneousPopups[keyof typeof AdminCommunityActivitySettingsMaxSimultaneousPopups];
-
-
-export const AdminCommunityActivitySettingsMaxSimultaneousPopups = {
-  NUMBER_1: 1,
-  NUMBER_2: 2,
-  NUMBER_3: 3,
-} as const;
-
 export interface AdminCommunityActivitySettings {
   publicEnabled: boolean;
   notificationsPerMinute: AdminCommunityActivitySettingsNotificationsPerMinute;
   enabledEventTypes: CommunityActivityEventType[];
-  /**
-     * @minimum 1
-     * @maximum 60
-     */
-  minimumIntervalSeconds: number;
   popupDurationSeconds: AdminCommunityActivitySettingsPopupDurationSeconds;
-  maxSimultaneousPopups: AdminCommunityActivitySettingsMaxSimultaneousPopups;
 }
 
 export type UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute = typeof UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute[keyof typeof UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute];
@@ -1408,26 +1379,11 @@ export const UpdateAdminCommunityActivitySettingsRequestPopupDurationSeconds = {
   NUMBER_7: 7,
 } as const;
 
-export type UpdateAdminCommunityActivitySettingsRequestMaxSimultaneousPopups = typeof UpdateAdminCommunityActivitySettingsRequestMaxSimultaneousPopups[keyof typeof UpdateAdminCommunityActivitySettingsRequestMaxSimultaneousPopups];
-
-
-export const UpdateAdminCommunityActivitySettingsRequestMaxSimultaneousPopups = {
-  NUMBER_1: 1,
-  NUMBER_2: 2,
-  NUMBER_3: 3,
-} as const;
-
 export interface UpdateAdminCommunityActivitySettingsRequest {
   publicEnabled: boolean;
   notificationsPerMinute: UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute;
   enabledEventTypes: CommunityActivityEventType[];
-  /**
-     * @minimum 1
-     * @maximum 60
-     */
-  minimumIntervalSeconds: number;
   popupDurationSeconds: UpdateAdminCommunityActivitySettingsRequestPopupDurationSeconds;
-  maxSimultaneousPopups: UpdateAdminCommunityActivitySettingsRequestMaxSimultaneousPopups;
 }
 
 export interface AdminActivityItem {

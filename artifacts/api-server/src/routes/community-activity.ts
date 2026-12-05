@@ -21,9 +21,8 @@ function publicSettingsPayload(settings?: typeof communityActivitySettings.$infe
   return {
     publicEnabled: settings?.publicEnabled ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.publicEnabled,
     notificationsPerMinute: settings?.notificationsPerMinute ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.notificationsPerMinute,
-    minimumIntervalSeconds: settings?.minimumIntervalSeconds ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
+    enabledEventTypes: settings?.enabledEventTypes ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes,
     popupDurationSeconds: settings?.popupDurationSeconds ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.popupDurationSeconds,
-    maxSimultaneousPopups: settings?.maxSimultaneousPopups ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
   };
 }
 
@@ -75,7 +74,7 @@ router.put("/admin/community-activity/settings", async (req, res): Promise<void>
   const admin = await requireAdmin(req);
   const parsed = UpdateAdminCommunityActivitySettingsBody.safeParse(req.body);
   if (!parsed.success) {
-    throw new HttpError(400, "INVALID_COMMUNITY_ACTIVITY_SETTINGS", "Choose supported event types, a rate of one to three per minute, an interval of 1 to 60 seconds, a duration of 5 to 7 seconds, and a simultaneous limit of one to three.");
+    throw new HttpError(400, "INVALID_COMMUNITY_ACTIVITY_SETTINGS", "Choose supported event types, a rate of one to three per minute, and a duration of 5 to 7 seconds.");
   }
   const updatedAt = new Date();
   const saved = await db.transaction(async (tx) => {
@@ -84,9 +83,9 @@ router.put("/admin/community-activity/settings", async (req, res): Promise<void>
       publicEnabled: parsed.data.publicEnabled,
       notificationsPerMinute: parsed.data.notificationsPerMinute,
       enabledEventTypes: parsed.data.enabledEventTypes,
-      minimumIntervalSeconds: parsed.data.minimumIntervalSeconds,
+      minimumIntervalSeconds: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
       popupDurationSeconds: parsed.data.popupDurationSeconds,
-      maxSimultaneousPopups: parsed.data.maxSimultaneousPopups,
+      maxSimultaneousPopups: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
       updatedBy: admin.clerkUserId,
       updatedAt,
     }).onConflictDoUpdate({
@@ -95,9 +94,9 @@ router.put("/admin/community-activity/settings", async (req, res): Promise<void>
         publicEnabled: parsed.data.publicEnabled,
         notificationsPerMinute: parsed.data.notificationsPerMinute,
         enabledEventTypes: parsed.data.enabledEventTypes,
-        minimumIntervalSeconds: parsed.data.minimumIntervalSeconds,
+        minimumIntervalSeconds: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
         popupDurationSeconds: parsed.data.popupDurationSeconds,
-        maxSimultaneousPopups: parsed.data.maxSimultaneousPopups,
+        maxSimultaneousPopups: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
         updatedBy: admin.clerkUserId,
         updatedAt,
       },

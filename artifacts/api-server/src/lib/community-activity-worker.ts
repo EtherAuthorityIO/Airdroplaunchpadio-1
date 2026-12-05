@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, inArray, sql } from "drizzle-orm";
 import { communityActivities, communityActivitySettings, db } from "@workspace/db";
 import {
   DEFAULT_COMMUNITY_ACTIVITY_SETTINGS,
@@ -6,7 +6,7 @@ import {
 } from "./community-activity";
 import { logger } from "./logger";
 
-const DISPATCH_INTERVAL_MS = 5_000;
+const DISPATCH_INTERVAL_MS = 1_000;
 const WINDOW_MS = 60_000;
 const MAX_PENDING_PER_TICK = 100;
 
@@ -54,7 +54,7 @@ export async function dispatchCommunityActivityPopups(now = new Date()): Promise
       .from(communityActivities)
       .where(and(
         eq(communityActivities.popupStatus, "published"),
-        gte(communityActivities.popupPublishedAt, activeSince),
+        gt(communityActivities.popupPublishedAt, activeSince),
       ));
     const { publishCount, skipCount } = planPopupBatch({
       pendingCount: pending.length,
@@ -64,9 +64,9 @@ export async function dispatchCommunityActivityPopups(now = new Date()): Promise
       enabledEventTypes: settings?.enabledEventTypes ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes,
       lastPublishedAt: latestPublished?.publishedAt,
       now,
-      minimumIntervalSeconds: settings?.minimumIntervalSeconds ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
+      minimumIntervalSeconds: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
       activePopupCount: Number(activeCount?.total ?? 0),
-      maxSimultaneousPopups: settings?.maxSimultaneousPopups ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
+      maxSimultaneousPopups: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
     });
     const enabledTypes = new Set(settings?.enabledEventTypes ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes);
     const eligiblePending = pending.filter((event) => enabledTypes.has(event.eventType as (typeof DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes)[number]));

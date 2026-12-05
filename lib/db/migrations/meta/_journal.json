@@ -127,6 +127,13 @@
       "when": 1796441737900,
       "tag": "0017_bouncy_nehzno",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796443207294,
+      "tag": "0018_safe_mother_askani",
+      "breakpoints": true
     }
   ]
 }
