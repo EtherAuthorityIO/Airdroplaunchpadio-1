@@ -141,6 +141,13 @@
       "when": 1796450728919,
       "tag": "0019_tiresome_captain_britain",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796464156908,
+      "tag": "0020_gray_george_stacy",
+      "breakpoints": true
     }
   ]
 }

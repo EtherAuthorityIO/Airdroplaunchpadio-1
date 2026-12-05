@@ -13,6 +13,7 @@ import {
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { appUsers } from "./auth-user";
+import { dashboardAnnouncements } from "./dashboard-announcements";
 
 export const emailSettings = pgTable("email_settings", {
   id: text("id").primaryKey().default("primary"),
@@ -69,14 +70,16 @@ export const inAppNotifications = pgTable("in_app_notifications", {
   id: uuid("id").primaryKey().defaultRandom(),
   clerkUserId: text("clerk_user_id").notNull().references(() => appUsers.clerkUserId, { onDelete: "cascade" }),
   campaignId: uuid("campaign_id").references(() => emailCampaigns.id, { onDelete: "set null" }),
+  announcementId: uuid("announcement_id").references(() => dashboardAnnouncements.id, { onDelete: "cascade" }),
   subject: text("subject").notNull(),
   body: text("body").notNull(),
   kind: text("kind").notNull(),
   readAt: timestamp("read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
-  check("in_app_notification_kind_valid", sql`${table.kind} IN ('service', 'marketing')`),
+  check("in_app_notification_kind_valid", sql`${table.kind} IN ('service', 'marketing', 'announcement')`),
   index("in_app_notifications_user_created_idx").on(table.clerkUserId, table.createdAt),
+  uniqueIndex("in_app_notifications_announcement_recipient_unique").on(table.announcementId, table.clerkUserId),
 ]);
 
 export const signupEmailOtpChallenges = pgTable("signup_email_otp_challenges", {

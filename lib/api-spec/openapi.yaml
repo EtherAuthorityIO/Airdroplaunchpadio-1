@@ -16,6 +16,8 @@ tags:
     description: Authenticated user's in-app notifications
   - name: adminEmail
     description: Role-protected user registry and outbound email controls
+  - name: adminAnnouncements
+    description: Role-protected dashboard announcement management
   - name: projectDesk
     description: Project-owner applications, listings, campaign drafts and Admin review
   - name: blockchain
@@ -474,6 +476,199 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "404":
           description: Notification not found for this account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/dashboard-announcements:
+    get:
+      operationId: listAdminDashboardAnnouncements
+      tags: [adminAnnouncements]
+      summary: List dashboard announcements for Admin
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Draft and published dashboard announcements
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardAnnouncementList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createAdminDashboardAnnouncement
+      tags: [adminAnnouncements]
+      summary: Create a draft dashboard announcement
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardAnnouncementInput"
+      responses:
+        "201":
+          description: Draft announcement created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardAnnouncement"
+        "400":
+          description: Announcement title or message is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/dashboard-announcements/{announcementId}:
+    put:
+      operationId: updateAdminDashboardAnnouncement
+      tags: [adminAnnouncements]
+      summary: Edit a draft or published dashboard announcement
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: announcementId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardAnnouncementUpdate"
+      responses:
+        "200":
+          description: Announcement updated and published copies refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardAnnouncement"
+        "400":
+          description: Announcement title or message is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Announcement not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteAdminDashboardAnnouncement
+      tags: [adminAnnouncements]
+      summary: Delete a dashboard announcement and its inbox copies
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: announcementId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Announcement and associated user notifications deleted
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Announcement not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/dashboard-announcements/{announcementId}/publish:
+    post:
+      operationId: publishAdminDashboardAnnouncement
+      tags: [adminAnnouncements]
+      summary: Publish a draft dashboard announcement to active accounts
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: announcementId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Announcement published to active accounts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardAnnouncement"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Announcement not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Announcement is already published
           content:
             application/json:
               schema:
@@ -4106,7 +4301,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [service, marketing]
+          enum: [service, marketing, announcement]
         createdAt:
           type: string
           format: date-time
@@ -4124,6 +4319,41 @@ components:
         readAt:
           type: string
           format: date-time
+    DashboardAnnouncement:
+      type: object
+      additionalProperties: false
+      required: [id, subject, body, status, createdAt, updatedAt, publishedAt]
+      properties:
+        id: {type: string, format: uuid}
+        subject: {type: string, minLength: 1, maxLength: 160}
+        body: {type: string, minLength: 1, maxLength: 4000}
+        status: {type: string, enum: [draft, published]}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        publishedAt: {type: [string, "null"], format: date-time}
+    DashboardAnnouncementList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardAnnouncement"
+    DashboardAnnouncementInput:
+      type: object
+      additionalProperties: false
+      required: [subject, body]
+      properties:
+        subject: {type: string, minLength: 1, maxLength: 160}
+        body: {type: string, minLength: 1, maxLength: 4000}
+    DashboardAnnouncementUpdate:
+      type: object
+      additionalProperties: false
+      required: [subject, body]
+      properties:
+        subject: {type: string, minLength: 1, maxLength: 160}
+        body: {type: string, minLength: 1, maxLength: 4000}
     EmailSettings:
       type: object
       additionalProperties: false
@@ -4847,7 +5077,7 @@ components:
     FooterSettings:
       type: object
       additionalProperties: false
-      required: [socialLinks, telegramSupportUrl, supportEmail, footerText]
+      required: [socialLinks, telegramSupportUrl, telegramChannelUrl, telegramGroupUrl, supportEmail, footerText]
       properties:
         socialLinks:
           type: array
@@ -4855,12 +5085,14 @@ components:
           items:
             $ref: "#/components/schemas/FooterSocialLink"
         telegramSupportUrl: {type: [string, "null"], format: uri, maxLength: 2048}
+        telegramChannelUrl: {type: [string, "null"], format: uri, maxLength: 2048}
+        telegramGroupUrl: {type: [string, "null"], format: uri, maxLength: 2048}
         supportEmail: {type: [string, "null"], format: email, maxLength: 254}
         footerText: {type: string, maxLength: 600}
     FooterSettingsInput:
       type: object
       additionalProperties: false
-      required: [socialLinks, telegramSupportUrl, supportEmail, footerText]
+      required: [socialLinks, telegramSupportUrl, telegramChannelUrl, telegramGroupUrl, supportEmail, footerText]
       properties:
         socialLinks:
           type: array
@@ -4868,6 +5100,8 @@ components:
           items:
             $ref: "#/components/schemas/FooterSocialLink"
         telegramSupportUrl: {type: [string, "null"], format: uri, maxLength: 2048}
+        telegramChannelUrl: {type: [string, "null"], format: uri, maxLength: 2048}
+        telegramGroupUrl: {type: [string, "null"], format: uri, maxLength: 2048}
         supportEmail: {type: [string, "null"], format: email, maxLength: 254}
         footerText: {type: string, minLength: 1, maxLength: 600}
 

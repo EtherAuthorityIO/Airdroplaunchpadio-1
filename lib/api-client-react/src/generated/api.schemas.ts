@@ -1647,6 +1647,7 @@ export type NotificationItemKind = typeof NotificationItemKind[keyof typeof Noti
 export const NotificationItemKind = {
   service: 'service',
   marketing: 'marketing',
+  announcement: 'announcement',
 } as const;
 
 export interface NotificationItem {
@@ -1668,6 +1669,63 @@ export interface NotificationList {
 export interface NotificationReadResponse {
   notificationId: string;
   readAt: string;
+}
+
+export type DashboardAnnouncementStatus = typeof DashboardAnnouncementStatus[keyof typeof DashboardAnnouncementStatus];
+
+
+export const DashboardAnnouncementStatus = {
+  draft: 'draft',
+  published: 'published',
+} as const;
+
+export interface DashboardAnnouncement {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  subject: string;
+  /**
+     * @minLength 1
+     * @maxLength 4000
+     */
+  body: string;
+  status: DashboardAnnouncementStatus;
+  createdAt: string;
+  updatedAt: string;
+  /** @nullable */
+  publishedAt: string | null;
+}
+
+export interface DashboardAnnouncementList {
+  items: DashboardAnnouncement[];
+}
+
+export interface DashboardAnnouncementInput {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  subject: string;
+  /**
+     * @minLength 1
+     * @maxLength 4000
+     */
+  body: string;
+}
+
+export interface DashboardAnnouncementUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  subject: string;
+  /**
+     * @minLength 1
+     * @maxLength 4000
+     */
+  body: string;
 }
 
 export interface EmailSettings {
@@ -2616,6 +2674,16 @@ export interface FooterSettings {
      */
   telegramSupportUrl: string | null;
   /**
+     * @maxLength 2048
+     * @nullable
+     */
+  telegramChannelUrl: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  telegramGroupUrl: string | null;
+  /**
      * @maxLength 254
      * @nullable
      */
@@ -2632,6 +2700,16 @@ export interface FooterSettingsInput {
      * @nullable
      */
   telegramSupportUrl: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  telegramChannelUrl: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  telegramGroupUrl: string | null;
   /**
      * @maxLength 254
      * @nullable

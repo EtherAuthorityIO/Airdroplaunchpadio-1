@@ -14,6 +14,7 @@ import NotFound from '@/pages/not-found';
 import Home from '@/pages/launchpad-home';
 import LoginPage from '@/pages/login';
 import UserEmailPanel from '@/components/user-email-panel';
+import UserPanelHeaderActions from '@/components/user-panel-header-actions';
 import AdminEmailPanel from '@/components/admin-email-panel';
 import ProjectDeskPanel from '@/components/project-desk-panel';
 import AdminProjectDeskPanel from '@/components/admin-project-desk-panel';
@@ -430,16 +431,19 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
               Signed in as {user?.primaryEmailAddress?.emailAddress ?? 'your account'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            disabled={signOutPending}
-            data-testid="button-sign-out"
-            className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {signOutPending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
-            {signOutPending ? 'Signing out…' : 'Sign out'}
-          </button>
+          <div className="flex items-center gap-2">
+            {panel === 'user' && <UserPanelHeaderActions />}
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              disabled={signOutPending}
+              data-testid="button-sign-out"
+              className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {signOutPending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
+              {signOutPending ? 'Signing out…' : 'Sign out'}
+            </button>
+          </div>
         </div>
         {panel === 'user' && <><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
         {panel === 'admin' && <><AdminOperationsPanel /><AdminDiscoveryPanel /><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminCommunityActivityPanel /><AdminEmailPanel /></>}

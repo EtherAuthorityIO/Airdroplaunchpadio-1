@@ -12,4 +12,5 @@ export type NotificationItemKind = typeof NotificationItemKind[keyof typeof Noti
 export const NotificationItemKind = {
   service: 'service',
   marketing: 'marketing',
+  announcement: 'announcement',
 } as const;

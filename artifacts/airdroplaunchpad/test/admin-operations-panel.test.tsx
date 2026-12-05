@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
   updateRole: vi.fn(),
   updateOrder: vi.fn(),
   updateFooter: vi.fn(),
+  createAnnouncement: vi.fn(),
+  updateAnnouncement: vi.fn(),
+  publishAnnouncement: vi.fn(),
+  deleteAnnouncement: vi.fn(),
   campaignA: {
     campaignId: '0b468d2d-19f6-4bcb-874c-0fc3dafc373a',
     projectName: 'North Project',
@@ -43,6 +47,7 @@ vi.mock('@workspace/api-client-react', () => ({
   getListAdminUsersQueryKey: () => ['admin-users'],
   getGetAdminFooterSettingsQueryKey: () => ['admin-footer'],
   getGetPublicFooterSettingsQueryKey: () => ['public-footer'],
+  getListAdminDashboardAnnouncementsQueryKey: () => ['admin-announcements'],
   getListPublicProjectsQueryKey: () => ['public-projects'],
   useGetAdminOverview: () => ({ data: {
     registeredUsers: 12, activeUsers: 10, suspendedUsers: 2, projectOwners: 3,
@@ -65,8 +70,13 @@ vi.mock('@workspace/api-client-react', () => ({
   useUpdateAdminUserStatus: () => ({ mutate: mocks.updateStatus, isPending: false }),
   useUpdateAdminUserRole: () => ({ mutate: mocks.updateRole, isPending: false }),
   useUpdateAdminCampaignOrder: () => ({ mutate: mocks.updateOrder, isPending: false }),
+  useListAdminDashboardAnnouncements: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useCreateAdminDashboardAnnouncement: () => ({ mutate: mocks.createAnnouncement, isPending: false }),
+  useUpdateAdminDashboardAnnouncement: () => ({ mutate: mocks.updateAnnouncement, isPending: false }),
+  usePublishAdminDashboardAnnouncement: () => ({ mutate: mocks.publishAnnouncement, isPending: false }),
+  useDeleteAdminDashboardAnnouncement: () => ({ mutate: mocks.deleteAnnouncement, isPending: false }),
   useGetAdminFooterSettings: () => ({ data: {
-    socialLinks: [], telegramSupportUrl: null, supportEmail: null,
+    socialLinks: [], telegramSupportUrl: null, telegramChannelUrl: 'https://t.me/launchpad_news', telegramGroupUrl: 'https://t.me/launchpad_group', supportEmail: null,
     footerText: 'Airdrop Launchpad campaign information.',
   }, isLoading: false, isError: false, refetch: vi.fn() }),
   useUpdateAdminFooterSettings: () => ({ mutate: mocks.updateFooter, isPending: false }),
@@ -78,6 +88,10 @@ beforeEach(() => {
   mocks.updateRole.mockReset();
   mocks.updateOrder.mockReset();
   mocks.updateFooter.mockReset();
+  mocks.createAnnouncement.mockReset();
+  mocks.updateAnnouncement.mockReset();
+  mocks.publishAnnouncement.mockReset();
+  mocks.deleteAnnouncement.mockReset();
 });
 
 test('Admin overview displays actual server-provided account metrics', () => {
@@ -110,4 +124,24 @@ test('manual campaign order submits the complete reordered list', () => {
       orderedCampaignIds: [mocks.campaignB.campaignId, mocks.campaignA.campaignId],
     },
   });
+});
+
+test('Admin can clear one Telegram link without clearing the other', () => {
+  render(<AdminOperationsPanel />);
+  fireEvent.click(screen.getByTestId('button-admin-tab-footer'));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit footer' }));
+  fireEvent.change(screen.getByTestId('input-telegram-channel-url'), { target: { value: '' } });
+  fireEvent.click(screen.getByTestId('button-save-footer'));
+  expect(mocks.updateFooter).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      telegramChannelUrl: null,
+      telegramGroupUrl: 'https://t.me/launchpad_group',
+    }),
+  });
+});
+
+test('Admin announcement controls are available as their own panel section', () => {
+  render(<AdminOperationsPanel />);
+  fireEvent.click(screen.getByTestId('button-admin-tab-announcements'));
+  expect(screen.getByTestId('section-admin-announcements')).toBeInTheDocument();
 });

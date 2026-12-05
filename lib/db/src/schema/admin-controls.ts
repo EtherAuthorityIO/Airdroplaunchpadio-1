@@ -58,6 +58,8 @@ export const footerSettings = pgTable("footer_settings", {
   id: text("id").primaryKey().default("primary"),
   socialLinks: jsonb("social_links").$type<FooterSocialLink[]>().notNull().default(sql`'[]'::jsonb`),
   telegramSupportUrl: text("telegram_support_url"),
+  telegramChannelUrl: text("telegram_channel_url"),
+  telegramGroupUrl: text("telegram_group_url"),
   supportEmail: text("support_email"),
   footerText: text("footer_text").notNull().default("Airdrop Launchpad · Campaigns are reviewed before appearing in discovery."),
   updatedBy: text("updated_by").references(() => appUsers.clerkUserId, { onDelete: "set null" }),

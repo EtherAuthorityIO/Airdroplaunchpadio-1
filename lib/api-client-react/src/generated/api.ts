@@ -56,6 +56,10 @@ import type {
   CampaignTaskCompletionResponse,
   CampaignTaskProgressResponse,
   CommunityActivityList,
+  DashboardAnnouncement,
+  DashboardAnnouncementInput,
+  DashboardAnnouncementList,
+  DashboardAnnouncementUpdate,
   DiscoveryCampaignList,
   DiscoveryConfig,
   EmailCampaign,
@@ -1752,6 +1756,432 @@ export const useMarkNotificationRead = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getMarkNotificationReadMutationOptions(options), queryClient);
+    }
+
+export const getListAdminDashboardAnnouncementsUrl = () => {
+
+
+
+
+  return `/api/admin/dashboard-announcements`
+}
+
+/**
+ * @summary List dashboard announcements for Admin
+ */
+export const listAdminDashboardAnnouncements = async ( options?: Parameters<typeof customFetch>[1]): Promise<DashboardAnnouncementList> => {
+
+  return customFetch<DashboardAnnouncementList>(getListAdminDashboardAnnouncementsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminDashboardAnnouncementsQueryKey = () => {
+    return [
+    `/api/admin/dashboard-announcements`
+    ] as const;
+    }
+
+
+export const getListAdminDashboardAnnouncementsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminDashboardAnnouncementsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>> = ({ signal }) => listAdminDashboardAnnouncements({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminDashboardAnnouncementsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>>
+export type ListAdminDashboardAnnouncementsQueryError = ErrorType<ApiError>
+
+
+export function useListAdminDashboardAnnouncements<TData = Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminDashboardAnnouncements<TData = Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminDashboardAnnouncements<TData = Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List dashboard announcements for Admin
+ */
+
+export function useListAdminDashboardAnnouncements<TData = Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminDashboardAnnouncements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminDashboardAnnouncementsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminDashboardAnnouncementUrl = () => {
+
+
+
+
+  return `/api/admin/dashboard-announcements`
+}
+
+/**
+ * @summary Create a draft dashboard announcement
+ */
+export const createAdminDashboardAnnouncement = async (dashboardAnnouncementInput: DashboardAnnouncementInput, options?: Parameters<typeof customFetch>[1]): Promise<DashboardAnnouncement> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DashboardAnnouncement>(getCreateAdminDashboardAnnouncementUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dashboardAnnouncementInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminDashboardAnnouncementMutationKey = () => ['createAdminDashboardAnnouncement'] as const;
+
+export const getCreateAdminDashboardAnnouncementMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminDashboardAnnouncement>>, TError,CreateAdminDashboardAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminDashboardAnnouncement>>, TError,CreateAdminDashboardAnnouncementMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminDashboardAnnouncementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminDashboardAnnouncement>>, CreateAdminDashboardAnnouncementMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminDashboardAnnouncement(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminDashboardAnnouncementMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminDashboardAnnouncement>>>
+    export type CreateAdminDashboardAnnouncementMutationBody = BodyType<DashboardAnnouncementInput>
+    export type CreateAdminDashboardAnnouncementMutationError = ErrorType<ApiError>
+    export type CreateAdminDashboardAnnouncementMutationVariables = {data: BodyType<DashboardAnnouncementInput>}
+
+    /**
+ * @summary Create a draft dashboard announcement
+ */
+export const useCreateAdminDashboardAnnouncement = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminDashboardAnnouncement>>, TError,CreateAdminDashboardAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminDashboardAnnouncement>>,
+        TError,
+        CreateAdminDashboardAnnouncementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminDashboardAnnouncementMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminDashboardAnnouncementUrl = (announcementId: string,) => {
+
+
+
+
+  return `/api/admin/dashboard-announcements/${announcementId}`
+}
+
+/**
+ * @summary Edit a draft or published dashboard announcement
+ */
+export const updateAdminDashboardAnnouncement = async (announcementId: string,
+    dashboardAnnouncementUpdate: DashboardAnnouncementUpdate, options?: Parameters<typeof customFetch>[1]): Promise<DashboardAnnouncement> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DashboardAnnouncement>(getUpdateAdminDashboardAnnouncementUrl(announcementId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dashboardAnnouncementUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminDashboardAnnouncementMutationKey = () => ['updateAdminDashboardAnnouncement'] as const;
+
+export const getUpdateAdminDashboardAnnouncementMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminDashboardAnnouncement>>, TError,UpdateAdminDashboardAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminDashboardAnnouncement>>, TError,UpdateAdminDashboardAnnouncementMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminDashboardAnnouncementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminDashboardAnnouncement>>, UpdateAdminDashboardAnnouncementMutationVariables> = (props) => {
+          const {announcementId,data} = props ?? {};
+
+          return  updateAdminDashboardAnnouncement(announcementId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminDashboardAnnouncementMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminDashboardAnnouncement>>>
+    export type UpdateAdminDashboardAnnouncementMutationBody = BodyType<DashboardAnnouncementUpdate>
+    export type UpdateAdminDashboardAnnouncementMutationError = ErrorType<ApiError>
+    export type UpdateAdminDashboardAnnouncementMutationVariables = {announcementId: string;data: BodyType<DashboardAnnouncementUpdate>}
+
+    /**
+ * @summary Edit a draft or published dashboard announcement
+ */
+export const useUpdateAdminDashboardAnnouncement = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminDashboardAnnouncement>>, TError,UpdateAdminDashboardAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminDashboardAnnouncement>>,
+        TError,
+        UpdateAdminDashboardAnnouncementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminDashboardAnnouncementMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminDashboardAnnouncementUrl = (announcementId: string,) => {
+
+
+
+
+  return `/api/admin/dashboard-announcements/${announcementId}`
+}
+
+/**
+ * @summary Delete a dashboard announcement and its inbox copies
+ */
+export const deleteAdminDashboardAnnouncement = async (announcementId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAdminDashboardAnnouncementUrl(announcementId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminDashboardAnnouncementMutationKey = () => ['deleteAdminDashboardAnnouncement'] as const;
+
+export const getDeleteAdminDashboardAnnouncementMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminDashboardAnnouncement>>, TError,DeleteAdminDashboardAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminDashboardAnnouncement>>, TError,DeleteAdminDashboardAnnouncementMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminDashboardAnnouncementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminDashboardAnnouncement>>, DeleteAdminDashboardAnnouncementMutationVariables> = (props) => {
+          const {announcementId} = props ?? {};
+
+          return  deleteAdminDashboardAnnouncement(announcementId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminDashboardAnnouncementMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminDashboardAnnouncement>>>
+
+    export type DeleteAdminDashboardAnnouncementMutationError = ErrorType<ApiError>
+    export type DeleteAdminDashboardAnnouncementMutationVariables = {announcementId: string}
+
+    /**
+ * @summary Delete a dashboard announcement and its inbox copies
+ */
+export const useDeleteAdminDashboardAnnouncement = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminDashboardAnnouncement>>, TError,DeleteAdminDashboardAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminDashboardAnnouncement>>,
+        TError,
+        DeleteAdminDashboardAnnouncementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminDashboardAnnouncementMutationOptions(options), queryClient);
+    }
+
+export const getPublishAdminDashboardAnnouncementUrl = (announcementId: string,) => {
+
+
+
+
+  return `/api/admin/dashboard-announcements/${announcementId}/publish`
+}
+
+/**
+ * @summary Publish a draft dashboard announcement to active accounts
+ */
+export const publishAdminDashboardAnnouncement = async (announcementId: string, options?: Parameters<typeof customFetch>[1]): Promise<DashboardAnnouncement> => {
+
+  return customFetch<DashboardAnnouncement>(getPublishAdminDashboardAnnouncementUrl(announcementId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPublishAdminDashboardAnnouncementMutationKey = () => ['publishAdminDashboardAnnouncement'] as const;
+
+export const getPublishAdminDashboardAnnouncementMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishAdminDashboardAnnouncement>>, TError,PublishAdminDashboardAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishAdminDashboardAnnouncement>>, TError,PublishAdminDashboardAnnouncementMutationVariables, TContext> => {
+
+const mutationKey = getPublishAdminDashboardAnnouncementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishAdminDashboardAnnouncement>>, PublishAdminDashboardAnnouncementMutationVariables> = (props) => {
+          const {announcementId} = props ?? {};
+
+          return  publishAdminDashboardAnnouncement(announcementId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishAdminDashboardAnnouncementMutationResult = NonNullable<Awaited<ReturnType<typeof publishAdminDashboardAnnouncement>>>
+
+    export type PublishAdminDashboardAnnouncementMutationError = ErrorType<ApiError>
+    export type PublishAdminDashboardAnnouncementMutationVariables = {announcementId: string}
+
+    /**
+ * @summary Publish a draft dashboard announcement to active accounts
+ */
+export const usePublishAdminDashboardAnnouncement = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishAdminDashboardAnnouncement>>, TError,PublishAdminDashboardAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publishAdminDashboardAnnouncement>>,
+        TError,
+        PublishAdminDashboardAnnouncementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublishAdminDashboardAnnouncementMutationOptions(options), queryClient);
     }
 
 export const getListCommunityActivitiesUrl = () => {

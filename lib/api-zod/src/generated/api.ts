@@ -333,7 +333,7 @@ export const ListMyNotificationsResponse = zod.object({
   "id": zod.uuid(),
   "subject": zod.string(),
   "body": zod.string(),
-  "kind": zod.enum(['service', 'marketing']),
+  "kind": zod.enum(['service', 'marketing', 'announcement']),
   "createdAt": zod.coerce.date(),
   "readAt": zod.coerce.date().nullable()
 })),
@@ -351,6 +351,128 @@ export const MarkNotificationReadParams = zod.object({
 export const MarkNotificationReadResponse = zod.object({
   "notificationId": zod.uuid(),
   "readAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List dashboard announcements for Admin
+ */
+export const listAdminDashboardAnnouncementsResponseItemsItemSubjectMax = 160;
+
+export const listAdminDashboardAnnouncementsResponseItemsItemBodyMax = 4000;
+
+
+
+export const ListAdminDashboardAnnouncementsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "subject": zod.string().min(1).max(listAdminDashboardAnnouncementsResponseItemsItemSubjectMax),
+  "body": zod.string().min(1).max(listAdminDashboardAnnouncementsResponseItemsItemBodyMax),
+  "status": zod.enum(['draft', 'published']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "publishedAt": zod.coerce.date().nullable()
+}))
+})
+
+
+/**
+ * @summary Create a draft dashboard announcement
+ */
+export const createAdminDashboardAnnouncementBodySubjectMax = 160;
+
+export const createAdminDashboardAnnouncementBodyBodyMax = 4000;
+
+
+
+export const CreateAdminDashboardAnnouncementBody = zod.object({
+  "subject": zod.string().min(1).max(createAdminDashboardAnnouncementBodySubjectMax),
+  "body": zod.string().min(1).max(createAdminDashboardAnnouncementBodyBodyMax)
+})
+
+export const createAdminDashboardAnnouncementResponseSubjectMax = 160;
+
+export const createAdminDashboardAnnouncementResponseBodyMax = 4000;
+
+
+
+export const CreateAdminDashboardAnnouncementResponse = zod.object({
+  "id": zod.uuid(),
+  "subject": zod.string().min(1).max(createAdminDashboardAnnouncementResponseSubjectMax),
+  "body": zod.string().min(1).max(createAdminDashboardAnnouncementResponseBodyMax),
+  "status": zod.enum(['draft', 'published']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "publishedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Edit a draft or published dashboard announcement
+ */
+export const UpdateAdminDashboardAnnouncementParams = zod.object({
+  "announcementId": zod.uuid()
+})
+
+export const updateAdminDashboardAnnouncementBodySubjectMax = 160;
+
+export const updateAdminDashboardAnnouncementBodyBodyMax = 4000;
+
+
+
+export const UpdateAdminDashboardAnnouncementBody = zod.object({
+  "subject": zod.string().min(1).max(updateAdminDashboardAnnouncementBodySubjectMax),
+  "body": zod.string().min(1).max(updateAdminDashboardAnnouncementBodyBodyMax)
+})
+
+export const updateAdminDashboardAnnouncementResponseSubjectMax = 160;
+
+export const updateAdminDashboardAnnouncementResponseBodyMax = 4000;
+
+
+
+export const UpdateAdminDashboardAnnouncementResponse = zod.object({
+  "id": zod.uuid(),
+  "subject": zod.string().min(1).max(updateAdminDashboardAnnouncementResponseSubjectMax),
+  "body": zod.string().min(1).max(updateAdminDashboardAnnouncementResponseBodyMax),
+  "status": zod.enum(['draft', 'published']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "publishedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Delete a dashboard announcement and its inbox copies
+ */
+export const DeleteAdminDashboardAnnouncementParams = zod.object({
+  "announcementId": zod.uuid()
+})
+
+export const DeleteAdminDashboardAnnouncementResponse = zod.void()
+
+
+/**
+ * @summary Publish a draft dashboard announcement to active accounts
+ */
+export const PublishAdminDashboardAnnouncementParams = zod.object({
+  "announcementId": zod.uuid()
+})
+
+export const publishAdminDashboardAnnouncementResponseSubjectMax = 160;
+
+export const publishAdminDashboardAnnouncementResponseBodyMax = 4000;
+
+
+
+export const PublishAdminDashboardAnnouncementResponse = zod.object({
+  "id": zod.uuid(),
+  "subject": zod.string().min(1).max(publishAdminDashboardAnnouncementResponseSubjectMax),
+  "body": zod.string().min(1).max(publishAdminDashboardAnnouncementResponseBodyMax),
+  "status": zod.enum(['draft', 'published']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "publishedAt": zod.coerce.date().nullable()
 })
 
 
@@ -5020,6 +5142,10 @@ export const getPublicFooterSettingsResponseSocialLinksMax = 8;
 
 export const getPublicFooterSettingsResponseTelegramSupportUrlMax = 2048;
 
+export const getPublicFooterSettingsResponseTelegramChannelUrlMax = 2048;
+
+export const getPublicFooterSettingsResponseTelegramGroupUrlMax = 2048;
+
 export const getPublicFooterSettingsResponseSupportEmailMax = 254;
 
 export const getPublicFooterSettingsResponseFooterTextMax = 600;
@@ -5032,6 +5158,8 @@ export const GetPublicFooterSettingsResponse = zod.object({
   "url": zod.url().max(getPublicFooterSettingsResponseSocialLinksItemUrlMax)
 })).max(getPublicFooterSettingsResponseSocialLinksMax),
   "telegramSupportUrl": zod.url().max(getPublicFooterSettingsResponseTelegramSupportUrlMax).nullable(),
+  "telegramChannelUrl": zod.url().max(getPublicFooterSettingsResponseTelegramChannelUrlMax).nullable(),
+  "telegramGroupUrl": zod.url().max(getPublicFooterSettingsResponseTelegramGroupUrlMax).nullable(),
   "supportEmail": zod.email().max(getPublicFooterSettingsResponseSupportEmailMax).nullable(),
   "footerText": zod.string().max(getPublicFooterSettingsResponseFooterTextMax)
 })
@@ -5046,6 +5174,10 @@ export const getAdminFooterSettingsResponseSocialLinksMax = 8;
 
 export const getAdminFooterSettingsResponseTelegramSupportUrlMax = 2048;
 
+export const getAdminFooterSettingsResponseTelegramChannelUrlMax = 2048;
+
+export const getAdminFooterSettingsResponseTelegramGroupUrlMax = 2048;
+
 export const getAdminFooterSettingsResponseSupportEmailMax = 254;
 
 export const getAdminFooterSettingsResponseFooterTextMax = 600;
@@ -5058,6 +5190,8 @@ export const GetAdminFooterSettingsResponse = zod.object({
   "url": zod.url().max(getAdminFooterSettingsResponseSocialLinksItemUrlMax)
 })).max(getAdminFooterSettingsResponseSocialLinksMax),
   "telegramSupportUrl": zod.url().max(getAdminFooterSettingsResponseTelegramSupportUrlMax).nullable(),
+  "telegramChannelUrl": zod.url().max(getAdminFooterSettingsResponseTelegramChannelUrlMax).nullable(),
+  "telegramGroupUrl": zod.url().max(getAdminFooterSettingsResponseTelegramGroupUrlMax).nullable(),
   "supportEmail": zod.email().max(getAdminFooterSettingsResponseSupportEmailMax).nullable(),
   "footerText": zod.string().max(getAdminFooterSettingsResponseFooterTextMax)
 })
@@ -5072,6 +5206,10 @@ export const updateAdminFooterSettingsBodySocialLinksMax = 8;
 
 export const updateAdminFooterSettingsBodyTelegramSupportUrlMax = 2048;
 
+export const updateAdminFooterSettingsBodyTelegramChannelUrlMax = 2048;
+
+export const updateAdminFooterSettingsBodyTelegramGroupUrlMax = 2048;
+
 export const updateAdminFooterSettingsBodySupportEmailMax = 254;
 
 export const updateAdminFooterSettingsBodyFooterTextMax = 600;
@@ -5084,6 +5222,8 @@ export const UpdateAdminFooterSettingsBody = zod.object({
   "url": zod.url().max(updateAdminFooterSettingsBodySocialLinksItemUrlMax)
 })).max(updateAdminFooterSettingsBodySocialLinksMax),
   "telegramSupportUrl": zod.url().max(updateAdminFooterSettingsBodyTelegramSupportUrlMax).nullable(),
+  "telegramChannelUrl": zod.url().max(updateAdminFooterSettingsBodyTelegramChannelUrlMax).nullable(),
+  "telegramGroupUrl": zod.url().max(updateAdminFooterSettingsBodyTelegramGroupUrlMax).nullable(),
   "supportEmail": zod.email().max(updateAdminFooterSettingsBodySupportEmailMax).nullable(),
   "footerText": zod.string().min(1).max(updateAdminFooterSettingsBodyFooterTextMax)
 })
@@ -5093,6 +5233,10 @@ export const updateAdminFooterSettingsResponseSocialLinksItemUrlMax = 2048;
 export const updateAdminFooterSettingsResponseSocialLinksMax = 8;
 
 export const updateAdminFooterSettingsResponseTelegramSupportUrlMax = 2048;
+
+export const updateAdminFooterSettingsResponseTelegramChannelUrlMax = 2048;
+
+export const updateAdminFooterSettingsResponseTelegramGroupUrlMax = 2048;
 
 export const updateAdminFooterSettingsResponseSupportEmailMax = 254;
 
@@ -5106,6 +5250,8 @@ export const UpdateAdminFooterSettingsResponse = zod.object({
   "url": zod.url().max(updateAdminFooterSettingsResponseSocialLinksItemUrlMax)
 })).max(updateAdminFooterSettingsResponseSocialLinksMax),
   "telegramSupportUrl": zod.url().max(updateAdminFooterSettingsResponseTelegramSupportUrlMax).nullable(),
+  "telegramChannelUrl": zod.url().max(updateAdminFooterSettingsResponseTelegramChannelUrlMax).nullable(),
+  "telegramGroupUrl": zod.url().max(updateAdminFooterSettingsResponseTelegramGroupUrlMax).nullable(),
   "supportEmail": zod.email().max(updateAdminFooterSettingsResponseSupportEmailMax).nullable(),
   "footerText": zod.string().max(updateAdminFooterSettingsResponseFooterTextMax)
 })

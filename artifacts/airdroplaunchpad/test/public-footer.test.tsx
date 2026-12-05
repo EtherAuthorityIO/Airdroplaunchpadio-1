@@ -14,6 +14,8 @@ beforeEach(() => {
     data: {
       socialLinks: [{ platform: 'youtube', url: 'https://youtube.com/@airdroplaunchpad' }],
       telegramSupportUrl: null,
+      telegramChannelUrl: null,
+      telegramGroupUrl: null,
       supportEmail: null,
       footerText: 'Airdrop Launchpad campaign information.',
     },
@@ -45,6 +47,8 @@ test('configured Telegram support links directly to its validated support addres
     data: {
       socialLinks: [],
       telegramSupportUrl: 'https://t.me/airdroplaunchpad_help',
+      telegramChannelUrl: 'https://t.me/airdroplaunchpad_news',
+      telegramGroupUrl: 'https://t.me/airdroplaunchpad_chat',
       supportEmail: null,
       footerText: 'Airdrop Launchpad campaign information.',
     },
@@ -55,4 +59,6 @@ test('configured Telegram support links directly to its validated support addres
   render(<PublicFooter />);
   expect(screen.getByTestId('link-footer-telegram-support')).toHaveAttribute('href', 'https://t.me/airdroplaunchpad_help');
   expect(screen.getByTestId('link-footer-telegram-support')).toHaveAttribute('target', '_blank');
+  expect(screen.getByTestId('link-footer-telegram-channel')).toHaveAttribute('href', 'https://t.me/airdroplaunchpad_news');
+  expect(screen.getByTestId('link-footer-telegram-group')).toHaveAttribute('href', 'https://t.me/airdroplaunchpad_chat');
 });

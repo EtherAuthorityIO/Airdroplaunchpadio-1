@@ -19,7 +19,7 @@ const socialIcons: Record<string, IconType> = {
 };
 const readable = (value: string) => value === 'x' ? 'X' : value.charAt(0).toUpperCase() + value.slice(1);
 export default function PublicFooter() {
-  const settings = useGetPublicFooterSettings({ query: { queryKey: getGetPublicFooterSettingsQueryKey() } });
+  const settings = useGetPublicFooterSettings({ query: { queryKey: getGetPublicFooterSettingsQueryKey(), refetchInterval: 15000, refetchOnWindowFocus: true } });
   return <footer className="relative mx-auto flex max-w-7xl flex-col gap-5 border-t border-border px-5 py-7 text-[11px] text-muted-foreground sm:px-8">
     <Link href="/" aria-label="Airdrop Launchpad home" className="w-fit py-3"><BrandLogo /></Link>
     {settings.isLoading ? <div role="status" aria-label="Loading footer settings" className="skeleton h-8 w-full rounded-lg" /> : settings.isError ? <div className="space-y-3"><QueryErrorNotice title="Footer settings could not load." error={settings.error} onRetry={() => settings.refetch()} /><div className="flex flex-wrap gap-4"><Link href="/support?mode=chat" className="font-semibold text-primary underline-offset-4 hover:underline">Live chat</Link><Link href="/support?mode=query" className="font-semibold text-primary underline-offset-4 hover:underline">Submit a query</Link></div></div> : settings.data && <>
@@ -30,6 +30,8 @@ export default function PublicFooter() {
           <Link href="/support?mode=query" data-testid="link-footer-query" className="inline-flex items-center gap-1.5 font-semibold text-primary underline-offset-4 hover:underline">Submit a query</Link>
           {settings.data.supportEmail && <a data-testid="link-footer-support-email" href={`mailto:${settings.data.supportEmail}`} className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary"><Mail className="h-3.5 w-3.5" />{settings.data.supportEmail}</a>}
           {settings.data.telegramSupportUrl && <a data-testid="link-footer-telegram-support" href={settings.data.telegramSupportUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary">Telegram support<ArrowUpRight className="h-3 w-3" /></a>}
+           {settings.data.telegramChannelUrl && <a data-testid="link-footer-telegram-channel" href={settings.data.telegramChannelUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary"><SiTelegram aria-hidden="true" className="h-3.5 w-3.5" />Telegram Channel<ArrowUpRight className="h-3 w-3" /></a>}
+           {settings.data.telegramGroupUrl && <a data-testid="link-footer-telegram-group" href={settings.data.telegramGroupUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary"><SiTelegram aria-hidden="true" className="h-3.5 w-3.5" />Telegram Group<ArrowUpRight className="h-3 w-3" /></a>}
           {settings.data.socialLinks.map(({ platform, url }) => {
             const Icon = socialIcons[platform];
             if (!Icon) return null;

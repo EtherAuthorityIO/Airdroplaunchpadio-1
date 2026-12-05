@@ -16,6 +16,16 @@ export interface FooterSettings {
      */
   telegramSupportUrl: string | null;
   /**
+     * @maxLength 2048
+     * @nullable
+     */
+  telegramChannelUrl: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  telegramGroupUrl: string | null;
+  /**
      * @maxLength 254
      * @nullable
      */
