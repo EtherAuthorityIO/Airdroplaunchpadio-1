@@ -12,6 +12,10 @@ const mocks = vi.hoisted(() => ({
   updateAnnouncement: vi.fn(),
   publishAnnouncement: vi.fn(),
   deleteAnnouncement: vi.fn(),
+  createRunningNews: vi.fn(),
+  updateRunningNews: vi.fn(),
+  deleteRunningNews: vi.fn(),
+  updateRunningNewsOrder: vi.fn(),
   campaignA: {
     campaignId: '0b468d2d-19f6-4bcb-874c-0fc3dafc373a',
     projectName: 'North Project',
@@ -48,6 +52,8 @@ vi.mock('@workspace/api-client-react', () => ({
   getGetAdminFooterSettingsQueryKey: () => ['admin-footer'],
   getGetPublicFooterSettingsQueryKey: () => ['public-footer'],
   getListAdminDashboardAnnouncementsQueryKey: () => ['admin-announcements'],
+  getListAdminRunningNewsQueryKey: () => ['admin-running-news'],
+  getListPublicRunningNewsQueryKey: () => ['public-running-news'],
   getListPublicProjectsQueryKey: () => ['public-projects'],
   useGetAdminOverview: () => ({ data: {
     registeredUsers: 12, activeUsers: 10, suspendedUsers: 2, projectOwners: 3,
@@ -75,6 +81,11 @@ vi.mock('@workspace/api-client-react', () => ({
   useUpdateAdminDashboardAnnouncement: () => ({ mutate: mocks.updateAnnouncement, isPending: false }),
   usePublishAdminDashboardAnnouncement: () => ({ mutate: mocks.publishAnnouncement, isPending: false }),
   useDeleteAdminDashboardAnnouncement: () => ({ mutate: mocks.deleteAnnouncement, isPending: false }),
+  useListAdminRunningNews: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useCreateAdminRunningNewsItem: () => ({ mutate: mocks.createRunningNews, isPending: false }),
+  useUpdateAdminRunningNewsItem: () => ({ mutate: mocks.updateRunningNews, isPending: false }),
+  useDeleteAdminRunningNewsItem: () => ({ mutate: mocks.deleteRunningNews, isPending: false }),
+  useUpdateAdminRunningNewsOrder: () => ({ mutate: mocks.updateRunningNewsOrder, isPending: false }),
   useGetAdminFooterSettings: () => ({ data: {
     socialLinks: [], telegramSupportUrl: null, telegramChannelUrl: 'https://t.me/launchpad_news', telegramGroupUrl: 'https://t.me/launchpad_group', supportEmail: null,
     footerText: 'Airdrop Launchpad campaign information.',
@@ -92,6 +103,10 @@ beforeEach(() => {
   mocks.updateAnnouncement.mockReset();
   mocks.publishAnnouncement.mockReset();
   mocks.deleteAnnouncement.mockReset();
+  mocks.createRunningNews.mockReset();
+  mocks.updateRunningNews.mockReset();
+  mocks.deleteRunningNews.mockReset();
+  mocks.updateRunningNewsOrder.mockReset();
 });
 
 test('Admin overview displays actual server-provided account metrics', () => {
@@ -144,4 +159,10 @@ test('Admin announcement controls are available as their own panel section', () 
   render(<AdminOperationsPanel />);
   fireEvent.click(screen.getByTestId('button-admin-tab-announcements'));
   expect(screen.getByTestId('section-admin-announcements')).toBeInTheDocument();
+});
+
+test('Admin can open the separate Running News Bar menu', () => {
+  render(<AdminOperationsPanel />);
+  fireEvent.click(screen.getByTestId('button-admin-tab-running-news'));
+  expect(screen.getByTestId('section-admin-running-news')).toBeInTheDocument();
 });

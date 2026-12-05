@@ -11,6 +11,7 @@ import {
 import type { AdminCampaignOrderItem, AdminUser, FooterSettingsInput, FooterSocialLinkPlatform, ListAdminUsersParams } from '@workspace/api-client-react';
 import SupportInbox from '@/components/support-inbox';
 import AdminAnnouncementsPanel from '@/components/admin-announcements-panel';
+import AdminRunningNewsPanel from '@/components/admin-running-news-panel';
 import QueryErrorNotice from '@/components/query-error-notice';
 import { safeErrorDetails } from '@/lib/error-feedback';
 
@@ -22,7 +23,7 @@ const USER_PAGE_SIZE = 25;
 const label = (value: string) => value.replaceAll('_', ' ');
 const errorText = (error: unknown) => safeErrorDetails(error);
 const socialPlatforms: FooterSocialLinkPlatform[] = ['telegram', 'x', 'discord', 'instagram', 'facebook', 'youtube', 'medium', 'linkedin'];
-type AdminTab = 'overview' | 'users' | 'campaigns' | 'support' | 'announcements' | 'footer';
+type AdminTab = 'overview' | 'users' | 'campaigns' | 'support' | 'announcements' | 'footer' | 'running-news';
 
 function downloadCsv(name: string, headers: string[], rows: (string | number | null)[][]) {
   const escape = (value: string | number | null) => {
@@ -198,7 +199,7 @@ export default function AdminOperationsPanel() {
       </div>
     </header>
     <nav aria-label="Admin operations" className="flex gap-2 overflow-x-auto border-b border-border/80 pb-3">
-      {([['overview', 'Analytics'], ['users', 'Accounts'], ['campaigns', 'Campaign order'], ['support', 'Support queue'], ['announcements', 'Dashboard notices'], ['footer', 'Footer settings']] as [AdminTab, string][]).map(([key, name]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setTab(key); setFeedback(''); }} className={`min-h-10 shrink-0 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === key ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-muted-foreground hover:bg-secondary'}`} data-testid={`button-admin-tab-${key}`}>{name}</button>)}
+      {([['overview', 'Analytics'], ['users', 'Accounts'], ['campaigns', 'Campaign order'], ['support', 'Support queue'], ['announcements', 'Dashboard notices'], ['footer', 'Footer settings'], ['running-news', 'Running News Bar']] as [AdminTab, string][]).map(([key, name]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setTab(key); setFeedback(''); }} className={`min-h-10 shrink-0 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === key ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-muted-foreground hover:bg-secondary'}`} data-testid={`button-admin-tab-${key}`}>{name}</button>)}
     </nav>
     {activeErrors.map((item) => <QueryErrorNotice key={item.title} title={item.title} error={item.error} onRetry={item.retry} />)}
 
@@ -235,6 +236,8 @@ export default function AdminOperationsPanel() {
     {tab === 'support' && <SupportInbox admin />}
 
     {tab === 'announcements' && <AdminAnnouncementsPanel />}
+
+    {tab === 'running-news' && <AdminRunningNewsPanel />}
 
     {tab === 'footer' && <section className={box}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 p-5 sm:px-6"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Public homepage</p><h3 className="font-display mt-1 text-xl font-bold">Footer settings</h3><p className="mt-1 text-xs text-muted-foreground">Social links are only shown when returned by the validated public settings API.</p></div>{!footerDraft && footer.data && <button type="button" onClick={beginFooterEdit} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-secondary"><Settings2 className="h-4 w-4" />Edit footer</button>}</div>

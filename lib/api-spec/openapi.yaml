@@ -667,6 +667,204 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /site/running-news:
+    get:
+      operationId: listPublicRunningNews
+      tags: [runningNews]
+      summary: List active running news items
+      responses:
+        "200":
+          description: Active news items, ordered for display
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunningNewsList"
+  /admin/running-news:
+    get:
+      operationId: listAdminRunningNews
+      tags: [runningNews]
+      summary: List all running news items for Admin
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Active and inactive running news items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunningNewsList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createAdminRunningNewsItem
+      tags: [runningNews]
+      summary: Create a running news item
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunningNewsInput"
+      responses:
+        "201":
+          description: Running news item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunningNewsItem"
+        "400":
+          description: Title or URL is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/running-news/order:
+    put:
+      operationId: updateAdminRunningNewsOrder
+      tags: [runningNews]
+      summary: Set the complete display order for running news
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunningNewsOrderInput"
+      responses:
+        "200":
+          description: Updated running news order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunningNewsList"
+        "400":
+          description: Item IDs are invalid or incomplete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/running-news/{newsId}:
+    put:
+      operationId: updateAdminRunningNewsItem
+      tags: [runningNews]
+      summary: Edit or activate a running news item
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: newsId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunningNewsUpdate"
+      responses:
+        "200":
+          description: Updated running news item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunningNewsItem"
+        "400":
+          description: Title or URL is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Running news item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteAdminRunningNewsItem
+      tags: [runningNews]
+      summary: Delete a running news item
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: newsId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Running news item deleted
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Running news item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "409":
           description: Announcement is already published
           content:
@@ -4354,6 +4552,52 @@ components:
       properties:
         subject: {type: string, minLength: 1, maxLength: 160}
         body: {type: string, minLength: 1, maxLength: 4000}
+    RunningNewsItem:
+      type: object
+      additionalProperties: false
+      required: [id, title, url, isActive, displayOrder, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string, minLength: 1, maxLength: 180}
+        url: {type: [string, "null"], format: uri, pattern: "^https://", maxLength: 2048}
+        isActive: {type: boolean}
+        displayOrder: {type: integer, minimum: 0}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    RunningNewsList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RunningNewsItem"
+    RunningNewsInput:
+      type: object
+      additionalProperties: false
+      required: [title, url, isActive]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 180}
+        url: {type: [string, "null"], format: uri, pattern: "^https://", maxLength: 2048}
+        isActive: {type: boolean}
+    RunningNewsUpdate:
+      type: object
+      additionalProperties: false
+      required: [title, url, isActive]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 180}
+        url: {type: [string, "null"], format: uri, pattern: "^https://", maxLength: 2048}
+        isActive: {type: boolean}
+    RunningNewsOrderInput:
+      type: object
+      additionalProperties: false
+      required: [orderedNewsIds]
+      properties:
+        orderedNewsIds:
+          type: array
+          uniqueItems: true
+          items: {type: string, format: uuid}
     EmailSettings:
       type: object
       additionalProperties: false

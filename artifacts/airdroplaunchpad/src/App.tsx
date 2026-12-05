@@ -29,6 +29,7 @@ import SupportInbox from '@/components/support-inbox';
 import SignupOtpGate from '@/components/signup-otp-gate';
 import SessionRecovery from '@/components/session-recovery';
 import GlobalActionFeedback from '@/components/global-action-feedback';
+import RunningNewsBar from '@/components/running-news-bar';
 import DiscoveryRoute from '@/pages/discovery';
 import ProjectDetailRoute from '@/pages/project-detail';
 import CommunityPage from '@/pages/community';
@@ -445,6 +446,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
             </button>
           </div>
         </div>
+        {panel === 'user' && <RunningNewsBar />}
         {panel === 'user' && <><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
         {panel === 'admin' && <><AdminOperationsPanel /><AdminDiscoveryPanel /><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminCommunityActivityPanel /><AdminEmailPanel /></>}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}

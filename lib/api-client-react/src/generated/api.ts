@@ -109,6 +109,11 @@ import type {
   PublicProjectDetail,
   PublicProjectList,
   ReferralDashboardResponse,
+  RunningNewsInput,
+  RunningNewsItem,
+  RunningNewsList,
+  RunningNewsOrderInput,
+  RunningNewsUpdate,
   SignupEmailOtpRequest,
   SignupEmailOtpRequestResponse,
   SignupEmailOtpVerified,
@@ -2182,6 +2187,547 @@ export const usePublishAdminDashboardAnnouncement = <TError = ErrorType<ApiError
         TContext
       > => {
       return useMutation(getPublishAdminDashboardAnnouncementMutationOptions(options), queryClient);
+    }
+
+export const getListPublicRunningNewsUrl = () => {
+
+
+
+
+  return `/api/site/running-news`
+}
+
+/**
+ * @summary List active running news items
+ */
+export const listPublicRunningNews = async ( options?: Parameters<typeof customFetch>[1]): Promise<RunningNewsList> => {
+
+  return customFetch<RunningNewsList>(getListPublicRunningNewsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPublicRunningNewsQueryKey = () => {
+    return [
+    `/api/site/running-news`
+    ] as const;
+    }
+
+
+export const getListPublicRunningNewsQueryOptions = <TData = Awaited<ReturnType<typeof listPublicRunningNews>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicRunningNews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublicRunningNewsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublicRunningNews>>> = ({ signal }) => listPublicRunningNews({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublicRunningNews>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPublicRunningNewsQueryResult = NonNullable<Awaited<ReturnType<typeof listPublicRunningNews>>>
+export type ListPublicRunningNewsQueryError = ErrorType<unknown>
+
+
+export function useListPublicRunningNews<TData = Awaited<ReturnType<typeof listPublicRunningNews>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicRunningNews>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicRunningNews>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicRunningNews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicRunningNews<TData = Awaited<ReturnType<typeof listPublicRunningNews>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicRunningNews>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicRunningNews>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicRunningNews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicRunningNews<TData = Awaited<ReturnType<typeof listPublicRunningNews>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicRunningNews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List active running news items
+ */
+
+export function useListPublicRunningNews<TData = Awaited<ReturnType<typeof listPublicRunningNews>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicRunningNews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPublicRunningNewsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAdminRunningNewsUrl = () => {
+
+
+
+
+  return `/api/admin/running-news`
+}
+
+/**
+ * @summary List all running news items for Admin
+ */
+export const listAdminRunningNews = async ( options?: Parameters<typeof customFetch>[1]): Promise<RunningNewsList> => {
+
+  return customFetch<RunningNewsList>(getListAdminRunningNewsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminRunningNewsQueryKey = () => {
+    return [
+    `/api/admin/running-news`
+    ] as const;
+    }
+
+
+export const getListAdminRunningNewsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminRunningNews>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRunningNews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminRunningNewsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminRunningNews>>> = ({ signal }) => listAdminRunningNews({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRunningNews>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminRunningNewsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminRunningNews>>>
+export type ListAdminRunningNewsQueryError = ErrorType<ApiError>
+
+
+export function useListAdminRunningNews<TData = Awaited<ReturnType<typeof listAdminRunningNews>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRunningNews>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRunningNews>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRunningNews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminRunningNews<TData = Awaited<ReturnType<typeof listAdminRunningNews>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRunningNews>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRunningNews>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRunningNews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminRunningNews<TData = Awaited<ReturnType<typeof listAdminRunningNews>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRunningNews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List all running news items for Admin
+ */
+
+export function useListAdminRunningNews<TData = Awaited<ReturnType<typeof listAdminRunningNews>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRunningNews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminRunningNewsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminRunningNewsItemUrl = () => {
+
+
+
+
+  return `/api/admin/running-news`
+}
+
+/**
+ * @summary Create a running news item
+ */
+export const createAdminRunningNewsItem = async (runningNewsInput: RunningNewsInput, options?: Parameters<typeof customFetch>[1]): Promise<RunningNewsItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RunningNewsItem>(getCreateAdminRunningNewsItemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(runningNewsInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminRunningNewsItemMutationKey = () => ['createAdminRunningNewsItem'] as const;
+
+export const getCreateAdminRunningNewsItemMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminRunningNewsItem>>, TError,CreateAdminRunningNewsItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminRunningNewsItem>>, TError,CreateAdminRunningNewsItemMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminRunningNewsItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminRunningNewsItem>>, CreateAdminRunningNewsItemMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminRunningNewsItem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminRunningNewsItemMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminRunningNewsItem>>>
+    export type CreateAdminRunningNewsItemMutationBody = BodyType<RunningNewsInput>
+    export type CreateAdminRunningNewsItemMutationError = ErrorType<ApiError>
+    export type CreateAdminRunningNewsItemMutationVariables = {data: BodyType<RunningNewsInput>}
+
+    /**
+ * @summary Create a running news item
+ */
+export const useCreateAdminRunningNewsItem = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminRunningNewsItem>>, TError,CreateAdminRunningNewsItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminRunningNewsItem>>,
+        TError,
+        CreateAdminRunningNewsItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminRunningNewsItemMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminRunningNewsOrderUrl = () => {
+
+
+
+
+  return `/api/admin/running-news/order`
+}
+
+/**
+ * @summary Set the complete display order for running news
+ */
+export const updateAdminRunningNewsOrder = async (runningNewsOrderInput: RunningNewsOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<RunningNewsList> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RunningNewsList>(getUpdateAdminRunningNewsOrderUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(runningNewsOrderInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminRunningNewsOrderMutationKey = () => ['updateAdminRunningNewsOrder'] as const;
+
+export const getUpdateAdminRunningNewsOrderMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminRunningNewsOrder>>, TError,UpdateAdminRunningNewsOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminRunningNewsOrder>>, TError,UpdateAdminRunningNewsOrderMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminRunningNewsOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminRunningNewsOrder>>, UpdateAdminRunningNewsOrderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminRunningNewsOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminRunningNewsOrderMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminRunningNewsOrder>>>
+    export type UpdateAdminRunningNewsOrderMutationBody = BodyType<RunningNewsOrderInput>
+    export type UpdateAdminRunningNewsOrderMutationError = ErrorType<ApiError>
+    export type UpdateAdminRunningNewsOrderMutationVariables = {data: BodyType<RunningNewsOrderInput>}
+
+    /**
+ * @summary Set the complete display order for running news
+ */
+export const useUpdateAdminRunningNewsOrder = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminRunningNewsOrder>>, TError,UpdateAdminRunningNewsOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminRunningNewsOrder>>,
+        TError,
+        UpdateAdminRunningNewsOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminRunningNewsOrderMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminRunningNewsItemUrl = (newsId: string,) => {
+
+
+
+
+  return `/api/admin/running-news/${newsId}`
+}
+
+/**
+ * @summary Edit or activate a running news item
+ */
+export const updateAdminRunningNewsItem = async (newsId: string,
+    runningNewsUpdate: RunningNewsUpdate, options?: Parameters<typeof customFetch>[1]): Promise<RunningNewsItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RunningNewsItem>(getUpdateAdminRunningNewsItemUrl(newsId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(runningNewsUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminRunningNewsItemMutationKey = () => ['updateAdminRunningNewsItem'] as const;
+
+export const getUpdateAdminRunningNewsItemMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminRunningNewsItem>>, TError,UpdateAdminRunningNewsItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminRunningNewsItem>>, TError,UpdateAdminRunningNewsItemMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminRunningNewsItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminRunningNewsItem>>, UpdateAdminRunningNewsItemMutationVariables> = (props) => {
+          const {newsId,data} = props ?? {};
+
+          return  updateAdminRunningNewsItem(newsId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminRunningNewsItemMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminRunningNewsItem>>>
+    export type UpdateAdminRunningNewsItemMutationBody = BodyType<RunningNewsUpdate>
+    export type UpdateAdminRunningNewsItemMutationError = ErrorType<ApiError>
+    export type UpdateAdminRunningNewsItemMutationVariables = {newsId: string;data: BodyType<RunningNewsUpdate>}
+
+    /**
+ * @summary Edit or activate a running news item
+ */
+export const useUpdateAdminRunningNewsItem = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminRunningNewsItem>>, TError,UpdateAdminRunningNewsItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminRunningNewsItem>>,
+        TError,
+        UpdateAdminRunningNewsItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminRunningNewsItemMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminRunningNewsItemUrl = (newsId: string,) => {
+
+
+
+
+  return `/api/admin/running-news/${newsId}`
+}
+
+/**
+ * @summary Delete a running news item
+ */
+export const deleteAdminRunningNewsItem = async (newsId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAdminRunningNewsItemUrl(newsId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminRunningNewsItemMutationKey = () => ['deleteAdminRunningNewsItem'] as const;
+
+export const getDeleteAdminRunningNewsItemMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminRunningNewsItem>>, TError,DeleteAdminRunningNewsItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminRunningNewsItem>>, TError,DeleteAdminRunningNewsItemMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminRunningNewsItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminRunningNewsItem>>, DeleteAdminRunningNewsItemMutationVariables> = (props) => {
+          const {newsId} = props ?? {};
+
+          return  deleteAdminRunningNewsItem(newsId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminRunningNewsItemMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminRunningNewsItem>>>
+
+    export type DeleteAdminRunningNewsItemMutationError = ErrorType<ApiError>
+    export type DeleteAdminRunningNewsItemMutationVariables = {newsId: string}
+
+    /**
+ * @summary Delete a running news item
+ */
+export const useDeleteAdminRunningNewsItem = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminRunningNewsItem>>, TError,DeleteAdminRunningNewsItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminRunningNewsItem>>,
+        TError,
+        DeleteAdminRunningNewsItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminRunningNewsItemMutationOptions(options), queryClient);
     }
 
 export const getListCommunityActivitiesUrl = () => {

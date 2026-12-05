@@ -1728,6 +1728,64 @@ export interface DashboardAnnouncementUpdate {
   body: string;
 }
 
+export interface RunningNewsItem {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     * @pattern ^https://
+     */
+  url: string | null;
+  isActive: boolean;
+  /** @minimum 0 */
+  displayOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RunningNewsList {
+  items: RunningNewsItem[];
+}
+
+export interface RunningNewsInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     * @pattern ^https://
+     */
+  url: string | null;
+  isActive: boolean;
+}
+
+export interface RunningNewsUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     * @pattern ^https://
+     */
+  url: string | null;
+  isActive: boolean;
+}
+
+export interface RunningNewsOrderInput {
+  orderedNewsIds: string[];
+}
+
 export interface EmailSettings {
   /** @nullable */
   senderName: string | null;

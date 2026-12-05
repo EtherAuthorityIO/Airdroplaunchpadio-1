@@ -1,0 +1,3 @@
+ALTER TABLE "running_news_items" DROP CONSTRAINT "running_news_url_not_blank";--> statement-breakpoint
+ALTER TABLE "running_news_items" ADD CONSTRAINT "running_news_title_length_valid" CHECK (length("running_news_items"."title") <= 180);--> statement-breakpoint
+ALTER TABLE "running_news_items" ADD CONSTRAINT "running_news_url_length_valid" CHECK ("running_news_items"."url" IS NULL OR (length(trim("running_news_items"."url")) > 0 AND length("running_news_items"."url") <= 2048));

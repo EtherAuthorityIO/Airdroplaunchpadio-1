@@ -477,6 +477,178 @@ export const PublishAdminDashboardAnnouncementResponse = zod.object({
 
 
 /**
+ * @summary List active running news items
+ */
+export const listPublicRunningNewsResponseItemsItemTitleMax = 180;
+
+export const listPublicRunningNewsResponseItemsItemUrlMax = 2048;
+
+
+export const listPublicRunningNewsResponseItemsItemUrlRegExp = new RegExp('^https:/');
+export const listPublicRunningNewsResponseItemsItemDisplayOrderMin = 0;
+
+
+
+export const ListPublicRunningNewsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(listPublicRunningNewsResponseItemsItemTitleMax),
+  "url": zod.url().max(listPublicRunningNewsResponseItemsItemUrlMax).regex(listPublicRunningNewsResponseItemsItemUrlRegExp).nullable(),
+  "isActive": zod.boolean(),
+  "displayOrder": zod.int().min(listPublicRunningNewsResponseItemsItemDisplayOrderMin),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary List all running news items for Admin
+ */
+export const listAdminRunningNewsResponseItemsItemTitleMax = 180;
+
+export const listAdminRunningNewsResponseItemsItemUrlMax = 2048;
+
+
+export const listAdminRunningNewsResponseItemsItemUrlRegExp = new RegExp('^https:/');
+export const listAdminRunningNewsResponseItemsItemDisplayOrderMin = 0;
+
+
+
+export const ListAdminRunningNewsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(listAdminRunningNewsResponseItemsItemTitleMax),
+  "url": zod.url().max(listAdminRunningNewsResponseItemsItemUrlMax).regex(listAdminRunningNewsResponseItemsItemUrlRegExp).nullable(),
+  "isActive": zod.boolean(),
+  "displayOrder": zod.int().min(listAdminRunningNewsResponseItemsItemDisplayOrderMin),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Create a running news item
+ */
+export const createAdminRunningNewsItemBodyTitleMax = 180;
+
+export const createAdminRunningNewsItemBodyUrlMax = 2048;
+
+
+export const createAdminRunningNewsItemBodyUrlRegExp = new RegExp('^https:/');
+
+
+export const CreateAdminRunningNewsItemBody = zod.object({
+  "title": zod.string().min(1).max(createAdminRunningNewsItemBodyTitleMax),
+  "url": zod.url().max(createAdminRunningNewsItemBodyUrlMax).regex(createAdminRunningNewsItemBodyUrlRegExp).nullable(),
+  "isActive": zod.boolean()
+})
+
+export const createAdminRunningNewsItemResponseTitleMax = 180;
+
+export const createAdminRunningNewsItemResponseUrlMax = 2048;
+
+
+export const createAdminRunningNewsItemResponseUrlRegExp = new RegExp('^https:/');
+export const createAdminRunningNewsItemResponseDisplayOrderMin = 0;
+
+
+
+export const CreateAdminRunningNewsItemResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(createAdminRunningNewsItemResponseTitleMax),
+  "url": zod.url().max(createAdminRunningNewsItemResponseUrlMax).regex(createAdminRunningNewsItemResponseUrlRegExp).nullable(),
+  "isActive": zod.boolean(),
+  "displayOrder": zod.int().min(createAdminRunningNewsItemResponseDisplayOrderMin),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Set the complete display order for running news
+ */
+export const UpdateAdminRunningNewsOrderBody = zod.object({
+  "orderedNewsIds": zod.array(zod.uuid())
+})
+
+export const updateAdminRunningNewsOrderResponseItemsItemTitleMax = 180;
+
+export const updateAdminRunningNewsOrderResponseItemsItemUrlMax = 2048;
+
+
+export const updateAdminRunningNewsOrderResponseItemsItemUrlRegExp = new RegExp('^https:/');
+export const updateAdminRunningNewsOrderResponseItemsItemDisplayOrderMin = 0;
+
+
+
+export const UpdateAdminRunningNewsOrderResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(updateAdminRunningNewsOrderResponseItemsItemTitleMax),
+  "url": zod.url().max(updateAdminRunningNewsOrderResponseItemsItemUrlMax).regex(updateAdminRunningNewsOrderResponseItemsItemUrlRegExp).nullable(),
+  "isActive": zod.boolean(),
+  "displayOrder": zod.int().min(updateAdminRunningNewsOrderResponseItemsItemDisplayOrderMin),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Edit or activate a running news item
+ */
+export const UpdateAdminRunningNewsItemParams = zod.object({
+  "newsId": zod.uuid()
+})
+
+export const updateAdminRunningNewsItemBodyTitleMax = 180;
+
+export const updateAdminRunningNewsItemBodyUrlMax = 2048;
+
+
+export const updateAdminRunningNewsItemBodyUrlRegExp = new RegExp('^https:/');
+
+
+export const UpdateAdminRunningNewsItemBody = zod.object({
+  "title": zod.string().min(1).max(updateAdminRunningNewsItemBodyTitleMax),
+  "url": zod.url().max(updateAdminRunningNewsItemBodyUrlMax).regex(updateAdminRunningNewsItemBodyUrlRegExp).nullable(),
+  "isActive": zod.boolean()
+})
+
+export const updateAdminRunningNewsItemResponseTitleMax = 180;
+
+export const updateAdminRunningNewsItemResponseUrlMax = 2048;
+
+
+export const updateAdminRunningNewsItemResponseUrlRegExp = new RegExp('^https:/');
+export const updateAdminRunningNewsItemResponseDisplayOrderMin = 0;
+
+
+
+export const UpdateAdminRunningNewsItemResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(updateAdminRunningNewsItemResponseTitleMax),
+  "url": zod.url().max(updateAdminRunningNewsItemResponseUrlMax).regex(updateAdminRunningNewsItemResponseUrlRegExp).nullable(),
+  "isActive": zod.boolean(),
+  "displayOrder": zod.int().min(updateAdminRunningNewsItemResponseDisplayOrderMin),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a running news item
+ */
+export const DeleteAdminRunningNewsItemParams = zod.object({
+  "newsId": zod.uuid()
+})
+
+export const DeleteAdminRunningNewsItemResponse = zod.void()
+
+
+/**
  * @summary List recent real activity and popup settings for public display
  */
 export const listCommunityActivitiesResponseItemsItemMessageMax = 500;
