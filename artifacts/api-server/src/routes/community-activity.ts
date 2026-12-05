@@ -15,8 +15,6 @@ import {
 } from "../lib/community-activity";
 import { HttpError } from "../middlewares/errors";
 
-const router: IRouter = Router();
-
 function publicSettingsPayload(settings?: typeof communityActivitySettings.$inferSelect) {
   return {
     publicEnabled: settings?.publicEnabled ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.publicEnabled,
@@ -44,53 +42,45 @@ function serializeActivity(activity: typeof communityActivities.$inferSelect) {
   };
 }
 
-router.get("/community/activities", async (req, res): Promise<void> => {
-  const now = new Date();
-  const [settings, items, popupEvents] = await Promise.all([
-    db.select().from(communityActivitySettings).where(eq(communityActivitySettings.id, "primary")).limit(1),
-    db.select().from(communityActivities).orderBy(desc(communityActivities.createdAt)).limit(20),
-    db.select().from(communityActivities).where(and(
-      eq(communityActivities.popupStatus, "published"),
-      gte(communityActivities.popupPublishedAt, new Date(now.getTime() - 10_000)),
-    )).orderBy(desc(communityActivities.popupPublishedAt)).limit(3),
-  ]);
-  const config = publicSettingsPayload(settings[0]);
-  res.json(ListCommunityActivitiesResponse.parse({
-    ...config,
-    items: items.map(serializeActivity),
-    popupEvents: config.publicEnabled ? popupEvents.map(serializeActivity) : [],
-  }));
-});
+export function createCommunityActivityRouter(database: typeof db = db): IRouter {
+  const router: IRouter = Router();
 
-router.get("/admin/community-activity/settings", async (req, res): Promise<void> => {
-  await requireAdmin(req);
-  const [settings] = await db.select().from(communityActivitySettings)
-    .where(eq(communityActivitySettings.id, "primary"))
-    .limit(1);
-  res.json(GetAdminCommunityActivitySettingsResponse.parse(adminSettingsPayload(settings)));
-});
+  router.get("/community/activities", async (_req, res): Promise<void> => {
+    const now = new Date();
+    const [settings, items, popupEvents] = await Promise.all([
+      database.select().from(communityActivitySettings).where(eq(communityActivitySettings.id, "primary")).limit(1),
+      database.select().from(communityActivities).orderBy(desc(communityActivities.createdAt)).limit(20),
+      database.select().from(communityActivities).where(and(
+        eq(communityActivities.popupStatus, "published"),
+        gte(communityActivities.popupPublishedAt, new Date(now.getTime() - 10_000)),
+      )).orderBy(desc(communityActivities.popupPublishedAt)).limit(3),
+    ]);
+    const config = publicSettingsPayload(settings[0]);
+    res.json(ListCommunityActivitiesResponse.parse({
+      ...config,
+      items: items.map(serializeActivity),
+      popupEvents: config.publicEnabled ? popupEvents.map(serializeActivity) : [],
+    }));
+  });
 
-router.put("/admin/community-activity/settings", async (req, res): Promise<void> => {
-  const admin = await requireAdmin(req);
-  const parsed = UpdateAdminCommunityActivitySettingsBody.safeParse(req.body);
-  if (!parsed.success) {
-    throw new HttpError(400, "INVALID_COMMUNITY_ACTIVITY_SETTINGS", "Choose supported event types, a rate of one to three per minute, and a duration of 5 to 7 seconds.");
-  }
-  const updatedAt = new Date();
-  const saved = await db.transaction(async (tx) => {
-    const [row] = await tx.insert(communityActivitySettings).values({
-      id: "primary",
-      publicEnabled: parsed.data.publicEnabled,
-      notificationsPerMinute: parsed.data.notificationsPerMinute,
-      enabledEventTypes: parsed.data.enabledEventTypes,
-      minimumIntervalSeconds: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
-      popupDurationSeconds: parsed.data.popupDurationSeconds,
-      maxSimultaneousPopups: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
-      updatedBy: admin.clerkUserId,
-      updatedAt,
-    }).onConflictDoUpdate({
-      target: communityActivitySettings.id,
-      set: {
+  router.get("/admin/community-activity/settings", async (req, res): Promise<void> => {
+    await requireAdmin(req, database);
+    const [settings] = await database.select().from(communityActivitySettings)
+      .where(eq(communityActivitySettings.id, "primary"))
+      .limit(1);
+    res.json(GetAdminCommunityActivitySettingsResponse.parse(adminSettingsPayload(settings)));
+  });
+
+  router.put("/admin/community-activity/settings", async (req, res): Promise<void> => {
+    const admin = await requireAdmin(req, database);
+    const parsed = UpdateAdminCommunityActivitySettingsBody.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, "INVALID_COMMUNITY_ACTIVITY_SETTINGS", "Choose supported event types, a rate of one to three per minute, and a duration of 5 to 7 seconds.");
+    }
+    const updatedAt = new Date();
+    const saved = await database.transaction(async (tx) => {
+      const [row] = await tx.insert(communityActivitySettings).values({
+        id: "primary",
         publicEnabled: parsed.data.publicEnabled,
         notificationsPerMinute: parsed.data.notificationsPerMinute,
         enabledEventTypes: parsed.data.enabledEventTypes,
@@ -99,17 +89,31 @@ router.put("/admin/community-activity/settings", async (req, res): Promise<void>
         maxSimultaneousPopups: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
         updatedBy: admin.clerkUserId,
         updatedAt,
-      },
-    }).returning();
-    if (!row) throw new HttpError(500, "COMMUNITY_ACTIVITY_SETTINGS_SAVE_FAILED", "The activity settings could not be saved.");
-    await tx.insert(adminActivity).values({
-      actorUserId: admin.clerkUserId,
-      action: "community_activity_settings_updated",
-      targetId: "primary",
+      }).onConflictDoUpdate({
+        target: communityActivitySettings.id,
+        set: {
+          publicEnabled: parsed.data.publicEnabled,
+          notificationsPerMinute: parsed.data.notificationsPerMinute,
+          enabledEventTypes: parsed.data.enabledEventTypes,
+          minimumIntervalSeconds: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
+          popupDurationSeconds: parsed.data.popupDurationSeconds,
+          maxSimultaneousPopups: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
+          updatedBy: admin.clerkUserId,
+          updatedAt,
+        },
+      }).returning();
+      if (!row) throw new HttpError(500, "COMMUNITY_ACTIVITY_SETTINGS_SAVE_FAILED", "The activity settings could not be saved.");
+      await tx.insert(adminActivity).values({
+        actorUserId: admin.clerkUserId,
+        action: "community_activity_settings_updated",
+        targetId: "primary",
+      });
+      return row;
     });
-    return row;
+    res.json(UpdateAdminCommunityActivitySettingsResponse.parse(adminSettingsPayload(saved)));
   });
-  res.json(UpdateAdminCommunityActivitySettingsResponse.parse(adminSettingsPayload(saved)));
-});
 
-export default router;
+  return router;
+}
+
+export default createCommunityActivityRouter();

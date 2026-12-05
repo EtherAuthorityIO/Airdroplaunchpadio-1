@@ -21,5 +21,21 @@ export const pool = new Pool({
 });
 export const db = drizzle(pool, { schema });
 
+export function createDatabase(
+  connectionString: string,
+  options: Omit<ConstructorParameters<typeof Pool>[0], "connectionString"> = {},
+) {
+  const isolatedPool = new Pool({
+    connectionString,
+    max: 10,
+    connectionTimeoutMillis: 3_000,
+    idleTimeoutMillis: 10_000,
+    statement_timeout: 3_000,
+    query_timeout: 3_500,
+    ...options,
+  });
+  return { pool: isolatedPool, db: drizzle(isolatedPool, { schema }) };
+}
+
 export * from "./schema";
 export * from "./migration-guard";

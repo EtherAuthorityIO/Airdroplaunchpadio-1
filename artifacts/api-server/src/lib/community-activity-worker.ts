@@ -10,8 +10,8 @@ const DISPATCH_INTERVAL_MS = 1_000;
 const WINDOW_MS = 60_000;
 const MAX_PENDING_PER_TICK = 100;
 
-export async function dispatchCommunityActivityPopups(now = new Date()): Promise<void> {
-  await db.transaction(async (tx) => {
+export async function dispatchCommunityActivityPopups(now = new Date(), database: typeof db = db): Promise<void> {
+  await database.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('community-activity-popup-dispatch'))`);
     const [settings] = await tx.select().from(communityActivitySettings)
       .where(eq(communityActivitySettings.id, "primary"))
@@ -64,9 +64,9 @@ export async function dispatchCommunityActivityPopups(now = new Date()): Promise
       enabledEventTypes: settings?.enabledEventTypes ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes,
       lastPublishedAt: latestPublished?.publishedAt,
       now,
-      minimumIntervalSeconds: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
+      minimumIntervalSeconds: settings?.minimumIntervalSeconds ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
       activePopupCount: Number(activeCount?.total ?? 0),
-      maxSimultaneousPopups: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
+      maxSimultaneousPopups: settings?.maxSimultaneousPopups ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
     });
     const enabledTypes = new Set(settings?.enabledEventTypes ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes);
     const eligiblePending = pending.filter((event) => enabledTypes.has(event.eventType as (typeof DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes)[number]));
