@@ -3,19 +3,21 @@ import { Link } from 'wouter';
 import { BrandLogo } from '@/components/brand-mark';
 import { HomeDiscovery } from '@/components/discovery';
 import CommunityActivityStream from '@/components/community-activity-stream';
+import AirdropCalendar from '@/components/airdrop-calendar';
 import PublicFooter from '@/components/public-footer';
 
 export default function LaunchpadHome() {
   return <div className="relative min-h-[100dvh] overflow-hidden bg-background">
     <div className="pointer-events-none absolute inset-x-0 top-0 h-[560px] grid-field" aria-hidden="true" />
-    <header className="relative mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
+    <header className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-3 px-5 py-5 sm:px-8">
       <Link href="/" className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="link-home-brand">
         <BrandLogo />
         <span className="sr-only">Airdrop Launchpad</span>
       </Link>
-      <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-3">
+      <nav aria-label="Main navigation" className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
+        <Link href="/calendar" data-testid="link-header-calendar" className="rounded-lg px-3 py-2.5 text-xs font-bold text-primary transition hover:bg-primary/5">Airdrop Calendar</Link>
         <Link href="/login?panel=project_desk" data-testid="link-submit-campaign" className="hidden rounded-lg border border-border bg-card px-3.5 py-2.5 text-xs font-semibold transition hover:bg-secondary sm:inline-flex">Project Desk</Link>
-        <Link href="/login" data-testid="link-login" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Enter User Panel<ArrowUpRight className="h-4 w-4" /></Link>
+        <Link href="/login" data-testid="link-login" className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-primary px-3.5 py-2.5 sm:px-4 text-xs font-bold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Enter User Panel<ArrowUpRight className="h-4 w-4" /></Link>
       </nav>
     </header>
     <main className="relative mx-auto max-w-7xl px-5 pb-16 sm:px-8">
@@ -31,6 +33,7 @@ export default function LaunchpadHome() {
         </div>
       </section>
       <HomeDiscovery />
+      <AirdropCalendar id="home-calendar" />
       <CommunityActivityStream />
     </main>
     <div className="relative mx-auto max-w-7xl px-5 sm:px-8">

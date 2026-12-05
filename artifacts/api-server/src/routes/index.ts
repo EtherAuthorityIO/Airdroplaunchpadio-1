@@ -17,6 +17,7 @@ import adminOperationsRouter from "./admin-operations";
 import supportRouter from "./support";
 import footerSettingsRouter from "./footer-settings";
 import runningNewsRouter from "./running-news";
+import airdropCalendarRouter from "./airdrop-calendar";
 
 export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRouter {
   const router: IRouter = Router();
@@ -32,6 +33,7 @@ export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRou
   router.use(supportRouter);
   router.use(footerSettingsRouter);
   router.use(runningNewsRouter);
+  router.use(airdropCalendarRouter);
   router.use(projectDeskRouter);
   router.use(blockchainRouter);
   router.use(referralsRouter);

@@ -33,6 +33,8 @@ import RunningNewsBar from '@/components/running-news-bar';
 import DiscoveryRoute from '@/pages/discovery';
 import ProjectDetailRoute from '@/pages/project-detail';
 import CommunityPage from '@/pages/community';
+import CalendarPage from '@/pages/calendar';
+import AirdropCalendar from '@/components/airdrop-calendar';
 import { panelAccessFailureFrom, type PanelAccessFailure } from '@/lib/panel-access-error';
 import { emitGlobalActionError, safeErrorDetails } from '@/lib/error-feedback';
 import { createFeedbackQueryClient } from '@/lib/query-client';
@@ -447,7 +449,8 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           </div>
         </div>
         {panel === 'user' && <RunningNewsBar />}
-        {panel === 'user' && <><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
+        {panel === 'user' && <Link href="/calendar" data-testid="link-panel-calendar" className="mt-4 inline-flex text-xs font-bold text-primary hover:underline">Open Airdrop Calendar page</Link>}
+        {panel === 'user' && <><AirdropCalendar id="panel-calendar" /><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
         {panel === 'admin' && <><AdminOperationsPanel /><AdminDiscoveryPanel /><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminCommunityActivityPanel /><AdminEmailPanel /></>}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
         <Link href="/login" data-testid="link-switch-panel" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
@@ -554,6 +557,7 @@ function ClerkRoutes() {
             <Route path="/discover" component={DiscoveryRoute} />
             <Route path="/project/:projectId" component={ProjectDetailRoute} />
             <Route path="/community" component={CommunityPage} />
+            <Route path="/calendar" component={CalendarPage} />
             <Route path="/login" component={LoginChooserRoute} />
             <Route path="/support" component={SupportPage} />
             <Route path="/sign-in/*?" component={SignInPage} />
@@ -570,6 +574,7 @@ function ClerkRoutes() {
             <Route path="/discover" component={DiscoveryRoute} />
             <Route path="/project/:projectId" component={ProjectDetailRoute} />
             <Route path="/community" component={CommunityPage} />
+            <Route path="/calendar" component={CalendarPage} />
             <Route path="/login" component={LoginChooserRoute} />
             <Route path="/support" component={() => <Redirect to="/login" />} />
             <Route path="/sign-in/*?" component={SignInPage} />

@@ -4,3 +4,4 @@
 - [Partial claim attempt policy](partial-claim-attempt-policy.md) — keep completed, unpaid task rewards eligible for later partial claims, with at most two attempts per campaign and wallet.
 - [Five-level referral accrual](five-level-referral-accrual.md) — Airdrop Launchpad accrues equal five-level entitlements once per referred user and campaign; absent shares stay undistributed.
 - [Community activity integrity](community-activity-integrity.md) — show only real, server-recorded events; claim and withdrawal notices require verified transactions.
+- [Calendar source policy](calendar-source-policy.md) — reuse existing approved campaigns; calendar removal preserves campaign history and Admin edits must not publish unrelated owner drafts.

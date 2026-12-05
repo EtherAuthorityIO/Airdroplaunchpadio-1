@@ -6,6 +6,7 @@ import LaunchpadHome from '../src/pages/launchpad-home';
 vi.mock('@/components/campaign-dashboard', () => ({ default: () => null }));
 vi.mock('@/components/community-activity-stream', () => ({ default: () => null }));
 vi.mock('@/components/public-footer', () => ({ default: () => null }));
+vi.mock('@/components/airdrop-calendar', () => ({ default: () => null }));
 vi.mock('@workspace/api-client-react', () => ({
   getGetDiscoveryConfigQueryKey: () => ['discovery-config'],
   getGetOfficialCampaignQueryKey: () => ['official-campaign'],

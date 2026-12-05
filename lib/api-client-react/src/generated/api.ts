@@ -51,6 +51,9 @@ import type {
   AdminUserStatusInput,
   ApiError,
   BlockchainNetworkList,
+  CalendarCampaignInput,
+  CalendarProject,
+  CalendarProjectList,
   CampaignClaimStatusResponse,
   CampaignFundingSummary,
   CampaignTaskCompletionResponse,
@@ -75,8 +78,12 @@ import type {
   FooterSettingsInput,
   FoundationStatus,
   HealthStatus,
+  ListAdminCalendarCampaignsParams,
   ListAdminEmailRecipientsParams,
   ListAdminUsersParams,
+  ListCalendarEvents200,
+  ListCalendarEventsParams,
+  ListCalendarProjectsParams,
   ListDiscoveryCampaignsParams,
   NotificationList,
   NotificationReadResponse,
@@ -6726,6 +6733,493 @@ export const useUpdateOfficialCampaignAnnouncement = <TError = ErrorType<ApiErro
         TContext
       > => {
       return useMutation(getUpdateOfficialCampaignAnnouncementMutationOptions(options), queryClient);
+    }
+
+export const getListCalendarEventsUrl = (params: ListCalendarEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/calendar/events?${stringifiedParams}` : `/api/calendar/events`
+}
+
+/**
+ * @summary Calendar start and end events from approved campaign snapshots
+ */
+export const listCalendarEvents = async (params: ListCalendarEventsParams, options?: Parameters<typeof customFetch>[1]): Promise<ListCalendarEvents200> => {
+
+  return customFetch<ListCalendarEvents200>(getListCalendarEventsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCalendarEventsQueryKey = (params?: ListCalendarEventsParams,) => {
+    return [
+    `/api/calendar/events`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCalendarEventsQueryOptions = <TData = Awaited<ReturnType<typeof listCalendarEvents>>, TError = ErrorType<unknown>>(params: ListCalendarEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCalendarEventsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCalendarEvents>>> = ({ signal }) => listCalendarEvents(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCalendarEventsQueryResult = NonNullable<Awaited<ReturnType<typeof listCalendarEvents>>>
+export type ListCalendarEventsQueryError = ErrorType<unknown>
+
+
+export function useListCalendarEvents<TData = Awaited<ReturnType<typeof listCalendarEvents>>, TError = ErrorType<unknown>>(
+ params: ListCalendarEventsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalendarEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listCalendarEvents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCalendarEvents<TData = Awaited<ReturnType<typeof listCalendarEvents>>, TError = ErrorType<unknown>>(
+ params: ListCalendarEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalendarEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listCalendarEvents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCalendarEvents<TData = Awaited<ReturnType<typeof listCalendarEvents>>, TError = ErrorType<unknown>>(
+ params: ListCalendarEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Calendar start and end events from approved campaign snapshots
+ */
+
+export function useListCalendarEvents<TData = Awaited<ReturnType<typeof listCalendarEvents>>, TError = ErrorType<unknown>>(
+ params: ListCalendarEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCalendarEventsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListCalendarProjectsUrl = (params: ListCalendarProjectsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/calendar/projects?${stringifiedParams}` : `/api/calendar/projects`
+}
+
+/**
+ * @summary Paginated calendar project rows for one status group
+ */
+export const listCalendarProjects = async (params: ListCalendarProjectsParams, options?: Parameters<typeof customFetch>[1]): Promise<CalendarProjectList> => {
+
+  return customFetch<CalendarProjectList>(getListCalendarProjectsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCalendarProjectsQueryKey = (params?: ListCalendarProjectsParams,) => {
+    return [
+    `/api/calendar/projects`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCalendarProjectsQueryOptions = <TData = Awaited<ReturnType<typeof listCalendarProjects>>, TError = ErrorType<unknown>>(params: ListCalendarProjectsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarProjects>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCalendarProjectsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCalendarProjects>>> = ({ signal }) => listCalendarProjects(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCalendarProjects>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCalendarProjectsQueryResult = NonNullable<Awaited<ReturnType<typeof listCalendarProjects>>>
+export type ListCalendarProjectsQueryError = ErrorType<unknown>
+
+
+export function useListCalendarProjects<TData = Awaited<ReturnType<typeof listCalendarProjects>>, TError = ErrorType<unknown>>(
+ params: ListCalendarProjectsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarProjects>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalendarProjects>>,
+          TError,
+          Awaited<ReturnType<typeof listCalendarProjects>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCalendarProjects<TData = Awaited<ReturnType<typeof listCalendarProjects>>, TError = ErrorType<unknown>>(
+ params: ListCalendarProjectsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarProjects>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalendarProjects>>,
+          TError,
+          Awaited<ReturnType<typeof listCalendarProjects>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCalendarProjects<TData = Awaited<ReturnType<typeof listCalendarProjects>>, TError = ErrorType<unknown>>(
+ params: ListCalendarProjectsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarProjects>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Paginated calendar project rows for one status group
+ */
+
+export function useListCalendarProjects<TData = Awaited<ReturnType<typeof listCalendarProjects>>, TError = ErrorType<unknown>>(
+ params: ListCalendarProjectsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarProjects>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCalendarProjectsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAdminCalendarCampaignsUrl = (params?: ListAdminCalendarCampaignsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/calendar/campaigns?${stringifiedParams}` : `/api/admin/calendar/campaigns`
+}
+
+/**
+ * @summary Existing approved campaigns eligible for calendar management
+ */
+export const listAdminCalendarCampaigns = async (params?: ListAdminCalendarCampaignsParams, options?: Parameters<typeof customFetch>[1]): Promise<CalendarProjectList> => {
+
+  return customFetch<CalendarProjectList>(getListAdminCalendarCampaignsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminCalendarCampaignsQueryKey = (params?: ListAdminCalendarCampaignsParams,) => {
+    return [
+    `/api/admin/calendar/campaigns`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminCalendarCampaignsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError = ErrorType<unknown>>(params?: ListAdminCalendarCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminCalendarCampaignsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminCalendarCampaigns>>> = ({ signal }) => listAdminCalendarCampaigns(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminCalendarCampaignsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminCalendarCampaigns>>>
+export type ListAdminCalendarCampaignsQueryError = ErrorType<unknown>
+
+
+export function useListAdminCalendarCampaigns<TData = Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListAdminCalendarCampaignsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminCalendarCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminCalendarCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminCalendarCampaigns<TData = Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError = ErrorType<unknown>>(
+ params?: ListAdminCalendarCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminCalendarCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminCalendarCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminCalendarCampaigns<TData = Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError = ErrorType<unknown>>(
+ params?: ListAdminCalendarCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Existing approved campaigns eligible for calendar management
+ */
+
+export function useListAdminCalendarCampaigns<TData = Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError = ErrorType<unknown>>(
+ params?: ListAdminCalendarCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminCalendarCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminCalendarCampaignsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminCalendarCampaignUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/admin/calendar/campaigns/${campaignId}`
+}
+
+/**
+ * @summary Update calendar and shared approved campaign/project fields atomically
+ */
+export const updateAdminCalendarCampaign = async (campaignId: string,
+    calendarCampaignInput: CalendarCampaignInput, options?: Parameters<typeof customFetch>[1]): Promise<CalendarProject> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CalendarProject>(getUpdateAdminCalendarCampaignUrl(campaignId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(calendarCampaignInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminCalendarCampaignMutationKey = () => ['updateAdminCalendarCampaign'] as const;
+
+export const getUpdateAdminCalendarCampaignMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminCalendarCampaign>>, TError,UpdateAdminCalendarCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminCalendarCampaign>>, TError,UpdateAdminCalendarCampaignMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminCalendarCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminCalendarCampaign>>, UpdateAdminCalendarCampaignMutationVariables> = (props) => {
+          const {campaignId,data} = props ?? {};
+
+          return  updateAdminCalendarCampaign(campaignId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminCalendarCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminCalendarCampaign>>>
+    export type UpdateAdminCalendarCampaignMutationBody = BodyType<CalendarCampaignInput>
+    export type UpdateAdminCalendarCampaignMutationError = ErrorType<unknown>
+    export type UpdateAdminCalendarCampaignMutationVariables = {campaignId: string;data: BodyType<CalendarCampaignInput>}
+
+    /**
+ * @summary Update calendar and shared approved campaign/project fields atomically
+ */
+export const useUpdateAdminCalendarCampaign = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminCalendarCampaign>>, TError,UpdateAdminCalendarCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminCalendarCampaign>>,
+        TError,
+        UpdateAdminCalendarCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminCalendarCampaignMutationOptions(options), queryClient);
+    }
+
+export const getRemoveAdminCalendarCampaignUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/admin/calendar/campaigns/${campaignId}`
+}
+
+/**
+ * @summary Remove a listing from the calendar without deleting campaign or financial history
+ */
+export const removeAdminCalendarCampaign = async (campaignId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRemoveAdminCalendarCampaignUrl(campaignId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveAdminCalendarCampaignMutationKey = () => ['removeAdminCalendarCampaign'] as const;
+
+export const getRemoveAdminCalendarCampaignMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAdminCalendarCampaign>>, TError,RemoveAdminCalendarCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeAdminCalendarCampaign>>, TError,RemoveAdminCalendarCampaignMutationVariables, TContext> => {
+
+const mutationKey = getRemoveAdminCalendarCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeAdminCalendarCampaign>>, RemoveAdminCalendarCampaignMutationVariables> = (props) => {
+          const {campaignId} = props ?? {};
+
+          return  removeAdminCalendarCampaign(campaignId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveAdminCalendarCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof removeAdminCalendarCampaign>>>
+
+    export type RemoveAdminCalendarCampaignMutationError = ErrorType<unknown>
+    export type RemoveAdminCalendarCampaignMutationVariables = {campaignId: string}
+
+    /**
+ * @summary Remove a listing from the calendar without deleting campaign or financial history
+ */
+export const useRemoveAdminCalendarCampaign = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAdminCalendarCampaign>>, TError,RemoveAdminCalendarCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeAdminCalendarCampaign>>,
+        TError,
+        RemoveAdminCalendarCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveAdminCalendarCampaignMutationOptions(options), queryClient);
     }
 
 export const getListPublicProjectsUrl = () => {

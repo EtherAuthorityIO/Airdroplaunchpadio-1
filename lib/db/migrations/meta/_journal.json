@@ -162,6 +162,13 @@
       "when": 1796465834573,
       "tag": "0022_famous_bloodscream",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796466858416,
+      "tag": "0023_fearless_cerise",
+      "breakpoints": true
     }
   ]
 }

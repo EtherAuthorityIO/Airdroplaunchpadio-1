@@ -2381,6 +2381,106 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /calendar/events:
+    get:
+      operationId: listCalendarEvents
+      tags: [calendar]
+      summary: Calendar start and end events from approved campaign snapshots
+      parameters:
+        - {$ref: "#/components/parameters/CalendarFrom"}
+        - {$ref: "#/components/parameters/CalendarTo"}
+        - {$ref: "#/components/parameters/CalendarStatus"}
+        - {$ref: "#/components/parameters/CalendarClaimStatus"}
+        - {$ref: "#/components/parameters/CalendarNetwork"}
+        - {$ref: "#/components/parameters/CalendarType"}
+        - {$ref: "#/components/parameters/CalendarSearch"}
+        - {$ref: "#/components/parameters/CalendarDateField"}
+      responses:
+        "200":
+          description: All matching boundary events in a bounded date range, in UTC
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, timezone]
+                properties:
+                  items: {type: array, items: {$ref: "#/components/schemas/CalendarEvent"}}
+                  timezone: {type: string, enum: [UTC]}
+  /calendar/projects:
+    get:
+      operationId: listCalendarProjects
+      tags: [calendar]
+      summary: Paginated calendar project rows for one status group
+      parameters:
+        - {$ref: "#/components/parameters/CalendarFrom"}
+        - {$ref: "#/components/parameters/CalendarTo"}
+        - {$ref: "#/components/parameters/CalendarStatus"}
+        - {$ref: "#/components/parameters/CalendarClaimStatus"}
+        - {$ref: "#/components/parameters/CalendarNetwork"}
+        - {$ref: "#/components/parameters/CalendarType"}
+        - {$ref: "#/components/parameters/CalendarSearch"}
+        - {$ref: "#/components/parameters/CalendarDateField"}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      responses:
+        "200":
+          description: Matching approved campaigns and total count
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CalendarProjectList"}
+  /admin/calendar/campaigns:
+    get:
+      operationId: listAdminCalendarCampaigns
+      tags: [calendar]
+      summary: Existing approved campaigns eligible for calendar management
+      security: [{ClerkSession: []}]
+      parameters:
+        - {$ref: "#/components/parameters/CalendarSearch"}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        "200":
+          description: Includes enabled and removed calendar entries
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CalendarProjectList"}
+  /admin/calendar/campaigns/{campaignId}:
+    put:
+      operationId: updateAdminCalendarCampaign
+      tags: [calendar]
+      summary: Update calendar and shared approved campaign/project fields atomically
+      security: [{ClerkSession: []}]
+      parameters:
+        - {$ref: "#/components/parameters/CalendarCampaignId"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CalendarCampaignInput"}
+      responses:
+        "200":
+          description: Updated shared record
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CalendarProject"}
+    delete:
+      operationId: removeAdminCalendarCampaign
+      tags: [calendar]
+      summary: Remove a listing from the calendar without deleting campaign or financial history
+      security: [{ClerkSession: []}]
+      parameters:
+        - {$ref: "#/components/parameters/CalendarCampaignId"}
+      responses:
+        "204":
+          description: Removed from calendar
   /projects:
     get:
       operationId: listPublicProjects
@@ -3429,12 +3529,112 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
 components:
+  parameters:
+    CalendarFrom:
+      name: from
+      in: query
+      required: true
+      schema: {type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+    CalendarTo:
+      name: to
+      in: query
+      required: true
+      schema: {type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+    CalendarStatus:
+      name: status
+      in: query
+      schema: {type: string, enum: [upcoming, running, inactive, complete]}
+    CalendarClaimStatus:
+      name: claimStatus
+      in: query
+      schema: {type: string, enum: [live, not_started, closed]}
+    CalendarNetwork:
+      name: network
+      in: query
+      schema: {type: string, maxLength: 100}
+    CalendarType:
+      name: airdropType
+      in: query
+      schema: {type: string, enum: [testnet, mainnet]}
+    CalendarSearch:
+      name: q
+      in: query
+      schema: {type: string, maxLength: 160}
+    CalendarDateField:
+      name: dateField
+      in: query
+      schema: {type: string, enum: [overlap, starting, ending], default: overlap}
+    CalendarCampaignId:
+      name: campaignId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
   securitySchemes:
     ClerkSession:
       type: apiKey
       in: cookie
       name: __session
   schemas:
+    CalendarCampaignInput:
+      type: object
+      additionalProperties: false
+      required: [projectName, campaignName, website, shortDescription, startsAt, endsAt, network, airdropType, statusOverride, claimStatus, claimUrl, calendarEnabled]
+      properties:
+        projectName: {type: string, minLength: 2, maxLength: 120}
+        campaignName: {type: string, minLength: 2, maxLength: 120}
+        website: {type: string, format: uri, pattern: "^https://", maxLength: 2048}
+        shortDescription: {type: string, minLength: 1, maxLength: 300}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        network: {type: string, minLength: 1, maxLength: 100}
+        airdropType: {type: string, enum: [testnet, mainnet]}
+        statusOverride: {type: ["string", "null"], enum: [inactive, complete, null]}
+        claimStatus: {type: string, enum: [live, not_started, closed]}
+        claimUrl: {type: ["string", "null"], format: uri, pattern: "^https://", maxLength: 2048}
+        calendarEnabled: {type: boolean}
+    CalendarProject:
+      type: object
+      required: [campaignId, projectId, projectName, campaignName, companyName, website, shortDescription, startsAt, endsAt, network, airdropType, statusOverride, claimStatus, claimUrl, calendarEnabled, status, updatedAt]
+      properties:
+        campaignId: {type: string, format: uuid}
+        projectId: {type: string, format: uuid}
+        projectName: {type: string}
+        campaignName: {type: string}
+        companyName: {type: ["string", "null"]}
+        website: {type: string}
+        shortDescription: {type: string}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        network: {type: string}
+        airdropType: {type: ["string", "null"], enum: [testnet, mainnet, null]}
+        statusOverride: {type: ["string", "null"], enum: [inactive, complete, null]}
+        claimStatus: {type: string, enum: [live, not_started, closed]}
+        claimUrl: {type: ["string", "null"]}
+        calendarEnabled: {type: boolean}
+        status: {type: string, enum: [upcoming, running, inactive, complete]}
+        updatedAt: {type: string, format: date-time}
+    CalendarProjectList:
+      type: object
+      required: [items, total, offset, limit]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/CalendarProject"}}
+        total: {type: integer, minimum: 0}
+        offset: {type: integer, minimum: 0}
+        limit: {type: integer, minimum: 1, maximum: 100}
+    CalendarEvent:
+      type: object
+      required: [campaignId, projectId, projectName, campaignName, startsAt, endsAt, status, claimStatus, date, kind]
+      properties:
+        campaignId: {type: string, format: uuid}
+        projectId: {type: string, format: uuid}
+        projectName: {type: string}
+        campaignName: {type: string}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        status: {type: string, enum: [upcoming, running, inactive, complete]}
+        claimStatus: {type: string, enum: [live, not_started, closed]}
+        date: {type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+        kind: {type: string, enum: [starting, ending]}
     BlockchainNetwork:
       type: object
       additionalProperties: false

@@ -5,6 +5,194 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+export type CalendarCampaignInputAirdropType = typeof CalendarCampaignInputAirdropType[keyof typeof CalendarCampaignInputAirdropType];
+
+
+export const CalendarCampaignInputAirdropType = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CalendarCampaignInputStatusOverride = typeof CalendarCampaignInputStatusOverride[keyof typeof CalendarCampaignInputStatusOverride] | null;
+
+
+export const CalendarCampaignInputStatusOverride = {
+  inactive: 'inactive',
+  complete: 'complete',
+} as const;
+
+export type CalendarCampaignInputClaimStatus = typeof CalendarCampaignInputClaimStatus[keyof typeof CalendarCampaignInputClaimStatus];
+
+
+export const CalendarCampaignInputClaimStatus = {
+  live: 'live',
+  not_started: 'not_started',
+  closed: 'closed',
+} as const;
+
+export interface CalendarCampaignInput {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  projectName: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  campaignName: string;
+  /**
+     * @maxLength 2048
+     * @pattern ^https://
+     */
+  website: string;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  shortDescription: string;
+  startsAt: string;
+  endsAt: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  network: string;
+  airdropType: CalendarCampaignInputAirdropType;
+  /** @nullable */
+  statusOverride: CalendarCampaignInputStatusOverride;
+  claimStatus: CalendarCampaignInputClaimStatus;
+  /**
+     * @maxLength 2048
+     * @nullable
+     * @pattern ^https://
+     */
+  claimUrl: string | null;
+  calendarEnabled: boolean;
+}
+
+/**
+ * @nullable
+ */
+export type CalendarProjectAirdropType = typeof CalendarProjectAirdropType[keyof typeof CalendarProjectAirdropType] | null;
+
+
+export const CalendarProjectAirdropType = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CalendarProjectStatusOverride = typeof CalendarProjectStatusOverride[keyof typeof CalendarProjectStatusOverride] | null;
+
+
+export const CalendarProjectStatusOverride = {
+  inactive: 'inactive',
+  complete: 'complete',
+} as const;
+
+export type CalendarProjectClaimStatus = typeof CalendarProjectClaimStatus[keyof typeof CalendarProjectClaimStatus];
+
+
+export const CalendarProjectClaimStatus = {
+  live: 'live',
+  not_started: 'not_started',
+  closed: 'closed',
+} as const;
+
+export type CalendarProjectStatus = typeof CalendarProjectStatus[keyof typeof CalendarProjectStatus];
+
+
+export const CalendarProjectStatus = {
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  complete: 'complete',
+} as const;
+
+export interface CalendarProject {
+  campaignId: string;
+  projectId: string;
+  projectName: string;
+  campaignName: string;
+  /** @nullable */
+  companyName: string | null;
+  website: string;
+  shortDescription: string;
+  startsAt: string;
+  endsAt: string;
+  network: string;
+  /** @nullable */
+  airdropType: CalendarProjectAirdropType;
+  /** @nullable */
+  statusOverride: CalendarProjectStatusOverride;
+  claimStatus: CalendarProjectClaimStatus;
+  /** @nullable */
+  claimUrl: string | null;
+  calendarEnabled: boolean;
+  status: CalendarProjectStatus;
+  updatedAt: string;
+}
+
+export interface CalendarProjectList {
+  items: CalendarProject[];
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  offset: number;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  limit: number;
+}
+
+export type CalendarEventStatus = typeof CalendarEventStatus[keyof typeof CalendarEventStatus];
+
+
+export const CalendarEventStatus = {
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  complete: 'complete',
+} as const;
+
+export type CalendarEventClaimStatus = typeof CalendarEventClaimStatus[keyof typeof CalendarEventClaimStatus];
+
+
+export const CalendarEventClaimStatus = {
+  live: 'live',
+  not_started: 'not_started',
+  closed: 'closed',
+} as const;
+
+export type CalendarEventKind = typeof CalendarEventKind[keyof typeof CalendarEventKind];
+
+
+export const CalendarEventKind = {
+  starting: 'starting',
+  ending: 'ending',
+} as const;
+
+export interface CalendarEvent {
+  campaignId: string;
+  projectId: string;
+  projectName: string;
+  campaignName: string;
+  startsAt: string;
+  endsAt: string;
+  status: CalendarEventStatus;
+  claimStatus: CalendarEventClaimStatus;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  kind: CalendarEventKind;
+}
+
 export type BlockchainNetworkFamily = typeof BlockchainNetworkFamily[keyof typeof BlockchainNetworkFamily];
 
 
@@ -2780,6 +2968,50 @@ export interface FooterSettingsInput {
   footerText: string;
 }
 
+export type CalendarFromParameter = string;
+
+export type CalendarToParameter = string;
+
+export type CalendarStatusParameter = typeof CalendarStatusParameter[keyof typeof CalendarStatusParameter];
+
+
+export const CalendarStatusParameter = {
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  complete: 'complete',
+} as const;
+
+export type CalendarClaimStatusParameter = typeof CalendarClaimStatusParameter[keyof typeof CalendarClaimStatusParameter];
+
+
+export const CalendarClaimStatusParameter = {
+  live: 'live',
+  not_started: 'not_started',
+  closed: 'closed',
+} as const;
+
+export type CalendarNetworkParameter = string;
+
+export type CalendarTypeParameter = typeof CalendarTypeParameter[keyof typeof CalendarTypeParameter];
+
+
+export const CalendarTypeParameter = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
+export type CalendarSearchParameter = string;
+
+export type CalendarDateFieldParameter = typeof CalendarDateFieldParameter[keyof typeof CalendarDateFieldParameter];
+
+
+export const CalendarDateFieldParameter = {
+  overlap: 'overlap',
+  starting: 'starting',
+  ending: 'ending',
+} as const;
+
 export type ListAdminEmailRecipientsParams = {
 /**
  * @maxLength 120
@@ -2804,6 +3036,89 @@ export const ListAdminEmailRecipientsAudience = {
   all_registered: 'all_registered',
   subscribed: 'subscribed',
 } as const;
+
+export type ListCalendarEventsParams = {
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from: CalendarFromParameter;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to: CalendarToParameter;
+status?: CalendarStatusParameter;
+claimStatus?: CalendarClaimStatusParameter;
+/**
+ * @maxLength 100
+ */
+network?: CalendarNetworkParameter;
+airdropType?: CalendarTypeParameter;
+/**
+ * @maxLength 160
+ */
+q?: CalendarSearchParameter;
+dateField?: CalendarDateFieldParameter;
+};
+
+export type ListCalendarEvents200Timezone = typeof ListCalendarEvents200Timezone[keyof typeof ListCalendarEvents200Timezone];
+
+
+export const ListCalendarEvents200Timezone = {
+  UTC: 'UTC',
+} as const;
+
+export type ListCalendarEvents200 = {
+  items: CalendarEvent[];
+  timezone: ListCalendarEvents200Timezone;
+};
+
+export type ListCalendarProjectsParams = {
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from: CalendarFromParameter;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to: CalendarToParameter;
+status?: CalendarStatusParameter;
+claimStatus?: CalendarClaimStatusParameter;
+/**
+ * @maxLength 100
+ */
+network?: CalendarNetworkParameter;
+airdropType?: CalendarTypeParameter;
+/**
+ * @maxLength 160
+ */
+q?: CalendarSearchParameter;
+dateField?: CalendarDateFieldParameter;
+/**
+ * @minimum 0
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};
+
+export type ListAdminCalendarCampaignsParams = {
+/**
+ * @maxLength 160
+ */
+q?: CalendarSearchParameter;
+/**
+ * @minimum 0
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};
 
 export type ListDiscoveryCampaignsParams = {
 /**

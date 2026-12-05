@@ -3745,6 +3745,239 @@ export const UpdateOfficialCampaignAnnouncementResponse = zod.object({
 
 
 /**
+ * @summary Calendar start and end events from approved campaign snapshots
+ */
+export const listCalendarEventsQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listCalendarEventsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listCalendarEventsQueryNetworkMax = 100;
+
+export const listCalendarEventsQueryQMax = 160;
+
+export const listCalendarEventsQueryDateFieldDefault = `overlap`;
+
+export const ListCalendarEventsQueryParams = zod.object({
+  "from": zod.coerce.string().regex(listCalendarEventsQueryFromRegExp),
+  "to": zod.coerce.string().regex(listCalendarEventsQueryToRegExp),
+  "status": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
+  "claimStatus": zod.enum(['live', 'not_started', 'closed']).optional(),
+  "network": zod.coerce.string().max(listCalendarEventsQueryNetworkMax).optional(),
+  "airdropType": zod.enum(['testnet', 'mainnet']).optional(),
+  "q": zod.coerce.string().max(listCalendarEventsQueryQMax).optional(),
+  "dateField": zod.enum(['overlap', 'starting', 'ending']).default(listCalendarEventsQueryDateFieldDefault)
+})
+
+export const listCalendarEventsResponseItemsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ListCalendarEventsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "campaignId": zod.uuid(),
+  "projectId": zod.uuid(),
+  "projectName": zod.string(),
+  "campaignName": zod.string(),
+  "startsAt": zod.coerce.date(),
+  "endsAt": zod.coerce.date(),
+  "status": zod.enum(['upcoming', 'running', 'inactive', 'complete']),
+  "claimStatus": zod.enum(['live', 'not_started', 'closed']),
+  "date": zod.string().regex(listCalendarEventsResponseItemsItemDateRegExp),
+  "kind": zod.enum(['starting', 'ending'])
+})),
+  "timezone": zod.enum(['UTC'])
+})
+
+
+/**
+ * @summary Paginated calendar project rows for one status group
+ */
+export const listCalendarProjectsQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listCalendarProjectsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listCalendarProjectsQueryNetworkMax = 100;
+
+export const listCalendarProjectsQueryQMax = 160;
+
+export const listCalendarProjectsQueryDateFieldDefault = `overlap`;
+export const listCalendarProjectsQueryOffsetDefault = 0;
+export const listCalendarProjectsQueryOffsetMin = 0;
+
+export const listCalendarProjectsQueryLimitDefault = 20;
+export const listCalendarProjectsQueryLimitMax = 100;
+
+
+
+export const ListCalendarProjectsQueryParams = zod.object({
+  "from": zod.coerce.string().regex(listCalendarProjectsQueryFromRegExp),
+  "to": zod.coerce.string().regex(listCalendarProjectsQueryToRegExp),
+  "status": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
+  "claimStatus": zod.enum(['live', 'not_started', 'closed']).optional(),
+  "network": zod.coerce.string().max(listCalendarProjectsQueryNetworkMax).optional(),
+  "airdropType": zod.enum(['testnet', 'mainnet']).optional(),
+  "q": zod.coerce.string().max(listCalendarProjectsQueryQMax).optional(),
+  "dateField": zod.enum(['overlap', 'starting', 'ending']).default(listCalendarProjectsQueryDateFieldDefault),
+  "offset": zod.coerce.number().int().min(listCalendarProjectsQueryOffsetMin).default(listCalendarProjectsQueryOffsetDefault),
+  "limit": zod.coerce.number().int().min(1).max(listCalendarProjectsQueryLimitMax).default(listCalendarProjectsQueryLimitDefault)
+})
+
+export const listCalendarProjectsResponseTotalMin = 0;
+
+export const listCalendarProjectsResponseOffsetMin = 0;
+
+export const listCalendarProjectsResponseLimitMax = 100;
+
+
+
+export const ListCalendarProjectsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "campaignId": zod.uuid(),
+  "projectId": zod.uuid(),
+  "projectName": zod.string(),
+  "campaignName": zod.string(),
+  "companyName": zod.string().nullable(),
+  "website": zod.string(),
+  "shortDescription": zod.string(),
+  "startsAt": zod.coerce.date(),
+  "endsAt": zod.coerce.date(),
+  "network": zod.string(),
+  "airdropType": zod.union([zod.literal('testnet'),zod.literal('mainnet'),zod.literal(null)]).nullable(),
+  "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "claimStatus": zod.enum(['live', 'not_started', 'closed']),
+  "claimUrl": zod.string().nullable(),
+  "calendarEnabled": zod.boolean(),
+  "status": zod.enum(['upcoming', 'running', 'inactive', 'complete']),
+  "updatedAt": zod.coerce.date()
+})),
+  "total": zod.int().min(listCalendarProjectsResponseTotalMin),
+  "offset": zod.int().min(listCalendarProjectsResponseOffsetMin),
+  "limit": zod.int().min(1).max(listCalendarProjectsResponseLimitMax)
+})
+
+
+/**
+ * @summary Existing approved campaigns eligible for calendar management
+ */
+export const listAdminCalendarCampaignsQueryQMax = 160;
+
+export const listAdminCalendarCampaignsQueryOffsetDefault = 0;
+export const listAdminCalendarCampaignsQueryOffsetMin = 0;
+
+export const listAdminCalendarCampaignsQueryLimitDefault = 50;
+export const listAdminCalendarCampaignsQueryLimitMax = 100;
+
+
+
+export const ListAdminCalendarCampaignsQueryParams = zod.object({
+  "q": zod.coerce.string().max(listAdminCalendarCampaignsQueryQMax).optional(),
+  "offset": zod.coerce.number().int().min(listAdminCalendarCampaignsQueryOffsetMin).default(listAdminCalendarCampaignsQueryOffsetDefault),
+  "limit": zod.coerce.number().int().min(1).max(listAdminCalendarCampaignsQueryLimitMax).default(listAdminCalendarCampaignsQueryLimitDefault)
+})
+
+export const listAdminCalendarCampaignsResponseTotalMin = 0;
+
+export const listAdminCalendarCampaignsResponseOffsetMin = 0;
+
+export const listAdminCalendarCampaignsResponseLimitMax = 100;
+
+
+
+export const ListAdminCalendarCampaignsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "campaignId": zod.uuid(),
+  "projectId": zod.uuid(),
+  "projectName": zod.string(),
+  "campaignName": zod.string(),
+  "companyName": zod.string().nullable(),
+  "website": zod.string(),
+  "shortDescription": zod.string(),
+  "startsAt": zod.coerce.date(),
+  "endsAt": zod.coerce.date(),
+  "network": zod.string(),
+  "airdropType": zod.union([zod.literal('testnet'),zod.literal('mainnet'),zod.literal(null)]).nullable(),
+  "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "claimStatus": zod.enum(['live', 'not_started', 'closed']),
+  "claimUrl": zod.string().nullable(),
+  "calendarEnabled": zod.boolean(),
+  "status": zod.enum(['upcoming', 'running', 'inactive', 'complete']),
+  "updatedAt": zod.coerce.date()
+})),
+  "total": zod.int().min(listAdminCalendarCampaignsResponseTotalMin),
+  "offset": zod.int().min(listAdminCalendarCampaignsResponseOffsetMin),
+  "limit": zod.int().min(1).max(listAdminCalendarCampaignsResponseLimitMax)
+})
+
+
+/**
+ * @summary Update calendar and shared approved campaign/project fields atomically
+ */
+export const UpdateAdminCalendarCampaignParams = zod.object({
+  "campaignId": zod.uuid()
+})
+
+export const updateAdminCalendarCampaignBodyProjectNameMin = 2;
+export const updateAdminCalendarCampaignBodyProjectNameMax = 120;
+
+export const updateAdminCalendarCampaignBodyCampaignNameMin = 2;
+export const updateAdminCalendarCampaignBodyCampaignNameMax = 120;
+
+export const updateAdminCalendarCampaignBodyWebsiteMax = 2048;
+
+
+export const updateAdminCalendarCampaignBodyWebsiteRegExp = new RegExp('^https:/');
+export const updateAdminCalendarCampaignBodyShortDescriptionMax = 300;
+
+export const updateAdminCalendarCampaignBodyNetworkMax = 100;
+
+export const updateAdminCalendarCampaignBodyClaimUrlMax = 2048;
+
+
+export const updateAdminCalendarCampaignBodyClaimUrlRegExp = new RegExp('^https:/');
+
+
+export const UpdateAdminCalendarCampaignBody = zod.object({
+  "projectName": zod.string().min(updateAdminCalendarCampaignBodyProjectNameMin).max(updateAdminCalendarCampaignBodyProjectNameMax),
+  "campaignName": zod.string().min(updateAdminCalendarCampaignBodyCampaignNameMin).max(updateAdminCalendarCampaignBodyCampaignNameMax),
+  "website": zod.url().max(updateAdminCalendarCampaignBodyWebsiteMax).regex(updateAdminCalendarCampaignBodyWebsiteRegExp),
+  "shortDescription": zod.string().min(1).max(updateAdminCalendarCampaignBodyShortDescriptionMax),
+  "startsAt": zod.coerce.date(),
+  "endsAt": zod.coerce.date(),
+  "network": zod.string().min(1).max(updateAdminCalendarCampaignBodyNetworkMax),
+  "airdropType": zod.enum(['testnet', 'mainnet']),
+  "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "claimStatus": zod.enum(['live', 'not_started', 'closed']),
+  "claimUrl": zod.url().max(updateAdminCalendarCampaignBodyClaimUrlMax).regex(updateAdminCalendarCampaignBodyClaimUrlRegExp).nullable(),
+  "calendarEnabled": zod.boolean()
+})
+
+export const UpdateAdminCalendarCampaignResponse = zod.object({
+  "campaignId": zod.uuid(),
+  "projectId": zod.uuid(),
+  "projectName": zod.string(),
+  "campaignName": zod.string(),
+  "companyName": zod.string().nullable(),
+  "website": zod.string(),
+  "shortDescription": zod.string(),
+  "startsAt": zod.coerce.date(),
+  "endsAt": zod.coerce.date(),
+  "network": zod.string(),
+  "airdropType": zod.union([zod.literal('testnet'),zod.literal('mainnet'),zod.literal(null)]).nullable(),
+  "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "claimStatus": zod.enum(['live', 'not_started', 'closed']),
+  "claimUrl": zod.string().nullable(),
+  "calendarEnabled": zod.boolean(),
+  "status": zod.enum(['upcoming', 'running', 'inactive', 'complete']),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Remove a listing from the calendar without deleting campaign or financial history
+ */
+export const RemoveAdminCalendarCampaignParams = zod.object({
+  "campaignId": zod.uuid()
+})
+
+export const RemoveAdminCalendarCampaignResponse = zod.void()
+
+
+/**
  * @summary List approved and enabled project listings
  */
 export const listPublicProjectsResponseItemsItemOneNameMin = 2;

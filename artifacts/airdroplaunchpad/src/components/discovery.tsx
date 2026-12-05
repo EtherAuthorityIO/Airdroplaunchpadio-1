@@ -32,11 +32,12 @@ const countdown = (value: string, now = Date.now()) => {
   return days ? `${days}d ${hours}h` : hours ? `${hours}h ${remainder}m` : `${Math.max(1, remainder)}m`;
 };
 
-function BrandHeader() {
-  return <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8" data-testid="discovery-header">
+export function BrandHeader() {
+  return <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8" data-testid="discovery-header">
     <Link href="/" className="rounded-md" data-testid="link-discovery-logo"><BrandLogo /></Link>
-    <nav className="flex items-center gap-2" aria-label="Site navigation">
+    <nav className="flex min-w-0 flex-wrap items-center justify-end gap-2" aria-label="Site navigation">
       <Link href="/discover" className="rounded-lg px-3 py-2 text-xs font-bold text-primary hover:bg-primary/5" data-testid="link-nav-discover">Discover</Link>
+      <Link href="/calendar" className="rounded-lg px-3 py-2 text-xs font-bold text-primary hover:bg-primary/5" data-testid="link-nav-calendar">Airdrop Calendar</Link>
       <Link href="/community" className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary" data-testid="link-community-activity">Community activity</Link>
       <Link href="/login?panel=project_desk" className="hidden rounded-lg bg-primary px-3.5 py-2.5 text-xs font-bold text-primary-foreground sm:inline-flex" data-testid="link-owner-desk">Project Desk</Link>
     </nav>

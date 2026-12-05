@@ -94,8 +94,8 @@ export function getAdditionalNetworkForListing(nameOrId: string, additionalNetwo
   return custom ? { id: custom.id, name: custom.name } : undefined;
 }
 
-export async function readDiscoverySettings() {
-  const [settings] = await db.select({
+export async function readDiscoverySettings(database: typeof db = db) {
+  const [settings] = await database.select({
     categories: platformSettings.discoveryCategories,
     sections: platformSettings.discoverySections,
     labels: platformSettings.discoveryLabels,
