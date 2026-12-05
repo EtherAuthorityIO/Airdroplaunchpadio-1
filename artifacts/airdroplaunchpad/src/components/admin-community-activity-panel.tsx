@@ -59,6 +59,8 @@ export default function AdminCommunityActivityPanel() {
         notificationsPerMinute: value.notificationsPerMinute,
         enabledEventTypes: value.enabledEventTypes,
         popupDurationSeconds: value.popupDurationSeconds,
+        minimumIntervalSeconds: value.minimumIntervalSeconds,
+        maxSimultaneousPopups: value.maxSimultaneousPopups,
       },
     }, {
       onSuccess: async (saved) => {
@@ -90,7 +92,7 @@ export default function AdminCommunityActivityPanel() {
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[.15em] text-primary">Community activity</p>
             <h2 id="admin-community-activity-heading" className="mt-1 text-lg font-bold">Public notification controls</h2>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">Choose which real events may appear and set the notification rate. One floating pop-up is shown at a time; each closes automatically.</p>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">Choose which real events may appear, how often they can appear, and how many pop-ups can be active at once.</p>
           </div>
         </div>
         <button type="button" onClick={() => settings.refetch()} disabled={settings.isFetching} aria-label="Refresh community activity settings" data-testid="button-refresh-community-activity-settings" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-50">
@@ -154,12 +156,25 @@ export default function AdminCommunityActivityPanel() {
               <span className="mt-1.5 block text-[10px] font-normal text-muted-foreground">Each pop-up dismisses automatically</span>
             </label>
 
+            <label className="rounded-xl border border-border/80 bg-background/50 p-3.5 text-xs font-semibold">
+              Minimum spacing between pop-ups
+              <input type="number" min={1} max={60} step={1} required value={value.minimumIntervalSeconds} onChange={(event) => change('minimumIntervalSeconds', Number(event.target.value))} data-testid="input-community-activity-spacing" className="mt-2 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              <span className="mt-1.5 block text-[10px] font-normal text-muted-foreground">Choose 1 to 60 seconds</span>
+            </label>
+
+            <label className="rounded-xl border border-border/80 bg-background/50 p-3.5 text-xs font-semibold">
+              Maximum simultaneous pop-ups
+              <select value={value.maxSimultaneousPopups} onChange={(event) => change('maxSimultaneousPopups', Number(event.target.value))} data-testid="select-community-activity-simultaneous" className="mt-2 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <option value={1}>1 pop-up</option><option value={2}>2 pop-ups</option><option value={3}>3 pop-ups</option>
+              </select>
+            </label>
+
           </div>
 
           <div className="flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-start gap-2 rounded-lg bg-primary/[.04] px-3 py-2.5 text-[11px] leading-5 text-muted-foreground">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              Notifications contain only server-recorded community events. Excess events beyond the selected per-minute rate are skipped; only one pop-up is shown at a time.
+              Notifications contain only server-recorded community events. Excess events beyond the selected rate, spacing, or active pop-up limit are skipped.
             </p>
             <div className="flex shrink-0 flex-wrap items-center gap-3">
               {feedback && <div className="space-y-1">

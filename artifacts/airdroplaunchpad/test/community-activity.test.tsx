@@ -47,6 +47,8 @@ beforeEach(() => {
       notificationsPerMinute: 1,
       enabledEventTypes: ['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'],
       popupDurationSeconds: 5,
+      minimumIntervalSeconds: 1,
+      maxSimultaneousPopups: 1,
       items: [activity], popupEvents: [activity],
     },
     isLoading: false, isError: false, isFetching: false, refetch: vi.fn(),
@@ -57,6 +59,8 @@ beforeEach(() => {
       notificationsPerMinute: 1,
       enabledEventTypes: ['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'],
       popupDurationSeconds: 5,
+      minimumIntervalSeconds: 1,
+      maxSimultaneousPopups: 1,
     },
     isLoading: false, isError: false, isFetching: false, refetch: vi.fn(),
   };
@@ -130,6 +134,8 @@ test('the Admin form saves every configured activity control', async () => {
       notificationsPerMinute: 3,
       enabledEventTypes: ['user_joined', 'claim_verified'],
       popupDurationSeconds: 7,
+      minimumIntervalSeconds: 12,
+      maxSimultaneousPopups: 2,
     });
   });
   render(<AdminCommunityActivityPanel />);
@@ -137,6 +143,8 @@ test('the Admin form saves every configured activity control', async () => {
   fireEvent.click(screen.getByTestId('checkbox-community-event-task_completed'));
   fireEvent.change(screen.getByTestId('select-community-activity-rate'), { target: { value: '3' } });
   fireEvent.change(screen.getByTestId('select-community-activity-duration'), { target: { value: '7' } });
+  fireEvent.change(screen.getByTestId('input-community-activity-spacing'), { target: { value: '12' } });
+  fireEvent.change(screen.getByTestId('select-community-activity-simultaneous'), { target: { value: '2' } });
   fireEvent.submit(screen.getByTestId('form-admin-community-activity'));
 
   expect(mocks.update).toHaveBeenCalledWith(
@@ -145,6 +153,8 @@ test('the Admin form saves every configured activity control', async () => {
       notificationsPerMinute: 3,
       enabledEventTypes: ['user_joined', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'],
       popupDurationSeconds: 7,
+      minimumIntervalSeconds: 12,
+      maxSimultaneousPopups: 2,
     } },
     expect.objectContaining({ onSuccess: expect.any(Function), onError: expect.any(Function) }),
   );

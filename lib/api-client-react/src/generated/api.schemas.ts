@@ -1359,6 +1359,16 @@ export interface AdminCommunityActivitySettings {
   notificationsPerMinute: AdminCommunityActivitySettingsNotificationsPerMinute;
   enabledEventTypes: CommunityActivityEventType[];
   popupDurationSeconds: AdminCommunityActivitySettingsPopupDurationSeconds;
+  /**
+     * @minimum 1
+     * @maximum 60
+     */
+  minimumIntervalSeconds: number;
+  /**
+     * @minimum 1
+     * @maximum 3
+     */
+  maxSimultaneousPopups: number;
 }
 
 export type UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute = typeof UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute[keyof typeof UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute];
@@ -1384,6 +1394,16 @@ export interface UpdateAdminCommunityActivitySettingsRequest {
   notificationsPerMinute: UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute;
   enabledEventTypes: CommunityActivityEventType[];
   popupDurationSeconds: UpdateAdminCommunityActivitySettingsRequestPopupDurationSeconds;
+  /**
+     * @minimum 1
+     * @maximum 60
+     */
+  minimumIntervalSeconds: number;
+  /**
+     * @minimum 1
+     * @maximum 3
+     */
+  maxSimultaneousPopups: number;
 }
 
 export interface AdminActivityItem {

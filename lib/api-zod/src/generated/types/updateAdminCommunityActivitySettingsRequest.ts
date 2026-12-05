@@ -14,4 +14,14 @@ export interface UpdateAdminCommunityActivitySettingsRequest {
   notificationsPerMinute: UpdateAdminCommunityActivitySettingsRequestNotificationsPerMinute;
   enabledEventTypes: CommunityActivityEventType[];
   popupDurationSeconds: UpdateAdminCommunityActivitySettingsRequestPopupDurationSeconds;
+  /**
+     * @minimum 1
+     * @maximum 60
+     */
+  minimumIntervalSeconds: number;
+  /**
+     * @minimum 1
+     * @maximum 3
+     */
+  maxSimultaneousPopups: number;
 }

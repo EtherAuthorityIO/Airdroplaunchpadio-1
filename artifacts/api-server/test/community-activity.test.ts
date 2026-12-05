@@ -57,11 +57,17 @@ test("Admin settings contract validates event selections and all popup bounds", 
     notificationsPerMinute: 2,
     enabledEventTypes: ["user_joined", "task_completed"],
     popupDurationSeconds: 6,
+    minimumIntervalSeconds: 10,
+    maxSimultaneousPopups: 2,
   };
   assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse(valid).success, true);
   assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, popupDurationSeconds: 4 }).success, false);
   assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, notificationsPerMinute: 4 }).success, false);
   assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, enabledEventTypes: ["unknown"] }).success, false);
+  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, minimumIntervalSeconds: 0 }).success, false);
+  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, minimumIntervalSeconds: 61 }).success, false);
+  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, maxSimultaneousPopups: 0 }).success, false);
+  assert.equal(UpdateAdminCommunityActivitySettingsBody.safeParse({ ...valid, maxSimultaneousPopups: 4 }).success, false);
 });
 
 test("popup dispatch enforces rate, interval, and simultaneous limits", () => {

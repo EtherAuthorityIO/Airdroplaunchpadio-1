@@ -3536,7 +3536,7 @@ components:
     AdminCommunityActivitySettings:
       type: object
       additionalProperties: false
-      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, popupDurationSeconds]
+      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, minimumIntervalSeconds, popupDurationSeconds, maxSimultaneousPopups]
       properties:
         publicEnabled:
           type: boolean
@@ -3551,10 +3551,18 @@ components:
         popupDurationSeconds:
           type: integer
           enum: [5, 6, 7]
+        minimumIntervalSeconds:
+          type: integer
+          minimum: 1
+          maximum: 60
+        maxSimultaneousPopups:
+          type: integer
+          minimum: 1
+          maximum: 3
     UpdateAdminCommunityActivitySettingsRequest:
       type: object
       additionalProperties: false
-      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, popupDurationSeconds]
+      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, minimumIntervalSeconds, popupDurationSeconds, maxSimultaneousPopups]
       properties:
         publicEnabled:
           type: boolean
@@ -3569,6 +3577,14 @@ components:
         popupDurationSeconds:
           type: integer
           enum: [5, 6, 7]
+        minimumIntervalSeconds:
+          type: integer
+          minimum: 1
+          maximum: 60
+        maxSimultaneousPopups:
+          type: integer
+          minimum: 1
+          maximum: 3
     AdminActivityList:
       type: object
       additionalProperties: false

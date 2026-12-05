@@ -28,6 +28,8 @@ function adminSettingsPayload(settings?: typeof communityActivitySettings.$infer
   return {
     ...publicSettingsPayload(settings),
     enabledEventTypes: settings?.enabledEventTypes ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes,
+    minimumIntervalSeconds: settings?.minimumIntervalSeconds ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
+    maxSimultaneousPopups: settings?.maxSimultaneousPopups ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
   };
 }
 
@@ -75,7 +77,7 @@ export function createCommunityActivityRouter(database: typeof db = db): IRouter
     const admin = await requireAdmin(req, database);
     const parsed = UpdateAdminCommunityActivitySettingsBody.safeParse(req.body);
     if (!parsed.success) {
-      throw new HttpError(400, "INVALID_COMMUNITY_ACTIVITY_SETTINGS", "Choose supported event types, a rate of one to three per minute, and a duration of 5 to 7 seconds.");
+      throw new HttpError(400, "INVALID_COMMUNITY_ACTIVITY_SETTINGS", "Choose supported event types, a rate of one to three per minute, spacing of 1 to 60 seconds, a duration of 5 to 7 seconds, and one to three simultaneous pop-ups.");
     }
     const updatedAt = new Date();
     const saved = await database.transaction(async (tx) => {
@@ -84,9 +86,9 @@ export function createCommunityActivityRouter(database: typeof db = db): IRouter
         publicEnabled: parsed.data.publicEnabled,
         notificationsPerMinute: parsed.data.notificationsPerMinute,
         enabledEventTypes: parsed.data.enabledEventTypes,
-        minimumIntervalSeconds: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
+        minimumIntervalSeconds: parsed.data.minimumIntervalSeconds,
         popupDurationSeconds: parsed.data.popupDurationSeconds,
-        maxSimultaneousPopups: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
+        maxSimultaneousPopups: parsed.data.maxSimultaneousPopups,
         updatedBy: admin.clerkUserId,
         updatedAt,
       }).onConflictDoUpdate({
@@ -95,9 +97,9 @@ export function createCommunityActivityRouter(database: typeof db = db): IRouter
           publicEnabled: parsed.data.publicEnabled,
           notificationsPerMinute: parsed.data.notificationsPerMinute,
           enabledEventTypes: parsed.data.enabledEventTypes,
-          minimumIntervalSeconds: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
+          minimumIntervalSeconds: parsed.data.minimumIntervalSeconds,
           popupDurationSeconds: parsed.data.popupDurationSeconds,
-          maxSimultaneousPopups: DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.maxSimultaneousPopups,
+          maxSimultaneousPopups: parsed.data.maxSimultaneousPopups,
           updatedBy: admin.clerkUserId,
           updatedAt,
         },

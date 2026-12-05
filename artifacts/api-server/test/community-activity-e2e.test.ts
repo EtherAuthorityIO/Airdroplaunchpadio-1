@@ -106,12 +106,20 @@ test("Admin API settings persist and control database-backed popup dispatch", as
     app.use(errorHandler);
 
     const settingsPath = "/api/admin/community-activity/settings";
+    const initialSettings = await request(app).get(settingsPath)
+      .set("x-test-user-id", "activity-e2e-admin")
+      .expect(200);
+    assert.equal(initialSettings.body.minimumIntervalSeconds, 1);
+    assert.equal(initialSettings.body.maxSimultaneousPopups, 1);
+
     await request(app).put(settingsPath)
       .send({
         publicEnabled: true,
         notificationsPerMinute: 3,
         enabledEventTypes: ["user_joined"],
         popupDurationSeconds: 5,
+        minimumIntervalSeconds: 1,
+        maxSimultaneousPopups: 1,
       })
       .expect(401);
 
@@ -122,6 +130,8 @@ test("Admin API settings persist and control database-backed popup dispatch", as
         notificationsPerMinute: 1,
         enabledEventTypes: ["task_completed"],
         popupDurationSeconds: 6,
+        minimumIntervalSeconds: 1,
+        maxSimultaneousPopups: 1,
       })
       .expect(403);
 
@@ -132,6 +142,8 @@ test("Admin API settings persist and control database-backed popup dispatch", as
         notificationsPerMinute: 3,
         enabledEventTypes: ["user_joined"],
         popupDurationSeconds: 5,
+        minimumIntervalSeconds: 1,
+        maxSimultaneousPopups: 1,
       })
       .expect(200);
     assert.deepEqual(saved.body, {
@@ -139,6 +151,8 @@ test("Admin API settings persist and control database-backed popup dispatch", as
       notificationsPerMinute: 3,
       enabledEventTypes: ["user_joined"],
       popupDurationSeconds: 5,
+      minimumIntervalSeconds: 1,
+      maxSimultaneousPopups: 1,
     });
 
     const reloaded = await request(app).get(settingsPath)
@@ -149,6 +163,64 @@ test("Admin API settings persist and control database-backed popup dispatch", as
     assert.equal(storedSettings.updatedBy, "activity-e2e-admin");
     assert.equal(storedSettings.minimumIntervalSeconds, 1);
     assert.equal(storedSettings.maxSimultaneousPopups, 1);
+
+    const tunedSettings = await request(app).put(settingsPath)
+      .set("x-test-user-id", "activity-e2e-admin")
+      .send({
+        publicEnabled: true,
+        notificationsPerMinute: 3,
+        enabledEventTypes: ["user_joined"],
+        popupDurationSeconds: 5,
+        minimumIntervalSeconds: 10,
+        maxSimultaneousPopups: 2,
+      })
+      .expect(200);
+    assert.equal(tunedSettings.body.minimumIntervalSeconds, 10);
+    assert.equal(tunedSettings.body.maxSimultaneousPopups, 2);
+    const tunedReloaded = await request(app).get(settingsPath)
+      .set("x-test-user-id", "activity-e2e-admin")
+      .expect(200);
+    assert.equal(tunedReloaded.body.minimumIntervalSeconds, 10);
+    assert.equal(tunedReloaded.body.maxSimultaneousPopups, 2);
+    const [tunedStoredSettings] = await fixtureDb.select().from(communityActivitySettings);
+    assert.equal(tunedStoredSettings.minimumIntervalSeconds, 10);
+    assert.equal(tunedStoredSettings.maxSimultaneousPopups, 2);
+
+    await request(app).put(settingsPath)
+      .set("x-test-user-id", "activity-e2e-admin")
+      .send({
+        publicEnabled: true,
+        notificationsPerMinute: 3,
+        enabledEventTypes: ["user_joined"],
+        popupDurationSeconds: 5,
+        minimumIntervalSeconds: 61,
+        maxSimultaneousPopups: 2,
+      })
+      .expect(400);
+
+    await request(app).put(settingsPath)
+      .set("x-test-user-id", "activity-e2e-admin")
+      .send({
+        publicEnabled: true,
+        notificationsPerMinute: 3,
+        enabledEventTypes: ["user_joined"],
+        popupDurationSeconds: 5,
+        minimumIntervalSeconds: 1,
+        maxSimultaneousPopups: 4,
+      })
+      .expect(400);
+
+    await request(app).put(settingsPath)
+      .set("x-test-user-id", "activity-e2e-admin")
+      .send({
+        publicEnabled: true,
+        notificationsPerMinute: 3,
+        enabledEventTypes: ["user_joined"],
+        popupDurationSeconds: 5,
+        minimumIntervalSeconds: 1,
+        maxSimultaneousPopups: 1,
+      })
+      .expect(200);
 
     await request(app).put(settingsPath)
       .set("x-test-user-id", "activity-e2e-member")
@@ -248,6 +320,8 @@ test("Admin API settings persist and control database-backed popup dispatch", as
         notificationsPerMinute: 1,
         enabledEventTypes: ["user_joined"],
         popupDurationSeconds: 5,
+        minimumIntervalSeconds: 1,
+        maxSimultaneousPopups: 1,
       })
       .expect(200);
     assert.equal(onePerMinute.body.notificationsPerMinute, 1);
@@ -270,6 +344,8 @@ test("Admin API settings persist and control database-backed popup dispatch", as
         notificationsPerMinute: 3,
         enabledEventTypes: ["user_joined"],
         popupDurationSeconds: 5,
+        minimumIntervalSeconds: 1,
+        maxSimultaneousPopups: 1,
       })
       .expect(200);
     await fixtureDb.delete(communityActivities);
