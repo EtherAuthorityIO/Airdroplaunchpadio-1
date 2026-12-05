@@ -336,6 +336,45 @@ test("Admin API settings persist and control database-backed popup dispatch", as
     events = await fixtureDb.select().from(communityActivities).orderBy(communityActivities.createdAt);
     assert.deepEqual(events.map(({ popupStatus }) => popupStatus), ["published", "skipped", "skipped"]);
 
+    // Overlapping dispatch attempts must keep event states and popup limits consistent.
+    await fixtureDb.delete(communityActivities);
+    await fixtureDb.update(communityActivitySettings).set({
+      publicEnabled: true,
+      notificationsPerMinute: 3,
+      enabledEventTypes: ["user_joined"],
+      minimumIntervalSeconds: 1,
+      popupDurationSeconds: 60,
+      maxSimultaneousPopups: 1,
+    });
+    const concurrentAt = new Date(rateTestAt.getTime() + 60_000);
+    await fixtureDb.insert(communityActivities).values(
+      Array.from({ length: 4 }, (_, index) => ({
+        eventType: "user_joined",
+        createdAt: new Date(concurrentAt.getTime() + index),
+      })),
+    );
+    await Promise.all(
+      Array.from({ length: 8 }, () => dispatchCommunityActivityPopups(concurrentAt, fixtureDb)),
+    );
+
+    events = await fixtureDb.select().from(communityActivities).orderBy(communityActivities.createdAt);
+    assert.equal(new Set(events.map(({ id }) => id)).size, 4);
+    assert.ok(events.every(({ popupStatus }) => ["pending", "published", "skipped"].includes(popupStatus)));
+    assert.deepEqual(
+      events.reduce<Record<string, number>>((counts, event) => {
+        counts[event.popupStatus] = (counts[event.popupStatus] ?? 0) + 1;
+        return counts;
+      }, {}),
+      { published: 1, skipped: 1, pending: 2 },
+    );
+    const publishedEvents = events.filter(({ popupStatus }) => popupStatus === "published");
+    assert.ok(publishedEvents.length <= 3, "published events must remain within the per-minute rate limit");
+    assert.ok(publishedEvents.length <= 1, "published events must remain within the simultaneous popup limit");
+    assert.ok(publishedEvents.every(({ popupPublishedAt }) => popupPublishedAt?.toISOString() === concurrentAt.toISOString()));
+    assert.ok(events
+      .filter(({ popupStatus }) => popupStatus !== "published")
+      .every(({ popupPublishedAt }) => popupPublishedAt === null));
+
     // The global off switch skips every pending popup, including enabled event types.
     await request(app).put(settingsPath)
       .set("x-test-user-id", "activity-e2e-admin")
