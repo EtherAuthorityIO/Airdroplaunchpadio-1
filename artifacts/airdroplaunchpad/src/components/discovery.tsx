@@ -134,7 +134,7 @@ export function HomeDiscovery() {
           {official.data?.campaign && <div className="mt-3 flex flex-wrap gap-2 text-[10px]"><span className="rounded-full bg-card px-2.5 py-1 font-mono">{official.data.campaign.network}</span><span className="rounded-full bg-card px-2.5 py-1 font-mono">{official.data.campaign.tokenSymbol}</span><span className="rounded-full bg-card px-2.5 py-1 font-mono">{date(official.data.campaign.startsAt)} – {date(official.data.campaign.endsAt)}</span></div>}
           {official.isError && <p role="alert" className="mt-2 text-[10px] text-amber-900" data-testid="alert-official-campaign">Official campaign status could not load. <button type="button" onClick={() => void official.refetch()} className="underline" data-testid="button-retry-official">Retry</button></p>}
         </div>
-        {official.data?.campaign && <Link href={`/panel/user/campaign/${official.data.campaign.id}`} className="rounded-lg border border-primary/20 bg-card px-3.5 py-2.5 text-xs font-semibold text-primary" data-testid="link-official-campaign-details">Official campaign details <ArrowUpRight className="ml-1 inline h-3.5 w-3.5" /></Link>}
+        {official.data?.campaign && <Link href={`/panel/user/campaign/${official.data.campaign.id}?official=1`} className="rounded-lg border border-primary/20 bg-card px-3.5 py-2.5 text-xs font-semibold text-primary" data-testid="link-official-campaign-details">Official campaign details <ArrowUpRight className="ml-1 inline h-3.5 w-3.5" /></Link>}
       </div>
     </section>
     <section>
@@ -385,7 +385,7 @@ export function PublicProjectPage() {
                   <div className="mt-4 grid gap-2 sm:grid-cols-2"><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Referral reward details</p><p className="mt-1 text-xs">{campaign.referralRewardDetails || 'Not specified'}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Token distribution</p><p className="mt-1 text-xs">{campaign.tokenDistributionDetails || 'Not specified'}</p></div></div>
                    <div className="mt-3 grid grid-cols-3 gap-2 text-center">{[['Participants', metrics.participants], ['Tasks completed', metrics.taskCompletions], ['Verified claims', metrics.successfulClaims]].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-border/70 px-2 py-2"><p className="font-mono text-[8px] uppercase text-muted-foreground">{label}</p><p className="mt-1 text-xs font-semibold">{new Intl.NumberFormat().format(Number(value))}</p></div>)}</div>
                    <p className="mt-3 text-[10px] text-muted-foreground">Gas paid by {campaign.gasPayer === 'user' ? 'participant' : 'project owner'}</p>
-                   <Link href={`/panel/user/campaign/${campaign.id}`} className="mt-3 inline-flex rounded-lg bg-primary px-3 py-2 text-[10px] font-bold text-primary-foreground" data-testid={`link-campaign-participation-${campaign.id}`}>Open participation and claim status <ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
+                   <Link href={`/panel/user/campaign/${campaign.id}?projectId=${encodeURIComponent(project.id)}`} className="mt-3 inline-flex rounded-lg bg-primary px-3 py-2 text-[10px] font-bold text-primary-foreground" data-testid={`link-campaign-participation-${campaign.id}`}>Open participation and claim status <ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
                 </article>)}</div>}
               </section>
             </div>

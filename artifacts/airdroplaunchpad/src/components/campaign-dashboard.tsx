@@ -1,14 +1,16 @@
 import { BrandMark } from '@/components/brand-mark';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'wouter';
+import { Link, useLocation, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@clerk/react';
 import {
   getGetCampaignTaskProgressQueryKey,
   getGetOfficialCampaignQueryKey,
+  getGetPublicProjectDetailQueryKey,
   getListPublicProjectsQueryKey,
   useCompleteCampaignTask,
   useGetOfficialCampaign,
+  useGetPublicProjectDetail,
   useGetCampaignTaskProgress,
   useListPublicProjects,
 } from '@workspace/api-client-react';
@@ -22,7 +24,8 @@ import CampaignClaimPanel from '@/components/campaign-claim-panel';
 import { safeErrorDetails } from '@/lib/error-feedback';
 
 type CampaignStatus = 'active' | 'upcoming' | 'completed' | 'paused';
-type CampaignEntry = { project: PublicProject; campaign: ProjectCampaignPublic; status: CampaignStatus };
+type CampaignProject = Pick<PublicProject, 'id' | 'name' | 'logoPath' | 'website' | 'socialLinks'>;
+type CampaignEntry = { project: CampaignProject; campaign: ProjectCampaignPublic; status: CampaignStatus };
 type TabKey = 'active' | 'upcoming' | 'completed';
 
 const tabs: { id: TabKey; label: string; icon: typeof CheckCircle2; hint: string }[] = [
@@ -59,25 +62,42 @@ function classify(campaign: ProjectCampaignPublic, now: number): CampaignStatus 
 
 function officialEntry(data: OfficialCampaignPublicResponse, now: number): CampaignEntry | null {
   if (!data.campaign) return null;
-  const project = {
+  const project: CampaignProject = {
     id: 'official-airdrop-launchpad',
     name: data.name,
-    description: data.campaign.description,
     logoPath: null,
-    bannerPath: null,
-    tokenName: data.name,
-    tokenSymbol: data.tokenSymbol,
-    tokenDetails: '',
-    tokenContractAddress: '',
-    network: data.campaign.network,
-    smartContractDetails: '',
     website: data.website ?? '',
     socialLinks: data.socialLinks,
-    additionalInformation: null,
-    campaigns: [data.campaign],
-  } as PublicProject;
+  };
   const status: CampaignStatus = data.status === 'completed' ? 'completed' : !data.isEnabled ? 'paused' : data.status === 'active' ? 'active' : data.status === 'upcoming' ? 'upcoming' : classify(data.campaign, now);
   return { project, campaign: data.campaign, status };
+}
+
+function projectCampaignEntry(
+  project: CampaignProject,
+  summary: NonNullable<ReturnType<typeof useGetPublicProjectDetail>['data']>['campaigns'][number]['campaign'],
+  now: number,
+): CampaignEntry {
+  const campaign: ProjectCampaignPublic = {
+    id: summary.id,
+    name: summary.name,
+    description: summary.description,
+    startsAt: summary.startsAt,
+    endsAt: summary.endsAt,
+    network: summary.network,
+    airdropType: summary.airdropType,
+    tokenSymbol: summary.tokenSymbol,
+    tasks: summary.tasks,
+    referralRewardAmount: summary.referralRewardAmount,
+    referralRewardDetails: summary.referralRewardDetails,
+    tokenDistributionDetails: summary.tokenDistributionDetails,
+    gasPayer: summary.gasPayer,
+    status: summary.discoveryStatus === 'complete' ? 'completed' : summary.discoveryStatus === 'upcoming' ? 'upcoming' : 'active',
+    discoveryStatus: summary.discoveryStatus,
+    fundingExhausted: summary.fundingExhausted,
+    displayOrder: summary.displayOrder,
+  };
+  return { project, campaign, status: classify(campaign, now) };
 }
 
 function OfficialCampaignRow({ data, now }: { data: OfficialCampaignPublicResponse; now: number }) {
@@ -357,7 +377,7 @@ function TaskCard({
   </article>;
 }
 
-function ProjectMark({ project, size = 'small' }: { project: PublicProject; size?: 'small' | 'large' }) {
+function ProjectMark({ project, size = 'small' }: { project: CampaignProject; size?: 'small' | 'large' }) {
   return <span className={`grid shrink-0 place-items-center overflow-hidden rounded-xl border border-border/70 bg-secondary font-display font-bold text-primary ${size === 'large' ? 'h-12 w-12 text-lg' : 'h-11 w-11 text-base'}`} data-testid={`project-logo-${project.id}`}>
     {project.logoPath ? <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/logo`} alt={`${project.name} logo`} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : project.name.slice(0, 1).toUpperCase()}
   </span>;
@@ -376,14 +396,42 @@ function CampaignCard({ entry, now }: { entry: CampaignEntry; now: number }) {
       <h3 className="font-display mt-4 line-clamp-2 text-lg font-bold leading-tight">{campaign.name}</h3>
       <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">{campaign.description}</p>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3"><div className="flex flex-wrap gap-2"><span className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-1 font-mono text-[9px] text-muted-foreground"><CalendarDays className="h-3 w-3" />{dateTime(campaign.startsAt).split(',')[0]}</span><span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-[9px] font-semibold text-primary">{campaign.tokenSymbol}</span></div>{status !== 'completed' ? <Countdown campaign={campaign} now={now} compact /> : <span className="font-mono text-[10px] text-muted-foreground">Ended {dateTime(campaign.endsAt).split(',')[0]}</span>}</div>
-       <Link href={`/panel/user/campaign/${campaign.id}`} aria-label={`View details for ${campaign.name}`} data-testid={`button-view-campaign-${campaign.id}`} className="mt-4 flex min-h-10 w-full items-center justify-between rounded-lg border border-border px-3 text-xs font-semibold transition-colors hover:border-primary/40 hover:bg-primary/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>View campaign details</span><ArrowUpRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></Link>
+       <Link href={`/panel/user/campaign/${campaign.id}?projectId=${encodeURIComponent(project.id)}`} aria-label={`View details for ${campaign.name}`} data-testid={`button-view-campaign-${campaign.id}`} className="mt-4 flex min-h-10 w-full items-center justify-between rounded-lg border border-border px-3 text-xs font-semibold transition-colors hover:border-primary/40 hover:bg-primary/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>View campaign details</span><ArrowUpRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></Link>
     </div>
   </article>;
 }
 
 export default function CampaignDashboard({ campaignId }: { campaignId?: string } = {}) {
-  const projectsQuery = useListPublicProjects({ query: { queryKey: getListPublicProjectsQueryKey(), refetchInterval: 30000 } });
-  const officialQuery = useGetOfficialCampaign({ query: { queryKey: getGetOfficialCampaignQueryKey(), refetchInterval: 30000 } });
+  const searchString = useSearch();
+  const searchParams = new URLSearchParams(searchString.replace(/^\?/, ''));
+  const projectId = searchParams.get('projectId') ?? '';
+  const officialRoute = searchParams.get('official') === '1';
+  const legacyDetailRoute = Boolean(campaignId) && !projectId && !officialRoute;
+  const projectsQuery = useListPublicProjects({
+    query: {
+      queryKey: getListPublicProjectsQueryKey(),
+      enabled: !campaignId || legacyDetailRoute,
+      staleTime: 60_000,
+      refetchInterval: campaignId ? false : 60_000,
+      refetchOnWindowFocus: true,
+    },
+  });
+  const officialQuery = useGetOfficialCampaign({
+    query: {
+      queryKey: getGetOfficialCampaignQueryKey(),
+      enabled: !campaignId || officialRoute || legacyDetailRoute,
+      staleTime: 60_000,
+      refetchInterval: campaignId ? false : 60_000,
+      refetchOnWindowFocus: true,
+    },
+  });
+  const projectDetailQuery = useGetPublicProjectDetail(projectId, {
+    query: {
+      queryKey: getGetPublicProjectDetailQueryKey(projectId),
+      enabled: Boolean(campaignId && projectId && !officialRoute),
+      staleTime: 60_000,
+    },
+  });
   const [, setLocation] = useLocation();
   const [now, setNow] = useState(() => Date.now());
   const [selectedTab, setSelectedTab] = useState<TabKey>('active');
@@ -410,6 +458,21 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
   }), [entries, network, search, selectedTab]);
 
   if (campaignId) {
+    if (officialRoute) {
+      if (officialQuery.isLoading && !officialQuery.data) return <section className="mt-8" data-testid="page-official-campaign-loading"><div role="status" aria-label="Loading official campaign details" className="skeleton h-72 rounded-2xl" /></section>;
+      if (officialQuery.isError && !officialQuery.data) return <section role="alert" className="mt-8 rounded-2xl border border-destructive/25 bg-card p-6" data-testid="page-official-campaign-error"><h2 className="text-sm font-bold">Campaign details are unavailable</h2><p className="mt-1 text-xs text-muted-foreground">The official campaign configuration could not be checked.</p><button type="button" onClick={() => officialQuery.refetch()} className="mt-3 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Retry</button></section>;
+      if (official?.campaign.id === campaignId) return <section className="mt-8" data-testid="page-campaign"><CampaignDetail entry={official} now={now} onClose={goBack} isPage /></section>;
+      return <section className="mt-8 rounded-2xl border border-dashed border-border bg-card p-8 text-center" data-testid="page-campaign-not-found"><h2 className="font-display text-xl font-bold">Campaign not found</h2><p className="mt-2 text-sm text-muted-foreground">This campaign is no longer publicly available.</p><button type="button" onClick={goBack} data-testid="button-back-missing-campaign" className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Back to campaigns</button></section>;
+    }
+    if (projectId) {
+      if (projectDetailQuery.isLoading) return <section className="mt-8 space-y-4" data-testid="page-campaign-loading"><div role="status" aria-label="Loading campaign details" className="skeleton h-72 rounded-2xl" /></section>;
+      if (projectDetailQuery.isError) return <section role="alert" className="mt-8 rounded-2xl border border-destructive/25 bg-card p-6" data-testid="page-campaign-error"><h2 className="text-sm font-bold">Campaign details are unavailable</h2><p className="mt-1 text-xs text-muted-foreground">The approved campaign could not be loaded.</p><div className="mt-4 flex gap-3"><button type="button" onClick={() => projectDetailQuery.refetch()} data-testid="button-retry-campaign-page" className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Retry</button><button type="button" onClick={goBack} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold">Back to campaigns</button></div></section>;
+      const detail = projectDetailQuery.data;
+      const selected = detail?.campaigns.find((item) => item.campaign.id === campaignId);
+      if (!detail || !selected) return <section className="mt-8 rounded-2xl border border-dashed border-border bg-card p-8 text-center" data-testid="page-campaign-not-found"><h2 className="font-display text-xl font-bold">Campaign not found</h2><p className="mt-2 text-sm text-muted-foreground">This campaign is no longer publicly available.</p><button type="button" onClick={goBack} data-testid="button-back-missing-campaign" className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Back to campaigns</button></section>;
+      const entry = projectCampaignEntry(detail.project, selected.campaign, now);
+      return <section className="mt-8" data-testid="page-campaign"><CampaignDetail entry={entry} now={now} onClose={goBack} isPage /></section>;
+    }
     if (officialQuery.isLoading && !officialQuery.data) return <section className="mt-8" data-testid="page-official-campaign-loading"><div role="status" aria-label="Loading official campaign details" className="skeleton h-72 rounded-2xl" /></section>;
     if (official?.campaign.id === campaignId) return <section className="mt-8" data-testid="page-campaign"><CampaignDetail entry={official} now={now} onClose={goBack} isPage /></section>;
     if (projectsQuery.isLoading) return <section className="mt-8 space-y-4" data-testid="page-campaign-loading"><div role="status" aria-label="Loading campaign details" className="skeleton h-72 rounded-2xl" /></section>;

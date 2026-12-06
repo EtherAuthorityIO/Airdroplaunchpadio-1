@@ -22,13 +22,110 @@ import {
   emailCampaigns,
   emailSettings,
   inAppNotifications,
+  newsletterSubscribers,
 } from "@workspace/db";
 import { requireAdmin } from "../lib/authz";
 import { getEmailProviderStatus, getEmailSender } from "../lib/email-delivery";
+import { normalizeEmailAddress } from "../lib/email-address";
+import { trustedEmailOrigin } from "../lib/newsletter-security";
 import { HttpError } from "../middlewares/errors";
 
-const router: IRouter = Router();
 const ROUTINE_RETENTION_MS = 15 * 24 * 60 * 60 * 1000;
+type EmailAudience = "all_registered" | "subscribed";
+type EmailRecipient = {
+  clerkUserId: string | null;
+  newsletterSubscriberId: string | null;
+  source: "account" | "newsletter";
+  email: string;
+  emailVerifiedAt: Date | null;
+  registeredAt: Date | null;
+  marketingSubscribed: boolean;
+  canonicalEmail: string;
+};
+
+function escapedLike(value: string): string {
+  return value.trim().replace(/[\\%_]/g, (character) => `\\${character}`);
+}
+
+async function resolveEmailRecipients(
+  database: typeof db,
+  audience: EmailAudience,
+  search?: string,
+): Promise<EmailRecipient[]> {
+  const accountsFilters = [
+    eq(appUsers.status, "active"),
+    isNotNull(appUsers.email),
+    isNotNull(appUsers.emailVerifiedAt),
+  ];
+  const escapedSearch = search?.trim() ? escapedLike(search) : undefined;
+  if (audience === "subscribed") accountsFilters.push(eq(appUsers.marketingSubscribed, true));
+  if (escapedSearch) accountsFilters.push(ilike(appUsers.email, `%${escapedSearch}%`));
+
+  const accounts = await database.select({
+    clerkUserId: appUsers.clerkUserId,
+    email: appUsers.email,
+    emailVerifiedAt: appUsers.emailVerifiedAt,
+    registeredAt: appUsers.createdAt,
+    marketingSubscribed: appUsers.marketingSubscribed,
+  }).from(appUsers).where(and(...accountsFilters)).orderBy(desc(appUsers.createdAt));
+  const recipients = new Map<string, EmailRecipient>();
+  for (const account of accounts) {
+    if (!account.email || !account.emailVerifiedAt) continue;
+    const canonicalEmail = normalizeEmailAddress(account.email);
+    if (!recipients.has(canonicalEmail)) {
+      recipients.set(canonicalEmail, {
+        clerkUserId: account.clerkUserId,
+        newsletterSubscriberId: null,
+        source: "account",
+        email: account.email,
+        emailVerifiedAt: account.emailVerifiedAt,
+        registeredAt: account.registeredAt,
+        marketingSubscribed: account.marketingSubscribed,
+        canonicalEmail,
+      });
+    }
+  }
+
+  if (audience === "subscribed") {
+    const subscriberFilters = [
+      eq(newsletterSubscribers.status, "active"),
+      isNotNull(newsletterSubscribers.confirmedAt),
+    ];
+    if (escapedSearch) subscriberFilters.push(ilike(newsletterSubscribers.email, `%${escapedSearch}%`));
+    const subscribers = await database.select().from(newsletterSubscribers)
+      .where(and(...subscriberFilters))
+      .orderBy(desc(newsletterSubscribers.confirmedAt));
+    for (const subscriber of subscribers) {
+      const canonicalEmail = subscriber.canonicalEmail || normalizeEmailAddress(subscriber.email);
+      const existing = recipients.get(canonicalEmail);
+      if (existing) {
+        existing.newsletterSubscriberId = subscriber.id;
+        existing.marketingSubscribed = true;
+      } else {
+        recipients.set(canonicalEmail, {
+          clerkUserId: null,
+          newsletterSubscriberId: subscriber.id,
+          source: "newsletter",
+          email: subscriber.email,
+          emailVerifiedAt: subscriber.confirmedAt,
+          registeredAt: null,
+          marketingSubscribed: true,
+          canonicalEmail,
+        });
+      }
+    }
+  }
+  return [...recipients.values()];
+}
+
+function recipientView(recipient: EmailRecipient) {
+  const { canonicalEmail: _canonicalEmail, ...visible } = recipient;
+  return {
+    ...visible,
+    emailVerifiedAt: visible.emailVerifiedAt?.toISOString() ?? null,
+    registeredAt: visible.registeredAt?.toISOString() ?? null,
+  };
+}
 
 function emailSettingsView(settings?: typeof emailSettings.$inferSelect) {
   const sender = getEmailSender(settings);
@@ -48,20 +145,27 @@ function campaignView(campaign: typeof emailCampaigns.$inferSelect) {
     recipientCount: campaign.recipientCount,
     sentCount: campaign.sentCount,
     failedCount: campaign.failedCount,
+    suppressedCount: campaign.suppressedCount,
     createdAt: campaign.createdAt.toISOString(),
   };
 }
 
+export function createAdminEmailRouter(
+  database: typeof db = db,
+  providerStatus: typeof getEmailProviderStatus = getEmailProviderStatus,
+): IRouter {
+const router: IRouter = Router();
+
 router.get("/admin/email/status", async (req, res): Promise<void> => {
-  await requireAdmin(req);
-  const [settings] = await db.select().from(emailSettings).limit(1);
-  res.json(GetAdminEmailStatusResponse.parse(await getEmailProviderStatus(settings)));
+  await requireAdmin(req, database);
+  const [settings] = await database.select().from(emailSettings).limit(1);
+  res.json(GetAdminEmailStatusResponse.parse(await providerStatus(settings)));
 });
 
 router.get("/admin/activity", async (req, res): Promise<void> => {
-  await requireAdmin(req);
+  await requireAdmin(req, database);
   const cutoff = new Date(Date.now() - ROUTINE_RETENTION_MS);
-  const rows = await db.select({
+  const rows = await database.select({
     id: adminActivity.id,
     actorEmail: appUsers.email,
     action: adminActivity.action,
@@ -80,13 +184,13 @@ router.get("/admin/activity", async (req, res): Promise<void> => {
 });
 
 router.get("/admin/email/settings", async (req, res): Promise<void> => {
-  await requireAdmin(req);
-  const [settings] = await db.select().from(emailSettings).limit(1);
+  await requireAdmin(req, database);
+  const [settings] = await database.select().from(emailSettings).limit(1);
   res.json(GetAdminEmailSettingsResponse.parse(emailSettingsView(settings)));
 });
 
 router.put("/admin/email/settings", async (req, res): Promise<void> => {
-  const admin = await requireAdmin(req);
+  const admin = await requireAdmin(req, database);
   const parsed = UpdateAdminEmailSettingsBody.safeParse(req.body);
   if (!parsed.success) {
     throw new HttpError(400, "INVALID_EMAIL_SETTINGS", "Enter a valid sender name and email address.");
@@ -101,7 +205,7 @@ router.put("/admin/email/settings", async (req, res): Promise<void> => {
     throw new HttpError(400, "INVALID_EMAIL_SETTINGS", "The sender address must match the authenticated SMTP mailbox configured in Secrets.");
   }
   const updatedAt = new Date();
-  const [settings] = await db.transaction(async (tx) => {
+  const [settings] = await database.transaction(async (tx) => {
     const [saved] = await tx.insert(emailSettings).values({
       id: "primary",
       senderName,
@@ -124,50 +228,30 @@ router.put("/admin/email/settings", async (req, res): Promise<void> => {
 });
 
 router.get("/admin/email/recipients", async (req, res): Promise<void> => {
-  await requireAdmin(req);
+  await requireAdmin(req, database);
   const parsed = ListAdminEmailRecipientsQueryParams.safeParse(req.query);
   if (!parsed.success) throw new HttpError(400, "INVALID_RECIPIENT_QUERY", "The recipient search options are invalid.");
   const { search, audience, page, pageSize } = parsed.data;
-  const filters = [
-    isNotNull(appUsers.email),
-    isNotNull(appUsers.emailVerifiedAt),
-  ];
-  if (audience === "subscribed") filters.push(eq(appUsers.marketingSubscribed, true));
-  if (search?.trim()) {
-    const escaped = search.trim().replace(/[\\%_]/g, (character) => `\\${character}`);
-    filters.push(ilike(appUsers.email, `%${escaped}%`));
-  }
-  const where = and(...filters);
-  const [totalRow] = await db.select({ total: count() }).from(appUsers).where(where);
-  const users = await db.select().from(appUsers).where(where)
-    .orderBy(desc(appUsers.createdAt))
-    .limit(pageSize)
-    .offset((page - 1) * pageSize);
+  const recipients = await resolveEmailRecipients(database, audience, search);
   res.json(ListAdminEmailRecipientsResponse.parse({
-    items: users.flatMap((user) => user.email && user.emailVerifiedAt ? [{
-      clerkUserId: user.clerkUserId,
-      email: user.email,
-      emailVerifiedAt: user.emailVerifiedAt.toISOString(),
-      registeredAt: user.createdAt.toISOString(),
-      marketingSubscribed: user.marketingSubscribed,
-    }] : []),
+    items: recipients.slice((page - 1) * pageSize, page * pageSize).map(recipientView),
     page,
     pageSize,
-    total: Number(totalRow?.total ?? 0),
+    total: recipients.length,
   }));
 });
 
 router.get("/admin/email/campaigns", async (req, res): Promise<void> => {
-  await requireAdmin(req);
+  await requireAdmin(req, database);
   const cutoff = new Date(Date.now() - ROUTINE_RETENTION_MS);
-  const campaigns = await db.select().from(emailCampaigns)
+  const campaigns = await database.select().from(emailCampaigns)
     .where(gte(emailCampaigns.createdAt, cutoff))
     .orderBy(desc(emailCampaigns.createdAt));
   res.json(ListAdminEmailCampaignsResponse.parse({ items: campaigns.map(campaignView) }));
 });
 
 router.post("/admin/email/campaigns", async (req, res): Promise<void> => {
-  const admin = await requireAdmin(req);
+  const admin = await requireAdmin(req, database);
   const parsed = CreateAdminEmailCampaignBody.safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, "INVALID_EMAIL_CAMPAIGN", "Review the email subject, message, and audience.");
   const subject = parsed.data.subject.trim();
@@ -179,27 +263,19 @@ router.post("/admin/email/campaigns", async (req, res): Promise<void> => {
     throw new HttpError(400, "MARKETING_REQUIRES_OPT_IN", "Marketing emails can only go to subscribed users.");
   }
 
-  const [settings] = await db.select().from(emailSettings).limit(1);
-  const provider = await getEmailProviderStatus(settings);
+  const [settings] = await database.select().from(emailSettings).limit(1);
+  const provider = await providerStatus(settings);
   if (!provider.authenticated) {
     throw new HttpError(409, "EMAIL_SENDER_NOT_READY", provider.message);
   }
 
-  const recipientFilters = [
-    isNotNull(appUsers.email),
-    isNotNull(appUsers.emailVerifiedAt),
-    eq(appUsers.status, "active"),
-  ];
-  if (parsed.data.audience === "subscribed") recipientFilters.push(eq(appUsers.marketingSubscribed, true));
-  const recipients = await db.select({
-    clerkUserId: appUsers.clerkUserId,
-    email: appUsers.email,
-  }).from(appUsers).where(and(...recipientFilters)).orderBy(appUsers.createdAt);
+  const recipients = await resolveEmailRecipients(database, parsed.data.audience);
   if (recipients.length === 0) {
-    throw new HttpError(400, "EMAIL_AUDIENCE_EMPTY", "No verified users match this audience.");
+    throw new HttpError(400, "EMAIL_AUDIENCE_EMPTY", "No verified or confirmed addresses match this audience.");
   }
 
-  const campaign = await db.transaction(async (tx) => {
+  const campaign = await database.transaction(async (tx) => {
+    const publicOrigin = parsed.data.audience === "subscribed" ? trustedEmailOrigin(req) : null;
     const [created] = await tx.insert(emailCampaigns).values({
       createdBy: admin.clerkUserId,
       subject,
@@ -207,6 +283,7 @@ router.post("/admin/email/campaigns", async (req, res): Promise<void> => {
       category: parsed.data.category,
       audience: parsed.data.audience,
       status: "queued",
+      publicOrigin,
       recipientCount: recipients.length,
     }).returning();
     if (!created) throw new HttpError(500, "EMAIL_CAMPAIGN_UNAVAILABLE", "The campaign could not be queued.");
@@ -216,12 +293,14 @@ router.post("/admin/email/campaigns", async (req, res): Promise<void> => {
         recipient.email ? [{
           campaignId: created.id,
           clerkUserId: recipient.clerkUserId,
+          newsletterSubscriberId: recipient.newsletterSubscriberId,
           email: recipient.email,
         }] : [],
       );
       if (batch.length === 0) continue;
       await tx.insert(emailCampaignRecipients).values(batch);
-      await tx.insert(inAppNotifications).values(batch.map((recipient) => ({
+      const accountNotifications = batch.filter((recipient): recipient is typeof recipient & { clerkUserId: string } => recipient.clerkUserId !== null);
+      if (accountNotifications.length > 0) await tx.insert(inAppNotifications).values(accountNotifications.map((recipient) => ({
         clerkUserId: recipient.clerkUserId,
         campaignId: created.id,
         subject,
@@ -240,10 +319,10 @@ router.post("/admin/email/campaigns", async (req, res): Promise<void> => {
 });
 
 router.post("/admin/email/campaigns/:campaignId/retry", async (req, res): Promise<void> => {
-  const admin = await requireAdmin(req);
+  const admin = await requireAdmin(req, database);
   const parsed = RetryAdminEmailCampaignParams.safeParse(req.params);
   if (!parsed.success) throw new HttpError(404, "EMAIL_CAMPAIGN_NOT_FOUND", "Campaign not found.");
-  const campaign = await db.transaction(async (tx) => {
+  const campaign = await database.transaction(async (tx) => {
     const [existing] = await tx.select().from(emailCampaigns)
       .where(eq(emailCampaigns.id, parsed.data.campaignId))
       .for("update")
@@ -282,4 +361,7 @@ router.post("/admin/email/campaigns/:campaignId/retry", async (req, res): Promis
   res.json(RetryAdminEmailCampaignResponse.parse(campaignView(campaign)));
 });
 
-export default router;
+return router;
+}
+
+export default createAdminEmailRouter();

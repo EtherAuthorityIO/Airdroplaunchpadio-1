@@ -159,11 +159,14 @@ async function processEmailQueue(): Promise<void> {
   await updateCampaignTotals(campaign.id);
 }
 
-async function hasCurrentMarketingConsent(recipient: typeof emailCampaignRecipients.$inferSelect): Promise<boolean> {
+export async function hasCurrentMarketingConsent(
+  recipient: typeof emailCampaignRecipients.$inferSelect,
+  database: typeof db = db,
+): Promise<boolean> {
   const secret = newsletterSecret();
   const canonicalEmail = normalizeEmailAddress(recipient.email);
   const emailHash = newsletterEmailHash(secret, canonicalEmail);
-  const [suppression] = await db.select({ id: newsletterSuppressions.id })
+  const [suppression] = await database.select({ id: newsletterSuppressions.id })
     .from(newsletterSuppressions)
     .where(eq(newsletterSuppressions.canonicalEmailHash, emailHash))
     .limit(1);
@@ -171,7 +174,7 @@ async function hasCurrentMarketingConsent(recipient: typeof emailCampaignRecipie
 
   let accountEligible = false;
   if (recipient.clerkUserId) {
-    const [account] = await db.select().from(appUsers)
+    const [account] = await database.select().from(appUsers)
       .where(eq(appUsers.clerkUserId, recipient.clerkUserId))
       .limit(1);
     accountEligible = Boolean(
@@ -185,7 +188,7 @@ async function hasCurrentMarketingConsent(recipient: typeof emailCampaignRecipie
 
   let newsletterEligible = false;
   if (recipient.newsletterSubscriberId) {
-    const [subscriber] = await db.select().from(newsletterSubscribers)
+    const [subscriber] = await database.select().from(newsletterSubscribers)
       .where(eq(newsletterSubscribers.id, recipient.newsletterSubscriberId))
       .limit(1);
     newsletterEligible = Boolean(

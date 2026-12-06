@@ -1,5 +1,5 @@
 import { Router, type IRouter, type Response } from "express";
-import { and, count, desc, eq, gte, ilike, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, inArray, ne, sql } from "drizzle-orm";
 import {
   ConfirmNewsletterSubscriptionBody,
   ConfirmNewsletterSubscriptionResponse,
@@ -41,7 +41,6 @@ import {
 } from "../lib/newsletter-security";
 import { HttpError } from "../middlewares/errors";
 
-const router: IRouter = Router();
 const CONFIRMATION_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const EMAIL_REQUEST_LIMIT = 3;
@@ -95,9 +94,9 @@ function subscriberView(
   };
 }
 
-async function latestDeliveryBySubscriber(subscriberIds: string[]) {
+async function latestDeliveryBySubscriber(subscriberIds: string[], database: typeof db = db) {
   if (subscriberIds.length === 0) return new Map<string, typeof newsletterDeliveryJobs.$inferSelect>();
-  const jobs = await db.select().from(newsletterDeliveryJobs)
+  const jobs = await database.select().from(newsletterDeliveryJobs)
     .where(inArray(newsletterDeliveryJobs.subscriberId, subscriberIds))
     .orderBy(desc(newsletterDeliveryJobs.confirmationVersion), desc(newsletterDeliveryJobs.createdAt));
   const latest = new Map<string, typeof newsletterDeliveryJobs.$inferSelect>();
@@ -178,6 +177,9 @@ function parseAccountId(value: string): string {
   return value;
 }
 
+export function createNewsletterRouter(database: typeof db = db): IRouter {
+const router: IRouter = Router();
+
 router.post("/newsletter/subscriptions", async (req, res): Promise<void> => {
   const parsed = CreateNewsletterSubscriptionBody.safeParse(req.body);
   if (!parsed.success || parsed.data.consent !== true) {
@@ -192,7 +194,7 @@ router.post("/newsletter/subscriptions", async (req, res): Promise<void> => {
   const now = new Date();
   const since = new Date(now.getTime() - RATE_WINDOW_MS);
 
-  await db.transaction(async (tx) => {
+  await database.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${emailHash}))`);
     const [emailRate] = await tx.select({ total: count() }).from(newsletterRateEvents)
       .where(and(eq(newsletterRateEvents.emailHash, emailHash), gte(newsletterRateEvents.createdAt, since)));
@@ -260,7 +262,7 @@ router.post("/newsletter/subscriptions", async (req, res): Promise<void> => {
 
   res.status(202).json(CreateNewsletterSubscriptionResponse.parse({
     status: "accepted",
-    message: "Request received. Check your inbox for a confirmation link. Existing subscriptions are not duplicated, and an address is not activated until its owner confirms.",
+    message: "Request received. If this address still needs confirmation, check your inbox for a link. Already confirmed subscriptions remain active and are not duplicated.",
   }));
 });
 
@@ -276,7 +278,7 @@ router.get("/newsletter/confirm", async (req, res): Promise<void> => {
     sendActionPage(res, 404, actionPage("Link unavailable", "This confirmation link is invalid or no longer available."));
     return;
   }
-  const [subscriber] = await db.select().from(newsletterSubscribers)
+  const [subscriber] = await database.select().from(newsletterSubscribers)
     .where(eq(newsletterSubscribers.id, subscriberId))
     .limit(1);
   if (!subscriber || subscriber.confirmationVersion !== version || subscriber.status === "removed") {
@@ -312,7 +314,7 @@ router.post("/newsletter/confirm", async (req, res): Promise<void> => {
     throw new HttpError(400, "INVALID_NEWSLETTER_CONFIRMATION", "This confirmation link is invalid.");
   }
   const now = new Date();
-  const confirmed = await db.transaction(async (tx) => {
+  const confirmed = await database.transaction(async (tx) => {
     const [subscriber] = await tx.select().from(newsletterSubscribers)
       .where(eq(newsletterSubscribers.id, subscriberId))
       .for("update")
@@ -379,7 +381,7 @@ router.get("/newsletter/unsubscribe", async (req, res): Promise<void> => {
     return;
   }
   if (subjectType === "subscriber") {
-    const [subscriber] = await db.select().from(newsletterSubscribers)
+    const [subscriber] = await database.select().from(newsletterSubscribers)
       .where(eq(newsletterSubscribers.id, subjectId))
       .limit(1);
     if (!subscriber) {
@@ -387,7 +389,7 @@ router.get("/newsletter/unsubscribe", async (req, res): Promise<void> => {
       return;
     }
   } else {
-    const [account] = await db.select({ clerkUserId: appUsers.clerkUserId }).from(appUsers)
+    const [account] = await database.select({ clerkUserId: appUsers.clerkUserId }).from(appUsers)
       .where(eq(appUsers.clerkUserId, subjectId))
       .limit(1);
     if (!account) {
@@ -418,7 +420,7 @@ router.post("/newsletter/unsubscribe", async (req, res): Promise<void> => {
     throw new HttpError(404, "NEWSLETTER_LINK_NOT_FOUND", "This unsubscribe link is invalid or no longer available.");
   }
   const now = new Date();
-  await db.transaction(async (tx) => {
+  await database.transaction(async (tx) => {
     if (subjectType === "subscriber") {
       const [subscriber] = await tx.select().from(newsletterSubscribers)
         .where(eq(newsletterSubscribers.id, subjectId))
@@ -453,21 +455,21 @@ router.post("/newsletter/unsubscribe", async (req, res): Promise<void> => {
 });
 
 router.get("/admin/newsletter/subscribers", async (req, res): Promise<void> => {
-  await requireAdmin(req);
+  await requireAdmin(req, database);
   const parsed = ListAdminNewsletterSubscribersQueryParams.safeParse(req.query);
   if (!parsed.success) throw new HttpError(400, "INVALID_NEWSLETTER_QUERY", "The subscriber search options are invalid.");
   const { search, status, page, pageSize } = parsed.data;
-  const filters = [];
+  const filters = [ne(newsletterSubscribers.status, "removed")];
   if (status !== "all") filters.push(eq(newsletterSubscribers.status, status));
   if (search?.trim()) filters.push(ilike(newsletterSubscribers.email, `%${escapeLike(search)}%`));
   const where = filters.length ? and(...filters) : undefined;
-  const [totalRow] = await db.select({ total: count() }).from(newsletterSubscribers).where(where);
-  const rows = await db.select().from(newsletterSubscribers).where(where)
+  const [totalRow] = await database.select({ total: count() }).from(newsletterSubscribers).where(where);
+  const rows = await database.select().from(newsletterSubscribers).where(where)
     .orderBy(desc(newsletterSubscribers.createdAt))
     .limit(pageSize)
     .offset((page - 1) * pageSize);
-  const deliveries = await latestDeliveryBySubscriber(rows.map((row) => row.id));
-  const statusRows = await db.select({
+  const deliveries = await latestDeliveryBySubscriber(rows.map((row) => row.id), database);
+  const statusRows = await database.select({
     status: newsletterSubscribers.status,
     total: count(),
   }).from(newsletterSubscribers).groupBy(newsletterSubscribers.status);
@@ -485,13 +487,13 @@ router.get("/admin/newsletter/subscribers", async (req, res): Promise<void> => {
 });
 
 router.patch("/admin/newsletter/subscribers/:subscriberId", async (req, res): Promise<void> => {
-  const admin = await requireAdmin(req);
+  const admin = await requireAdmin(req, database);
   const params = UpdateAdminNewsletterSubscriberParams.safeParse(req.params);
   const body = UpdateAdminNewsletterSubscriberBody.safeParse(req.body);
   if (!params.success || !body.success) throw new HttpError(400, "INVALID_NEWSLETTER_UPDATE", "Choose a valid subscriber status.");
   const secret = newsletterSecret();
   const now = new Date();
-  const updated = await db.transaction(async (tx) => {
+  const updated = await database.transaction(async (tx) => {
     const [subscriber] = await tx.select().from(newsletterSubscribers)
       .where(eq(newsletterSubscribers.id, params.data.subscriberId))
       .for("update")
@@ -538,7 +540,7 @@ router.patch("/admin/newsletter/subscribers/:subscriberId", async (req, res): Pr
     });
     return saved;
   });
-  const [delivery] = await db.select().from(newsletterDeliveryJobs)
+  const [delivery] = await database.select().from(newsletterDeliveryJobs)
     .where(eq(newsletterDeliveryJobs.subscriberId, updated.id))
     .orderBy(desc(newsletterDeliveryJobs.confirmationVersion), desc(newsletterDeliveryJobs.createdAt))
     .limit(1);
@@ -546,12 +548,12 @@ router.patch("/admin/newsletter/subscribers/:subscriberId", async (req, res): Pr
 });
 
 router.delete("/admin/newsletter/subscribers/:subscriberId", async (req, res): Promise<void> => {
-  const admin = await requireAdmin(req);
+  const admin = await requireAdmin(req, database);
   const params = RemoveAdminNewsletterSubscriberParams.safeParse(req.params);
   if (!params.success) throw new HttpError(400, "INVALID_NEWSLETTER_SUBSCRIBER", "This subscriber identifier is invalid.");
   const secret = newsletterSecret();
   const now = new Date();
-  await db.transaction(async (tx) => {
+  await database.transaction(async (tx) => {
     const [subscriber] = await tx.select().from(newsletterSubscribers)
       .where(eq(newsletterSubscribers.id, params.data.subscriberId))
       .for("update")
@@ -572,7 +574,12 @@ router.delete("/admin/newsletter/subscribers/:subscriberId", async (req, res): P
       actorUserId: admin.clerkUserId,
       createdAt: now,
     });
-    await tx.delete(newsletterSubscribers).where(eq(newsletterSubscribers.id, subscriber.id));
+    await tx.update(newsletterSubscribers).set({
+      status: "removed",
+      unsubscribedAt: now,
+      confirmationExpiresAt: null,
+      updatedAt: now,
+    }).where(eq(newsletterSubscribers.id, subscriber.id));
     await tx.insert(adminActivity).values({
       actorUserId: admin.clerkUserId,
       action: "newsletter_subscriber_removed",
@@ -583,15 +590,15 @@ router.delete("/admin/newsletter/subscribers/:subscriberId", async (req, res): P
 });
 
 router.get("/admin/newsletter/unsubscribes", async (req, res): Promise<void> => {
-  await requireAdmin(req);
+  await requireAdmin(req, database);
   const parsed = ListAdminNewsletterUnsubscribesQueryParams.safeParse(req.query);
   if (!parsed.success) throw new HttpError(400, "INVALID_NEWSLETTER_QUERY", "The unsubscribe search options are invalid.");
   const { search, page, pageSize } = parsed.data;
   const filters = [eq(newsletterSubscriptionEvents.action, "unsubscribed")];
   if (search?.trim()) filters.push(ilike(newsletterSubscriptionEvents.email, `%${escapeLike(search)}%`));
   const where = and(...filters);
-  const [totalRow] = await db.select({ total: count() }).from(newsletterSubscriptionEvents).where(where);
-  const rows = await db.select().from(newsletterSubscriptionEvents).where(where)
+  const [totalRow] = await database.select({ total: count() }).from(newsletterSubscriptionEvents).where(where);
+  const rows = await database.select().from(newsletterSubscriptionEvents).where(where)
     .orderBy(desc(newsletterSubscriptionEvents.createdAt))
     .limit(pageSize)
     .offset((page - 1) * pageSize);
@@ -604,20 +611,23 @@ router.get("/admin/newsletter/unsubscribes", async (req, res): Promise<void> => 
 });
 
 router.get("/admin/newsletter/export", async (req, res): Promise<void> => {
-  await requireAdmin(req);
+  await requireAdmin(req, database);
   const parsed = ExportAdminNewsletterSubscribersQueryParams.safeParse(req.query);
   if (!parsed.success) throw new HttpError(400, "INVALID_NEWSLETTER_EXPORT", "The export filters are invalid.");
-  const filters = [];
+  const filters = [ne(newsletterSubscribers.status, "removed")];
   if (parsed.data.status !== "all") filters.push(eq(newsletterSubscribers.status, parsed.data.status));
   if (parsed.data.search?.trim()) filters.push(ilike(newsletterSubscribers.email, `%${escapeLike(parsed.data.search)}%`));
-  const rows = await db.select().from(newsletterSubscribers)
+  const rows = await database.select().from(newsletterSubscribers)
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(desc(newsletterSubscribers.createdAt));
-  const deliveries = await latestDeliveryBySubscriber(rows.map((row) => row.id));
+  const deliveries = await latestDeliveryBySubscriber(rows.map((row) => row.id), database);
   res.json(ExportAdminNewsletterSubscribersResponse.parse({
     items: rows.map((row) => subscriberView(row, deliveries.get(row.id))),
     exportedAt: new Date().toISOString(),
   }));
 });
 
-export default router;
+return router;
+}
+
+export default createNewsletterRouter();
