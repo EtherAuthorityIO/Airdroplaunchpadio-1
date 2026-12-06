@@ -70,7 +70,7 @@ export default function LaunchpadHome() {
         <div className="hero-grid pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-5 pb-10 pt-10 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)] lg:items-center lg:gap-12 lg:pb-14">
           <div className="rise">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[.18em] text-[#d9dc7a]"><Radar className="h-3.5 w-3.5" />International airdrop discovery workspace</p>
+            <p className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[10px] tracking-[.06em] text-[#d9dc7a]"><Radar className="h-3.5 w-3.5 shrink-0" /><span>By the Crypto Community, For the Crypto Community.</span></p>
             <h1 id="home-hero-title" className="font-display mt-5 text-[2.6rem] font-bold leading-[1.02] tracking-[-.045em] sm:text-6xl xl:text-[4.25rem]">
               Discover Airdrops.<br /><span className="text-[#CED14E]">Track Opportunities.</span><br /><span className="text-[#9fd0c4]">Explore What’s Next.</span>
             </h1>

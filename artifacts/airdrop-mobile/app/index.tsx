@@ -565,7 +565,7 @@ function MobileHome() {
           <Pressable accessibilityRole="button" onPress={() => router.push('/community')} style={[mobileStyles.activityNav, { borderColor: colors.border, backgroundColor: colors.card }]} testID="link-mobile-community"><Ionicons name="pulse-outline" size={17} color={colors.primary} /><Text style={[mobileStyles.activityNavText, { color: colors.foreground }]}>Activity</Text></Pressable>
         </View>
         <View style={[mobileStyles.homeHero, { backgroundColor: colors.primary, borderRadius: colors.radius + 10 }]} testID="mobile-discovery-hero">
-          <Text style={[mobileStyles.eyebrow, { color: colors.primaryForeground }]}>INTERNATIONAL AIRDROP DISCOVERY</Text>
+          <Text style={[mobileStyles.eyebrow, { color: colors.primaryForeground }]}>By the Crypto Community, For the Crypto Community.</Text>
           <Text style={[mobileStyles.homeTitle, { color: colors.primaryForeground }]}>Know what’s real.</Text>
           <Text style={[mobileStyles.homeSubtitle, { color: colors.primaryForeground }]}>Published campaigns, clear terms and network details as supplied by project owners and reviewed by Admin.</Text>
           <View style={[mobileStyles.officialBadge, { backgroundColor: colors.primaryForeground }]}><Ionicons name="shield-checkmark-outline" size={15} color={colors.primary} /><Text style={[mobileStyles.officialText, { color: colors.primary }]}>Official campaign stays before owner listings</Text></View>

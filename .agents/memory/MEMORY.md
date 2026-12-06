@@ -11,3 +11,4 @@
 - [Browser push delivery](browser-push-delivery-policy.md) — acceptance is not OS delivery; avoid uncertain retries and silent signing-key replacement; use the ESM SDK correctly.
 - [Safety report access](safety-report-access-policy.md) — the Stay Safe guide is public; submitting reports and uploading evidence requires sign-in.
 - [Community rating eligibility](community-rating-policy.md) — registered users may rate without participation, claims or wallets; one editable rating per user/project.
+- [Airdrop Launchpad tagline](airdrop-launchpad-tagline.md) — use the official punchline, “By the Crypto Community, For the Crypto Community.”
