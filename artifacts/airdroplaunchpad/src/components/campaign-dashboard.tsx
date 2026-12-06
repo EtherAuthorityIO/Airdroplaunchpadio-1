@@ -14,7 +14,7 @@ import {
   useGetCampaignTaskProgress,
   useListPublicProjects,
 } from '@workspace/api-client-react';
-import type { CampaignTaskPublic, OfficialCampaignPublicResponse, ProjectCampaignPublic, PublicProject } from '@workspace/api-client-react';
+import type { CampaignTaskPublic, DiscoveryCampaignSummary, OfficialCampaignPublicResponse, ProjectCampaignPublic, PublicProject } from '@workspace/api-client-react';
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Copy, ExternalLink, Filter, Gift, LoaderCircle, Network, Search, ShieldCheck, X, Megaphone } from 'lucide-react';
 import { SiDiscord, SiFacebook, SiInstagram, SiMedium, SiTelegram, SiTiktok, SiX, SiYoutube } from 'react-icons/si';
 import type { IconType } from 'react-icons';
@@ -75,7 +75,7 @@ function officialEntry(data: OfficialCampaignPublicResponse, now: number): Campa
 
 function projectCampaignEntry(
   project: CampaignProject,
-  summary: NonNullable<ReturnType<typeof useGetPublicProjectDetail>['data']>['campaigns'][number]['campaign'],
+  summary: DiscoveryCampaignSummary,
   now: number,
 ): CampaignEntry {
   const campaign: ProjectCampaignPublic = {

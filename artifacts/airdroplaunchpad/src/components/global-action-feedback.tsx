@@ -34,7 +34,7 @@ export default function GlobalActionFeedback() {
       if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
       if (field.validity.valid || field.validity.customError) return;
       const name = field.getAttribute('aria-label') || field.name || 'Form field';
-      invalidFields.add(`${name}: ${field.validationMessage || 'Check this value and try again.'}`);
+      invalidFields.add(`${name}: ${(field.validity.valueMissing && field.dataset.validationMessage) || field.validationMessage || 'Check this value and try again.'}`);
       if (validationTimer !== undefined) return;
       validationTimer = window.setTimeout(() => {
         setNotice({ details: Array.from(invalidFields).join('\n') });

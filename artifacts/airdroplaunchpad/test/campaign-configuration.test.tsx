@@ -32,6 +32,7 @@ const initial = {
   startsAt: '2030-01-01T00:00:00.000Z',
   endsAt: '2030-02-01T00:00:00.000Z',
   network: 'Ethereum',
+  airdropType: 'mainnet' as const,
   referralRewardAmount: '250',
   tasks: [
     { id: 'task-one', type: 'telegram_channel' as const, name: 'Join Telegram', instructions: 'Join the channel.', url: 'https://t.me/example', rewardAmount: '0.1', required: true },
@@ -88,6 +89,27 @@ test('campaign setup stores no invented contract address when none is attached',
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
     campaignContractAddress: null,
   }));
+});
+
+test('missing airdrop type explains the required choice and saves after selecting it', () => {
+  const onSubmit = vi.fn();
+  render(<CampaignConfigurationForm initial={{ ...initial, airdropType: null }} onSubmit={onSubmit} />);
+  const type = screen.getByRole('combobox', { name: 'Airdrop type' });
+  expect(type).toHaveValue('');
+  fireEvent.submit(screen.getByTestId('form-campaign'));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(type).toHaveFocus();
+  expect(screen.getByTestId('alert-campaign-form')).toHaveTextContent('Choose Testnet or Mainnet');
+  fireEvent.change(type, { target: { value: 'testnet' } });
+  expect(type).toBeValid();
+  fireEvent.submit(screen.getByTestId('form-campaign'));
+  expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ airdropType: 'testnet' }));
+});
+
+test('native airdrop type validation shows an actionable inline message', () => {
+  render(<CampaignConfigurationForm onSubmit={vi.fn()} />);
+  fireEvent.invalid(screen.getByRole('combobox', { name: 'Airdrop type' }));
+  expect(screen.getByTestId('alert-campaign-form')).toHaveTextContent('Choose Testnet or Mainnet');
 });
 
 test('invalid campaign dates focus the relevant field and expose a copyable validation message', () => {

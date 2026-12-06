@@ -201,6 +201,8 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
 export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', busy, fixedCampaignName, onSubmit }: { initial?: ProjectCampaignInput | null; tokenSymbol?: string; busy?: boolean; fixedCampaignName?: string; onSubmit: (data: ProjectCampaignSubmission) => void }) {
   const networkCatalog = useGetBlockchainNetworks();
   const [selectedNetwork, setSelectedNetwork] = useState(initial?.network ?? '');
+  const [airdropType, setAirdropType] = useState(initial?.airdropType ?? '');
+  const typeRequiredMessage = 'Choose Testnet or Mainnet in Airdrop type before saving the campaign.';
   const [tasks, setTasks] = useState(initial?.tasks ?? []);
   const [referralRewardAmount, setReferralRewardAmount] = useState(initial?.referralRewardAmount ?? '0');
   const [error, setError] = useState('');
@@ -215,6 +217,11 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (airdropType !== 'testnet' && airdropType !== 'mainnet') {
+      setError(typeRequiredMessage);
+      focusFormError(event.currentTarget, 'select[name="airdropType"]', typeRequiredMessage);
+      return;
+    }
     const startsAt = new Date(String(form.get('startsAt') ?? ''));
     const endsAt = new Date(String(form.get('endsAt') ?? ''));
     if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) || endsAt <= startsAt) {
@@ -272,7 +279,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       startsAt: startsAt.toISOString(),
       endsAt: endsAt.toISOString(),
       network: String(form.get('network') ?? '').trim(),
-      airdropType: String(form.get('airdropType') ?? '') as ProjectCampaignSubmission['airdropType'],
+      airdropType,
       campaignContractAddress: String(form.get('campaignContractAddress') ?? '').trim() || null,
       tasks: configuredTasks,
       referralRewardAmount: referralRewardAmount.trim(),
@@ -285,7 +292,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
     <div className="grid gap-4 sm:grid-cols-2">
       <label className={labelStyle}>Campaign name<input name="name" required minLength={2} maxLength={120} readOnly={Boolean(fixedCampaignName)} defaultValue={fixedCampaignName ?? initial?.name ?? ''} className={control} /></label>
       <label className={labelStyle}>Network<select name="network" required value={selectedNetwork} onChange={(event) => setSelectedNetwork(event.target.value)} data-testid="select-campaign-network" className={control}><option value="" disabled>Select a supported network</option>{initial?.network && !networkCatalog.data?.items.some((network) => network.name === initial.network) && <option value={initial.network} disabled>{initial.network} — select a supported network</option>}{networkCatalog.data?.items.map((network) => <option value={network.name} key={network.id}>{network.name}</option>)}</select>{networkCatalog.isError && <span role="alert" className="mt-1 block text-[11px] text-destructive">Network options could not load. <button type="button" onClick={() => networkCatalog.refetch()} className="underline">Retry</button></span>}</label>
-      <label className={labelStyle}>Airdrop type<select name="airdropType" required defaultValue={initial?.airdropType ?? ''} className={control} data-testid="select-campaign-airdrop-type"><option value="" disabled>Select a campaign type</option><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><span className="mt-1 block text-[10px] font-normal">Network type is only published when explicitly selected.</span></label>
+       <label className={labelStyle}>Airdrop type<select name="airdropType" aria-label="Airdrop type" aria-describedby="campaign-airdrop-type-help" data-validation-message={typeRequiredMessage} required value={airdropType} onInvalid={() => setError(typeRequiredMessage)} onChange={(event) => { event.currentTarget.setCustomValidity(''); setAirdropType(event.target.value); }} className={control} data-testid="select-campaign-airdrop-type"><option value="" disabled>Choose Testnet or Mainnet</option><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><span id="campaign-airdrop-type-help" className="mt-1 block text-[10px] font-normal">Required: choose Testnet for a test-network campaign or Mainnet for a live-network campaign. No type is selected automatically.</span></label>
       <label className={labelStyle}>Campaign description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} className={`${control} min-h-24 sm:col-span-2`} placeholder="Tell participants what the campaign is about" /></label>
       <label className={labelStyle}>Starts<input name="startsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.startsAt)} className={control} /></label>
       <label className={labelStyle}>Ends<input name="endsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.endsAt)} className={control} /></label>

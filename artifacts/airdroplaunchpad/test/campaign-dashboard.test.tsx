@@ -25,6 +25,7 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@workspace/api-client-react')>()),
   useListPublicProjects: mocks.list,
   useGetOfficialCampaign: mocks.official,
+  useGetPublicProjectDetail: () => ({ data: undefined, isLoading: false, isError: false }),
   getGetOfficialCampaignQueryKey: mocks.officialQueryKey,
   getListPublicProjectsQueryKey: mocks.queryKey,
   useGetCampaignTaskProgress: mocks.progress,
@@ -193,7 +194,7 @@ test('loads approved public campaigns with regular refresh and separates each ti
   expect(screen.getByTestId('status-official-campaign')).toHaveTextContent('setup required');
   expect(screen.getByTestId('text-official-setup-required')).toBeVisible();
   expect(mocks.list).toHaveBeenCalledWith({
-    query: { queryKey: ['/api/projects'], refetchInterval: 30000 },
+    query: { queryKey: ['/api/projects'], enabled: true, staleTime: 60000, refetchInterval: 60000, refetchOnWindowFocus: true },
   });
   expect(screen.getByTestId('card-campaign-active')).toBeVisible();
   expect(screen.getByTestId('countdown-campaign-active')).toBeVisible();
@@ -293,7 +294,7 @@ test('the campaign countdown disappears after its end time and details show conf
   fireEvent.click(screen.getByTestId('tab-campaign-completed'));
   expect(screen.getByTestId('card-campaign-active')).toBeVisible();
   expect(screen.queryByTestId('countdown-campaign-active')).not.toBeInTheDocument();
-  expect(screen.getByTestId('button-view-campaign-active')).toHaveAttribute('href', '/panel/user/campaign/active');
+  expect(screen.getByTestId('button-view-campaign-active')).toHaveAttribute('href', '/panel/user/campaign/active?projectId=project-1');
 
   rerender(<CampaignDashboard campaignId="active" />);
   expect(screen.getByTestId('page-campaign-detail-active')).toBeVisible();
