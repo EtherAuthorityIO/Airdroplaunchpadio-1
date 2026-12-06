@@ -47,6 +47,8 @@ const eventLabels: Record<CommunityActivityItem['eventType'], string> = {
   claim_verified: 'Verified claim',
   deposit_verified: 'Verified deposit',
   withdrawal_verified: 'Verified withdrawal',
+  project_viewed: 'Project page visit',
+  blog_viewed: 'Blog page visit',
 };
 
 const eventIcons: Record<CommunityActivityItem['eventType'], ComponentProps<typeof Ionicons>['name']> = {
@@ -56,6 +58,8 @@ const eventIcons: Record<CommunityActivityItem['eventType'], ComponentProps<type
   claim_verified: 'shield-checkmark-outline',
   deposit_verified: 'arrow-down-circle-outline',
   withdrawal_verified: 'arrow-up-circle-outline',
+  project_viewed: 'eye-outline',
+  blog_viewed: 'reader-outline',
 };
 
 function formatCampaignDate(value: string): string {

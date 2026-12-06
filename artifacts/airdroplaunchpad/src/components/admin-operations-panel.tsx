@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowDown, ArrowUp, Check, Copy, Download, LifeBuoy, ListOrdered, LoaderCircle, Search, Settings2, Shield, Users } from 'lucide-react';
 import {
@@ -13,9 +13,12 @@ import SupportInbox from '@/components/support-inbox';
 import AdminAnnouncementsPanel from '@/components/admin-announcements-panel';
 import AdminCalendarPanel from '@/components/admin-calendar-panel';
 import AdminRunningNewsPanel from '@/components/admin-running-news-panel';
+import { AdminPlatformAnalytics } from '@/components/platform-analytics';
 import QueryErrorNotice from '@/components/query-error-notice';
 import { safeErrorDetails } from '@/lib/error-feedback';
 
+const BlogManagement = lazy(() => import('@/components/blog/blog-management'));
+const AdminBrowserPush = lazy(() => import('@/components/browser-push/admin-browser-push'));
 const box = 'rounded-2xl border border-card-border bg-card shadow-sm';
 const control = 'w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const fmt = (value: number) => new Intl.NumberFormat().format(value);
@@ -24,7 +27,7 @@ const USER_PAGE_SIZE = 25;
 const label = (value: string) => value.replaceAll('_', ' ');
 const errorText = (error: unknown) => safeErrorDetails(error);
 const socialPlatforms: FooterSocialLinkPlatform[] = ['telegram', 'x', 'discord', 'instagram', 'facebook', 'youtube', 'medium', 'linkedin'];
-type AdminTab = 'overview' | 'users' | 'campaigns' | 'support' | 'announcements' | 'footer' | 'running-news' | 'calendar';
+type AdminTab = 'overview' | 'users' | 'campaigns' | 'support' | 'announcements' | 'footer' | 'running-news' | 'calendar' | 'reporting' | 'blog' | 'browser-push';
 
 function downloadCsv(name: string, headers: string[], rows: (string | number | null)[][]) {
   const escape = (value: string | number | null) => {
@@ -45,6 +48,8 @@ function downloadCsv(name: string, headers: string[], rows: (string | number | n
 export default function AdminOperationsPanel() {
   const client = useQueryClient();
   const [tab, setTab] = useState<AdminTab>('overview');
+  const [blogMounted, setBlogMounted] = useState(false);
+  const [pushMounted, setPushMounted] = useState(false);
   const overview = useGetAdminOverview({ query: { queryKey: getGetAdminOverviewQueryKey(), refetchInterval: 30_000 } });
   const report = useGetAdminCampaignReport({ query: { queryKey: getGetAdminCampaignReportQueryKey() } });
   const orderQuery = useGetAdminCampaignOrder({ query: { queryKey: getGetAdminCampaignOrderQueryKey() } });
@@ -200,10 +205,13 @@ export default function AdminOperationsPanel() {
       </div>
     </header>
     <nav aria-label="Admin operations" className="flex gap-2 overflow-x-auto border-b border-border/80 pb-3">
-      {([['overview', 'Analytics'], ['users', 'Accounts'], ['campaigns', 'Campaign order'], ['support', 'Support queue'], ['announcements', 'Dashboard notices'], ['footer', 'Footer settings'], ['running-news', 'Running News Bar'], ['calendar', 'Airdrop Calendar']] as [AdminTab, string][]).map(([key, name]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setTab(key); setFeedback(''); }} className={`min-h-10 shrink-0 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === key ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-muted-foreground hover:bg-secondary'}`} data-testid={`button-admin-tab-${key}`}>{name}</button>)}
+      {([['overview', 'Analytics'], ['reporting', 'Platform reporting'], ['users', 'Accounts'], ['campaigns', 'Campaign order'], ['support', 'Support queue'], ['announcements', 'Dashboard notices'], ['footer', 'Footer settings'], ['running-news', 'Running News Bar'], ['calendar', 'Airdrop Calendar'], ['blog', 'Blog Management'], ['browser-push', 'Browser Push Notifications']] as [AdminTab, string][]).map(([key, name]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => { if (key === 'blog') setBlogMounted(true); if (key === 'browser-push') setPushMounted(true); setTab(key); setFeedback(''); }} className={`min-h-10 shrink-0 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === key ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-muted-foreground hover:bg-secondary'}`} data-testid={`button-admin-tab-${key}`}>{name}</button>)}
     </nav>
     {activeErrors.map((item) => <QueryErrorNotice key={item.title} title={item.title} error={item.error} onRetry={item.retry} />)}
 
+    {tab === 'reporting' && <AdminPlatformAnalytics />}
+    {blogMounted && <div hidden={tab !== 'blog'}><Suspense fallback={<div role="status" aria-label="Loading blog management" className="skeleton h-[60vh] rounded-2xl" />}><BlogManagement /></Suspense></div>}
+    {pushMounted && <div hidden={tab !== 'browser-push'}><Suspense fallback={<div role="status" aria-label="Loading browser push notifications" className="skeleton h-[60vh] rounded-2xl" />}><AdminBrowserPush /></Suspense></div>}
     {tab === 'overview' && <section className={box}>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/70 p-5 sm:px-6"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Platform telemetry</p><h3 className="font-display mt-1 text-xl font-bold">Operational overview</h3></div><div className="flex flex-wrap items-center gap-3"><button type="button" onClick={() => report.data && downloadCsv('airdrop-launchpad-campaign-report.csv', ['Campaign ID','Project','Campaign','Approval','Status','Network','Token','Participants','Task completions','Claim attempts','Verified claims','Task rewards allocated','Referral accrued','Referral undistributed','Deposited tokens','Allocated tokens','Distributed tokens','Reserved tokens','Remaining tokens','Balance status','Gas funding status','Last checked'], report.data.items.map((row) => [row.campaignId,row.projectName,row.campaignName,row.approvalStatus,row.campaignStatus,row.network,row.tokenSymbol,row.participants,row.taskCompletions,row.claimAttempts,row.verifiedClaims,row.taskRewardsAllocated,row.referralRewardsAccrued,row.referralRewardsUndistributed,row.totalDepositedTokens,row.totalAllocatedTokens,row.totalDistributedTokens,row.reservedTokens,row.remainingTokens,row.balanceStatus,row.gasFundingStatus,row.lastCheckedAt]))} disabled={!report.data || report.isLoading} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-secondary disabled:opacity-50" data-testid="button-export-campaign-report"><Download className="h-3.5 w-3.5" />Export campaign rows</button><span className="font-mono text-[9px] text-muted-foreground">As of {date(overview.data?.generatedAt)}</span></div></div>
       {overview.isLoading ? <div role="status" className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3"><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-20 rounded-xl" /></div>

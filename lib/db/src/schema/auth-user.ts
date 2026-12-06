@@ -1,4 +1,4 @@
-import { boolean, check, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, check, index, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
@@ -28,6 +28,7 @@ export const appUsers = pgTable("app_users", {
   uniqueIndex("app_users_normalized_email_unique")
     .on(table.normalizedEmail)
     .where(sql`${table.normalizedEmail} IS NOT NULL`),
+  index("app_users_verified_created_idx").on(table.createdAt).where(sql`${table.emailVerifiedAt} IS NOT NULL`),
 ]);
 
 export const insertAppUserSchema = createInsertSchema(appUsers).omit({ createdAt: true, updatedAt: true });

@@ -64,6 +64,10 @@ export function formatCommunityActivity(activity: {
       return activity.countryName ? `${participant} joined Airdrop Launchpad.` : "A new participant joined Airdrop Launchpad.";
     case "task_completed":
       return `${participant} completed a campaign task${campaign}.`;
+    case "project_viewed":
+      return activity.countryName ? `${participant} visited a project page.` : "A project page was visited.";
+    case "blog_viewed":
+      return activity.countryName ? `${participant} visited a blog page.` : "A blog page was visited.";
     case "referral_reward_accrued":
       return `Referral rewards were recorded${campaign}.`;
     case "claim_verified":

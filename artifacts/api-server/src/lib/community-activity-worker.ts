@@ -1,10 +1,11 @@
-import { and, asc, count, eq, gt, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, inArray, lt, sql } from "drizzle-orm";
 import { communityActivities, communityActivitySettings, db } from "@workspace/db";
 import {
   DEFAULT_COMMUNITY_ACTIVITY_SETTINGS,
   planPopupBatch,
 } from "./community-activity";
 import { logger } from "./logger";
+import { LIVE_ACTIVITY_WINDOW_MS } from "./community-activity-fallback";
 
 const DISPATCH_INTERVAL_MS = 1_000;
 const WINDOW_MS = 60_000;
@@ -16,13 +17,19 @@ export async function dispatchCommunityActivityPopups(now = new Date(), database
     const [settings] = await tx.select().from(communityActivitySettings)
       .where(eq(communityActivitySettings.id, "primary"))
       .limit(1);
+    const liveSince = new Date(now.getTime() - LIVE_ACTIVITY_WINDOW_MS);
+    const expired = await tx.select({ id: communityActivities.id }).from(communityActivities).where(and(
+      eq(communityActivities.popupStatus, "pending"), lt(communityActivities.createdAt, liveSince),
+    )).limit(MAX_PENDING_PER_TICK).for("update");
+    if (expired.length) await tx.update(communityActivities).set({ popupStatus: "skipped" })
+      .where(inArray(communityActivities.id, expired.map((event) => event.id)));
     const pending = await tx.select({
       id: communityActivities.id,
       eventType: communityActivities.eventType,
       createdAt: communityActivities.createdAt,
     })
       .from(communityActivities)
-      .where(eq(communityActivities.popupStatus, "pending"))
+      .where(and(eq(communityActivities.popupStatus, "pending"), gte(communityActivities.createdAt, liveSince)))
       .orderBy(asc(communityActivities.createdAt))
       .limit(MAX_PENDING_PER_TICK)
       .for("update");

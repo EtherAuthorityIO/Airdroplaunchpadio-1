@@ -8,6 +8,2306 @@
 import * as zod from 'zod';
 
 
+export const GetBrowserPushConfigResponse = zod.object({
+  "enabled": zod.boolean(),
+  "configured": zod.boolean(),
+  "publicKey": zod.string().nullable(),
+  "reason": zod.string().nullable()
+})
+
+
+export const registerBrowserPushSubscriptionBodySubscriptionEndpointMax = 4096;
+
+export const registerBrowserPushSubscriptionBodySubscriptionKeysP256dhMin = 80;
+export const registerBrowserPushSubscriptionBodySubscriptionKeysP256dhMax = 100;
+
+export const registerBrowserPushSubscriptionBodySubscriptionKeysAuthMin = 20;
+export const registerBrowserPushSubscriptionBodySubscriptionKeysAuthMax = 32;
+
+export const registerBrowserPushSubscriptionBodyManagementTokenMin = 32;
+export const registerBrowserPushSubscriptionBodyManagementTokenMax = 128;
+
+
+
+export const RegisterBrowserPushSubscriptionBody = zod.object({
+  "subscription": zod.object({
+  "endpoint": zod.url().max(registerBrowserPushSubscriptionBodySubscriptionEndpointMax),
+  "expirationTime": zod.number().nullish(),
+  "keys": zod.object({
+  "p256dh": zod.string().min(registerBrowserPushSubscriptionBodySubscriptionKeysP256dhMin).max(registerBrowserPushSubscriptionBodySubscriptionKeysP256dhMax),
+  "auth": zod.string().min(registerBrowserPushSubscriptionBodySubscriptionKeysAuthMin).max(registerBrowserPushSubscriptionBodySubscriptionKeysAuthMax)
+})
+}),
+  "previousSubscriptionId": zod.uuid().optional(),
+  "managementToken": zod.string().min(registerBrowserPushSubscriptionBodyManagementTokenMin).max(registerBrowserPushSubscriptionBodyManagementTokenMax).optional()
+})
+
+export const RegisterBrowserPushSubscriptionResponse = zod.object({
+  "id": zod.uuid(),
+  "active": zod.boolean(),
+  "disabledReason": zod.string().nullable()
+}).and(zod.object({
+  "managementToken": zod.string()
+}))
+
+
+export const GetBrowserPushSubscriptionStatusParams = zod.object({
+  "subscriptionId": zod.uuid()
+})
+
+export const getBrowserPushSubscriptionStatusBodyManagementTokenMin = 32;
+export const getBrowserPushSubscriptionStatusBodyManagementTokenMax = 128;
+
+
+
+export const GetBrowserPushSubscriptionStatusBody = zod.object({
+  "managementToken": zod.string().min(getBrowserPushSubscriptionStatusBodyManagementTokenMin).max(getBrowserPushSubscriptionStatusBodyManagementTokenMax)
+})
+
+export const GetBrowserPushSubscriptionStatusResponse = zod.object({
+  "id": zod.uuid(),
+  "active": zod.boolean(),
+  "disabledReason": zod.string().nullable()
+})
+
+
+export const UpdateBrowserPushSubscriptionParams = zod.object({
+  "subscriptionId": zod.uuid()
+})
+
+export const updateBrowserPushSubscriptionBodyOneManagementTokenMin = 32;
+export const updateBrowserPushSubscriptionBodyOneManagementTokenMax = 128;
+
+
+
+export const UpdateBrowserPushSubscriptionBody = zod.object({
+  "managementToken": zod.string().min(updateBrowserPushSubscriptionBodyOneManagementTokenMin).max(updateBrowserPushSubscriptionBodyOneManagementTokenMax)
+}).and(zod.object({
+  "active": zod.boolean()
+}))
+
+export const UpdateBrowserPushSubscriptionResponse = zod.object({
+  "id": zod.uuid(),
+  "active": zod.boolean(),
+  "disabledReason": zod.string().nullable()
+})
+
+
+export const recordBrowserPushReceiptBodyTokenMin = 32;
+export const recordBrowserPushReceiptBodyTokenMax = 128;
+
+
+
+export const RecordBrowserPushReceiptBody = zod.object({
+  "deliveryId": zod.uuid(),
+  "token": zod.string().min(recordBrowserPushReceiptBodyTokenMin).max(recordBrowserPushReceiptBodyTokenMax),
+  "type": zod.enum(['display_requested', 'clicked'])
+})
+
+export const RecordBrowserPushReceiptResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+export const GetPublicBrowserPushMediaParams = zod.object({
+  "mediaId": zod.uuid()
+})
+
+export const GetPublicBrowserPushMediaResponse = zod.unknown()
+
+
+export const getAdminBrowserPushSettingsResponseOneContactSubjectMax = 250;
+
+export const getAdminBrowserPushSettingsResponseOneTtlSecondsMin = 60;
+export const getAdminBrowserPushSettingsResponseOneTtlSecondsMax = 2419200;
+
+
+
+export const GetAdminBrowserPushSettingsResponse = zod.object({
+  "enabled": zod.boolean(),
+  "contactSubject": zod.string().max(getAdminBrowserPushSettingsResponseOneContactSubjectMax),
+  "ttlSeconds": zod.int().min(getAdminBrowserPushSettingsResponseOneTtlSecondsMin).max(getAdminBrowserPushSettingsResponseOneTtlSecondsMax)
+}).and(zod.object({
+  "configured": zod.boolean(),
+  "publicKey": zod.string().nullable()
+}))
+
+
+export const updateAdminBrowserPushSettingsBodyContactSubjectMax = 250;
+
+export const updateAdminBrowserPushSettingsBodyTtlSecondsMin = 60;
+export const updateAdminBrowserPushSettingsBodyTtlSecondsMax = 2419200;
+
+
+
+export const UpdateAdminBrowserPushSettingsBody = zod.object({
+  "enabled": zod.boolean(),
+  "contactSubject": zod.string().max(updateAdminBrowserPushSettingsBodyContactSubjectMax),
+  "ttlSeconds": zod.int().min(updateAdminBrowserPushSettingsBodyTtlSecondsMin).max(updateAdminBrowserPushSettingsBodyTtlSecondsMax)
+})
+
+export const updateAdminBrowserPushSettingsResponseOneContactSubjectMax = 250;
+
+export const updateAdminBrowserPushSettingsResponseOneTtlSecondsMin = 60;
+export const updateAdminBrowserPushSettingsResponseOneTtlSecondsMax = 2419200;
+
+
+
+export const UpdateAdminBrowserPushSettingsResponse = zod.object({
+  "enabled": zod.boolean(),
+  "contactSubject": zod.string().max(updateAdminBrowserPushSettingsResponseOneContactSubjectMax),
+  "ttlSeconds": zod.int().min(updateAdminBrowserPushSettingsResponseOneTtlSecondsMin).max(updateAdminBrowserPushSettingsResponseOneTtlSecondsMax)
+}).and(zod.object({
+  "configured": zod.boolean(),
+  "publicKey": zod.string().nullable()
+}))
+
+
+export const initializeAdminBrowserPushResponseOneContactSubjectMax = 250;
+
+export const initializeAdminBrowserPushResponseOneTtlSecondsMin = 60;
+export const initializeAdminBrowserPushResponseOneTtlSecondsMax = 2419200;
+
+
+
+export const InitializeAdminBrowserPushResponse = zod.object({
+  "enabled": zod.boolean(),
+  "contactSubject": zod.string().max(initializeAdminBrowserPushResponseOneContactSubjectMax),
+  "ttlSeconds": zod.int().min(initializeAdminBrowserPushResponseOneTtlSecondsMin).max(initializeAdminBrowserPushResponseOneTtlSecondsMax)
+}).and(zod.object({
+  "configured": zod.boolean(),
+  "publicKey": zod.string().nullable()
+}))
+
+
+export const GetAdminBrowserPushAnalyticsResponse = zod.object({
+  "totalSubscriptions": zod.int(),
+  "activeSubscriptions": zod.int(),
+  "sentNotifications": zod.int(),
+  "counts": zod.object({
+  "recipients": zod.int(),
+  "pending": zod.int(),
+  "attempting": zod.int(),
+  "accepted": zod.int(),
+  "failed": zod.int(),
+  "unknown": zod.int(),
+  "skipped": zod.int(),
+  "displayRequests": zod.int(),
+  "clicks": zod.int()
+}),
+  "generatedAt": zod.coerce.date()
+})
+
+
+export const listAdminBrowserPushNotificationsQueryPageDefault = 1;
+
+
+
+export const ListAdminBrowserPushNotificationsQueryParams = zod.object({
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']).optional(),
+  "page": zod.coerce.number().int().min(1).default(listAdminBrowserPushNotificationsQueryPageDefault)
+})
+
+export const ListAdminBrowserPushNotificationsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "destinationUrl": zod.string().nullable(),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "mediaPreviewUrl": zod.string().nullable(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "queuedAt": zod.coerce.date().nullable(),
+  "finishedAt": zod.coerce.date().nullable(),
+  "failureCode": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "counts": zod.object({
+  "recipients": zod.int(),
+  "pending": zod.int(),
+  "attempting": zod.int(),
+  "accepted": zod.int(),
+  "failed": zod.int(),
+  "unknown": zod.int(),
+  "skipped": zod.int(),
+  "displayRequests": zod.int(),
+  "clicks": zod.int()
+})
+})),
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
+})
+
+
+export const createAdminBrowserPushNotificationBodyTitleMax = 120;
+
+export const createAdminBrowserPushNotificationBodyMessageMax = 1200;
+
+export const createAdminBrowserPushNotificationBodyDestinationUrlMax = 1000;
+
+
+
+export const CreateAdminBrowserPushNotificationBody = zod.object({
+  "title": zod.string().min(1).max(createAdminBrowserPushNotificationBodyTitleMax),
+  "message": zod.string().min(1).max(createAdminBrowserPushNotificationBodyMessageMax),
+  "destinationUrl": zod.string().max(createAdminBrowserPushNotificationBodyDestinationUrlMax).nullable(),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "status": zod.enum(['draft', 'scheduled']),
+  "scheduledAt": zod.coerce.date().nullable()
+})
+
+export const CreateAdminBrowserPushNotificationResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "destinationUrl": zod.string().nullable(),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "mediaPreviewUrl": zod.string().nullable(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "queuedAt": zod.coerce.date().nullable(),
+  "finishedAt": zod.coerce.date().nullable(),
+  "failureCode": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "counts": zod.object({
+  "recipients": zod.int(),
+  "pending": zod.int(),
+  "attempting": zod.int(),
+  "accepted": zod.int(),
+  "failed": zod.int(),
+  "unknown": zod.int(),
+  "skipped": zod.int(),
+  "displayRequests": zod.int(),
+  "clicks": zod.int()
+})
+})
+
+
+export const GetAdminBrowserPushNotificationParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+export const GetAdminBrowserPushNotificationResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "destinationUrl": zod.string().nullable(),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "mediaPreviewUrl": zod.string().nullable(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "queuedAt": zod.coerce.date().nullable(),
+  "finishedAt": zod.coerce.date().nullable(),
+  "failureCode": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "counts": zod.object({
+  "recipients": zod.int(),
+  "pending": zod.int(),
+  "attempting": zod.int(),
+  "accepted": zod.int(),
+  "failed": zod.int(),
+  "unknown": zod.int(),
+  "skipped": zod.int(),
+  "displayRequests": zod.int(),
+  "clicks": zod.int()
+})
+})
+
+
+export const UpdateAdminBrowserPushNotificationParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+export const updateAdminBrowserPushNotificationBodyOneTitleMax = 120;
+
+export const updateAdminBrowserPushNotificationBodyOneMessageMax = 1200;
+
+export const updateAdminBrowserPushNotificationBodyOneDestinationUrlMax = 1000;
+
+
+
+
+export const UpdateAdminBrowserPushNotificationBody = zod.object({
+  "title": zod.string().min(1).max(updateAdminBrowserPushNotificationBodyOneTitleMax),
+  "message": zod.string().min(1).max(updateAdminBrowserPushNotificationBodyOneMessageMax),
+  "destinationUrl": zod.string().max(updateAdminBrowserPushNotificationBodyOneDestinationUrlMax).nullable(),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "status": zod.enum(['draft', 'scheduled']),
+  "scheduledAt": zod.coerce.date().nullable()
+}).and(zod.object({
+  "expectedVersion": zod.int().min(1)
+}))
+
+export const UpdateAdminBrowserPushNotificationResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "destinationUrl": zod.string().nullable(),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "mediaPreviewUrl": zod.string().nullable(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "queuedAt": zod.coerce.date().nullable(),
+  "finishedAt": zod.coerce.date().nullable(),
+  "failureCode": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "counts": zod.object({
+  "recipients": zod.int(),
+  "pending": zod.int(),
+  "attempting": zod.int(),
+  "accepted": zod.int(),
+  "failed": zod.int(),
+  "unknown": zod.int(),
+  "skipped": zod.int(),
+  "displayRequests": zod.int(),
+  "clicks": zod.int()
+})
+})
+
+
+export const DeleteAdminBrowserPushNotificationParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+
+
+
+export const DeleteAdminBrowserPushNotificationBody = zod.object({
+  "expectedVersion": zod.int().min(1)
+})
+
+export const DeleteAdminBrowserPushNotificationResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+export const SendAdminBrowserPushNotificationParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+
+
+
+export const SendAdminBrowserPushNotificationBody = zod.object({
+  "expectedVersion": zod.int().min(1)
+})
+
+export const SendAdminBrowserPushNotificationResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "destinationUrl": zod.string().nullable(),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "mediaPreviewUrl": zod.string().nullable(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "queuedAt": zod.coerce.date().nullable(),
+  "finishedAt": zod.coerce.date().nullable(),
+  "failureCode": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "counts": zod.object({
+  "recipients": zod.int(),
+  "pending": zod.int(),
+  "attempting": zod.int(),
+  "accepted": zod.int(),
+  "failed": zod.int(),
+  "unknown": zod.int(),
+  "skipped": zod.int(),
+  "displayRequests": zod.int(),
+  "clicks": zod.int()
+})
+})
+
+
+export const ListAdminBrowserPushDeliveriesParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+export const listAdminBrowserPushDeliveriesQueryPageDefault = 1;
+
+
+
+export const ListAdminBrowserPushDeliveriesQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(listAdminBrowserPushDeliveriesQueryPageDefault)
+})
+
+export const ListAdminBrowserPushDeliveriesResponse = zod.object({
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int(),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "subscriptionId": zod.uuid(),
+  "status": zod.enum(['pending', 'attempting', 'accepted', 'failed', 'unknown', 'skipped']),
+  "httpStatus": zod.int().nullable(),
+  "reason": zod.string().nullable(),
+  "attemptedAt": zod.coerce.date().nullable(),
+  "acceptedAt": zod.coerce.date().nullable(),
+  "displayRequestedAt": zod.coerce.date().nullable(),
+  "clickedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+export const RequestAdminBrowserPushMediaUploadParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+export const requestAdminBrowserPushMediaUploadBodySizeMax = 5242880;
+
+
+
+export const RequestAdminBrowserPushMediaUploadBody = zod.object({
+  "contentType": zod.enum(['image/png', 'image/jpeg', 'image/webp']),
+  "size": zod.int().min(1).max(requestAdminBrowserPushMediaUploadBodySizeMax)
+})
+
+export const RequestAdminBrowserPushMediaUploadResponse = zod.object({
+  "mediaId": zod.uuid(),
+  "uploadURL": zod.url()
+})
+
+
+export const ConfirmAdminBrowserPushMediaUploadParams = zod.object({
+  "mediaId": zod.uuid()
+})
+
+export const ConfirmAdminBrowserPushMediaUploadResponse = zod.object({
+  "id": zod.uuid(),
+  "publicUrl": zod.string(),
+  "previewUrl": zod.string(),
+  "contentType": zod.string(),
+  "size": zod.int(),
+  "width": zod.int(),
+  "height": zod.int()
+})
+
+
+export const listPublicBlogPostsQuerySearchMax = 120;
+
+export const listPublicBlogPostsQuerySortDefault = `custom`;
+export const listPublicBlogPostsQueryPageDefault = 1;
+
+
+
+export const ListPublicBlogPostsQueryParams = zod.object({
+  "search": zod.coerce.string().max(listPublicBlogPostsQuerySearchMax).optional(),
+  "category": zod.coerce.string().optional(),
+  "sort": zod.enum(['custom', 'latest', 'oldest']).default(listPublicBlogPostsQuerySortDefault),
+  "page": zod.coerce.number().int().min(1).default(listPublicBlogPostsQueryPageDefault)
+})
+
+export const listPublicBlogPostsResponseItemsItemCategoryOneOneNameMax = 80;
+
+export const listPublicBlogPostsResponseItemsItemCategoryOneOneSlugMax = 120;
+
+
+export const listPublicBlogPostsResponseItemsItemCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const listPublicBlogPostsResponseFeaturedItemCategoryOneOneNameMax = 80;
+
+export const listPublicBlogPostsResponseFeaturedItemCategoryOneOneSlugMax = 120;
+
+
+export const listPublicBlogPostsResponseFeaturedItemCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const listPublicBlogPostsResponseLatestItemCategoryOneOneNameMax = 80;
+
+export const listPublicBlogPostsResponseLatestItemCategoryOneOneSlugMax = 120;
+
+
+export const listPublicBlogPostsResponseLatestItemCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const ListPublicBlogPostsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(listPublicBlogPostsResponseItemsItemCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(listPublicBlogPostsResponseItemsItemCategoryOneOneSlugMax).regex(listPublicBlogPostsResponseItemsItemCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+})),
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int(),
+  "featured": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(listPublicBlogPostsResponseFeaturedItemCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(listPublicBlogPostsResponseFeaturedItemCategoryOneOneSlugMax).regex(listPublicBlogPostsResponseFeaturedItemCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+})),
+  "latest": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(listPublicBlogPostsResponseLatestItemCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(listPublicBlogPostsResponseLatestItemCategoryOneOneSlugMax).regex(listPublicBlogPostsResponseLatestItemCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+}))
+})
+
+
+export const GetPublicBlogPostParams = zod.object({
+  "slug": zod.coerce.string()
+})
+
+export const getPublicBlogPostResponsePostOneCategoryOneOneNameMax = 80;
+
+export const getPublicBlogPostResponsePostOneCategoryOneOneSlugMax = 120;
+
+
+export const getPublicBlogPostResponsePostOneCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const getPublicBlogPostResponseRelatedItemCategoryOneOneNameMax = 80;
+
+export const getPublicBlogPostResponseRelatedItemCategoryOneOneSlugMax = 120;
+
+
+export const getPublicBlogPostResponseRelatedItemCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const getPublicBlogPostResponsePreviousOneCategoryOneOneNameMax = 80;
+
+export const getPublicBlogPostResponsePreviousOneCategoryOneOneSlugMax = 120;
+
+
+export const getPublicBlogPostResponsePreviousOneCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const getPublicBlogPostResponseNextOneCategoryOneOneNameMax = 80;
+
+export const getPublicBlogPostResponseNextOneCategoryOneOneSlugMax = 120;
+
+
+export const getPublicBlogPostResponseNextOneCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const GetPublicBlogPostResponse = zod.object({
+  "post": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(getPublicBlogPostResponsePostOneCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(getPublicBlogPostResponsePostOneCategoryOneOneSlugMax).regex(getPublicBlogPostResponsePostOneCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+}).and(zod.object({
+  "contentHtml": zod.string()
+})),
+  "related": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(getPublicBlogPostResponseRelatedItemCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(getPublicBlogPostResponseRelatedItemCategoryOneOneSlugMax).regex(getPublicBlogPostResponseRelatedItemCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+})),
+  "previous": zod.union([zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(getPublicBlogPostResponsePreviousOneCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(getPublicBlogPostResponsePreviousOneCategoryOneOneSlugMax).regex(getPublicBlogPostResponsePreviousOneCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+}),zod.null()]),
+  "next": zod.union([zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(getPublicBlogPostResponseNextOneCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(getPublicBlogPostResponseNextOneCategoryOneOneSlugMax).regex(getPublicBlogPostResponseNextOneCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+}),zod.null()])
+})
+
+
+export const listPublicBlogCategoriesResponseOneNameMax = 80;
+
+export const listPublicBlogCategoriesResponseOneSlugMax = 120;
+
+
+export const listPublicBlogCategoriesResponseOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const ListPublicBlogCategoriesResponseItem = zod.object({
+  "name": zod.string().min(1).max(listPublicBlogCategoriesResponseOneNameMax),
+  "slug": zod.string().min(1).max(listPublicBlogCategoriesResponseOneSlugMax).regex(listPublicBlogCategoriesResponseOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+}))
+export const ListPublicBlogCategoriesResponse = zod.array(ListPublicBlogCategoriesResponseItem)
+
+
+/**
+ * Streams a verified image. Unpublished post images require an authorized Admin session.
+ */
+export const GetPublicBlogMediaParams = zod.object({
+  "mediaId": zod.uuid()
+})
+
+export const GetPublicBlogMediaResponse = zod.unknown()
+
+
+export const listAdminBlogPostsQuerySearchMax = 120;
+
+export const listAdminBlogPostsQueryPageDefault = 1;
+
+
+
+export const ListAdminBlogPostsQueryParams = zod.object({
+  "search": zod.coerce.string().max(listAdminBlogPostsQuerySearchMax).optional(),
+  "category": zod.coerce.string().optional(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']).optional(),
+  "page": zod.coerce.number().int().min(1).default(listAdminBlogPostsQueryPageDefault)
+})
+
+export const listAdminBlogPostsResponseItemsItemCategoryOneOneNameMax = 80;
+
+export const listAdminBlogPostsResponseItemsItemCategoryOneOneSlugMax = 120;
+
+
+export const listAdminBlogPostsResponseItemsItemCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const listAdminBlogPostsResponseFeaturedItemCategoryOneOneNameMax = 80;
+
+export const listAdminBlogPostsResponseFeaturedItemCategoryOneOneSlugMax = 120;
+
+
+export const listAdminBlogPostsResponseFeaturedItemCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const listAdminBlogPostsResponseLatestItemCategoryOneOneNameMax = 80;
+
+export const listAdminBlogPostsResponseLatestItemCategoryOneOneSlugMax = 120;
+
+
+export const listAdminBlogPostsResponseLatestItemCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const ListAdminBlogPostsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(listAdminBlogPostsResponseItemsItemCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(listAdminBlogPostsResponseItemsItemCategoryOneOneSlugMax).regex(listAdminBlogPostsResponseItemsItemCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+})),
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int(),
+  "featured": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(listAdminBlogPostsResponseFeaturedItemCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(listAdminBlogPostsResponseFeaturedItemCategoryOneOneSlugMax).regex(listAdminBlogPostsResponseFeaturedItemCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+})),
+  "latest": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(listAdminBlogPostsResponseLatestItemCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(listAdminBlogPostsResponseLatestItemCategoryOneOneSlugMax).regex(listAdminBlogPostsResponseLatestItemCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+}))
+})
+
+
+export const createAdminBlogPostBodyTitleMax = 220;
+
+export const createAdminBlogPostBodySlugMax = 180;
+
+
+export const createAdminBlogPostBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const createAdminBlogPostBodyExcerptMax = 500;
+
+export const createAdminBlogPostBodyAuthorNameMax = 120;
+
+export const createAdminBlogPostBodyContentHtmlMax = 200000;
+
+export const createAdminBlogPostBodyDisplayOrderMin = 0;
+export const createAdminBlogPostBodyDisplayOrderMax = 1000000;
+
+export const createAdminBlogPostBodyTagsItemMax = 50;
+
+export const createAdminBlogPostBodyTagsMax = 20;
+
+export const createAdminBlogPostBodyExpectedVersionMin = 0;
+
+export const createAdminBlogPostBodyBannerTitleMax = 220;
+
+export const createAdminBlogPostBodyBannerSubtitleMax = 500;
+
+export const createAdminBlogPostBodyBannerAlignDefault = `left`;
+export const createAdminBlogPostBodyBannerPositionDefault = `bottom`;
+export const createAdminBlogPostBodyBannerImagePositionDefault = `center`;
+export const createAdminBlogPostBodyBannerTextColorDefault = `#ffffff`;
+export const createAdminBlogPostBodyBannerTextColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const createAdminBlogPostBodyBannerOverlayColorDefault = `#000000`;
+export const createAdminBlogPostBodyBannerOverlayColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const createAdminBlogPostBodyBannerOverlayOpacityDefault = 0.35;
+export const createAdminBlogPostBodyBannerOverlayOpacityMin = 0;
+export const createAdminBlogPostBodyBannerOverlayOpacityMax = 0.9;
+
+export const createAdminBlogPostBodySeoTitleMax = 220;
+
+export const createAdminBlogPostBodyMetaDescriptionMax = 500;
+
+export const createAdminBlogPostBodyFocusKeywordsMax = 500;
+
+export const createAdminBlogPostBodyCanonicalUrlMax = 2048;
+
+export const createAdminBlogPostBodyOgTitleMax = 220;
+
+export const createAdminBlogPostBodyOgDescriptionMax = 500;
+
+
+
+export const CreateAdminBlogPostBody = zod.object({
+  "title": zod.string().min(1).max(createAdminBlogPostBodyTitleMax),
+  "slug": zod.string().min(1).max(createAdminBlogPostBodySlugMax).regex(createAdminBlogPostBodySlugRegExp),
+  "excerpt": zod.string().max(createAdminBlogPostBodyExcerptMax),
+  "authorName": zod.string().min(1).max(createAdminBlogPostBodyAuthorNameMax),
+  "contentHtml": zod.string().max(createAdminBlogPostBodyContentHtmlMax),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int().min(createAdminBlogPostBodyDisplayOrderMin).max(createAdminBlogPostBodyDisplayOrderMax),
+  "categoryId": zod.string().nullable(),
+  "bannerMediaId": zod.string().nullable(),
+  "tags": zod.array(zod.string().min(1).max(createAdminBlogPostBodyTagsItemMax)).max(createAdminBlogPostBodyTagsMax),
+  "scheduledAt": zod.string().nullish(),
+  "expectedVersion": zod.int().min(createAdminBlogPostBodyExpectedVersionMin).optional(),
+  "bannerTitle": zod.string().max(createAdminBlogPostBodyBannerTitleMax).optional(),
+  "bannerSubtitle": zod.string().max(createAdminBlogPostBodyBannerSubtitleMax).optional(),
+  "bannerAlign": zod.enum(['left', 'center', 'right']).default(createAdminBlogPostBodyBannerAlignDefault),
+  "bannerPosition": zod.enum(['top', 'center', 'bottom']).default(createAdminBlogPostBodyBannerPositionDefault),
+  "bannerImagePosition": zod.enum(['top', 'center', 'bottom', 'left', 'right']).default(createAdminBlogPostBodyBannerImagePositionDefault),
+  "bannerTextColor": zod.string().regex(createAdminBlogPostBodyBannerTextColorRegExp).default(createAdminBlogPostBodyBannerTextColorDefault),
+  "bannerOverlayColor": zod.string().regex(createAdminBlogPostBodyBannerOverlayColorRegExp).default(createAdminBlogPostBodyBannerOverlayColorDefault),
+  "bannerOverlayOpacity": zod.number().min(createAdminBlogPostBodyBannerOverlayOpacityMin).max(createAdminBlogPostBodyBannerOverlayOpacityMax).default(createAdminBlogPostBodyBannerOverlayOpacityDefault),
+  "seoTitle": zod.string().max(createAdminBlogPostBodySeoTitleMax).optional(),
+  "metaDescription": zod.string().max(createAdminBlogPostBodyMetaDescriptionMax).optional(),
+  "focusKeywords": zod.string().max(createAdminBlogPostBodyFocusKeywordsMax).optional(),
+  "socialMediaId": zod.string().nullish(),
+  "canonicalUrl": zod.string().max(createAdminBlogPostBodyCanonicalUrlMax).nullish(),
+  "ogTitle": zod.string().max(createAdminBlogPostBodyOgTitleMax).optional(),
+  "ogDescription": zod.string().max(createAdminBlogPostBodyOgDescriptionMax).optional()
+})
+
+export const createAdminBlogPostResponseOneCategoryOneOneNameMax = 80;
+
+export const createAdminBlogPostResponseOneCategoryOneOneSlugMax = 120;
+
+
+export const createAdminBlogPostResponseOneCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const CreateAdminBlogPostResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(createAdminBlogPostResponseOneCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(createAdminBlogPostResponseOneCategoryOneOneSlugMax).regex(createAdminBlogPostResponseOneCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+}).and(zod.object({
+  "contentHtml": zod.string()
+}))
+
+
+export const GetAdminBlogPostParams = zod.object({
+  "postId": zod.uuid()
+})
+
+export const getAdminBlogPostResponseOneCategoryOneOneNameMax = 80;
+
+export const getAdminBlogPostResponseOneCategoryOneOneSlugMax = 120;
+
+
+export const getAdminBlogPostResponseOneCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const GetAdminBlogPostResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(getAdminBlogPostResponseOneCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(getAdminBlogPostResponseOneCategoryOneOneSlugMax).regex(getAdminBlogPostResponseOneCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+}).and(zod.object({
+  "contentHtml": zod.string()
+}))
+
+
+export const UpdateAdminBlogPostParams = zod.object({
+  "postId": zod.uuid()
+})
+
+export const updateAdminBlogPostBodyTitleMax = 220;
+
+export const updateAdminBlogPostBodySlugMax = 180;
+
+
+export const updateAdminBlogPostBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const updateAdminBlogPostBodyExcerptMax = 500;
+
+export const updateAdminBlogPostBodyAuthorNameMax = 120;
+
+export const updateAdminBlogPostBodyContentHtmlMax = 200000;
+
+export const updateAdminBlogPostBodyDisplayOrderMin = 0;
+export const updateAdminBlogPostBodyDisplayOrderMax = 1000000;
+
+export const updateAdminBlogPostBodyTagsItemMax = 50;
+
+export const updateAdminBlogPostBodyTagsMax = 20;
+
+export const updateAdminBlogPostBodyExpectedVersionMin = 0;
+
+export const updateAdminBlogPostBodyBannerTitleMax = 220;
+
+export const updateAdminBlogPostBodyBannerSubtitleMax = 500;
+
+export const updateAdminBlogPostBodyBannerAlignDefault = `left`;
+export const updateAdminBlogPostBodyBannerPositionDefault = `bottom`;
+export const updateAdminBlogPostBodyBannerImagePositionDefault = `center`;
+export const updateAdminBlogPostBodyBannerTextColorDefault = `#ffffff`;
+export const updateAdminBlogPostBodyBannerTextColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateAdminBlogPostBodyBannerOverlayColorDefault = `#000000`;
+export const updateAdminBlogPostBodyBannerOverlayColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateAdminBlogPostBodyBannerOverlayOpacityDefault = 0.35;
+export const updateAdminBlogPostBodyBannerOverlayOpacityMin = 0;
+export const updateAdminBlogPostBodyBannerOverlayOpacityMax = 0.9;
+
+export const updateAdminBlogPostBodySeoTitleMax = 220;
+
+export const updateAdminBlogPostBodyMetaDescriptionMax = 500;
+
+export const updateAdminBlogPostBodyFocusKeywordsMax = 500;
+
+export const updateAdminBlogPostBodyCanonicalUrlMax = 2048;
+
+export const updateAdminBlogPostBodyOgTitleMax = 220;
+
+export const updateAdminBlogPostBodyOgDescriptionMax = 500;
+
+
+
+export const UpdateAdminBlogPostBody = zod.object({
+  "title": zod.string().min(1).max(updateAdminBlogPostBodyTitleMax),
+  "slug": zod.string().min(1).max(updateAdminBlogPostBodySlugMax).regex(updateAdminBlogPostBodySlugRegExp),
+  "excerpt": zod.string().max(updateAdminBlogPostBodyExcerptMax),
+  "authorName": zod.string().min(1).max(updateAdminBlogPostBodyAuthorNameMax),
+  "contentHtml": zod.string().max(updateAdminBlogPostBodyContentHtmlMax),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int().min(updateAdminBlogPostBodyDisplayOrderMin).max(updateAdminBlogPostBodyDisplayOrderMax),
+  "categoryId": zod.string().nullable(),
+  "bannerMediaId": zod.string().nullable(),
+  "tags": zod.array(zod.string().min(1).max(updateAdminBlogPostBodyTagsItemMax)).max(updateAdminBlogPostBodyTagsMax),
+  "scheduledAt": zod.string().nullish(),
+  "expectedVersion": zod.int().min(updateAdminBlogPostBodyExpectedVersionMin).optional(),
+  "bannerTitle": zod.string().max(updateAdminBlogPostBodyBannerTitleMax).optional(),
+  "bannerSubtitle": zod.string().max(updateAdminBlogPostBodyBannerSubtitleMax).optional(),
+  "bannerAlign": zod.enum(['left', 'center', 'right']).default(updateAdminBlogPostBodyBannerAlignDefault),
+  "bannerPosition": zod.enum(['top', 'center', 'bottom']).default(updateAdminBlogPostBodyBannerPositionDefault),
+  "bannerImagePosition": zod.enum(['top', 'center', 'bottom', 'left', 'right']).default(updateAdminBlogPostBodyBannerImagePositionDefault),
+  "bannerTextColor": zod.string().regex(updateAdminBlogPostBodyBannerTextColorRegExp).default(updateAdminBlogPostBodyBannerTextColorDefault),
+  "bannerOverlayColor": zod.string().regex(updateAdminBlogPostBodyBannerOverlayColorRegExp).default(updateAdminBlogPostBodyBannerOverlayColorDefault),
+  "bannerOverlayOpacity": zod.number().min(updateAdminBlogPostBodyBannerOverlayOpacityMin).max(updateAdminBlogPostBodyBannerOverlayOpacityMax).default(updateAdminBlogPostBodyBannerOverlayOpacityDefault),
+  "seoTitle": zod.string().max(updateAdminBlogPostBodySeoTitleMax).optional(),
+  "metaDescription": zod.string().max(updateAdminBlogPostBodyMetaDescriptionMax).optional(),
+  "focusKeywords": zod.string().max(updateAdminBlogPostBodyFocusKeywordsMax).optional(),
+  "socialMediaId": zod.string().nullish(),
+  "canonicalUrl": zod.string().max(updateAdminBlogPostBodyCanonicalUrlMax).nullish(),
+  "ogTitle": zod.string().max(updateAdminBlogPostBodyOgTitleMax).optional(),
+  "ogDescription": zod.string().max(updateAdminBlogPostBodyOgDescriptionMax).optional()
+})
+
+export const updateAdminBlogPostResponseOneCategoryOneOneNameMax = 80;
+
+export const updateAdminBlogPostResponseOneCategoryOneOneSlugMax = 120;
+
+
+export const updateAdminBlogPostResponseOneCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const UpdateAdminBlogPostResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(updateAdminBlogPostResponseOneCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(updateAdminBlogPostResponseOneCategoryOneOneSlugMax).regex(updateAdminBlogPostResponseOneCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+}).and(zod.object({
+  "contentHtml": zod.string()
+}))
+
+
+export const DeleteAdminBlogPostParams = zod.object({
+  "postId": zod.uuid()
+})
+
+export const deleteAdminBlogPostBodyExpectedVersionMin = 0;
+
+
+
+export const DeleteAdminBlogPostBody = zod.object({
+  "expectedVersion": zod.int().min(deleteAdminBlogPostBodyExpectedVersionMin)
+})
+
+export const DeleteAdminBlogPostResponse = zod.object({
+  "deleted": zod.boolean()
+})
+
+
+export const GetAdminBlogPreviewParams = zod.object({
+  "postId": zod.uuid()
+})
+
+export const GetAdminBlogPreviewResponse = zod.object({
+  "html": zod.string()
+})
+
+
+export const RequestAdminBlogMediaUploadParams = zod.object({
+  "postId": zod.uuid()
+})
+
+export const requestAdminBlogMediaUploadBodyNameMax = 200;
+
+export const requestAdminBlogMediaUploadBodySizeMax = 5242880;
+
+
+
+export const RequestAdminBlogMediaUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestAdminBlogMediaUploadBodyNameMax),
+  "contentType": zod.enum(['image/png', 'image/jpeg', 'image/webp']),
+  "size": zod.int().min(1).max(requestAdminBlogMediaUploadBodySizeMax)
+})
+
+export const RequestAdminBlogMediaUploadResponse = zod.object({
+  "mediaId": zod.string(),
+  "uploadURL": zod.string()
+})
+
+
+export const ConfirmAdminBlogMediaParams = zod.object({
+  "mediaId": zod.uuid()
+})
+
+export const ConfirmAdminBlogMediaResponse = zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})
+
+
+export const listAdminBlogCategoriesResponseOneNameMax = 80;
+
+export const listAdminBlogCategoriesResponseOneSlugMax = 120;
+
+
+export const listAdminBlogCategoriesResponseOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const ListAdminBlogCategoriesResponseItem = zod.object({
+  "name": zod.string().min(1).max(listAdminBlogCategoriesResponseOneNameMax),
+  "slug": zod.string().min(1).max(listAdminBlogCategoriesResponseOneSlugMax).regex(listAdminBlogCategoriesResponseOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+}))
+export const ListAdminBlogCategoriesResponse = zod.array(ListAdminBlogCategoriesResponseItem)
+
+
+export const createAdminBlogCategoryBodyNameMax = 80;
+
+export const createAdminBlogCategoryBodySlugMax = 120;
+
+
+export const createAdminBlogCategoryBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const CreateAdminBlogCategoryBody = zod.object({
+  "name": zod.string().min(1).max(createAdminBlogCategoryBodyNameMax),
+  "slug": zod.string().min(1).max(createAdminBlogCategoryBodySlugMax).regex(createAdminBlogCategoryBodySlugRegExp)
+})
+
+export const createAdminBlogCategoryResponseOneNameMax = 80;
+
+export const createAdminBlogCategoryResponseOneSlugMax = 120;
+
+
+export const createAdminBlogCategoryResponseOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const CreateAdminBlogCategoryResponse = zod.object({
+  "name": zod.string().min(1).max(createAdminBlogCategoryResponseOneNameMax),
+  "slug": zod.string().min(1).max(createAdminBlogCategoryResponseOneSlugMax).regex(createAdminBlogCategoryResponseOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+}))
+
+
+export const UpdateAdminBlogCategoryParams = zod.object({
+  "categoryId": zod.uuid()
+})
+
+export const updateAdminBlogCategoryBodyNameMax = 80;
+
+export const updateAdminBlogCategoryBodySlugMax = 120;
+
+
+export const updateAdminBlogCategoryBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const UpdateAdminBlogCategoryBody = zod.object({
+  "name": zod.string().min(1).max(updateAdminBlogCategoryBodyNameMax),
+  "slug": zod.string().min(1).max(updateAdminBlogCategoryBodySlugMax).regex(updateAdminBlogCategoryBodySlugRegExp)
+})
+
+export const updateAdminBlogCategoryResponseOneNameMax = 80;
+
+export const updateAdminBlogCategoryResponseOneSlugMax = 120;
+
+
+export const updateAdminBlogCategoryResponseOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const UpdateAdminBlogCategoryResponse = zod.object({
+  "name": zod.string().min(1).max(updateAdminBlogCategoryResponseOneNameMax),
+  "slug": zod.string().min(1).max(updateAdminBlogCategoryResponseOneSlugMax).regex(updateAdminBlogCategoryResponseOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+}))
+
+
+export const DeleteAdminBlogCategoryParams = zod.object({
+  "categoryId": zod.uuid()
+})
+
+export const DeleteAdminBlogCategoryResponse = zod.object({
+  "deleted": zod.boolean()
+})
+
+
+export const getAdminBlogAnalyticsResponseMostViewedItemCategoryOneOneNameMax = 80;
+
+export const getAdminBlogAnalyticsResponseMostViewedItemCategoryOneOneSlugMax = 120;
+
+
+export const getAdminBlogAnalyticsResponseMostViewedItemCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const getAdminBlogAnalyticsResponseRecentlyPublishedItemCategoryOneOneNameMax = 80;
+
+export const getAdminBlogAnalyticsResponseRecentlyPublishedItemCategoryOneOneSlugMax = 120;
+
+
+export const getAdminBlogAnalyticsResponseRecentlyPublishedItemCategoryOneOneSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const GetAdminBlogAnalyticsResponse = zod.object({
+  "totalViews": zod.int(),
+  "mostViewed": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(getAdminBlogAnalyticsResponseMostViewedItemCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(getAdminBlogAnalyticsResponseMostViewedItemCategoryOneOneSlugMax).regex(getAdminBlogAnalyticsResponseMostViewedItemCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+})),
+  "recentlyPublished": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "slug": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'unpublished']),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "displayOrder": zod.int(),
+  "categoryId": zod.string().nullable(),
+  "category": zod.union([zod.object({
+  "name": zod.string().min(1).max(getAdminBlogAnalyticsResponseRecentlyPublishedItemCategoryOneOneNameMax),
+  "slug": zod.string().min(1).max(getAdminBlogAnalyticsResponseRecentlyPublishedItemCategoryOneOneSlugMax).regex(getAdminBlogAnalyticsResponseRecentlyPublishedItemCategoryOneOneSlugRegExp)
+}).and(zod.object({
+  "id": zod.string()
+})),zod.null()]),
+  "tags": zod.array(zod.string()),
+  "banner": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "media": zod.array(zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "publishedAt": zod.string().nullable(),
+  "scheduledAt": zod.string().nullable(),
+  "version": zod.int(),
+  "views": zod.int(),
+  "bannerTitle": zod.string(),
+  "bannerSubtitle": zod.string(),
+  "bannerAlign": zod.string(),
+  "bannerPosition": zod.string(),
+  "bannerImagePosition": zod.string(),
+  "bannerTextColor": zod.string(),
+  "bannerOverlayColor": zod.string(),
+  "bannerOverlayOpacity": zod.number(),
+  "seoTitle": zod.string(),
+  "metaDescription": zod.string(),
+  "focusKeywords": zod.string(),
+  "socialMediaId": zod.string().nullable(),
+  "socialImage": zod.union([zod.object({
+  "id": zod.string(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "size": zod.int(),
+  "contentType": zod.string()
+}),zod.null()]),
+  "canonicalUrl": zod.string().nullable(),
+  "ogTitle": zod.string(),
+  "ogDescription": zod.string()
+})),
+  "activity": zod.array(zod.object({
+  "id": zod.string(),
+  "postId": zod.string(),
+  "title": zod.string(),
+  "action": zod.string(),
+  "createdAt": zod.string()
+})),
+  "definition": zod.string()
+})
+
+
+/**
+ * @summary Record a first-party browser visit without storing IP addresses
+ */
+export const RecordPlatformVisitResponse = zod.object({
+  "recorded": zod.boolean(),
+  "reason": zod.enum(['recorded', 'privacy_opt_out', 'disabled', 'bot'])
+})
+
+
+/**
+ * @summary Aggregate real platform activity without exposing user records
+ */
+export const getPublicPlatformAnalyticsQueryDaysDefault = 7;
+
+export const GetPublicPlatformAnalyticsQueryParams = zod.object({
+  "days": zod.union([zod.literal(1),zod.literal(7),zod.literal(30),zod.literal(90)]).default(getPublicPlatformAnalyticsQueryDaysDefault)
+})
+
+export const getPublicPlatformAnalyticsResponseSummaryVisitorsMin = 0;
+
+export const getPublicPlatformAnalyticsResponseSummaryNewVisitorsMin = 0;
+
+export const getPublicPlatformAnalyticsResponseSummaryReturningVisitorsMin = 0;
+
+export const getPublicPlatformAnalyticsResponseSummaryNewUsersMin = 0;
+
+export const getPublicPlatformAnalyticsResponseSummaryActiveUsersMin = 0;
+
+export const getPublicPlatformAnalyticsResponseSummaryTaskCompletionsMin = 0;
+
+export const getPublicPlatformAnalyticsResponseSummaryClaimActivitiesMin = 0;
+
+export const getPublicPlatformAnalyticsResponseSummaryVerifiedClaimsMin = 0;
+
+export const getPublicPlatformAnalyticsResponseSummaryUserActivityMin = 0;
+
+export const getPublicPlatformAnalyticsResponseTotalsVisitorsMin = 0;
+
+export const getPublicPlatformAnalyticsResponseTotalsRegisteredUsersMin = 0;
+
+export const getPublicPlatformAnalyticsResponseTotalsTaskCompletionsMin = 0;
+
+export const getPublicPlatformAnalyticsResponseTotalsClaimActivitiesMin = 0;
+
+export const getPublicPlatformAnalyticsResponseTotalsVerifiedClaimsMin = 0;
+
+export const getPublicPlatformAnalyticsResponseCampaignsTotalMin = 0;
+
+export const getPublicPlatformAnalyticsResponseCampaignsUpcomingMin = 0;
+
+export const getPublicPlatformAnalyticsResponseCampaignsRunningMin = 0;
+
+export const getPublicPlatformAnalyticsResponseCampaignsInactiveMin = 0;
+
+export const getPublicPlatformAnalyticsResponseCampaignsCompletedMin = 0;
+
+export const getPublicPlatformAnalyticsResponseCampaignsClaimLiveMin = 0;
+
+export const getPublicPlatformAnalyticsResponsePointsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getPublicPlatformAnalyticsResponsePointsItemCountsVisitorsMin = 0;
+
+export const getPublicPlatformAnalyticsResponsePointsItemCountsNewVisitorsMin = 0;
+
+export const getPublicPlatformAnalyticsResponsePointsItemCountsReturningVisitorsMin = 0;
+
+export const getPublicPlatformAnalyticsResponsePointsItemCountsNewUsersMin = 0;
+
+export const getPublicPlatformAnalyticsResponsePointsItemCountsActiveUsersMin = 0;
+
+export const getPublicPlatformAnalyticsResponsePointsItemCountsTaskCompletionsMin = 0;
+
+export const getPublicPlatformAnalyticsResponsePointsItemCountsClaimActivitiesMin = 0;
+
+export const getPublicPlatformAnalyticsResponsePointsItemCountsVerifiedClaimsMin = 0;
+
+export const getPublicPlatformAnalyticsResponsePointsItemCountsUserActivityMin = 0;
+
+
+
+export const GetPublicPlatformAnalyticsResponse = zod.object({
+  "from": zod.string(),
+  "to": zod.string(),
+  "interval": zod.enum(['day', 'week', 'month']),
+  "timezone": zod.enum(['UTC']),
+  "generatedAt": zod.coerce.date(),
+  "trackingEnabled": zod.boolean(),
+  "trackingStartedAt": zod.coerce.date(),
+  "trafficCoverage": zod.enum(['none', 'partial', 'full']).optional(),
+  "summary": zod.object({
+  "visitors": zod.int().min(getPublicPlatformAnalyticsResponseSummaryVisitorsMin),
+  "newVisitors": zod.int().min(getPublicPlatformAnalyticsResponseSummaryNewVisitorsMin),
+  "returningVisitors": zod.int().min(getPublicPlatformAnalyticsResponseSummaryReturningVisitorsMin),
+  "newUsers": zod.int().min(getPublicPlatformAnalyticsResponseSummaryNewUsersMin),
+  "activeUsers": zod.int().min(getPublicPlatformAnalyticsResponseSummaryActiveUsersMin),
+  "taskCompletions": zod.int().min(getPublicPlatformAnalyticsResponseSummaryTaskCompletionsMin),
+  "claimActivities": zod.int().min(getPublicPlatformAnalyticsResponseSummaryClaimActivitiesMin),
+  "verifiedClaims": zod.int().min(getPublicPlatformAnalyticsResponseSummaryVerifiedClaimsMin),
+  "userActivity": zod.int().min(getPublicPlatformAnalyticsResponseSummaryUserActivityMin)
+}),
+  "totals": zod.object({
+  "visitors": zod.int().min(getPublicPlatformAnalyticsResponseTotalsVisitorsMin),
+  "registeredUsers": zod.int().min(getPublicPlatformAnalyticsResponseTotalsRegisteredUsersMin),
+  "taskCompletions": zod.int().min(getPublicPlatformAnalyticsResponseTotalsTaskCompletionsMin),
+  "claimActivities": zod.int().min(getPublicPlatformAnalyticsResponseTotalsClaimActivitiesMin),
+  "verifiedClaims": zod.int().min(getPublicPlatformAnalyticsResponseTotalsVerifiedClaimsMin)
+}),
+  "campaigns": zod.object({
+  "total": zod.int().min(getPublicPlatformAnalyticsResponseCampaignsTotalMin),
+  "upcoming": zod.int().min(getPublicPlatformAnalyticsResponseCampaignsUpcomingMin),
+  "running": zod.int().min(getPublicPlatformAnalyticsResponseCampaignsRunningMin),
+  "inactive": zod.int().min(getPublicPlatformAnalyticsResponseCampaignsInactiveMin),
+  "completed": zod.int().min(getPublicPlatformAnalyticsResponseCampaignsCompletedMin),
+  "claimLive": zod.int().min(getPublicPlatformAnalyticsResponseCampaignsClaimLiveMin)
+}),
+  "points": zod.array(zod.object({
+  "date": zod.string().regex(getPublicPlatformAnalyticsResponsePointsItemDateRegExp),
+  "counts": zod.object({
+  "visitors": zod.int().min(getPublicPlatformAnalyticsResponsePointsItemCountsVisitorsMin),
+  "newVisitors": zod.int().min(getPublicPlatformAnalyticsResponsePointsItemCountsNewVisitorsMin),
+  "returningVisitors": zod.int().min(getPublicPlatformAnalyticsResponsePointsItemCountsReturningVisitorsMin),
+  "newUsers": zod.int().min(getPublicPlatformAnalyticsResponsePointsItemCountsNewUsersMin),
+  "activeUsers": zod.int().min(getPublicPlatformAnalyticsResponsePointsItemCountsActiveUsersMin),
+  "taskCompletions": zod.int().min(getPublicPlatformAnalyticsResponsePointsItemCountsTaskCompletionsMin),
+  "claimActivities": zod.int().min(getPublicPlatformAnalyticsResponsePointsItemCountsClaimActivitiesMin),
+  "verifiedClaims": zod.int().min(getPublicPlatformAnalyticsResponsePointsItemCountsVerifiedClaimsMin),
+  "userActivity": zod.int().min(getPublicPlatformAnalyticsResponsePointsItemCountsUserActivityMin)
+}),
+  "trafficMeasured": zod.boolean().optional().describe('Whether any visitor collection was available in this bucket'),
+  "trafficPartial": zod.boolean().optional().describe('Whether visitor collection covers only part of this bucket')
+})),
+  "definitions": zod.array(zod.string())
+})
+
+
+export const getAdminPlatformAnalyticsQueryDaysDefault = 7;
+export const getAdminPlatformAnalyticsQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAdminPlatformAnalyticsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAdminPlatformAnalyticsQueryIntervalDefault = `day`;
+
+export const GetAdminPlatformAnalyticsQueryParams = zod.object({
+  "days": zod.union([zod.literal(1),zod.literal(7),zod.literal(30),zod.literal(90)]).default(getAdminPlatformAnalyticsQueryDaysDefault),
+  "from": zod.coerce.string().regex(getAdminPlatformAnalyticsQueryFromRegExp).optional(),
+  "to": zod.coerce.string().regex(getAdminPlatformAnalyticsQueryToRegExp).optional(),
+  "interval": zod.enum(['day', 'week', 'month']).default(getAdminPlatformAnalyticsQueryIntervalDefault)
+})
+
+export const getAdminPlatformAnalyticsResponseSummaryVisitorsMin = 0;
+
+export const getAdminPlatformAnalyticsResponseSummaryNewVisitorsMin = 0;
+
+export const getAdminPlatformAnalyticsResponseSummaryReturningVisitorsMin = 0;
+
+export const getAdminPlatformAnalyticsResponseSummaryNewUsersMin = 0;
+
+export const getAdminPlatformAnalyticsResponseSummaryActiveUsersMin = 0;
+
+export const getAdminPlatformAnalyticsResponseSummaryTaskCompletionsMin = 0;
+
+export const getAdminPlatformAnalyticsResponseSummaryClaimActivitiesMin = 0;
+
+export const getAdminPlatformAnalyticsResponseSummaryVerifiedClaimsMin = 0;
+
+export const getAdminPlatformAnalyticsResponseSummaryUserActivityMin = 0;
+
+export const getAdminPlatformAnalyticsResponseTotalsVisitorsMin = 0;
+
+export const getAdminPlatformAnalyticsResponseTotalsRegisteredUsersMin = 0;
+
+export const getAdminPlatformAnalyticsResponseTotalsTaskCompletionsMin = 0;
+
+export const getAdminPlatformAnalyticsResponseTotalsClaimActivitiesMin = 0;
+
+export const getAdminPlatformAnalyticsResponseTotalsVerifiedClaimsMin = 0;
+
+export const getAdminPlatformAnalyticsResponseCampaignsTotalMin = 0;
+
+export const getAdminPlatformAnalyticsResponseCampaignsUpcomingMin = 0;
+
+export const getAdminPlatformAnalyticsResponseCampaignsRunningMin = 0;
+
+export const getAdminPlatformAnalyticsResponseCampaignsInactiveMin = 0;
+
+export const getAdminPlatformAnalyticsResponseCampaignsCompletedMin = 0;
+
+export const getAdminPlatformAnalyticsResponseCampaignsClaimLiveMin = 0;
+
+export const getAdminPlatformAnalyticsResponsePointsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAdminPlatformAnalyticsResponsePointsItemCountsVisitorsMin = 0;
+
+export const getAdminPlatformAnalyticsResponsePointsItemCountsNewVisitorsMin = 0;
+
+export const getAdminPlatformAnalyticsResponsePointsItemCountsReturningVisitorsMin = 0;
+
+export const getAdminPlatformAnalyticsResponsePointsItemCountsNewUsersMin = 0;
+
+export const getAdminPlatformAnalyticsResponsePointsItemCountsActiveUsersMin = 0;
+
+export const getAdminPlatformAnalyticsResponsePointsItemCountsTaskCompletionsMin = 0;
+
+export const getAdminPlatformAnalyticsResponsePointsItemCountsClaimActivitiesMin = 0;
+
+export const getAdminPlatformAnalyticsResponsePointsItemCountsVerifiedClaimsMin = 0;
+
+export const getAdminPlatformAnalyticsResponsePointsItemCountsUserActivityMin = 0;
+
+
+
+export const GetAdminPlatformAnalyticsResponse = zod.object({
+  "from": zod.string(),
+  "to": zod.string(),
+  "interval": zod.enum(['day', 'week', 'month']),
+  "timezone": zod.enum(['UTC']),
+  "generatedAt": zod.coerce.date(),
+  "trackingEnabled": zod.boolean(),
+  "trackingStartedAt": zod.coerce.date(),
+  "trafficCoverage": zod.enum(['none', 'partial', 'full']).optional(),
+  "summary": zod.object({
+  "visitors": zod.int().min(getAdminPlatformAnalyticsResponseSummaryVisitorsMin),
+  "newVisitors": zod.int().min(getAdminPlatformAnalyticsResponseSummaryNewVisitorsMin),
+  "returningVisitors": zod.int().min(getAdminPlatformAnalyticsResponseSummaryReturningVisitorsMin),
+  "newUsers": zod.int().min(getAdminPlatformAnalyticsResponseSummaryNewUsersMin),
+  "activeUsers": zod.int().min(getAdminPlatformAnalyticsResponseSummaryActiveUsersMin),
+  "taskCompletions": zod.int().min(getAdminPlatformAnalyticsResponseSummaryTaskCompletionsMin),
+  "claimActivities": zod.int().min(getAdminPlatformAnalyticsResponseSummaryClaimActivitiesMin),
+  "verifiedClaims": zod.int().min(getAdminPlatformAnalyticsResponseSummaryVerifiedClaimsMin),
+  "userActivity": zod.int().min(getAdminPlatformAnalyticsResponseSummaryUserActivityMin)
+}),
+  "totals": zod.object({
+  "visitors": zod.int().min(getAdminPlatformAnalyticsResponseTotalsVisitorsMin),
+  "registeredUsers": zod.int().min(getAdminPlatformAnalyticsResponseTotalsRegisteredUsersMin),
+  "taskCompletions": zod.int().min(getAdminPlatformAnalyticsResponseTotalsTaskCompletionsMin),
+  "claimActivities": zod.int().min(getAdminPlatformAnalyticsResponseTotalsClaimActivitiesMin),
+  "verifiedClaims": zod.int().min(getAdminPlatformAnalyticsResponseTotalsVerifiedClaimsMin)
+}),
+  "campaigns": zod.object({
+  "total": zod.int().min(getAdminPlatformAnalyticsResponseCampaignsTotalMin),
+  "upcoming": zod.int().min(getAdminPlatformAnalyticsResponseCampaignsUpcomingMin),
+  "running": zod.int().min(getAdminPlatformAnalyticsResponseCampaignsRunningMin),
+  "inactive": zod.int().min(getAdminPlatformAnalyticsResponseCampaignsInactiveMin),
+  "completed": zod.int().min(getAdminPlatformAnalyticsResponseCampaignsCompletedMin),
+  "claimLive": zod.int().min(getAdminPlatformAnalyticsResponseCampaignsClaimLiveMin)
+}),
+  "points": zod.array(zod.object({
+  "date": zod.string().regex(getAdminPlatformAnalyticsResponsePointsItemDateRegExp),
+  "counts": zod.object({
+  "visitors": zod.int().min(getAdminPlatformAnalyticsResponsePointsItemCountsVisitorsMin),
+  "newVisitors": zod.int().min(getAdminPlatformAnalyticsResponsePointsItemCountsNewVisitorsMin),
+  "returningVisitors": zod.int().min(getAdminPlatformAnalyticsResponsePointsItemCountsReturningVisitorsMin),
+  "newUsers": zod.int().min(getAdminPlatformAnalyticsResponsePointsItemCountsNewUsersMin),
+  "activeUsers": zod.int().min(getAdminPlatformAnalyticsResponsePointsItemCountsActiveUsersMin),
+  "taskCompletions": zod.int().min(getAdminPlatformAnalyticsResponsePointsItemCountsTaskCompletionsMin),
+  "claimActivities": zod.int().min(getAdminPlatformAnalyticsResponsePointsItemCountsClaimActivitiesMin),
+  "verifiedClaims": zod.int().min(getAdminPlatformAnalyticsResponsePointsItemCountsVerifiedClaimsMin),
+  "userActivity": zod.int().min(getAdminPlatformAnalyticsResponsePointsItemCountsUserActivityMin)
+}),
+  "trafficMeasured": zod.boolean().optional().describe('Whether any visitor collection was available in this bucket'),
+  "trafficPartial": zod.boolean().optional().describe('Whether visitor collection covers only part of this bucket')
+})),
+  "definitions": zod.array(zod.string())
+})
+
+
+export const UpdatePlatformAnalyticsSettingsBody = zod.object({
+  "enabled": zod.boolean()
+})
+
+export const UpdatePlatformAnalyticsSettingsResponse = zod.object({
+  "enabled": zod.boolean()
+})
+
+
 /**
  * Returns supported network metadata and adapter readiness; it does not imply RPC connectivity or transaction support.
  * @summary List supported blockchain networks
@@ -651,6 +2951,13 @@ export const DeleteAdminRunningNewsItemResponse = zod.void()
 /**
  * @summary List recent real activity and popup settings for public display
  */
+export const listCommunityActivitiesResponseMinimumIntervalSecondsMax = 60;
+
+export const listCommunityActivitiesResponseFallbackEventsItemMessageMax = 500;
+
+export const listCommunityActivitiesResponseFallbackEventsItemCountryCodeRegExp = new RegExp('^[A-Z]{2}$');
+export const listCommunityActivitiesResponseFallbackEventsMax = 24;
+
 export const listCommunityActivitiesResponseItemsItemMessageMax = 500;
 
 export const listCommunityActivitiesResponseItemsItemCountryNameMax = 120;
@@ -668,13 +2975,24 @@ export const listCommunityActivitiesResponsePopupEventsMax = 3;
 
 
 export const ListCommunityActivitiesResponse = zod.object({
+  "mode": zod.enum(['live', 'fallback', 'paused']).describe('Live takes priority whenever an enabled recorded activity occurred within the last minute. Fallback examples are never activity records.'),
+  "minimumIntervalSeconds": zod.int().min(1).max(listCommunityActivitiesResponseMinimumIntervalSecondsMax),
+  "fallbackEvents": zod.array(zod.object({
+  "id": zod.uuid(),
+  "eventType": zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified', 'project_viewed', 'blog_viewed']),
+  "message": zod.string().max(listCommunityActivitiesResponseFallbackEventsItemMessageMax),
+  "countryName": zod.string().nullable(),
+  "countryCode": zod.string().regex(listCommunityActivitiesResponseFallbackEventsItemCountryCodeRegExp).nullable(),
+  "occurredAt": zod.coerce.date().nullable().describe('Actual historical timestamp; null for display-only demo examples.'),
+  "source": zod.enum(['historical', 'demo'])
+})).max(listCommunityActivitiesResponseFallbackEventsMax),
   "publicEnabled": zod.boolean(),
   "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
-  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'])),
-  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6),zod.literal(7)]),
+  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified', 'project_viewed', 'blog_viewed'])),
+  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6)]),
   "items": zod.array(zod.object({
   "id": zod.uuid(),
-  "eventType": zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified']),
+  "eventType": zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified', 'project_viewed', 'blog_viewed']),
   "message": zod.string().max(listCommunityActivitiesResponseItemsItemMessageMax),
   "countryName": zod.string().max(listCommunityActivitiesResponseItemsItemCountryNameMax).nullable(),
   "countryCode": zod.string().regex(listCommunityActivitiesResponseItemsItemCountryCodeRegExp).nullable(),
@@ -682,7 +3000,7 @@ export const ListCommunityActivitiesResponse = zod.object({
 })).max(listCommunityActivitiesResponseItemsMax),
   "popupEvents": zod.array(zod.object({
   "id": zod.uuid(),
-  "eventType": zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified']),
+  "eventType": zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified', 'project_viewed', 'blog_viewed']),
   "message": zod.string().max(listCommunityActivitiesResponsePopupEventsItemMessageMax),
   "countryName": zod.string().max(listCommunityActivitiesResponsePopupEventsItemCountryNameMax).nullable(),
   "countryCode": zod.string().regex(listCommunityActivitiesResponsePopupEventsItemCountryCodeRegExp).nullable(),
@@ -703,8 +3021,8 @@ export const getAdminCommunityActivitySettingsResponseMaxSimultaneousPopupsMax =
 export const GetAdminCommunityActivitySettingsResponse = zod.object({
   "publicEnabled": zod.boolean(),
   "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
-  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'])),
-  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6),zod.literal(7)]),
+  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified', 'project_viewed', 'blog_viewed'])),
+  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6)]),
   "minimumIntervalSeconds": zod.int().min(1).max(getAdminCommunityActivitySettingsResponseMinimumIntervalSecondsMax),
   "maxSimultaneousPopups": zod.int().min(1).max(getAdminCommunityActivitySettingsResponseMaxSimultaneousPopupsMax)
 })
@@ -722,8 +3040,8 @@ export const updateAdminCommunityActivitySettingsBodyMaxSimultaneousPopupsMax = 
 export const UpdateAdminCommunityActivitySettingsBody = zod.object({
   "publicEnabled": zod.boolean(),
   "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
-  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'])),
-  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6),zod.literal(7)]),
+  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified', 'project_viewed', 'blog_viewed'])),
+  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6)]),
   "minimumIntervalSeconds": zod.int().min(1).max(updateAdminCommunityActivitySettingsBodyMinimumIntervalSecondsMax),
   "maxSimultaneousPopups": zod.int().min(1).max(updateAdminCommunityActivitySettingsBodyMaxSimultaneousPopupsMax)
 })
@@ -737,8 +3055,8 @@ export const updateAdminCommunityActivitySettingsResponseMaxSimultaneousPopupsMa
 export const UpdateAdminCommunityActivitySettingsResponse = zod.object({
   "publicEnabled": zod.boolean(),
   "notificationsPerMinute": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]),
-  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'])),
-  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6),zod.literal(7)]),
+  "enabledEventTypes": zod.array(zod.enum(['user_joined', 'task_completed', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified', 'project_viewed', 'blog_viewed'])),
+  "popupDurationSeconds": zod.union([zod.literal(5),zod.literal(6)]),
   "minimumIntervalSeconds": zod.int().min(1).max(updateAdminCommunityActivitySettingsResponseMinimumIntervalSecondsMax),
   "maxSimultaneousPopups": zod.int().min(1).max(updateAdminCommunityActivitySettingsResponseMaxSimultaneousPopupsMax)
 })

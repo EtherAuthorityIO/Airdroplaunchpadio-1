@@ -7,6 +7,7 @@ import type { Logger } from "pino";
 import { clerkMiddleware } from "@clerk/express";
 import { publishableKeyFromHost } from "@clerk/shared/keys";
 import { createRouter } from "./routes";
+import { createBlogPagesRouter } from "./routes/blog";
 import { logger } from "./lib/logger";
 import type { RuntimeConfig } from "./lib/config";
 import type { ReadinessProbe } from "./lib/readiness";
@@ -86,16 +87,18 @@ export function createApp(options: {
     if (!origin || options.config.allowedOrigins.includes(origin) || sameHostDevelopmentOrigin) {
       callback(null, {
         origin: origin ?? false,
-        methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "OPTIONS"],
+        methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         credentials: true,
       });
       return;
     }
     callback(new HttpError(403, "ORIGIN_FORBIDDEN", "This request origin is not allowed."));
   }));
+  app.use("/api/admin/blog", express.json({ limit: "1mb", strict: true }));
   app.use(express.json({ limit: "32kb", strict: true }));
   app.use(express.urlencoded({ extended: false, limit: "32kb" }));
 
+  app.use(createBlogPagesRouter());
   app.use("/api", createRouter(options.probe, options.openApiDocument));
   app.use(notFound);
   app.use(errorHandler);

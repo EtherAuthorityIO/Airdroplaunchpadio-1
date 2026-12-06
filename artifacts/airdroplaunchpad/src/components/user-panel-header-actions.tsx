@@ -1,16 +1,14 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  getGetPublicFooterSettingsQueryKey,
   getListMyNotificationsQueryKey,
-  useGetPublicFooterSettings,
   useListMyNotifications,
   useMarkNotificationRead,
 } from '@workspace/api-client-react';
 import { Bell, CheckCheck, LoaderCircle } from 'lucide-react';
-import { SiTelegram } from 'react-icons/si';
 import { Link } from 'wouter';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import TelegramLinks from '@/components/telegram-links';
 import QueryErrorNotice from '@/components/query-error-notice';
 import { safeErrorDetails } from '@/lib/error-feedback';
 
@@ -20,17 +18,9 @@ function date(value: string) {
 
 export default function UserPanelHeaderActions() {
   const client = useQueryClient();
-  const [telegramOpen, setTelegramOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [actionError, setActionError] = useState('');
   const [errorCopied, setErrorCopied] = useState(false);
-  const footer = useGetPublicFooterSettings({
-    query: {
-      queryKey: getGetPublicFooterSettingsQueryKey(),
-      refetchInterval: 10000,
-      refetchOnWindowFocus: true,
-    },
-  });
   const inbox = useListMyNotifications({
     query: {
       queryKey: getListMyNotificationsQueryKey(),
@@ -39,10 +29,6 @@ export default function UserPanelHeaderActions() {
     },
   });
   const markRead = useMarkNotificationRead();
-  const telegramOptions = [
-    ...(footer.data?.telegramChannelUrl ? [{ label: 'Telegram Channel', url: footer.data.telegramChannelUrl }] : []),
-    ...(footer.data?.telegramGroupUrl ? [{ label: 'Telegram Group', url: footer.data.telegramGroupUrl }] : []),
-  ];
 
   const readNotification = (notificationId: string) => {
     setActionError('');
@@ -64,21 +50,7 @@ export default function UserPanelHeaderActions() {
   };
 
   return <div className="flex items-center gap-2" data-testid="user-panel-header-actions">
-    <Popover open={telegramOpen} onOpenChange={setTelegramOpen}>
-      {telegramOptions.length ? <PopoverTrigger asChild>
-        <button type="button" aria-label="Open Telegram links" title="Telegram links" className="relative grid h-10 w-10 place-items-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="button-header-telegram">
-          <SiTelegram aria-hidden="true" className="h-5 w-5" />
-        </button>
-      </PopoverTrigger> : <button type="button" disabled aria-label={footer.isError ? 'Telegram links unavailable' : 'Telegram links are not configured'} title={footer.isError ? 'Telegram links could not load' : 'Telegram links are not configured'} className="grid h-10 w-10 cursor-not-allowed place-items-center rounded-lg border border-border bg-card text-muted-foreground opacity-70" data-testid="button-header-telegram-disabled">
-        <SiTelegram aria-hidden="true" className="h-5 w-5" />
-      </button>}
-      {telegramOptions.length > 0 && <PopoverContent align="end" className="w-56 p-2" data-testid="menu-header-telegram">
-        <p className="px-2 py-1.5 font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">Join the community</p>
-        {telegramOptions.map((option) => <a key={option.label} href={option.url} target="_blank" rel="noopener noreferrer" onClick={() => setTelegramOpen(false)} className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-semibold hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid={`link-header-${option.label.toLowerCase().replaceAll(' ', '-')}`}>
-          <SiTelegram aria-hidden="true" className="h-4 w-4 text-primary" />{option.label}
-        </a>)}
-      </PopoverContent>}
-    </Popover>
+    <TelegramLinks scope="header" />
 
     <Popover open={notificationsOpen} onOpenChange={setNotificationsOpen}>
       <PopoverTrigger asChild>

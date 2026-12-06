@@ -16,4 +16,6 @@ export const CommunityActivityEventType = {
   claim_verified: 'claim_verified',
   deposit_verified: 'deposit_verified',
   withdrawal_verified: 'withdrawal_verified',
+  project_viewed: 'project_viewed',
+  blog_viewed: 'blog_viewed',
 } as const;

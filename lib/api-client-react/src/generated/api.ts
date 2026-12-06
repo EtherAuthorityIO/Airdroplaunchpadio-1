@@ -49,8 +49,36 @@ import type {
   AdminUserList,
   AdminUserRoleInput,
   AdminUserStatusInput,
+  AnalyticsSettingsInput,
+  AnalyticsVisitResult,
   ApiError,
   BlockchainNetworkList,
+  BlogArticle,
+  BlogCategory,
+  BlogCategoryInput,
+  BlogDeleteInput,
+  BlogMedia,
+  BlogPage,
+  BlogPostDetail,
+  BlogPostInput,
+  BlogUploadInput,
+  BrowserPushAnalytics,
+  BrowserPushCapability,
+  BrowserPushConfig,
+  BrowserPushDeliveryList,
+  BrowserPushMedia,
+  BrowserPushNotification,
+  BrowserPushNotificationList,
+  BrowserPushNotificationUpdate,
+  BrowserPushNotificationWrite,
+  BrowserPushPreference,
+  BrowserPushReceipt,
+  BrowserPushRegistration,
+  BrowserPushSettings,
+  BrowserPushSubscription,
+  BrowserPushSubscriptionStatus,
+  BrowserPushUploadRequest,
+  BrowserPushVersion,
   CalendarCampaignInput,
   CalendarProject,
   CalendarProjectList,
@@ -63,6 +91,9 @@ import type {
   DashboardAnnouncementInput,
   DashboardAnnouncementList,
   DashboardAnnouncementUpdate,
+  DeleteAdminBlogCategory200,
+  DeleteAdminBlogPost200,
+  DeleteAdminBrowserPushNotification200,
   DiscoveryCampaignList,
   DiscoveryConfig,
   EmailCampaign,
@@ -77,7 +108,14 @@ import type {
   FooterSettings,
   FooterSettingsInput,
   FoundationStatus,
+  GetAdminBlogAnalytics200,
+  GetAdminBlogPreview200,
+  GetAdminPlatformAnalyticsParams,
+  GetPublicPlatformAnalyticsParams,
   HealthStatus,
+  ListAdminBlogPostsParams,
+  ListAdminBrowserPushDeliveriesParams,
+  ListAdminBrowserPushNotificationsParams,
   ListAdminCalendarCampaignsParams,
   ListAdminEmailRecipientsParams,
   ListAdminUsersParams,
@@ -85,6 +123,7 @@ import type {
   ListCalendarEventsParams,
   ListCalendarProjectsParams,
   ListDiscoveryCampaignsParams,
+  ListPublicBlogPostsParams,
   NotificationList,
   NotificationReadResponse,
   OfficialCampaignAdminResponse,
@@ -96,6 +135,7 @@ import type {
   OfficialCampaignUpdateInput,
   PanelAccessRequest,
   PanelAccessResponse,
+  PlatformAnalytics,
   ProjectAssetUploadInput,
   ProjectAssetUploadResponse,
   ProjectCampaignList,
@@ -115,7 +155,10 @@ import type {
   ProjectViewResponse,
   PublicProjectDetail,
   PublicProjectList,
+  RecordBrowserPushReceipt200,
   ReferralDashboardResponse,
+  RequestAdminBlogMediaUpload201,
+  RequestAdminBrowserPushMediaUpload200,
   RunningNewsInput,
   RunningNewsItem,
   RunningNewsList,
@@ -133,6 +176,7 @@ import type {
   SupportMessageInput,
   SupportMessageList,
   UpdateAdminCommunityActivitySettingsRequest,
+  UpdateBrowserPushSettings,
   VerifyWalletAddressChangeOtpInput,
   WalletAddressChangeOtpResponse
 } from './api.schemas';
@@ -163,6 +207,3525 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetBrowserPushConfigUrl = () => {
+
+
+
+
+  return `/api/browser-push/config`
+}
+
+export const getBrowserPushConfig = async ( options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushConfig> => {
+
+  return customFetch<BrowserPushConfig>(getGetBrowserPushConfigUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBrowserPushConfigQueryKey = () => {
+    return [
+    `/api/browser-push/config`
+    ] as const;
+    }
+
+
+export const getGetBrowserPushConfigQueryOptions = <TData = Awaited<ReturnType<typeof getBrowserPushConfig>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBrowserPushConfig>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBrowserPushConfigQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBrowserPushConfig>>> = ({ signal }) => getBrowserPushConfig({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBrowserPushConfig>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBrowserPushConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getBrowserPushConfig>>>
+export type GetBrowserPushConfigQueryError = ErrorType<unknown>
+
+
+export function useGetBrowserPushConfig<TData = Awaited<ReturnType<typeof getBrowserPushConfig>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBrowserPushConfig>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBrowserPushConfig>>,
+          TError,
+          Awaited<ReturnType<typeof getBrowserPushConfig>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBrowserPushConfig<TData = Awaited<ReturnType<typeof getBrowserPushConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBrowserPushConfig>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBrowserPushConfig>>,
+          TError,
+          Awaited<ReturnType<typeof getBrowserPushConfig>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBrowserPushConfig<TData = Awaited<ReturnType<typeof getBrowserPushConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBrowserPushConfig>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetBrowserPushConfig<TData = Awaited<ReturnType<typeof getBrowserPushConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBrowserPushConfig>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBrowserPushConfigQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRegisterBrowserPushSubscriptionUrl = () => {
+
+
+
+
+  return `/api/browser-push/subscriptions`
+}
+
+export const registerBrowserPushSubscription = async (browserPushRegistration: BrowserPushRegistration, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushSubscription> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushSubscription>(getRegisterBrowserPushSubscriptionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushRegistration)
+  }
+);}
+
+
+
+
+
+export const getRegisterBrowserPushSubscriptionMutationKey = () => ['registerBrowserPushSubscription'] as const;
+
+export const getRegisterBrowserPushSubscriptionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerBrowserPushSubscription>>, TError,RegisterBrowserPushSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerBrowserPushSubscription>>, TError,RegisterBrowserPushSubscriptionMutationVariables, TContext> => {
+
+const mutationKey = getRegisterBrowserPushSubscriptionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerBrowserPushSubscription>>, RegisterBrowserPushSubscriptionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerBrowserPushSubscription(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterBrowserPushSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof registerBrowserPushSubscription>>>
+    export type RegisterBrowserPushSubscriptionMutationBody = BodyType<BrowserPushRegistration>
+    export type RegisterBrowserPushSubscriptionMutationError = ErrorType<unknown>
+    export type RegisterBrowserPushSubscriptionMutationVariables = {data: BodyType<BrowserPushRegistration>}
+
+    export const useRegisterBrowserPushSubscription = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerBrowserPushSubscription>>, TError,RegisterBrowserPushSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerBrowserPushSubscription>>,
+        TError,
+        RegisterBrowserPushSubscriptionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterBrowserPushSubscriptionMutationOptions(options), queryClient);
+    }
+
+export const getGetBrowserPushSubscriptionStatusUrl = (subscriptionId: string,) => {
+
+
+
+
+  return `/api/browser-push/subscriptions/${subscriptionId}/status`
+}
+
+export const getBrowserPushSubscriptionStatus = async (subscriptionId: string,
+    browserPushCapability: BrowserPushCapability, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushSubscriptionStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushSubscriptionStatus>(getGetBrowserPushSubscriptionStatusUrl(subscriptionId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushCapability)
+  }
+);}
+
+
+
+
+
+export const getGetBrowserPushSubscriptionStatusMutationKey = () => ['getBrowserPushSubscriptionStatus'] as const;
+
+export const getGetBrowserPushSubscriptionStatusMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getBrowserPushSubscriptionStatus>>, TError,GetBrowserPushSubscriptionStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getBrowserPushSubscriptionStatus>>, TError,GetBrowserPushSubscriptionStatusMutationVariables, TContext> => {
+
+const mutationKey = getGetBrowserPushSubscriptionStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getBrowserPushSubscriptionStatus>>, GetBrowserPushSubscriptionStatusMutationVariables> = (props) => {
+          const {subscriptionId,data} = props ?? {};
+
+          return  getBrowserPushSubscriptionStatus(subscriptionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetBrowserPushSubscriptionStatusMutationResult = NonNullable<Awaited<ReturnType<typeof getBrowserPushSubscriptionStatus>>>
+    export type GetBrowserPushSubscriptionStatusMutationBody = BodyType<BrowserPushCapability>
+    export type GetBrowserPushSubscriptionStatusMutationError = ErrorType<unknown>
+    export type GetBrowserPushSubscriptionStatusMutationVariables = {subscriptionId: string;data: BodyType<BrowserPushCapability>}
+
+    export const useGetBrowserPushSubscriptionStatus = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getBrowserPushSubscriptionStatus>>, TError,GetBrowserPushSubscriptionStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getBrowserPushSubscriptionStatus>>,
+        TError,
+        GetBrowserPushSubscriptionStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetBrowserPushSubscriptionStatusMutationOptions(options), queryClient);
+    }
+
+export const getUpdateBrowserPushSubscriptionUrl = (subscriptionId: string,) => {
+
+
+
+
+  return `/api/browser-push/subscriptions/${subscriptionId}`
+}
+
+export const updateBrowserPushSubscription = async (subscriptionId: string,
+    browserPushPreference: BrowserPushPreference, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushSubscriptionStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushSubscriptionStatus>(getUpdateBrowserPushSubscriptionUrl(subscriptionId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushPreference)
+  }
+);}
+
+
+
+
+
+export const getUpdateBrowserPushSubscriptionMutationKey = () => ['updateBrowserPushSubscription'] as const;
+
+export const getUpdateBrowserPushSubscriptionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBrowserPushSubscription>>, TError,UpdateBrowserPushSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateBrowserPushSubscription>>, TError,UpdateBrowserPushSubscriptionMutationVariables, TContext> => {
+
+const mutationKey = getUpdateBrowserPushSubscriptionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateBrowserPushSubscription>>, UpdateBrowserPushSubscriptionMutationVariables> = (props) => {
+          const {subscriptionId,data} = props ?? {};
+
+          return  updateBrowserPushSubscription(subscriptionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateBrowserPushSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof updateBrowserPushSubscription>>>
+    export type UpdateBrowserPushSubscriptionMutationBody = BodyType<BrowserPushPreference>
+    export type UpdateBrowserPushSubscriptionMutationError = ErrorType<unknown>
+    export type UpdateBrowserPushSubscriptionMutationVariables = {subscriptionId: string;data: BodyType<BrowserPushPreference>}
+
+    export const useUpdateBrowserPushSubscription = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBrowserPushSubscription>>, TError,UpdateBrowserPushSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateBrowserPushSubscription>>,
+        TError,
+        UpdateBrowserPushSubscriptionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateBrowserPushSubscriptionMutationOptions(options), queryClient);
+    }
+
+export const getRecordBrowserPushReceiptUrl = () => {
+
+
+
+
+  return `/api/browser-push/receipts`
+}
+
+export const recordBrowserPushReceipt = async (browserPushReceipt: BrowserPushReceipt, options?: Parameters<typeof customFetch>[1]): Promise<RecordBrowserPushReceipt200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RecordBrowserPushReceipt200>(getRecordBrowserPushReceiptUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushReceipt)
+  }
+);}
+
+
+
+
+
+export const getRecordBrowserPushReceiptMutationKey = () => ['recordBrowserPushReceipt'] as const;
+
+export const getRecordBrowserPushReceiptMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordBrowserPushReceipt>>, TError,RecordBrowserPushReceiptMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordBrowserPushReceipt>>, TError,RecordBrowserPushReceiptMutationVariables, TContext> => {
+
+const mutationKey = getRecordBrowserPushReceiptMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordBrowserPushReceipt>>, RecordBrowserPushReceiptMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordBrowserPushReceipt(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordBrowserPushReceiptMutationResult = NonNullable<Awaited<ReturnType<typeof recordBrowserPushReceipt>>>
+    export type RecordBrowserPushReceiptMutationBody = BodyType<BrowserPushReceipt>
+    export type RecordBrowserPushReceiptMutationError = ErrorType<unknown>
+    export type RecordBrowserPushReceiptMutationVariables = {data: BodyType<BrowserPushReceipt>}
+
+    export const useRecordBrowserPushReceipt = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordBrowserPushReceipt>>, TError,RecordBrowserPushReceiptMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordBrowserPushReceipt>>,
+        TError,
+        RecordBrowserPushReceiptMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordBrowserPushReceiptMutationOptions(options), queryClient);
+    }
+
+export const getGetPublicBrowserPushMediaUrl = (mediaId: string,) => {
+
+
+
+
+  return `/api/browser-push/media/${mediaId}`
+}
+
+export const getPublicBrowserPushMedia = async (mediaId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetPublicBrowserPushMediaUrl(mediaId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicBrowserPushMediaQueryKey = (mediaId: string,) => {
+    return [
+    `/api/browser-push/media/${mediaId}`
+    ] as const;
+    }
+
+
+export const getGetPublicBrowserPushMediaQueryOptions = <TData = Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError = ErrorType<unknown>>(mediaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicBrowserPushMediaQueryKey(mediaId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicBrowserPushMedia>>> = ({ signal }) => getPublicBrowserPushMedia(mediaId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: mediaId !== null && mediaId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicBrowserPushMediaQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicBrowserPushMedia>>>
+export type GetPublicBrowserPushMediaQueryError = ErrorType<unknown>
+
+
+export function useGetPublicBrowserPushMedia<TData = Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError = ErrorType<unknown>>(
+ mediaId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicBrowserPushMedia>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicBrowserPushMedia>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicBrowserPushMedia<TData = Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError = ErrorType<unknown>>(
+ mediaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicBrowserPushMedia>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicBrowserPushMedia>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicBrowserPushMedia<TData = Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError = ErrorType<unknown>>(
+ mediaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPublicBrowserPushMedia<TData = Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError = ErrorType<unknown>>(
+ mediaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBrowserPushMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicBrowserPushMediaQueryOptions(mediaId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminBrowserPushSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/browser-push/settings`
+}
+
+export const getAdminBrowserPushSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushSettings> => {
+
+  return customFetch<BrowserPushSettings>(getGetAdminBrowserPushSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminBrowserPushSettingsQueryKey = () => {
+    return [
+    `/api/admin/browser-push/settings`
+    ] as const;
+    }
+
+
+export const getGetAdminBrowserPushSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminBrowserPushSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminBrowserPushSettings>>> = ({ signal }) => getAdminBrowserPushSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminBrowserPushSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminBrowserPushSettings>>>
+export type GetAdminBrowserPushSettingsQueryError = ErrorType<unknown>
+
+
+export function useGetAdminBrowserPushSettings<TData = Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBrowserPushSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBrowserPushSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBrowserPushSettings<TData = Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBrowserPushSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBrowserPushSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBrowserPushSettings<TData = Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdminBrowserPushSettings<TData = Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminBrowserPushSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminBrowserPushSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/browser-push/settings`
+}
+
+export const updateAdminBrowserPushSettings = async (updateBrowserPushSettings: UpdateBrowserPushSettings, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushSettings> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushSettings>(getUpdateAdminBrowserPushSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateBrowserPushSettings)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminBrowserPushSettingsMutationKey = () => ['updateAdminBrowserPushSettings'] as const;
+
+export const getUpdateAdminBrowserPushSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminBrowserPushSettings>>, TError,UpdateAdminBrowserPushSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminBrowserPushSettings>>, TError,UpdateAdminBrowserPushSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminBrowserPushSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminBrowserPushSettings>>, UpdateAdminBrowserPushSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminBrowserPushSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminBrowserPushSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminBrowserPushSettings>>>
+    export type UpdateAdminBrowserPushSettingsMutationBody = BodyType<UpdateBrowserPushSettings>
+    export type UpdateAdminBrowserPushSettingsMutationError = ErrorType<unknown>
+    export type UpdateAdminBrowserPushSettingsMutationVariables = {data: BodyType<UpdateBrowserPushSettings>}
+
+    export const useUpdateAdminBrowserPushSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminBrowserPushSettings>>, TError,UpdateAdminBrowserPushSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminBrowserPushSettings>>,
+        TError,
+        UpdateAdminBrowserPushSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminBrowserPushSettingsMutationOptions(options), queryClient);
+    }
+
+export const getInitializeAdminBrowserPushUrl = () => {
+
+
+
+
+  return `/api/admin/browser-push/initialize`
+}
+
+export const initializeAdminBrowserPush = async ( options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushSettings> => {
+
+  return customFetch<BrowserPushSettings>(getInitializeAdminBrowserPushUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInitializeAdminBrowserPushMutationKey = () => ['initializeAdminBrowserPush'] as const;
+
+export const getInitializeAdminBrowserPushMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof initializeAdminBrowserPush>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof initializeAdminBrowserPush>>, TError,void, TContext> => {
+
+const mutationKey = getInitializeAdminBrowserPushMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof initializeAdminBrowserPush>>, void> = () => {
+
+
+          return  initializeAdminBrowserPush(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InitializeAdminBrowserPushMutationResult = NonNullable<Awaited<ReturnType<typeof initializeAdminBrowserPush>>>
+
+    export type InitializeAdminBrowserPushMutationError = ErrorType<unknown>
+
+
+    export const useInitializeAdminBrowserPush = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof initializeAdminBrowserPush>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof initializeAdminBrowserPush>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getInitializeAdminBrowserPushMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminBrowserPushAnalyticsUrl = () => {
+
+
+
+
+  return `/api/admin/browser-push/analytics`
+}
+
+export const getAdminBrowserPushAnalytics = async ( options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushAnalytics> => {
+
+  return customFetch<BrowserPushAnalytics>(getGetAdminBrowserPushAnalyticsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminBrowserPushAnalyticsQueryKey = () => {
+    return [
+    `/api/admin/browser-push/analytics`
+    ] as const;
+    }
+
+
+export const getGetAdminBrowserPushAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminBrowserPushAnalyticsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>> = ({ signal }) => getAdminBrowserPushAnalytics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminBrowserPushAnalyticsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>>
+export type GetAdminBrowserPushAnalyticsQueryError = ErrorType<unknown>
+
+
+export function useGetAdminBrowserPushAnalytics<TData = Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBrowserPushAnalytics<TData = Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBrowserPushAnalytics<TData = Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdminBrowserPushAnalytics<TData = Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminBrowserPushAnalyticsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAdminBrowserPushNotificationsUrl = (params?: ListAdminBrowserPushNotificationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/browser-push/notifications?${stringifiedParams}` : `/api/admin/browser-push/notifications`
+}
+
+export const listAdminBrowserPushNotifications = async (params?: ListAdminBrowserPushNotificationsParams, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushNotificationList> => {
+
+  return customFetch<BrowserPushNotificationList>(getListAdminBrowserPushNotificationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminBrowserPushNotificationsQueryKey = (params?: ListAdminBrowserPushNotificationsParams,) => {
+    return [
+    `/api/admin/browser-push/notifications`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminBrowserPushNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError = ErrorType<unknown>>(params?: ListAdminBrowserPushNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminBrowserPushNotificationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>> = ({ signal }) => listAdminBrowserPushNotifications(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminBrowserPushNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>>
+export type ListAdminBrowserPushNotificationsQueryError = ErrorType<unknown>
+
+
+export function useListAdminBrowserPushNotifications<TData = Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListAdminBrowserPushNotificationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminBrowserPushNotifications<TData = Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError = ErrorType<unknown>>(
+ params?: ListAdminBrowserPushNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminBrowserPushNotifications<TData = Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError = ErrorType<unknown>>(
+ params?: ListAdminBrowserPushNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListAdminBrowserPushNotifications<TData = Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError = ErrorType<unknown>>(
+ params?: ListAdminBrowserPushNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminBrowserPushNotificationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminBrowserPushNotificationUrl = () => {
+
+
+
+
+  return `/api/admin/browser-push/notifications`
+}
+
+export const createAdminBrowserPushNotification = async (browserPushNotificationWrite: BrowserPushNotificationWrite, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushNotification> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushNotification>(getCreateAdminBrowserPushNotificationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushNotificationWrite)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminBrowserPushNotificationMutationKey = () => ['createAdminBrowserPushNotification'] as const;
+
+export const getCreateAdminBrowserPushNotificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminBrowserPushNotification>>, TError,CreateAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminBrowserPushNotification>>, TError,CreateAdminBrowserPushNotificationMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminBrowserPushNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminBrowserPushNotification>>, CreateAdminBrowserPushNotificationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminBrowserPushNotification(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminBrowserPushNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminBrowserPushNotification>>>
+    export type CreateAdminBrowserPushNotificationMutationBody = BodyType<BrowserPushNotificationWrite>
+    export type CreateAdminBrowserPushNotificationMutationError = ErrorType<unknown>
+    export type CreateAdminBrowserPushNotificationMutationVariables = {data: BodyType<BrowserPushNotificationWrite>}
+
+    export const useCreateAdminBrowserPushNotification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminBrowserPushNotification>>, TError,CreateAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminBrowserPushNotification>>,
+        TError,
+        CreateAdminBrowserPushNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminBrowserPushNotificationMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminBrowserPushNotificationUrl = (notificationId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/notifications/${notificationId}`
+}
+
+export const getAdminBrowserPushNotification = async (notificationId: string, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushNotification> => {
+
+  return customFetch<BrowserPushNotification>(getGetAdminBrowserPushNotificationUrl(notificationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminBrowserPushNotificationQueryKey = (notificationId: string,) => {
+    return [
+    `/api/admin/browser-push/notifications/${notificationId}`
+    ] as const;
+    }
+
+
+export const getGetAdminBrowserPushNotificationQueryOptions = <TData = Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError = ErrorType<unknown>>(notificationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminBrowserPushNotificationQueryKey(notificationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminBrowserPushNotification>>> = ({ signal }) => getAdminBrowserPushNotification(notificationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: notificationId !== null && notificationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminBrowserPushNotificationQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminBrowserPushNotification>>>
+export type GetAdminBrowserPushNotificationQueryError = ErrorType<unknown>
+
+
+export function useGetAdminBrowserPushNotification<TData = Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError = ErrorType<unknown>>(
+ notificationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBrowserPushNotification>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBrowserPushNotification>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBrowserPushNotification<TData = Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError = ErrorType<unknown>>(
+ notificationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBrowserPushNotification>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBrowserPushNotification>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBrowserPushNotification<TData = Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError = ErrorType<unknown>>(
+ notificationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdminBrowserPushNotification<TData = Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError = ErrorType<unknown>>(
+ notificationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushNotification>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminBrowserPushNotificationQueryOptions(notificationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminBrowserPushNotificationUrl = (notificationId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/notifications/${notificationId}`
+}
+
+export const updateAdminBrowserPushNotification = async (notificationId: string,
+    browserPushNotificationUpdate: BrowserPushNotificationUpdate, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushNotification> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushNotification>(getUpdateAdminBrowserPushNotificationUrl(notificationId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushNotificationUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminBrowserPushNotificationMutationKey = () => ['updateAdminBrowserPushNotification'] as const;
+
+export const getUpdateAdminBrowserPushNotificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminBrowserPushNotification>>, TError,UpdateAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminBrowserPushNotification>>, TError,UpdateAdminBrowserPushNotificationMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminBrowserPushNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminBrowserPushNotification>>, UpdateAdminBrowserPushNotificationMutationVariables> = (props) => {
+          const {notificationId,data} = props ?? {};
+
+          return  updateAdminBrowserPushNotification(notificationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminBrowserPushNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminBrowserPushNotification>>>
+    export type UpdateAdminBrowserPushNotificationMutationBody = BodyType<BrowserPushNotificationUpdate>
+    export type UpdateAdminBrowserPushNotificationMutationError = ErrorType<unknown>
+    export type UpdateAdminBrowserPushNotificationMutationVariables = {notificationId: string;data: BodyType<BrowserPushNotificationUpdate>}
+
+    export const useUpdateAdminBrowserPushNotification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminBrowserPushNotification>>, TError,UpdateAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminBrowserPushNotification>>,
+        TError,
+        UpdateAdminBrowserPushNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminBrowserPushNotificationMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminBrowserPushNotificationUrl = (notificationId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/notifications/${notificationId}`
+}
+
+export const deleteAdminBrowserPushNotification = async (notificationId: string,
+    browserPushVersion: BrowserPushVersion, options?: Parameters<typeof customFetch>[1]): Promise<DeleteAdminBrowserPushNotification200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DeleteAdminBrowserPushNotification200>(getDeleteAdminBrowserPushNotificationUrl(notificationId),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushVersion)
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminBrowserPushNotificationMutationKey = () => ['deleteAdminBrowserPushNotification'] as const;
+
+export const getDeleteAdminBrowserPushNotificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBrowserPushNotification>>, TError,DeleteAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBrowserPushNotification>>, TError,DeleteAdminBrowserPushNotificationMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminBrowserPushNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminBrowserPushNotification>>, DeleteAdminBrowserPushNotificationMutationVariables> = (props) => {
+          const {notificationId,data} = props ?? {};
+
+          return  deleteAdminBrowserPushNotification(notificationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminBrowserPushNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminBrowserPushNotification>>>
+    export type DeleteAdminBrowserPushNotificationMutationBody = BodyType<BrowserPushVersion>
+    export type DeleteAdminBrowserPushNotificationMutationError = ErrorType<unknown>
+    export type DeleteAdminBrowserPushNotificationMutationVariables = {notificationId: string;data: BodyType<BrowserPushVersion>}
+
+    export const useDeleteAdminBrowserPushNotification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBrowserPushNotification>>, TError,DeleteAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminBrowserPushNotification>>,
+        TError,
+        DeleteAdminBrowserPushNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminBrowserPushNotificationMutationOptions(options), queryClient);
+    }
+
+export const getSendAdminBrowserPushNotificationUrl = (notificationId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/notifications/${notificationId}/send`
+}
+
+export const sendAdminBrowserPushNotification = async (notificationId: string,
+    browserPushVersion: BrowserPushVersion, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushNotification> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushNotification>(getSendAdminBrowserPushNotificationUrl(notificationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushVersion)
+  }
+);}
+
+
+
+
+
+export const getSendAdminBrowserPushNotificationMutationKey = () => ['sendAdminBrowserPushNotification'] as const;
+
+export const getSendAdminBrowserPushNotificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAdminBrowserPushNotification>>, TError,SendAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendAdminBrowserPushNotification>>, TError,SendAdminBrowserPushNotificationMutationVariables, TContext> => {
+
+const mutationKey = getSendAdminBrowserPushNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendAdminBrowserPushNotification>>, SendAdminBrowserPushNotificationMutationVariables> = (props) => {
+          const {notificationId,data} = props ?? {};
+
+          return  sendAdminBrowserPushNotification(notificationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendAdminBrowserPushNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof sendAdminBrowserPushNotification>>>
+    export type SendAdminBrowserPushNotificationMutationBody = BodyType<BrowserPushVersion>
+    export type SendAdminBrowserPushNotificationMutationError = ErrorType<unknown>
+    export type SendAdminBrowserPushNotificationMutationVariables = {notificationId: string;data: BodyType<BrowserPushVersion>}
+
+    export const useSendAdminBrowserPushNotification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAdminBrowserPushNotification>>, TError,SendAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendAdminBrowserPushNotification>>,
+        TError,
+        SendAdminBrowserPushNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendAdminBrowserPushNotificationMutationOptions(options), queryClient);
+    }
+
+export const getListAdminBrowserPushDeliveriesUrl = (notificationId: string,
+    params?: ListAdminBrowserPushDeliveriesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/browser-push/notifications/${notificationId}/deliveries?${stringifiedParams}` : `/api/admin/browser-push/notifications/${notificationId}/deliveries`
+}
+
+export const listAdminBrowserPushDeliveries = async (notificationId: string,
+    params?: ListAdminBrowserPushDeliveriesParams, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushDeliveryList> => {
+
+  return customFetch<BrowserPushDeliveryList>(getListAdminBrowserPushDeliveriesUrl(notificationId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminBrowserPushDeliveriesQueryKey = (notificationId: string,
+    params?: ListAdminBrowserPushDeliveriesParams,) => {
+    return [
+    `/api/admin/browser-push/notifications/${notificationId}/deliveries`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminBrowserPushDeliveriesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError = ErrorType<unknown>>(notificationId: string,
+    params?: ListAdminBrowserPushDeliveriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminBrowserPushDeliveriesQueryKey(notificationId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>> = ({ signal }) => listAdminBrowserPushDeliveries(notificationId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: notificationId !== null && notificationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminBrowserPushDeliveriesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>>
+export type ListAdminBrowserPushDeliveriesQueryError = ErrorType<unknown>
+
+
+export function useListAdminBrowserPushDeliveries<TData = Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError = ErrorType<unknown>>(
+ notificationId: string,
+    params: undefined |  ListAdminBrowserPushDeliveriesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminBrowserPushDeliveries<TData = Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError = ErrorType<unknown>>(
+ notificationId: string,
+    params?: ListAdminBrowserPushDeliveriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminBrowserPushDeliveries<TData = Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError = ErrorType<unknown>>(
+ notificationId: string,
+    params?: ListAdminBrowserPushDeliveriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListAdminBrowserPushDeliveries<TData = Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError = ErrorType<unknown>>(
+ notificationId: string,
+    params?: ListAdminBrowserPushDeliveriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushDeliveries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminBrowserPushDeliveriesQueryOptions(notificationId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestAdminBrowserPushMediaUploadUrl = (notificationId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/notifications/${notificationId}/media`
+}
+
+export const requestAdminBrowserPushMediaUpload = async (notificationId: string,
+    browserPushUploadRequest: BrowserPushUploadRequest, options?: Parameters<typeof customFetch>[1]): Promise<RequestAdminBrowserPushMediaUpload200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RequestAdminBrowserPushMediaUpload200>(getRequestAdminBrowserPushMediaUploadUrl(notificationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushUploadRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestAdminBrowserPushMediaUploadMutationKey = () => ['requestAdminBrowserPushMediaUpload'] as const;
+
+export const getRequestAdminBrowserPushMediaUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdminBrowserPushMediaUpload>>, TError,RequestAdminBrowserPushMediaUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestAdminBrowserPushMediaUpload>>, TError,RequestAdminBrowserPushMediaUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestAdminBrowserPushMediaUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestAdminBrowserPushMediaUpload>>, RequestAdminBrowserPushMediaUploadMutationVariables> = (props) => {
+          const {notificationId,data} = props ?? {};
+
+          return  requestAdminBrowserPushMediaUpload(notificationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestAdminBrowserPushMediaUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestAdminBrowserPushMediaUpload>>>
+    export type RequestAdminBrowserPushMediaUploadMutationBody = BodyType<BrowserPushUploadRequest>
+    export type RequestAdminBrowserPushMediaUploadMutationError = ErrorType<unknown>
+    export type RequestAdminBrowserPushMediaUploadMutationVariables = {notificationId: string;data: BodyType<BrowserPushUploadRequest>}
+
+    export const useRequestAdminBrowserPushMediaUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdminBrowserPushMediaUpload>>, TError,RequestAdminBrowserPushMediaUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestAdminBrowserPushMediaUpload>>,
+        TError,
+        RequestAdminBrowserPushMediaUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestAdminBrowserPushMediaUploadMutationOptions(options), queryClient);
+    }
+
+export const getConfirmAdminBrowserPushMediaUploadUrl = (mediaId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/media/${mediaId}/confirm`
+}
+
+export const confirmAdminBrowserPushMediaUpload = async (mediaId: string, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushMedia> => {
+
+  return customFetch<BrowserPushMedia>(getConfirmAdminBrowserPushMediaUploadUrl(mediaId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getConfirmAdminBrowserPushMediaUploadMutationKey = () => ['confirmAdminBrowserPushMediaUpload'] as const;
+
+export const getConfirmAdminBrowserPushMediaUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAdminBrowserPushMediaUpload>>, TError,ConfirmAdminBrowserPushMediaUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmAdminBrowserPushMediaUpload>>, TError,ConfirmAdminBrowserPushMediaUploadMutationVariables, TContext> => {
+
+const mutationKey = getConfirmAdminBrowserPushMediaUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmAdminBrowserPushMediaUpload>>, ConfirmAdminBrowserPushMediaUploadMutationVariables> = (props) => {
+          const {mediaId} = props ?? {};
+
+          return  confirmAdminBrowserPushMediaUpload(mediaId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmAdminBrowserPushMediaUploadMutationResult = NonNullable<Awaited<ReturnType<typeof confirmAdminBrowserPushMediaUpload>>>
+
+    export type ConfirmAdminBrowserPushMediaUploadMutationError = ErrorType<unknown>
+    export type ConfirmAdminBrowserPushMediaUploadMutationVariables = {mediaId: string}
+
+    export const useConfirmAdminBrowserPushMediaUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAdminBrowserPushMediaUpload>>, TError,ConfirmAdminBrowserPushMediaUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmAdminBrowserPushMediaUpload>>,
+        TError,
+        ConfirmAdminBrowserPushMediaUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmAdminBrowserPushMediaUploadMutationOptions(options), queryClient);
+    }
+
+export const getListPublicBlogPostsUrl = (params?: ListPublicBlogPostsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/blog/posts?${stringifiedParams}` : `/api/blog/posts`
+}
+
+export const listPublicBlogPosts = async (params?: ListPublicBlogPostsParams, options?: Parameters<typeof customFetch>[1]): Promise<BlogPage> => {
+
+  return customFetch<BlogPage>(getListPublicBlogPostsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPublicBlogPostsQueryKey = (params?: ListPublicBlogPostsParams,) => {
+    return [
+    `/api/blog/posts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListPublicBlogPostsQueryOptions = <TData = Awaited<ReturnType<typeof listPublicBlogPosts>>, TError = ErrorType<unknown>>(params?: ListPublicBlogPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublicBlogPostsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublicBlogPosts>>> = ({ signal }) => listPublicBlogPosts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogPosts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPublicBlogPostsQueryResult = NonNullable<Awaited<ReturnType<typeof listPublicBlogPosts>>>
+export type ListPublicBlogPostsQueryError = ErrorType<unknown>
+
+
+export function useListPublicBlogPosts<TData = Awaited<ReturnType<typeof listPublicBlogPosts>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListPublicBlogPostsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogPosts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicBlogPosts>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicBlogPosts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicBlogPosts<TData = Awaited<ReturnType<typeof listPublicBlogPosts>>, TError = ErrorType<unknown>>(
+ params?: ListPublicBlogPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogPosts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicBlogPosts>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicBlogPosts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicBlogPosts<TData = Awaited<ReturnType<typeof listPublicBlogPosts>>, TError = ErrorType<unknown>>(
+ params?: ListPublicBlogPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListPublicBlogPosts<TData = Awaited<ReturnType<typeof listPublicBlogPosts>>, TError = ErrorType<unknown>>(
+ params?: ListPublicBlogPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPublicBlogPostsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPublicBlogPostUrl = (slug: string,) => {
+
+
+
+
+  return `/api/blog/posts/${slug}`
+}
+
+export const getPublicBlogPost = async (slug: string, options?: Parameters<typeof customFetch>[1]): Promise<BlogArticle> => {
+
+  return customFetch<BlogArticle>(getGetPublicBlogPostUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicBlogPostQueryKey = (slug: string,) => {
+    return [
+    `/api/blog/posts/${slug}`
+    ] as const;
+    }
+
+
+export const getGetPublicBlogPostQueryOptions = <TData = Awaited<ReturnType<typeof getPublicBlogPost>>, TError = ErrorType<unknown>>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogPost>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicBlogPostQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicBlogPost>>> = ({ signal }) => getPublicBlogPost(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogPost>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicBlogPostQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicBlogPost>>>
+export type GetPublicBlogPostQueryError = ErrorType<unknown>
+
+
+export function useGetPublicBlogPost<TData = Awaited<ReturnType<typeof getPublicBlogPost>>, TError = ErrorType<unknown>>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogPost>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicBlogPost>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicBlogPost>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicBlogPost<TData = Awaited<ReturnType<typeof getPublicBlogPost>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogPost>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicBlogPost>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicBlogPost>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicBlogPost<TData = Awaited<ReturnType<typeof getPublicBlogPost>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogPost>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPublicBlogPost<TData = Awaited<ReturnType<typeof getPublicBlogPost>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogPost>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicBlogPostQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListPublicBlogCategoriesUrl = () => {
+
+
+
+
+  return `/api/blog/categories`
+}
+
+export const listPublicBlogCategories = async ( options?: Parameters<typeof customFetch>[1]): Promise<BlogCategory[]> => {
+
+  return customFetch<BlogCategory[]>(getListPublicBlogCategoriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPublicBlogCategoriesQueryKey = () => {
+    return [
+    `/api/blog/categories`
+    ] as const;
+    }
+
+
+export const getListPublicBlogCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof listPublicBlogCategories>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublicBlogCategoriesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublicBlogCategories>>> = ({ signal }) => listPublicBlogCategories({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPublicBlogCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof listPublicBlogCategories>>>
+export type ListPublicBlogCategoriesQueryError = ErrorType<unknown>
+
+
+export function useListPublicBlogCategories<TData = Awaited<ReturnType<typeof listPublicBlogCategories>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogCategories>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicBlogCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicBlogCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicBlogCategories<TData = Awaited<ReturnType<typeof listPublicBlogCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogCategories>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicBlogCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicBlogCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicBlogCategories<TData = Awaited<ReturnType<typeof listPublicBlogCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListPublicBlogCategories<TData = Awaited<ReturnType<typeof listPublicBlogCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicBlogCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPublicBlogCategoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPublicBlogMediaUrl = (mediaId: string,) => {
+
+
+
+
+  return `/api/blog/media/${mediaId}`
+}
+
+/**
+ * Streams a verified image. Unpublished post images require an authorized Admin session.
+ */
+export const getPublicBlogMedia = async (mediaId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetPublicBlogMediaUrl(mediaId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicBlogMediaQueryKey = (mediaId: string,) => {
+    return [
+    `/api/blog/media/${mediaId}`
+    ] as const;
+    }
+
+
+export const getGetPublicBlogMediaQueryOptions = <TData = Awaited<ReturnType<typeof getPublicBlogMedia>>, TError = ErrorType<unknown>>(mediaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicBlogMediaQueryKey(mediaId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicBlogMedia>>> = ({ signal }) => getPublicBlogMedia(mediaId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: mediaId !== null && mediaId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogMedia>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicBlogMediaQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicBlogMedia>>>
+export type GetPublicBlogMediaQueryError = ErrorType<unknown>
+
+
+export function useGetPublicBlogMedia<TData = Awaited<ReturnType<typeof getPublicBlogMedia>>, TError = ErrorType<unknown>>(
+ mediaId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogMedia>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicBlogMedia>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicBlogMedia>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicBlogMedia<TData = Awaited<ReturnType<typeof getPublicBlogMedia>>, TError = ErrorType<unknown>>(
+ mediaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogMedia>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicBlogMedia>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicBlogMedia>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicBlogMedia<TData = Awaited<ReturnType<typeof getPublicBlogMedia>>, TError = ErrorType<unknown>>(
+ mediaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPublicBlogMedia<TData = Awaited<ReturnType<typeof getPublicBlogMedia>>, TError = ErrorType<unknown>>(
+ mediaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicBlogMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicBlogMediaQueryOptions(mediaId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAdminBlogPostsUrl = (params?: ListAdminBlogPostsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/blog/posts?${stringifiedParams}` : `/api/admin/blog/posts`
+}
+
+export const listAdminBlogPosts = async (params?: ListAdminBlogPostsParams, options?: Parameters<typeof customFetch>[1]): Promise<BlogPage> => {
+
+  return customFetch<BlogPage>(getListAdminBlogPostsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminBlogPostsQueryKey = (params?: ListAdminBlogPostsParams,) => {
+    return [
+    `/api/admin/blog/posts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminBlogPostsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminBlogPosts>>, TError = ErrorType<unknown>>(params?: ListAdminBlogPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminBlogPostsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminBlogPosts>>> = ({ signal }) => listAdminBlogPosts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogPosts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminBlogPostsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminBlogPosts>>>
+export type ListAdminBlogPostsQueryError = ErrorType<unknown>
+
+
+export function useListAdminBlogPosts<TData = Awaited<ReturnType<typeof listAdminBlogPosts>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListAdminBlogPostsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogPosts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminBlogPosts>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminBlogPosts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminBlogPosts<TData = Awaited<ReturnType<typeof listAdminBlogPosts>>, TError = ErrorType<unknown>>(
+ params?: ListAdminBlogPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogPosts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminBlogPosts>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminBlogPosts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminBlogPosts<TData = Awaited<ReturnType<typeof listAdminBlogPosts>>, TError = ErrorType<unknown>>(
+ params?: ListAdminBlogPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListAdminBlogPosts<TData = Awaited<ReturnType<typeof listAdminBlogPosts>>, TError = ErrorType<unknown>>(
+ params?: ListAdminBlogPostsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminBlogPostsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminBlogPostUrl = () => {
+
+
+
+
+  return `/api/admin/blog/posts`
+}
+
+export const createAdminBlogPost = async (blogPostInput: BlogPostInput, options?: Parameters<typeof customFetch>[1]): Promise<BlogPostDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BlogPostDetail>(getCreateAdminBlogPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(blogPostInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminBlogPostMutationKey = () => ['createAdminBlogPost'] as const;
+
+export const getCreateAdminBlogPostMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminBlogPost>>, TError,CreateAdminBlogPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminBlogPost>>, TError,CreateAdminBlogPostMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminBlogPostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminBlogPost>>, CreateAdminBlogPostMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminBlogPost(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminBlogPostMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminBlogPost>>>
+    export type CreateAdminBlogPostMutationBody = BodyType<BlogPostInput>
+    export type CreateAdminBlogPostMutationError = ErrorType<unknown>
+    export type CreateAdminBlogPostMutationVariables = {data: BodyType<BlogPostInput>}
+
+    export const useCreateAdminBlogPost = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminBlogPost>>, TError,CreateAdminBlogPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminBlogPost>>,
+        TError,
+        CreateAdminBlogPostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminBlogPostMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminBlogPostUrl = (postId: string,) => {
+
+
+
+
+  return `/api/admin/blog/posts/${postId}`
+}
+
+export const getAdminBlogPost = async (postId: string, options?: Parameters<typeof customFetch>[1]): Promise<BlogPostDetail> => {
+
+  return customFetch<BlogPostDetail>(getGetAdminBlogPostUrl(postId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminBlogPostQueryKey = (postId: string,) => {
+    return [
+    `/api/admin/blog/posts/${postId}`
+    ] as const;
+    }
+
+
+export const getGetAdminBlogPostQueryOptions = <TData = Awaited<ReturnType<typeof getAdminBlogPost>>, TError = ErrorType<unknown>>(postId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPost>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminBlogPostQueryKey(postId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminBlogPost>>> = ({ signal }) => getAdminBlogPost(postId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: postId !== null && postId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPost>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminBlogPostQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminBlogPost>>>
+export type GetAdminBlogPostQueryError = ErrorType<unknown>
+
+
+export function useGetAdminBlogPost<TData = Awaited<ReturnType<typeof getAdminBlogPost>>, TError = ErrorType<unknown>>(
+ postId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPost>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBlogPost>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBlogPost>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBlogPost<TData = Awaited<ReturnType<typeof getAdminBlogPost>>, TError = ErrorType<unknown>>(
+ postId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPost>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBlogPost>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBlogPost>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBlogPost<TData = Awaited<ReturnType<typeof getAdminBlogPost>>, TError = ErrorType<unknown>>(
+ postId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPost>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdminBlogPost<TData = Awaited<ReturnType<typeof getAdminBlogPost>>, TError = ErrorType<unknown>>(
+ postId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPost>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminBlogPostQueryOptions(postId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminBlogPostUrl = (postId: string,) => {
+
+
+
+
+  return `/api/admin/blog/posts/${postId}`
+}
+
+export const updateAdminBlogPost = async (postId: string,
+    blogPostInput: BlogPostInput, options?: Parameters<typeof customFetch>[1]): Promise<BlogPostDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BlogPostDetail>(getUpdateAdminBlogPostUrl(postId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(blogPostInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminBlogPostMutationKey = () => ['updateAdminBlogPost'] as const;
+
+export const getUpdateAdminBlogPostMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminBlogPost>>, TError,UpdateAdminBlogPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminBlogPost>>, TError,UpdateAdminBlogPostMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminBlogPostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminBlogPost>>, UpdateAdminBlogPostMutationVariables> = (props) => {
+          const {postId,data} = props ?? {};
+
+          return  updateAdminBlogPost(postId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminBlogPostMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminBlogPost>>>
+    export type UpdateAdminBlogPostMutationBody = BodyType<BlogPostInput>
+    export type UpdateAdminBlogPostMutationError = ErrorType<unknown>
+    export type UpdateAdminBlogPostMutationVariables = {postId: string;data: BodyType<BlogPostInput>}
+
+    export const useUpdateAdminBlogPost = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminBlogPost>>, TError,UpdateAdminBlogPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminBlogPost>>,
+        TError,
+        UpdateAdminBlogPostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminBlogPostMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminBlogPostUrl = (postId: string,) => {
+
+
+
+
+  return `/api/admin/blog/posts/${postId}`
+}
+
+export const deleteAdminBlogPost = async (postId: string,
+    blogDeleteInput: BlogDeleteInput, options?: Parameters<typeof customFetch>[1]): Promise<DeleteAdminBlogPost200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DeleteAdminBlogPost200>(getDeleteAdminBlogPostUrl(postId),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(blogDeleteInput)
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminBlogPostMutationKey = () => ['deleteAdminBlogPost'] as const;
+
+export const getDeleteAdminBlogPostMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBlogPost>>, TError,DeleteAdminBlogPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBlogPost>>, TError,DeleteAdminBlogPostMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminBlogPostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminBlogPost>>, DeleteAdminBlogPostMutationVariables> = (props) => {
+          const {postId,data} = props ?? {};
+
+          return  deleteAdminBlogPost(postId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminBlogPostMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminBlogPost>>>
+    export type DeleteAdminBlogPostMutationBody = BodyType<BlogDeleteInput>
+    export type DeleteAdminBlogPostMutationError = ErrorType<unknown>
+    export type DeleteAdminBlogPostMutationVariables = {postId: string;data: BodyType<BlogDeleteInput>}
+
+    export const useDeleteAdminBlogPost = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBlogPost>>, TError,DeleteAdminBlogPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminBlogPost>>,
+        TError,
+        DeleteAdminBlogPostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminBlogPostMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminBlogPreviewUrl = (postId: string,) => {
+
+
+
+
+  return `/api/admin/blog/posts/${postId}/preview`
+}
+
+export const getAdminBlogPreview = async (postId: string, options?: Parameters<typeof customFetch>[1]): Promise<GetAdminBlogPreview200> => {
+
+  return customFetch<GetAdminBlogPreview200>(getGetAdminBlogPreviewUrl(postId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminBlogPreviewQueryKey = (postId: string,) => {
+    return [
+    `/api/admin/blog/posts/${postId}/preview`
+    ] as const;
+    }
+
+
+export const getGetAdminBlogPreviewQueryOptions = <TData = Awaited<ReturnType<typeof getAdminBlogPreview>>, TError = ErrorType<unknown>>(postId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminBlogPreviewQueryKey(postId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminBlogPreview>>> = ({ signal }) => getAdminBlogPreview(postId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: postId !== null && postId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPreview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminBlogPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminBlogPreview>>>
+export type GetAdminBlogPreviewQueryError = ErrorType<unknown>
+
+
+export function useGetAdminBlogPreview<TData = Awaited<ReturnType<typeof getAdminBlogPreview>>, TError = ErrorType<unknown>>(
+ postId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPreview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBlogPreview>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBlogPreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBlogPreview<TData = Awaited<ReturnType<typeof getAdminBlogPreview>>, TError = ErrorType<unknown>>(
+ postId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPreview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBlogPreview>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBlogPreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBlogPreview<TData = Awaited<ReturnType<typeof getAdminBlogPreview>>, TError = ErrorType<unknown>>(
+ postId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdminBlogPreview<TData = Awaited<ReturnType<typeof getAdminBlogPreview>>, TError = ErrorType<unknown>>(
+ postId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogPreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminBlogPreviewQueryOptions(postId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestAdminBlogMediaUploadUrl = (postId: string,) => {
+
+
+
+
+  return `/api/admin/blog/posts/${postId}/media`
+}
+
+export const requestAdminBlogMediaUpload = async (postId: string,
+    blogUploadInput: BlogUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<RequestAdminBlogMediaUpload201> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RequestAdminBlogMediaUpload201>(getRequestAdminBlogMediaUploadUrl(postId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(blogUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestAdminBlogMediaUploadMutationKey = () => ['requestAdminBlogMediaUpload'] as const;
+
+export const getRequestAdminBlogMediaUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdminBlogMediaUpload>>, TError,RequestAdminBlogMediaUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestAdminBlogMediaUpload>>, TError,RequestAdminBlogMediaUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestAdminBlogMediaUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestAdminBlogMediaUpload>>, RequestAdminBlogMediaUploadMutationVariables> = (props) => {
+          const {postId,data} = props ?? {};
+
+          return  requestAdminBlogMediaUpload(postId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestAdminBlogMediaUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestAdminBlogMediaUpload>>>
+    export type RequestAdminBlogMediaUploadMutationBody = BodyType<BlogUploadInput>
+    export type RequestAdminBlogMediaUploadMutationError = ErrorType<unknown>
+    export type RequestAdminBlogMediaUploadMutationVariables = {postId: string;data: BodyType<BlogUploadInput>}
+
+    export const useRequestAdminBlogMediaUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdminBlogMediaUpload>>, TError,RequestAdminBlogMediaUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestAdminBlogMediaUpload>>,
+        TError,
+        RequestAdminBlogMediaUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestAdminBlogMediaUploadMutationOptions(options), queryClient);
+    }
+
+export const getConfirmAdminBlogMediaUrl = (mediaId: string,) => {
+
+
+
+
+  return `/api/admin/blog/media/${mediaId}/confirm`
+}
+
+export const confirmAdminBlogMedia = async (mediaId: string, options?: Parameters<typeof customFetch>[1]): Promise<BlogMedia> => {
+
+  return customFetch<BlogMedia>(getConfirmAdminBlogMediaUrl(mediaId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getConfirmAdminBlogMediaMutationKey = () => ['confirmAdminBlogMedia'] as const;
+
+export const getConfirmAdminBlogMediaMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAdminBlogMedia>>, TError,ConfirmAdminBlogMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmAdminBlogMedia>>, TError,ConfirmAdminBlogMediaMutationVariables, TContext> => {
+
+const mutationKey = getConfirmAdminBlogMediaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmAdminBlogMedia>>, ConfirmAdminBlogMediaMutationVariables> = (props) => {
+          const {mediaId} = props ?? {};
+
+          return  confirmAdminBlogMedia(mediaId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmAdminBlogMediaMutationResult = NonNullable<Awaited<ReturnType<typeof confirmAdminBlogMedia>>>
+
+    export type ConfirmAdminBlogMediaMutationError = ErrorType<unknown>
+    export type ConfirmAdminBlogMediaMutationVariables = {mediaId: string}
+
+    export const useConfirmAdminBlogMedia = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAdminBlogMedia>>, TError,ConfirmAdminBlogMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmAdminBlogMedia>>,
+        TError,
+        ConfirmAdminBlogMediaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmAdminBlogMediaMutationOptions(options), queryClient);
+    }
+
+export const getListAdminBlogCategoriesUrl = () => {
+
+
+
+
+  return `/api/admin/blog/categories`
+}
+
+export const listAdminBlogCategories = async ( options?: Parameters<typeof customFetch>[1]): Promise<BlogCategory[]> => {
+
+  return customFetch<BlogCategory[]>(getListAdminBlogCategoriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminBlogCategoriesQueryKey = () => {
+    return [
+    `/api/admin/blog/categories`
+    ] as const;
+    }
+
+
+export const getListAdminBlogCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminBlogCategories>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminBlogCategoriesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminBlogCategories>>> = ({ signal }) => listAdminBlogCategories({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminBlogCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminBlogCategories>>>
+export type ListAdminBlogCategoriesQueryError = ErrorType<unknown>
+
+
+export function useListAdminBlogCategories<TData = Awaited<ReturnType<typeof listAdminBlogCategories>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogCategories>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminBlogCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminBlogCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminBlogCategories<TData = Awaited<ReturnType<typeof listAdminBlogCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogCategories>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminBlogCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminBlogCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminBlogCategories<TData = Awaited<ReturnType<typeof listAdminBlogCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListAdminBlogCategories<TData = Awaited<ReturnType<typeof listAdminBlogCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBlogCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminBlogCategoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminBlogCategoryUrl = () => {
+
+
+
+
+  return `/api/admin/blog/categories`
+}
+
+export const createAdminBlogCategory = async (blogCategoryInput: BlogCategoryInput, options?: Parameters<typeof customFetch>[1]): Promise<BlogCategory> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BlogCategory>(getCreateAdminBlogCategoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(blogCategoryInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminBlogCategoryMutationKey = () => ['createAdminBlogCategory'] as const;
+
+export const getCreateAdminBlogCategoryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminBlogCategory>>, TError,CreateAdminBlogCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminBlogCategory>>, TError,CreateAdminBlogCategoryMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminBlogCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminBlogCategory>>, CreateAdminBlogCategoryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminBlogCategory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminBlogCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminBlogCategory>>>
+    export type CreateAdminBlogCategoryMutationBody = BodyType<BlogCategoryInput>
+    export type CreateAdminBlogCategoryMutationError = ErrorType<unknown>
+    export type CreateAdminBlogCategoryMutationVariables = {data: BodyType<BlogCategoryInput>}
+
+    export const useCreateAdminBlogCategory = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminBlogCategory>>, TError,CreateAdminBlogCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminBlogCategory>>,
+        TError,
+        CreateAdminBlogCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminBlogCategoryMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminBlogCategoryUrl = (categoryId: string,) => {
+
+
+
+
+  return `/api/admin/blog/categories/${categoryId}`
+}
+
+export const updateAdminBlogCategory = async (categoryId: string,
+    blogCategoryInput: BlogCategoryInput, options?: Parameters<typeof customFetch>[1]): Promise<BlogCategory> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BlogCategory>(getUpdateAdminBlogCategoryUrl(categoryId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(blogCategoryInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminBlogCategoryMutationKey = () => ['updateAdminBlogCategory'] as const;
+
+export const getUpdateAdminBlogCategoryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminBlogCategory>>, TError,UpdateAdminBlogCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminBlogCategory>>, TError,UpdateAdminBlogCategoryMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminBlogCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminBlogCategory>>, UpdateAdminBlogCategoryMutationVariables> = (props) => {
+          const {categoryId,data} = props ?? {};
+
+          return  updateAdminBlogCategory(categoryId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminBlogCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminBlogCategory>>>
+    export type UpdateAdminBlogCategoryMutationBody = BodyType<BlogCategoryInput>
+    export type UpdateAdminBlogCategoryMutationError = ErrorType<unknown>
+    export type UpdateAdminBlogCategoryMutationVariables = {categoryId: string;data: BodyType<BlogCategoryInput>}
+
+    export const useUpdateAdminBlogCategory = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminBlogCategory>>, TError,UpdateAdminBlogCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminBlogCategory>>,
+        TError,
+        UpdateAdminBlogCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminBlogCategoryMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminBlogCategoryUrl = (categoryId: string,) => {
+
+
+
+
+  return `/api/admin/blog/categories/${categoryId}`
+}
+
+export const deleteAdminBlogCategory = async (categoryId: string, options?: Parameters<typeof customFetch>[1]): Promise<DeleteAdminBlogCategory200> => {
+
+  return customFetch<DeleteAdminBlogCategory200>(getDeleteAdminBlogCategoryUrl(categoryId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminBlogCategoryMutationKey = () => ['deleteAdminBlogCategory'] as const;
+
+export const getDeleteAdminBlogCategoryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBlogCategory>>, TError,DeleteAdminBlogCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBlogCategory>>, TError,DeleteAdminBlogCategoryMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminBlogCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminBlogCategory>>, DeleteAdminBlogCategoryMutationVariables> = (props) => {
+          const {categoryId} = props ?? {};
+
+          return  deleteAdminBlogCategory(categoryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminBlogCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminBlogCategory>>>
+
+    export type DeleteAdminBlogCategoryMutationError = ErrorType<unknown>
+    export type DeleteAdminBlogCategoryMutationVariables = {categoryId: string}
+
+    export const useDeleteAdminBlogCategory = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBlogCategory>>, TError,DeleteAdminBlogCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminBlogCategory>>,
+        TError,
+        DeleteAdminBlogCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminBlogCategoryMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminBlogAnalyticsUrl = () => {
+
+
+
+
+  return `/api/admin/blog/analytics`
+}
+
+export const getAdminBlogAnalytics = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetAdminBlogAnalytics200> => {
+
+  return customFetch<GetAdminBlogAnalytics200>(getGetAdminBlogAnalyticsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminBlogAnalyticsQueryKey = () => {
+    return [
+    `/api/admin/blog/analytics`
+    ] as const;
+    }
+
+
+export const getGetAdminBlogAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminBlogAnalyticsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminBlogAnalytics>>> = ({ signal }) => getAdminBlogAnalytics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminBlogAnalyticsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminBlogAnalytics>>>
+export type GetAdminBlogAnalyticsQueryError = ErrorType<unknown>
+
+
+export function useGetAdminBlogAnalytics<TData = Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBlogAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBlogAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBlogAnalytics<TData = Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBlogAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBlogAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBlogAnalytics<TData = Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdminBlogAnalytics<TData = Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBlogAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminBlogAnalyticsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRecordPlatformVisitUrl = () => {
+
+
+
+
+  return `/api/analytics/visit`
+}
+
+/**
+ * @summary Record a first-party browser visit without storing IP addresses
+ */
+export const recordPlatformVisit = async ( options?: Parameters<typeof customFetch>[1]): Promise<AnalyticsVisitResult> => {
+
+  return customFetch<AnalyticsVisitResult>(getRecordPlatformVisitUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRecordPlatformVisitMutationKey = () => ['recordPlatformVisit'] as const;
+
+export const getRecordPlatformVisitMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordPlatformVisit>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordPlatformVisit>>, TError,void, TContext> => {
+
+const mutationKey = getRecordPlatformVisitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordPlatformVisit>>, void> = () => {
+
+
+          return  recordPlatformVisit(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordPlatformVisitMutationResult = NonNullable<Awaited<ReturnType<typeof recordPlatformVisit>>>
+
+    export type RecordPlatformVisitMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Record a first-party browser visit without storing IP addresses
+ */
+export const useRecordPlatformVisit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordPlatformVisit>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordPlatformVisit>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRecordPlatformVisitMutationOptions(options), queryClient);
+    }
+
+export const getGetPublicPlatformAnalyticsUrl = (params?: GetPublicPlatformAnalyticsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/analytics/platform?${stringifiedParams}` : `/api/analytics/platform`
+}
+
+/**
+ * @summary Aggregate real platform activity without exposing user records
+ */
+export const getPublicPlatformAnalytics = async (params?: GetPublicPlatformAnalyticsParams, options?: Parameters<typeof customFetch>[1]): Promise<PlatformAnalytics> => {
+
+  return customFetch<PlatformAnalytics>(getGetPublicPlatformAnalyticsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicPlatformAnalyticsQueryKey = (params?: GetPublicPlatformAnalyticsParams,) => {
+    return [
+    `/api/analytics/platform`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPublicPlatformAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError = ErrorType<unknown>>(params?: GetPublicPlatformAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicPlatformAnalyticsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicPlatformAnalytics>>> = ({ signal }) => getPublicPlatformAnalytics(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicPlatformAnalyticsQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicPlatformAnalytics>>>
+export type GetPublicPlatformAnalyticsQueryError = ErrorType<unknown>
+
+
+export function useGetPublicPlatformAnalytics<TData = Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetPublicPlatformAnalyticsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicPlatformAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicPlatformAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicPlatformAnalytics<TData = Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError = ErrorType<unknown>>(
+ params?: GetPublicPlatformAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicPlatformAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicPlatformAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicPlatformAnalytics<TData = Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError = ErrorType<unknown>>(
+ params?: GetPublicPlatformAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Aggregate real platform activity without exposing user records
+ */
+
+export function useGetPublicPlatformAnalytics<TData = Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError = ErrorType<unknown>>(
+ params?: GetPublicPlatformAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlatformAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicPlatformAnalyticsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminPlatformAnalyticsUrl = (params?: GetAdminPlatformAnalyticsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/platform-analytics?${stringifiedParams}` : `/api/admin/platform-analytics`
+}
+
+export const getAdminPlatformAnalytics = async (params?: GetAdminPlatformAnalyticsParams, options?: Parameters<typeof customFetch>[1]): Promise<PlatformAnalytics> => {
+
+  return customFetch<PlatformAnalytics>(getGetAdminPlatformAnalyticsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminPlatformAnalyticsQueryKey = (params?: GetAdminPlatformAnalyticsParams,) => {
+    return [
+    `/api/admin/platform-analytics`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAdminPlatformAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError = ErrorType<unknown>>(params?: GetAdminPlatformAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminPlatformAnalyticsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminPlatformAnalytics>>> = ({ signal }) => getAdminPlatformAnalytics(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminPlatformAnalyticsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminPlatformAnalytics>>>
+export type GetAdminPlatformAnalyticsQueryError = ErrorType<unknown>
+
+
+export function useGetAdminPlatformAnalytics<TData = Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetAdminPlatformAnalyticsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminPlatformAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminPlatformAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminPlatformAnalytics<TData = Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError = ErrorType<unknown>>(
+ params?: GetAdminPlatformAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminPlatformAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminPlatformAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminPlatformAnalytics<TData = Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError = ErrorType<unknown>>(
+ params?: GetAdminPlatformAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdminPlatformAnalytics<TData = Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError = ErrorType<unknown>>(
+ params?: GetAdminPlatformAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlatformAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminPlatformAnalyticsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdatePlatformAnalyticsSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/platform-analytics/settings`
+}
+
+export const updatePlatformAnalyticsSettings = async (analyticsSettingsInput: AnalyticsSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<AnalyticsSettingsInput> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AnalyticsSettingsInput>(getUpdatePlatformAnalyticsSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(analyticsSettingsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdatePlatformAnalyticsSettingsMutationKey = () => ['updatePlatformAnalyticsSettings'] as const;
+
+export const getUpdatePlatformAnalyticsSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePlatformAnalyticsSettings>>, TError,UpdatePlatformAnalyticsSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePlatformAnalyticsSettings>>, TError,UpdatePlatformAnalyticsSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePlatformAnalyticsSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePlatformAnalyticsSettings>>, UpdatePlatformAnalyticsSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updatePlatformAnalyticsSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePlatformAnalyticsSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updatePlatformAnalyticsSettings>>>
+    export type UpdatePlatformAnalyticsSettingsMutationBody = BodyType<AnalyticsSettingsInput>
+    export type UpdatePlatformAnalyticsSettingsMutationError = ErrorType<unknown>
+    export type UpdatePlatformAnalyticsSettingsMutationVariables = {data: BodyType<AnalyticsSettingsInput>}
+
+    export const useUpdatePlatformAnalyticsSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePlatformAnalyticsSettings>>, TError,UpdatePlatformAnalyticsSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePlatformAnalyticsSettings>>,
+        TError,
+        UpdatePlatformAnalyticsSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePlatformAnalyticsSettingsMutationOptions(options), queryClient);
+    }
 
 export const getGetBlockchainNetworksUrl = () => {
 

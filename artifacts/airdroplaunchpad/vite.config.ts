@@ -62,6 +62,15 @@ export default defineConfig({
   },
   root: path.resolve(import.meta.dirname),
   build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(import.meta.dirname, 'index.html'),
+        browserPush: path.resolve(import.meta.dirname, 'src/browser-push-entry.ts'),
+      },
+      output: {
+        entryFileNames: (chunk) => chunk.name === 'browserPush' ? 'browser-push.js' : 'assets/[name]-[hash].js',
+      },
+    },
     outDir: path.resolve(import.meta.dirname, 'dist/public'),
     emptyOutDir: true,
   },

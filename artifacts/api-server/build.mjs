@@ -18,6 +18,7 @@ async function buildAll() {
   await esbuild({
     define: {
       __OPENAPI_DOCUMENT__: JSON.stringify(parse(await readFile(path.resolve(artifactDir, "../../lib/api-spec/openapi.yaml"), "utf8"))),
+      __BLOG_PREVIEW_LOGO__: JSON.stringify(`data:image/png;base64,${(await readFile(path.resolve(artifactDir, "../airdroplaunchpad/public/brand/logo-full-colour.png"))).toString("base64")}`),
     },
     entryPoints: [path.resolve(artifactDir, "src/index.ts")],
     platform: "node",

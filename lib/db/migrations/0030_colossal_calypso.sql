@@ -1,0 +1,3 @@
+ALTER TABLE "community_activity_settings" DROP CONSTRAINT "community_activity_settings_duration_valid";--> statement-breakpoint
+UPDATE "community_activity_settings" SET "popup_duration_seconds" = 6 WHERE "popup_duration_seconds" > 6;--> statement-breakpoint
+ALTER TABLE "community_activity_settings" ADD CONSTRAINT "community_activity_settings_duration_valid" CHECK ("community_activity_settings"."popup_duration_seconds" BETWEEN 5 AND 6);

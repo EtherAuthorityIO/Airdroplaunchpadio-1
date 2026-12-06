@@ -126,7 +126,7 @@ test("versioned migrations install cleanly and constraints reject invalid record
     assert.equal(communitySettings.rows[0].minimum_interval_seconds, 1);
     assert.equal(communitySettings.rows[0].popup_duration_seconds, 5);
     assert.equal(communitySettings.rows[0].max_simultaneous_popups, 1);
-    assert.equal(communitySettings.rows[0].enabled_event_types.length, 6);
+    assert.equal(communitySettings.rows[0].enabled_event_types.length, 8);
     await client.query("SAVEPOINT invalid_activity_settings");
     await assert.rejects(
       client.query("UPDATE community_activity_settings SET minimum_interval_seconds=0 WHERE id='primary'"),

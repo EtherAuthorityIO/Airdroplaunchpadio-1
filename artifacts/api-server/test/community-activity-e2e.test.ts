@@ -106,6 +106,38 @@ test("Admin API settings persist and control database-backed popup dispatch", as
     app.use(errorHandler);
 
     const settingsPath = "/api/admin/community-activity/settings";
+    const emptyFallback = await request(app).get("/api/community/activities").expect(200);
+    assert.equal(emptyFallback.body.mode, "fallback");
+    assert.ok(emptyFallback.body.fallbackEvents.every((item: { source: string }) => item.source === "demo"));
+    assert.equal((await fixtureDb.select().from(communityActivities)).length, 0, "fallback requests must not insert activity");
+    const [historical] = await fixtureDb.insert(communityActivities).values({
+      eventType: "user_joined", countryName: "India", countryCode: "IN",
+      popupStatus: "published", createdAt: new Date(Date.now() - 180_000), popupPublishedAt: new Date(Date.now() - 180_000),
+    }).returning();
+    const historyFallback = await request(app).get("/api/community/activities").expect(200);
+    assert.equal(historyFallback.body.mode, "fallback");
+    assert.equal(historyFallback.body.popupEvents.length, 0);
+    assert.equal(historyFallback.body.fallbackEvents[0].id, historical.id);
+    assert.equal(historyFallback.body.fallbackEvents[0].source, "historical");
+    assert.equal(historyFallback.body.fallbackEvents[0].occurredAt, historical.createdAt.toISOString());
+    assert.equal((await fixtureDb.select().from(communityActivities)).length, 1);
+    const [fresh] = await fixtureDb.insert(communityActivities).values({ eventType: "blog_viewed" }).returning();
+    const live = await request(app).get("/api/community/activities").expect(200);
+    assert.equal(live.body.mode, "live", "pending real activity suppresses fallback before dispatch");
+    assert.deepEqual(live.body.fallbackEvents, []);
+    const [expired] = await fixtureDb.insert(communityActivities).values({
+      eventType: "user_joined", createdAt: new Date(Date.now() - 180_000),
+    }).returning();
+    await dispatchCommunityActivityPopups(new Date(), fixtureDb);
+    const afterDispatch = await fixtureDb.select().from(communityActivities);
+    assert.equal(afterDispatch.find((item) => item.id === expired.id)?.popupStatus, "skipped");
+    assert.equal(afterDispatch.find((item) => item.id === fresh.id)?.popupStatus, "published");
+    const delivered = await request(app).get("/api/community/activities").expect(200);
+    assert.equal(delivered.body.mode, "live");
+    assert.equal(delivered.body.popupEvents[0].id, fresh.id);
+    assert.deepEqual(delivered.body.fallbackEvents, []);
+    await fixtureDb.delete(communityActivities);
+
     const initialSettings = await request(app).get(settingsPath)
       .set("x-test-user-id", "activity-e2e-admin")
       .expect(200);

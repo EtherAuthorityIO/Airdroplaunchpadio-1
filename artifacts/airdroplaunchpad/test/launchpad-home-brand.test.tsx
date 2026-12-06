@@ -1,24 +1,105 @@
-import { render, screen } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { Router } from 'wouter';
 import LaunchpadHome from '../src/pages/launchpad-home';
+
+const mocks = vi.hoisted(() => ({ analytics: vi.fn(), footer: vi.fn() }));
 
 vi.mock('@/components/campaign-dashboard', () => ({ default: () => null }));
 vi.mock('@/components/community-activity-stream', () => ({ default: () => null }));
 vi.mock('@/components/public-footer', () => ({ default: () => null }));
 vi.mock('@/components/airdrop-calendar', () => ({ default: () => null }));
+vi.mock('@/components/running-news-bar', () => ({ default: () => <div data-testid="running-news-bar" /> }));
+vi.mock('recharts', async () => {
+  const actual = await vi.importActual<typeof import('recharts')>('recharts');
+  return { ...actual, ResponsiveContainer: ({ children }: { children: React.ReactElement }) => <div>{children}</div> };
+});
 vi.mock('@workspace/api-client-react', () => ({
   getGetDiscoveryConfigQueryKey: () => ['discovery-config'],
   getGetOfficialCampaignQueryKey: () => ['official-campaign'],
   getListDiscoveryCampaignsQueryKey: () => ['discovery-campaigns'],
+  getGetPublicFooterSettingsQueryKey: () => ['footer'],
+  getGetPublicPlatformAnalyticsQueryKey: (p?: unknown) => ['analytics', p],
+  useGetPublicFooterSettings: mocks.footer,
+  useGetPublicPlatformAnalytics: mocks.analytics,
   useGetDiscoveryConfig: () => ({ data: { sections: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetOfficialCampaign: () => ({ data: { name: 'Airdrop Launchpad', campaign: null }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListDiscoveryCampaigns: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useListMyNotifications: () => { throw new Error('public homepage must not load the notification inbox'); },
 }));
 
-test('shows Airdrop Launchpad as the public site identity', () => {
+const zero = { visitors: 0, newVisitors: 0, returningVisitors: 0, newUsers: 0, activeUsers: 0, taskCompletions: 0, claimActivities: 0, verifiedClaims: 0, userActivity: 0 };
+const report = {
+  from: '2026-03-01', to: '2026-03-07', interval: 'day', timezone: 'UTC', generatedAt: '2026-03-07T10:15:00.000Z',
+  trackingEnabled: true, trackingStartedAt: '2026-03-05T08:00:00.000Z',
+  summary: { ...zero, visitors: 41, newVisitors: 30, returningVisitors: 11, newUsers: 6, activeUsers: 9, taskCompletions: 23, claimActivities: 4, verifiedClaims: 1, userActivity: 40 },
+  totals: { visitors: 57, registeredUsers: 312, taskCompletions: 1408, claimActivities: 77, verifiedClaims: 19 },
+  campaigns: { total: 14, upcoming: 3, running: 7, inactive: 1, completed: 3, claimLive: 2 },
+  points: [
+    { date: '2026-03-04', counts: { ...zero, newUsers: 2, taskCompletions: 5 } },
+    { date: '2026-03-07', counts: { ...zero, visitors: 17, taskCompletions: 8, claimActivities: 3, userActivity: 12 } },
+  ],
+  definitions: ['Visitors are first-party browser IDs.'],
+};
+
+beforeEach(() => {
+  mocks.analytics.mockReset();
+  mocks.footer.mockReset();
+  mocks.analytics.mockReturnValue({ data: report, isLoading: false, isError: false, isFetching: false, refetch: vi.fn() });
+  mocks.footer.mockReturnValue({ data: { telegramChannelUrl: null, telegramGroupUrl: null }, isLoading: false, isError: false });
+});
+
+test('shows Airdrop Launchpad identity with the new hero copy, CTAs and no bell', () => {
   render(<Router><LaunchpadHome /></Router>);
   expect(screen.getByTestId('link-home-brand')).toHaveTextContent('Airdrop Launchpad');
   expect(screen.queryByText(/Drop\s*Connect/i)).not.toBeInTheDocument();
-  expect(screen.getByText(/permanent Airdrop Launchpad campaign/)).toBeVisible();
+  expect(screen.queryByText(/Find the drop/)).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Discover Airdrops\.\s*Track Opportunities\.\s*Explore What’s Next\./);
+  expect(screen.getByTestId('link-hero-explore')).toHaveAttribute('href', '/discover');
+  expect(screen.getByTestId('link-hero-calendar')).toHaveAttribute('href', '/calendar');
+  expect(screen.getByTestId('link-register')).toHaveAttribute('href', '/sign-up?panel=user');
+  expect(screen.getByTestId('running-news-bar')).toBeInTheDocument();
+  expect(screen.queryByTestId('button-header-notifications')).not.toBeInTheDocument();
+  expect(screen.getByTestId('button-hero-telegram-disabled')).toBeDisabled();
+  expect(screen.getByTestId('text-hero-telegram-reason')).toHaveTextContent('not configured');
+  for (let step = 1; step <= 5; step += 1) expect(screen.getByTestId(`card-step-${step}`)).toBeInTheDocument();
+});
+
+test('maps real analytics fields and labels claims as attempts', () => {
+  render(<Router><LaunchpadHome /></Router>);
+  expect(screen.getAllByTestId('metric-hero-visitors')[0]).toHaveTextContent('41');
+  expect(screen.getByTestId('metric-daily-visitors')).toHaveTextContent('17');
+  expect(screen.getByTestId('metric-total-visitors')).toHaveTextContent('57');
+  expect(screen.getByTestId('metric-new-users')).toHaveTextContent('6');
+  expect(screen.getByTestId('metric-total-tasks')).toHaveTextContent('1,408');
+  expect(screen.getByTestId('metric-daily-tasks')).toHaveTextContent('8');
+  expect(screen.getByTestId('metric-total-claims')).toHaveTextContent('77');
+  expect(screen.getByTestId('metric-claim-live')).toHaveTextContent('2');
+  expect(screen.getByTestId('metric-campaigns-running')).toHaveTextContent('7');
+  expect(screen.getByText('Total Claim Activities (attempts)')).toBeInTheDocument();
+  expect(screen.getAllByText(/attempts, not payments/).length).toBeGreaterThan(0);
+  expect(screen.getByText(/Current inventory, not filtered by period/)).toBeInTheDocument();
+  expect(screen.getByTestId('text-analytics-updated')).toHaveTextContent('07 Mar 2026, 10:15 UTC');
+  expect(screen.getByTestId('text-visitor-partial-coverage')).toBeInTheDocument();
+  // Day before tracking start is "Not measured" for visitors in the table, while tasks remain measured.
+  expect(screen.getByTestId('row-analytics-2026-03-04')).toHaveTextContent('Not measured');
+  expect(screen.getByTestId('row-analytics-2026-03-04')).toHaveTextContent('5');
+});
+
+test('range changes request the matching period', () => {
+  render(<Router><LaunchpadHome /></Router>);
+  expect(mocks.analytics).toHaveBeenLastCalledWith({ days: 7 }, expect.anything());
+  fireEvent.click(screen.getByTestId('button-range-30'));
+  expect(mocks.analytics).toHaveBeenLastCalledWith({ days: 30 }, expect.objectContaining({ query: expect.objectContaining({ refetchInterval: 30000 }) }));
+  fireEvent.click(screen.getByTestId('button-range-1'));
+  expect(mocks.analytics).toHaveBeenLastCalledWith({ days: 1 }, expect.anything());
+  expect(screen.getByTestId('button-range-1')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('shows a retryable error instead of fabricated numbers', () => {
+  const refetch = vi.fn();
+  mocks.analytics.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new Error('boom'), refetch });
+  render(<Router><LaunchpadHome /></Router>);
+  expect(screen.getByText('Platform analytics could not load.')).toBeInTheDocument();
+  expect(screen.queryByTestId('metric-hero-visitors')).not.toBeInTheDocument();
 });

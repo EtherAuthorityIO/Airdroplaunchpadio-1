@@ -3,5 +3,10 @@
 - [Wallet address case rules](wallet-address-case-rules.md) — compare EVM and Bitcoin bech32 case-insensitively; keep Base58 and Stellar StrKey addresses case-sensitive.
 - [Partial claim attempt policy](partial-claim-attempt-policy.md) — keep completed, unpaid task rewards eligible for later partial claims, with at most two attempts per campaign and wallet.
 - [Five-level referral accrual](five-level-referral-accrual.md) — Airdrop Launchpad accrues equal five-level entitlements once per referred user and campaign; absent shares stay undistributed.
-- [Community activity integrity](community-activity-integrity.md) — show only real, server-recorded events; claim and withdrawal notices require verified transactions.
+- [Community activity integrity](community-activity-integrity.md) — real events take priority; idle historical/demo popups need explicit labels and must never create analytics or financial success.
 - [Calendar source policy](calendar-source-policy.md) — reuse existing approved campaigns; calendar removal preserves campaign history and Admin edits must not publish unrelated owner drafts.
+- [Platform analytics integrity](platform-analytics-integrity.md) — browser IDs are not verified people; attempts are not payments; missing traffic history is unknown, not zero.
+- [Generated API quirks](api-validation-quirks.md) — numeric enums need normalization; path/query validators and inline bodies can collide in generated exports.
+- [Blog delivery constraints](blog-delivery-constraints.md) — preserve initial HTML for crawlers and keep private previews outside public access and analytics.
+- [Browser push delivery](browser-push-delivery-policy.md) — acceptance is not OS delivery; avoid uncertain retries and silent signing-key replacement; use the ESM SDK correctly.
+- [Safety report access](safety-report-access-policy.md) — the Stay Safe guide is public; submitting reports and uploading evidence requires sign-in.

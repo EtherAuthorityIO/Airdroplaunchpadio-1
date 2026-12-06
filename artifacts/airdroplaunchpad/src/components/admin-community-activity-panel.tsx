@@ -18,6 +18,8 @@ const eventOptions: { value: CommunityActivityEventType; label: string; detail: 
   { value: 'claim_verified', label: 'Claim verified', detail: 'Confirmed reward claims' },
   { value: 'deposit_verified', label: 'Deposit verified', detail: 'Confirmed campaign deposits' },
   { value: 'withdrawal_verified', label: 'Withdrawal verified', detail: 'Confirmed withdrawals' },
+  { value: 'project_viewed', label: 'Project viewed', detail: 'Recorded public project page requests, excluding bots and privacy opt-outs' },
+  { value: 'blog_viewed', label: 'Blog viewed', detail: 'Actual public blog page requests, excluding bots and privacy opt-outs' },
 ];
 
 type SettingsDraft = Partial<AdminCommunityActivitySettings>;
@@ -92,7 +94,7 @@ export default function AdminCommunityActivityPanel() {
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[.15em] text-primary">Community activity</p>
             <h2 id="admin-community-activity-heading" className="mt-1 text-lg font-bold">Public notification controls</h2>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">Choose which real events may appear, how often they can appear, and how many pop-ups can be active at once.</p>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">Control recorded activity pop-ups. After a quiet minute, clearly labelled historical activity or safe demo examples fill idle periods. Fresh recorded activity takes priority.</p>
           </div>
         </div>
         <button type="button" onClick={() => settings.refetch()} disabled={settings.isFetching} aria-label="Refresh community activity settings" data-testid="button-refresh-community-activity-settings" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-50">
@@ -122,7 +124,7 @@ export default function AdminCommunityActivityPanel() {
 
           <fieldset className="space-y-3">
             <legend className="text-xs font-bold uppercase tracking-[.1em] text-muted-foreground">Eligible event types</legend>
-            <p className="text-[11px] leading-5 text-muted-foreground">Only selected, server-recorded event types can appear in pop-ups.</p>
+            <p className="text-[11px] leading-5 text-muted-foreground">Selections apply to live events and idle fallback. Demo examples never represent payments or verified claims.</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {eventOptions.map((option) => {
                 const selected = value.enabledEventTypes.includes(option.value);
@@ -142,7 +144,7 @@ export default function AdminCommunityActivityPanel() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="rounded-xl border border-border/80 bg-background/50 p-3.5 text-xs font-semibold">
-              Maximum notifications per minute
+              Maximum live notifications per minute
               <select value={value.notificationsPerMinute} onChange={(event) => change('notificationsPerMinute', Number(event.target.value) as 1 | 2 | 3)} data-testid="select-community-activity-rate" className="mt-2 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <option value={1}>1 per minute</option><option value={2}>2 per minute</option><option value={3}>3 per minute</option>
               </select>
@@ -150,8 +152,8 @@ export default function AdminCommunityActivityPanel() {
 
             <label className="rounded-xl border border-border/80 bg-background/50 p-3.5 text-xs font-semibold">
               Popup duration
-              <select value={value.popupDurationSeconds} onChange={(event) => change('popupDurationSeconds', Number(event.target.value) as 5 | 6 | 7)} data-testid="select-community-activity-duration" className="mt-2 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <option value={5}>5 seconds</option><option value={6}>6 seconds</option><option value={7}>7 seconds</option>
+              <select value={value.popupDurationSeconds} onChange={(event) => change('popupDurationSeconds', Number(event.target.value) as 5 | 6)} data-testid="select-community-activity-duration" className="mt-2 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <option value={5}>5 seconds</option><option value={6}>6 seconds</option>
               </select>
               <span className="mt-1.5 block text-[10px] font-normal text-muted-foreground">Each pop-up dismisses automatically</span>
             </label>
@@ -174,7 +176,7 @@ export default function AdminCommunityActivityPanel() {
           <div className="flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-start gap-2 rounded-lg bg-primary/[.04] px-3 py-2.5 text-[11px] leading-5 text-muted-foreground">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              Notifications contain only server-recorded community events. Excess events beyond the selected rate, spacing, or active pop-up limit are skipped.
+              Live events retain the backend rate limit. Idle examples follow the selected interval but never delay real events. One pop-up is shown at a time; fallback creates no activity or analytics records.
             </p>
             <div className="flex shrink-0 flex-wrap items-center gap-3">
               {feedback && <div className="space-y-1">

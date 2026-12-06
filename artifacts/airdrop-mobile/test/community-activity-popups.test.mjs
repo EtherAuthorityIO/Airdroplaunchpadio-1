@@ -96,8 +96,8 @@ test('shows one popup at a time and advances after the configured duration and e
   assert.equal(history.filter((item) => item?.phase === 'entering').length, 2);
 });
 
-test('supports Admin-selected five- and seven-second display durations', () => {
-  for (const duration of [5, 7]) {
+test('supports Admin-selected five- and six-second display durations', () => {
+  for (const duration of [5, 6]) {
     const { controller, scheduler } = createController();
     controller.update(settings({ popupDurationSeconds: duration }), [activity(`duration-${duration}`)]);
     scheduler.advance(duration * 1_000 - 1);

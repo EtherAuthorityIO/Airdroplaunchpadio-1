@@ -1,0 +1,4 @@
+CREATE INDEX "app_users_verified_created_idx" ON "app_users" USING btree ("created_at") WHERE "app_users"."email_verified_at" IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "campaign_task_completions_completed_idx" ON "campaign_task_completions" USING btree ("completed_at");--> statement-breakpoint
+CREATE INDEX "campaign_claim_created_idx" ON "campaign_claim_attempts" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "campaign_claim_verified_at_idx" ON "campaign_claim_attempts" USING btree ("verified_at") WHERE "campaign_claim_attempts"."status" = 'verified' AND "campaign_claim_attempts"."transaction_hash" IS NOT NULL;

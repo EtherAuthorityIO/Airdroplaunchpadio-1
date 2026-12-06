@@ -18,6 +18,9 @@ import supportRouter from "./support";
 import footerSettingsRouter from "./footer-settings";
 import runningNewsRouter from "./running-news";
 import airdropCalendarRouter from "./airdrop-calendar";
+import platformAnalyticsRouter from "./platform-analytics";
+import blogRouter from "./blog";
+import browserPushRouter from "./browser-push";
 
 export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRouter {
   const router: IRouter = Router();
@@ -34,6 +37,9 @@ export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRou
   router.use(footerSettingsRouter);
   router.use(runningNewsRouter);
   router.use(airdropCalendarRouter);
+  router.use(platformAnalyticsRouter);
+  router.use(blogRouter);
+  router.use(browserPushRouter);
   router.use(projectDeskRouter);
   router.use(blockchainRouter);
   router.use(referralsRouter);

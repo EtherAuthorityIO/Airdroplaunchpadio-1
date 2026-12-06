@@ -169,6 +169,62 @@
       "when": 1796466858416,
       "tag": "0023_fearless_cerise",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796468336398,
+      "tag": "0024_majestic_supreme_intelligence",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796468977163,
+      "tag": "0025_wise_wildside",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796469158278,
+      "tag": "0026_stale_ravenous",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796470365224,
+      "tag": "0027_happy_exiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796470987819,
+      "tag": "0028_yielding_molten_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796474866605,
+      "tag": "0029_easy_wiccan",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796475367632,
+      "tag": "0030_colossal_calypso",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796476859516,
+      "tag": "0031_aberrant_mystique",
+      "breakpoints": true
     }
   ]
 }

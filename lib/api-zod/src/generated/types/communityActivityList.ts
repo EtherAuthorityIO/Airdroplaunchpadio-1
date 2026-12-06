@@ -6,11 +6,22 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CommunityActivityEventType } from './communityActivityEventType';
+import type { CommunityActivityFallback } from './communityActivityFallback';
 import type { CommunityActivityItem } from './communityActivityItem';
+import type { CommunityActivityListMode } from './communityActivityListMode';
 import type { CommunityActivityListNotificationsPerMinute } from './communityActivityListNotificationsPerMinute';
 import type { CommunityActivityListPopupDurationSeconds } from './communityActivityListPopupDurationSeconds';
 
 export interface CommunityActivityList {
+  /** Live takes priority whenever an enabled recorded activity occurred within the last minute. Fallback examples are never activity records. */
+  mode: CommunityActivityListMode;
+  /**
+     * @minimum 1
+     * @maximum 60
+     */
+  minimumIntervalSeconds: number;
+  /** @maxItems 24 */
+  fallbackEvents: CommunityActivityFallback[];
   publicEnabled: boolean;
   notificationsPerMinute: CommunityActivityListNotificationsPerMinute;
   enabledEventTypes: CommunityActivityEventType[];

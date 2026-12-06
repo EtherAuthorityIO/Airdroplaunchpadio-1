@@ -1,0 +1,1 @@
+ALTER TABLE "blog_media" ADD COLUMN "temporary_object_path" text;

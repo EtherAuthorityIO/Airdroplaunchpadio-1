@@ -64,6 +64,8 @@ export const campaignClaimAttempts = pgTable("campaign_claim_attempts", {
   uniqueIndex("campaign_claim_transaction_unique").on(table.networkId, table.transactionHash)
     .where(sql`${table.transactionHash} IS NOT NULL`),
   index("campaign_claim_user_campaign_idx").on(table.clerkUserId, table.campaignId, table.createdAt),
+  index("campaign_claim_created_idx").on(table.createdAt),
+  index("campaign_claim_verified_at_idx").on(table.verifiedAt).where(sql`${table.status} = 'verified' AND ${table.transactionHash} IS NOT NULL`),
 ]);
 
 export const campaignClaimTaskItems = pgTable("campaign_claim_task_items", {

@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { getAuth } from "@clerk/express";
+import { canRecordCommunityPageVisit, recordCommunityPageVisit } from "../../lib/community-page-activity";
 import {
   and,
   asc,
@@ -692,6 +693,9 @@ router.get("/projects/:projectId", async (req, res): Promise<void> => {
     return item ? [item] : [];
   });
   const metrics = await getProjectAnalytics(project.id);
+  if (canRecordCommunityPageVisit(req)) {
+    await db.transaction(async (tx) => { await recordCommunityPageVisit(tx, req, "project_viewed"); });
+  }
   res.json(GetPublicProjectDetailResponse.parse({
     project: {
       ...summary,

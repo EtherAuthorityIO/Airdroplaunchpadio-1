@@ -23,6 +23,566 @@ tags:
   - name: blockchain
     description: Supported blockchain network catalog and integration readiness
 paths:
+  /browser-push/config:
+    get:
+      operationId: getBrowserPushConfig
+      responses:
+        "200":
+          description: Public push availability and public VAPID key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushConfig" }
+  /browser-push/subscriptions:
+    post:
+      operationId: registerBrowserPushSubscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushRegistration" }
+      responses:
+        "200":
+          description: Device subscription and private management capability
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushSubscription" }
+  /browser-push/subscriptions/{subscriptionId}/status:
+    parameters:
+      - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: getBrowserPushSubscriptionStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushCapability" }
+      responses:
+        "200":
+          description: Authenticated device status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushSubscriptionStatus" }
+  /browser-push/subscriptions/{subscriptionId}:
+    parameters:
+      - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updateBrowserPushSubscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushPreference" }
+      responses:
+        "200":
+          description: Saved device preference
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushSubscriptionStatus" }
+  /browser-push/receipts:
+    post:
+      operationId: recordBrowserPushReceipt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushReceipt" }
+      responses:
+        "200":
+          description: Idempotently recorded browser acknowledgement
+          content:
+            application/json:
+              schema: { type: object, required: [ok], properties: { ok: { type: boolean } } }
+  /browser-push/media/{mediaId}:
+    parameters:
+      - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPublicBrowserPushMedia
+      responses:
+        "200":
+          description: Confirmed media associated with an attempted broadcast
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+  /admin/browser-push/settings:
+    get:
+      operationId: getAdminBrowserPushSettings
+      responses:
+        "200":
+          description: Push configuration without private keys
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushSettings" }
+    put:
+      operationId: updateAdminBrowserPushSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateBrowserPushSettings" }
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushSettings" }
+  /admin/browser-push/initialize:
+    post:
+      operationId: initializeAdminBrowserPush
+      responses:
+        "200":
+          description: Server-generated keys, encrypted at rest, ready for explicit enabling
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushSettings" }
+  /admin/browser-push/analytics:
+    get:
+      operationId: getAdminBrowserPushAnalytics
+      responses:
+        "200":
+          description: Actual subscriptions, attempts and browser-reported metrics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushAnalytics" }
+  /admin/browser-push/notifications:
+    get:
+      operationId: listAdminBrowserPushNotifications
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [draft, scheduled, sending, sent, partial, failed] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Notification history and counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushNotificationList" }
+    post:
+      operationId: createAdminBrowserPushNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushNotificationWrite" }
+      responses:
+        "201":
+          description: Saved notification
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushNotification" }
+  /admin/browser-push/notifications/{notificationId}:
+    parameters:
+      - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getAdminBrowserPushNotification
+      responses:
+        "200":
+          description: Notification details and private media preview when applicable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushNotification" }
+    put:
+      operationId: updateAdminBrowserPushNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushNotificationUpdate" }
+      responses:
+        "200":
+          description: Saved notification
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushNotification" }
+    delete:
+      operationId: deleteAdminBrowserPushNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushVersion" }
+      responses:
+        "200":
+          description: Removed and pending deliveries canceled; accepted pushes cannot be recalled
+          content:
+            application/json:
+              schema: { type: object, required: [ok], properties: { ok: { type: boolean } } }
+  /admin/browser-push/notifications/{notificationId}/send:
+    parameters:
+      - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: sendAdminBrowserPushNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushVersion" }
+      responses:
+        "202":
+          description: Durable broadcast queued, not a delivery confirmation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushNotification" }
+  /admin/browser-push/notifications/{notificationId}/deliveries:
+    parameters:
+      - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listAdminBrowserPushDeliveries
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Per-subscription delivery history without endpoint secrets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushDeliveryList" }
+  /admin/browser-push/notifications/{notificationId}/media:
+    parameters:
+      - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: requestAdminBrowserPushMediaUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushUploadRequest" }
+      responses:
+        "200":
+          description: Signed direct-to-storage upload
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mediaId, uploadURL]
+                properties:
+                  mediaId: { type: string, format: uuid }
+                  uploadURL: { type: string, format: uri }
+  /admin/browser-push/media/{mediaId}/confirm:
+    parameters:
+      - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: confirmAdminBrowserPushMediaUpload
+      responses:
+        "200":
+          description: Decoded and immutable notification image
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushMedia" }
+  /blog/posts:
+    get:
+      operationId: listPublicBlogPosts
+      tags: [Blog]
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [custom, latest, oldest], default: custom } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Published active articles only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogPage" }
+  /blog/posts/{slug}:
+    get:
+      operationId: getPublicBlogPost
+      tags: [Blog]
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Published article and navigation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogArticle" }
+  /blog/categories:
+    get:
+      operationId: listPublicBlogCategories
+      tags: [Blog]
+      responses:
+        "200":
+          description: Public categories
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/BlogCategory" } }
+  /blog/media/{mediaId}:
+    get:
+      operationId: getPublicBlogMedia
+      tags: [Blog]
+      description: Streams a verified image. Unpublished post images require an authorized Admin session.
+      parameters:
+        - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Verified optimized image
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+  /admin/blog/posts:
+    get:
+      operationId: listAdminBlogPosts
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [draft, scheduled, published, unpublished] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Admin article management
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogPage" }
+    post:
+      operationId: createAdminBlogPost
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BlogPostInput" }
+      responses:
+        "201":
+          description: Created draft or validated publication
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogPostDetail" }
+  /admin/blog/posts/{postId}:
+    parameters:
+      - { name: postId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getAdminBlogPost
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: Article for editing
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogPostDetail" }
+    put:
+      operationId: updateAdminBlogPost
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BlogPostInput" }
+      responses:
+        "200":
+          description: Updated article with optimistic concurrency
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogPostDetail" }
+    delete:
+      operationId: deleteAdminBlogPost
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BlogDeleteInput" }
+      responses:
+        "200":
+          description: Removed from publishing; audit history retained
+          content:
+            application/json:
+              schema: { type: object, required: [deleted], properties: { deleted: { type: boolean } } }
+  /admin/blog/posts/{postId}/preview:
+    get:
+      operationId: getAdminBlogPreview
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      parameters:
+        - { name: postId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Private server-rendered preview; never indexed or counted
+          content:
+            application/json:
+              schema: { type: object, required: [html], properties: { html: { type: string } } }
+  /admin/blog/posts/{postId}/media:
+    post:
+      operationId: requestAdminBlogMediaUpload
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      parameters:
+        - { name: postId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BlogUploadInput" }
+      responses:
+        "201":
+          description: PUT bytes directly to signed App Storage URL, then confirm
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mediaId, uploadURL]
+                properties:
+                  mediaId: { type: string }
+                  uploadURL: { type: string }
+  /admin/blog/media/{mediaId}/confirm:
+    post:
+      operationId: confirmAdminBlogMedia
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      parameters:
+        - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Verified raster image metadata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogMedia" }
+  /admin/blog/categories:
+    get:
+      operationId: listAdminBlogCategories
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: All categories
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/BlogCategory" } }
+    post:
+      operationId: createAdminBlogCategory
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BlogCategoryInput" }
+      responses:
+        "201":
+          description: Created category
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogCategory" }
+  /admin/blog/categories/{categoryId}:
+    parameters:
+      - { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updateAdminBlogCategory
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BlogCategoryInput" }
+      responses:
+        "200":
+          description: Updated category
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogCategory" }
+    delete:
+      operationId: deleteAdminBlogCategory
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: Deleted unused category; in-use categories return conflict
+          content:
+            application/json:
+              schema: { type: object, required: [deleted], properties: { deleted: { type: boolean } } }
+  /admin/blog/analytics:
+    get:
+      operationId: getAdminBlogAnalytics
+      tags: [Blog]
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: Actual recorded page views and publication activity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [totalViews, mostViewed, recentlyPublished, activity, definition]
+                properties:
+                  totalViews: { type: integer }
+                  mostViewed:
+                    type: array
+                    items: { $ref: "#/components/schemas/BlogPost" }
+                  recentlyPublished:
+                    type: array
+                    items: { $ref: "#/components/schemas/BlogPost" }
+                  activity:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, postId, title, action, createdAt]
+                      properties:
+                        id: { type: string }
+                        postId: { type: string }
+                        title: { type: string }
+                        action: { type: string }
+                        createdAt: { type: string }
+                  definition: { type: string }
+  /analytics/visit:
+    post:
+      operationId: recordPlatformVisit
+      summary: Record a first-party browser visit without storing IP addresses
+      responses:
+        "200":
+          description: Recorded or explicitly excluded by privacy controls
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsVisitResult"
+  /analytics/platform:
+    get:
+      operationId: getPublicPlatformAnalytics
+      summary: Aggregate real platform activity without exposing user records
+      parameters:
+        - $ref: "#/components/parameters/AnalyticsPeriod"
+      responses:
+        "200":
+          description: UTC daily measurements and current public campaign inventory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformAnalytics"
+  /admin/platform-analytics:
+    get:
+      operationId: getAdminPlatformAnalytics
+      security: [{ ClerkSession: [] }]
+      parameters:
+        - $ref: "#/components/parameters/AnalyticsPeriod"
+        - { name: from, in: query, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { name: to, in: query, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { name: interval, in: query, schema: { type: string, enum: [day, week, month], default: day } }
+      responses:
+        "200":
+          description: Historical daily, weekly or monthly reporting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformAnalytics"
+  /admin/platform-analytics/settings:
+    put:
+      operationId: updatePlatformAnalyticsSettings
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyticsSettingsInput"
+      responses:
+        "200":
+          description: Tracking configuration saved without modifying historical counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSettingsInput"
   /blockchain/networks:
     get:
       operationId: getBlockchainNetworks
@@ -3530,6 +4090,10 @@ paths:
                 $ref: "#/components/schemas/ApiError"
 components:
   parameters:
+    AnalyticsPeriod:
+      name: days
+      in: query
+      schema: { type: integer, enum: [1, 7, 30, 90], default: 7 }
     CalendarFrom:
       name: from
       in: query
@@ -3575,6 +4139,206 @@ components:
       in: cookie
       name: __session
   schemas:
+    BlogDeleteInput:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+    BlogUploadInput:
+      type: object
+      required: [name, contentType, size]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        contentType: { type: string, enum: [image/png, image/jpeg, image/webp] }
+        size: { type: integer, minimum: 1, maximum: 5242880 }
+    BlogCategoryInput:
+      type: object
+      required: [name, slug]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        slug: { type: string, minLength: 1, maxLength: 120, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+    BlogCategory:
+      allOf:
+        - { $ref: "#/components/schemas/BlogCategoryInput" }
+        - { type: object, required: [id], properties: { id: { type: string } } }
+    BlogMedia:
+      type: object
+      required: [id, url, name, width, height, size, contentType]
+      properties:
+        id: { type: string }
+        url: { type: string }
+        name: { type: string }
+        width: { type: integer }
+        height: { type: integer }
+        size: { type: integer }
+        contentType: { type: string }
+    BlogPostInput:
+      type: object
+      required: [title, slug, excerpt, authorName, contentHtml, status, isActive, isFeatured, displayOrder, categoryId, bannerMediaId, tags]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 220 }
+        slug: { type: string, minLength: 1, maxLength: 180, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+        excerpt: { type: string, maxLength: 500 }
+        authorName: { type: string, minLength: 1, maxLength: 120 }
+        contentHtml: { type: string, maxLength: 200000 }
+        status: { type: string, enum: [draft, scheduled, published, unpublished] }
+        isActive: { type: boolean }
+        isFeatured: { type: boolean }
+        displayOrder: { type: integer, minimum: 0, maximum: 1000000 }
+        categoryId: { type: string, nullable: true }
+        bannerMediaId: { type: string, nullable: true }
+        tags: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 50 } }
+        scheduledAt: { type: string, nullable: true }
+        expectedVersion: { type: integer, minimum: 0 }
+        bannerTitle: { type: string, maxLength: 220 }
+        bannerSubtitle: { type: string, maxLength: 500 }
+        bannerAlign: { type: string, enum: [left, center, right], default: left }
+        bannerPosition: { type: string, enum: [top, center, bottom], default: bottom }
+        bannerImagePosition: { type: string, enum: [top, center, bottom, left, right], default: center }
+        bannerTextColor: { type: string, pattern: "^#[0-9a-fA-F]{6}$", default: "#ffffff" }
+        bannerOverlayColor: { type: string, pattern: "^#[0-9a-fA-F]{6}$", default: "#000000" }
+        bannerOverlayOpacity: { type: number, minimum: 0, maximum: 0.9, default: 0.35 }
+        seoTitle: { type: string, maxLength: 220 }
+        metaDescription: { type: string, maxLength: 500 }
+        focusKeywords: { type: string, maxLength: 500 }
+        socialMediaId: { type: string, nullable: true }
+        canonicalUrl: { type: string, nullable: true, maxLength: 2048 }
+        ogTitle: { type: string, maxLength: 220 }
+        ogDescription: { type: string, maxLength: 500 }
+    BlogPost:
+      type: object
+      required: [id, title, slug, excerpt, authorName, status, isActive, isFeatured, displayOrder, categoryId, category, tags, banner, createdAt, updatedAt, publishedAt, scheduledAt, version, views, bannerTitle, bannerSubtitle, bannerAlign, bannerPosition, bannerImagePosition, bannerTextColor, bannerOverlayColor, bannerOverlayOpacity, seoTitle, metaDescription, focusKeywords, socialMediaId, socialImage, canonicalUrl, ogTitle, ogDescription]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        slug: { type: string }
+        excerpt: { type: string }
+        authorName: { type: string }
+        status: { type: string, enum: [draft, scheduled, published, unpublished] }
+        isActive: { type: boolean }
+        isFeatured: { type: boolean }
+        displayOrder: { type: integer }
+        categoryId: { type: string, nullable: true }
+        category: { allOf: [{ $ref: "#/components/schemas/BlogCategory" }], nullable: true }
+        tags: { type: array, items: { type: string } }
+        banner: { allOf: [{ $ref: "#/components/schemas/BlogMedia" }], nullable: true }
+        media: { type: array, items: { $ref: "#/components/schemas/BlogMedia" } }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+        publishedAt: { type: string, nullable: true }
+        scheduledAt: { type: string, nullable: true }
+        version: { type: integer }
+        views: { type: integer }
+        bannerTitle: { type: string }
+        bannerSubtitle: { type: string }
+        bannerAlign: { type: string }
+        bannerPosition: { type: string }
+        bannerImagePosition: { type: string }
+        bannerTextColor: { type: string }
+        bannerOverlayColor: { type: string }
+        bannerOverlayOpacity: { type: number }
+        seoTitle: { type: string }
+        metaDescription: { type: string }
+        focusKeywords: { type: string }
+        socialMediaId: { type: string, nullable: true }
+        socialImage: { allOf: [{ $ref: "#/components/schemas/BlogMedia" }], nullable: true }
+        canonicalUrl: { type: string, nullable: true }
+        ogTitle: { type: string }
+        ogDescription: { type: string }
+    BlogPostDetail:
+      allOf:
+        - { $ref: "#/components/schemas/BlogPost" }
+        - { type: object, required: [contentHtml], properties: { contentHtml: { type: string } } }
+    BlogPage:
+      type: object
+      required: [items, total, page, pageSize, featured, latest]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/BlogPost" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        featured: { type: array, items: { $ref: "#/components/schemas/BlogPost" } }
+        latest: { type: array, items: { $ref: "#/components/schemas/BlogPost" } }
+    BlogArticle:
+      type: object
+      required: [post, related, previous, next]
+      properties:
+        post: { $ref: "#/components/schemas/BlogPostDetail" }
+        related: { type: array, items: { $ref: "#/components/schemas/BlogPost" } }
+        previous: { allOf: [{ $ref: "#/components/schemas/BlogPost" }], nullable: true }
+        next: { allOf: [{ $ref: "#/components/schemas/BlogPost" }], nullable: true }
+    AnalyticsSettingsInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+    AnalyticsVisitResult:
+      type: object
+      required: [recorded, reason]
+      properties:
+        recorded: { type: boolean }
+        reason: { type: string, enum: [recorded, privacy_opt_out, disabled, bot] }
+    AnalyticsCounts:
+      type: object
+      required: [visitors, newVisitors, returningVisitors, newUsers, activeUsers, taskCompletions, claimActivities, verifiedClaims, userActivity]
+      properties:
+        visitors: { type: integer, minimum: 0 }
+        newVisitors: { type: integer, minimum: 0 }
+        returningVisitors: { type: integer, minimum: 0 }
+        newUsers: { type: integer, minimum: 0 }
+        activeUsers: { type: integer, minimum: 0 }
+        taskCompletions: { type: integer, minimum: 0 }
+        claimActivities: { type: integer, minimum: 0 }
+        verifiedClaims: { type: integer, minimum: 0 }
+        userActivity: { type: integer, minimum: 0 }
+    AnalyticsPoint:
+      type: object
+      required: [date, counts]
+      properties:
+        date: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+        counts: { $ref: "#/components/schemas/AnalyticsCounts" }
+        trafficMeasured: { type: boolean, description: Whether any visitor collection was available in this bucket }
+        trafficPartial: { type: boolean, description: Whether visitor collection covers only part of this bucket }
+    AnalyticsTotals:
+      type: object
+      required: [visitors, registeredUsers, taskCompletions, claimActivities, verifiedClaims]
+      properties:
+        visitors: { type: integer, minimum: 0 }
+        registeredUsers: { type: integer, minimum: 0 }
+        taskCompletions: { type: integer, minimum: 0 }
+        claimActivities: { type: integer, minimum: 0 }
+        verifiedClaims: { type: integer, minimum: 0 }
+    AnalyticsCampaigns:
+      type: object
+      required: [total, upcoming, running, inactive, completed, claimLive]
+      properties:
+        total: { type: integer, minimum: 0 }
+        upcoming: { type: integer, minimum: 0 }
+        running: { type: integer, minimum: 0 }
+        inactive: { type: integer, minimum: 0 }
+        completed: { type: integer, minimum: 0 }
+        claimLive: { type: integer, minimum: 0 }
+    PlatformAnalytics:
+      type: object
+      required: [from, to, interval, timezone, generatedAt, trackingEnabled, trackingStartedAt, summary, totals, campaigns, points, definitions]
+      properties:
+        from: { type: string }
+        to: { type: string }
+        interval: { type: string, enum: [day, week, month] }
+        timezone: { type: string, enum: [UTC] }
+        generatedAt: { type: string, format: date-time }
+        trackingEnabled: { type: boolean }
+        trackingStartedAt: { type: string, format: date-time }
+        trafficCoverage: { type: string, enum: [none, partial, full] }
+        summary: { $ref: "#/components/schemas/AnalyticsCounts" }
+        totals: { $ref: "#/components/schemas/AnalyticsTotals" }
+        campaigns: { $ref: "#/components/schemas/AnalyticsCampaigns" }
+        points:
+          type: array
+          items: { $ref: "#/components/schemas/AnalyticsPoint" }
+        definitions:
+          type: array
+          items: { type: string }
     CalendarCampaignInput:
       type: object
       additionalProperties: false
@@ -4943,11 +5707,208 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/EmailCampaign"
+    BrowserPushConfig:
+      type: object
+      required: [enabled, configured, publicKey, reason]
+      properties:
+        enabled: { type: boolean }
+        configured: { type: boolean }
+        publicKey: { type: [string, "null"] }
+        reason: { type: [string, "null"] }
+    BrowserPushCapability:
+      type: object
+      required: [managementToken]
+      properties:
+        managementToken: { type: string, minLength: 32, maxLength: 128 }
+    BrowserPushPreference:
+      allOf:
+        - { $ref: "#/components/schemas/BrowserPushCapability" }
+        - type: object
+          required: [active]
+          properties:
+            active: { type: boolean }
+    BrowserPushRegistration:
+      type: object
+      required: [subscription]
+      properties:
+        subscription:
+          type: object
+          required: [endpoint, keys]
+          properties:
+            endpoint: { type: string, format: uri, maxLength: 4096 }
+            expirationTime: { type: [number, "null"] }
+            keys:
+              type: object
+              required: [p256dh, auth]
+              properties:
+                p256dh: { type: string, minLength: 80, maxLength: 100 }
+                auth: { type: string, minLength: 20, maxLength: 32 }
+        previousSubscriptionId: { type: string, format: uuid }
+        managementToken: { type: string, minLength: 32, maxLength: 128 }
+    BrowserPushSubscriptionStatus:
+      type: object
+      required: [id, active, disabledReason]
+      properties:
+        id: { type: string, format: uuid }
+        active: { type: boolean }
+        disabledReason: { type: [string, "null"] }
+    BrowserPushSubscription:
+      allOf:
+        - { $ref: "#/components/schemas/BrowserPushSubscriptionStatus" }
+        - type: object
+          required: [managementToken]
+          properties:
+            managementToken: { type: string }
+    BrowserPushReceipt:
+      type: object
+      required: [deliveryId, token, type]
+      properties:
+        deliveryId: { type: string, format: uuid }
+        token: { type: string, minLength: 32, maxLength: 128 }
+        type: { type: string, enum: [display_requested, clicked] }
+    UpdateBrowserPushSettings:
+      type: object
+      required: [enabled, contactSubject, ttlSeconds]
+      properties:
+        enabled: { type: boolean }
+        contactSubject: { type: string, maxLength: 250 }
+        ttlSeconds: { type: integer, minimum: 60, maximum: 2419200 }
+    BrowserPushSettings:
+      allOf:
+        - { $ref: "#/components/schemas/UpdateBrowserPushSettings" }
+        - type: object
+          required: [configured, publicKey]
+          properties:
+            configured: { type: boolean }
+            publicKey: { type: [string, "null"] }
+    BrowserPushVersion:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, minimum: 1 }
+    BrowserPushNotificationWrite:
+      type: object
+      required: [title, message, destinationUrl, mediaId, mediaKind, status, scheduledAt]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        message: { type: string, minLength: 1, maxLength: 1200 }
+        destinationUrl: { type: [string, "null"], maxLength: 1000 }
+        mediaId: { type: [string, "null"], format: uuid }
+        mediaKind: { type: string, enum: [image, icon] }
+        status: { type: string, enum: [draft, scheduled] }
+        scheduledAt: { type: [string, "null"], format: date-time }
+    BrowserPushNotificationUpdate:
+      allOf:
+        - { $ref: "#/components/schemas/BrowserPushNotificationWrite" }
+        - { $ref: "#/components/schemas/BrowserPushVersion" }
+    BrowserPushCounts:
+      type: object
+      required: [recipients, pending, attempting, accepted, failed, unknown, skipped, displayRequests, clicks]
+      properties:
+        recipients: { type: integer }
+        pending: { type: integer }
+        attempting: { type: integer }
+        accepted: { type: integer }
+        failed: { type: integer }
+        unknown: { type: integer }
+        skipped: { type: integer }
+        displayRequests: { type: integer }
+        clicks: { type: integer }
+    BrowserPushNotification:
+      type: object
+      required: [id, version, title, message, destinationUrl, mediaId, mediaKind, mediaPreviewUrl, status, scheduledAt, queuedAt, finishedAt, failureCode, createdAt, updatedAt, counts]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        title: { type: string }
+        message: { type: string }
+        destinationUrl: { type: [string, "null"] }
+        mediaId: { type: [string, "null"], format: uuid }
+        mediaKind: { type: string, enum: [image, icon] }
+        mediaPreviewUrl: { type: [string, "null"] }
+        status: { type: string, enum: [draft, scheduled, sending, sent, partial, failed] }
+        scheduledAt: { type: [string, "null"], format: date-time }
+        queuedAt: { type: [string, "null"], format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
+        failureCode: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        counts: { $ref: "#/components/schemas/BrowserPushCounts" }
+    BrowserPushNotificationList:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/BrowserPushNotification" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    BrowserPushDeliveryList:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, subscriptionId, status, httpStatus, reason, attemptedAt, acceptedAt, displayRequestedAt, clickedAt, createdAt]
+            properties:
+              id: { type: string, format: uuid }
+              subscriptionId: { type: string, format: uuid }
+              status: { type: string, enum: [pending, attempting, accepted, failed, unknown, skipped] }
+              httpStatus: { type: [integer, "null"] }
+              reason: { type: [string, "null"] }
+              attemptedAt: { type: [string, "null"], format: date-time }
+              acceptedAt: { type: [string, "null"], format: date-time }
+              displayRequestedAt: { type: [string, "null"], format: date-time }
+              clickedAt: { type: [string, "null"], format: date-time }
+              createdAt: { type: string, format: date-time }
+    BrowserPushAnalytics:
+      type: object
+      required: [totalSubscriptions, activeSubscriptions, sentNotifications, counts, generatedAt]
+      properties:
+        totalSubscriptions: { type: integer }
+        activeSubscriptions: { type: integer }
+        sentNotifications: { type: integer }
+        counts: { $ref: "#/components/schemas/BrowserPushCounts" }
+        generatedAt: { type: string, format: date-time }
+    BrowserPushMedia:
+      type: object
+      required: [id, publicUrl, previewUrl, contentType, size, width, height]
+      properties:
+        id: { type: string, format: uuid }
+        publicUrl: { type: string }
+        previewUrl: { type: string }
+        contentType: { type: string }
+        size: { type: integer }
+        width: { type: integer }
+        height: { type: integer }
+    BrowserPushUploadRequest:
+      type: object
+      required: [contentType, size]
+      properties:
+        contentType: { type: string, enum: [image/png, image/jpeg, image/webp] }
+        size: { type: integer, minimum: 1, maximum: 5242880 }
     CommunityActivityList:
       type: object
       additionalProperties: false
-      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, popupDurationSeconds, items, popupEvents]
+      required: [publicEnabled, notificationsPerMinute, enabledEventTypes, popupDurationSeconds, items, popupEvents, mode, fallbackEvents, minimumIntervalSeconds]
       properties:
+        mode:
+          type: string
+          enum: [live, fallback, paused]
+          description: Live takes priority whenever an enabled recorded activity occurred within the last minute. Fallback examples are never activity records.
+        minimumIntervalSeconds:
+          type: integer
+          minimum: 1
+          maximum: 60
+        fallbackEvents:
+          type: array
+          maxItems: 24
+          items:
+            $ref: "#/components/schemas/CommunityActivityFallback"
         publicEnabled:
           type: boolean
         notificationsPerMinute:
@@ -4960,7 +5921,7 @@ components:
             $ref: "#/components/schemas/CommunityActivityEventType"
         popupDurationSeconds:
           type: integer
-          enum: [5, 6, 7]
+          enum: [5, 6]
         items:
           type: array
           maxItems: 20
@@ -4995,7 +5956,32 @@ components:
           format: date-time
     CommunityActivityEventType:
       type: string
-      enum: [user_joined, task_completed, referral_reward_accrued, claim_verified, deposit_verified, withdrawal_verified]
+      enum: [user_joined, task_completed, referral_reward_accrued, claim_verified, deposit_verified, withdrawal_verified, project_viewed, blog_viewed]
+    CommunityActivityFallback:
+      type: object
+      additionalProperties: false
+      required: [id, eventType, message, countryName, countryCode, occurredAt, source]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventType:
+          $ref: "#/components/schemas/CommunityActivityEventType"
+        message:
+          type: string
+          maxLength: 500
+        countryName:
+          type: [string, "null"]
+        countryCode:
+          type: [string, "null"]
+          pattern: "^[A-Z]{2}$"
+        occurredAt:
+          type: [string, "null"]
+          format: date-time
+          description: Actual historical timestamp; null for display-only demo examples.
+        source:
+          type: string
+          enum: [historical, demo]
     AdminCommunityActivitySettings:
       type: object
       additionalProperties: false
@@ -5013,7 +5999,7 @@ components:
             $ref: "#/components/schemas/CommunityActivityEventType"
         popupDurationSeconds:
           type: integer
-          enum: [5, 6, 7]
+          enum: [5, 6]
         minimumIntervalSeconds:
           type: integer
           minimum: 1
@@ -5039,7 +6025,7 @@ components:
             $ref: "#/components/schemas/CommunityActivityEventType"
         popupDurationSeconds:
           type: integer
-          enum: [5, 6, 7]
+          enum: [5, 6]
         minimumIntervalSeconds:
           type: integer
           minimum: 1

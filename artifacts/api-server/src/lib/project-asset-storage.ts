@@ -24,7 +24,7 @@ function parseObjectPath(fullPath: string): { bucketName: string; objectName: st
 async function signObjectUrl(
   bucketName: string,
   objectName: string,
-  method: "GET" | "PUT" | "HEAD",
+  method: "GET" | "PUT" | "HEAD" | "DELETE",
   ttlSeconds: number,
 ): Promise<string> {
   const response = await fetch(`${SIDECAR_ENDPOINT}/object-storage/signed-object-url`, {
@@ -83,6 +83,16 @@ export async function createProjectAssetReadUrl(objectPath: string, projectId: s
   const fullObjectName = objectNameFromPath(objectPath, projectId);
   const [bucketName, ...objectParts] = fullObjectName.split("/");
   return signObjectUrl(bucketName, objectParts.join("/"), "GET", 300);
+}
+
+/** Scoped deletion for temporary/orphaned uploads; never accepts arbitrary bucket paths. */
+export async function deleteProjectAsset(objectPath: string, projectId: string): Promise<void> {
+  const [bucketName, ...objectParts] = objectNameFromPath(objectPath, projectId).split("/");
+  const url = await signObjectUrl(bucketName, objectParts.join("/"), "DELETE", 60);
+  const response = await fetch(url, { method: "DELETE", signal: AbortSignal.timeout(15_000) });
+  if (!response.ok && response.status !== 404) {
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The unused image could not be removed. Please retry.");
+  }
 }
 
 export async function isValidProjectImage(objectPath: string | null, projectId: string): Promise<boolean> {

@@ -5,6 +5,372 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+export interface BlogDeleteInput {
+  /** @minimum 0 */
+  expectedVersion: number;
+}
+
+export type BlogUploadInputContentType = typeof BlogUploadInputContentType[keyof typeof BlogUploadInputContentType];
+
+
+export const BlogUploadInputContentType = {
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface BlogUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  contentType: BlogUploadInputContentType;
+  /**
+     * @minimum 1
+     * @maximum 5242880
+     */
+  size: number;
+}
+
+export interface BlogCategoryInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug: string;
+}
+
+export type BlogCategory = BlogCategoryInput & {
+  id: string;
+};
+
+export interface BlogMedia {
+  id: string;
+  url: string;
+  name: string;
+  width: number;
+  height: number;
+  size: number;
+  contentType: string;
+}
+
+export type BlogPostInputStatus = typeof BlogPostInputStatus[keyof typeof BlogPostInputStatus];
+
+
+export const BlogPostInputStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  published: 'published',
+  unpublished: 'unpublished',
+} as const;
+
+export type BlogPostInputBannerAlign = typeof BlogPostInputBannerAlign[keyof typeof BlogPostInputBannerAlign];
+
+
+export const BlogPostInputBannerAlign = {
+  left: 'left',
+  center: 'center',
+  right: 'right',
+} as const;
+
+export type BlogPostInputBannerPosition = typeof BlogPostInputBannerPosition[keyof typeof BlogPostInputBannerPosition];
+
+
+export const BlogPostInputBannerPosition = {
+  top: 'top',
+  center: 'center',
+  bottom: 'bottom',
+} as const;
+
+export type BlogPostInputBannerImagePosition = typeof BlogPostInputBannerImagePosition[keyof typeof BlogPostInputBannerImagePosition];
+
+
+export const BlogPostInputBannerImagePosition = {
+  top: 'top',
+  center: 'center',
+  bottom: 'bottom',
+  left: 'left',
+  right: 'right',
+} as const;
+
+export interface BlogPostInput {
+  /**
+     * @minLength 1
+     * @maxLength 220
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug: string;
+  /** @maxLength 500 */
+  excerpt: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  authorName: string;
+  /** @maxLength 200000 */
+  contentHtml: string;
+  status: BlogPostInputStatus;
+  isActive: boolean;
+  isFeatured: boolean;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  displayOrder: number;
+  /** @nullable */
+  categoryId: string | null;
+  /** @nullable */
+  bannerMediaId: string | null;
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 50
+     */
+  tags: string[];
+  /** @nullable */
+  scheduledAt?: string | null;
+  /** @minimum 0 */
+  expectedVersion?: number;
+  /** @maxLength 220 */
+  bannerTitle?: string;
+  /** @maxLength 500 */
+  bannerSubtitle?: string;
+  bannerAlign?: BlogPostInputBannerAlign;
+  bannerPosition?: BlogPostInputBannerPosition;
+  bannerImagePosition?: BlogPostInputBannerImagePosition;
+  /** @pattern ^#[0-9a-fA-F]{6}$ */
+  bannerTextColor?: string;
+  /** @pattern ^#[0-9a-fA-F]{6}$ */
+  bannerOverlayColor?: string;
+  /**
+     * @minimum 0
+     * @maximum 0.9
+     */
+  bannerOverlayOpacity?: number;
+  /** @maxLength 220 */
+  seoTitle?: string;
+  /** @maxLength 500 */
+  metaDescription?: string;
+  /** @maxLength 500 */
+  focusKeywords?: string;
+  /** @nullable */
+  socialMediaId?: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  canonicalUrl?: string | null;
+  /** @maxLength 220 */
+  ogTitle?: string;
+  /** @maxLength 500 */
+  ogDescription?: string;
+}
+
+export type BlogPostStatus = typeof BlogPostStatus[keyof typeof BlogPostStatus];
+
+
+export const BlogPostStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  published: 'published',
+  unpublished: 'unpublished',
+} as const;
+
+export interface BlogPost {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  authorName: string;
+  status: BlogPostStatus;
+  isActive: boolean;
+  isFeatured: boolean;
+  displayOrder: number;
+  /** @nullable */
+  categoryId: string | null;
+  category: BlogCategory | null;
+  tags: string[];
+  banner: BlogMedia | null;
+  media?: BlogMedia[];
+  createdAt: string;
+  updatedAt: string;
+  /** @nullable */
+  publishedAt: string | null;
+  /** @nullable */
+  scheduledAt: string | null;
+  version: number;
+  views: number;
+  bannerTitle: string;
+  bannerSubtitle: string;
+  bannerAlign: string;
+  bannerPosition: string;
+  bannerImagePosition: string;
+  bannerTextColor: string;
+  bannerOverlayColor: string;
+  bannerOverlayOpacity: number;
+  seoTitle: string;
+  metaDescription: string;
+  focusKeywords: string;
+  /** @nullable */
+  socialMediaId: string | null;
+  socialImage: BlogMedia | null;
+  /** @nullable */
+  canonicalUrl: string | null;
+  ogTitle: string;
+  ogDescription: string;
+}
+
+export type BlogPostDetail = BlogPost & {
+  contentHtml: string;
+};
+
+export interface BlogPage {
+  items: BlogPost[];
+  total: number;
+  page: number;
+  pageSize: number;
+  featured: BlogPost[];
+  latest: BlogPost[];
+}
+
+export interface BlogArticle {
+  post: BlogPostDetail;
+  related: BlogPost[];
+  previous: BlogPost | null;
+  next: BlogPost | null;
+}
+
+export interface AnalyticsSettingsInput {
+  enabled: boolean;
+}
+
+export type AnalyticsVisitResultReason = typeof AnalyticsVisitResultReason[keyof typeof AnalyticsVisitResultReason];
+
+
+export const AnalyticsVisitResultReason = {
+  recorded: 'recorded',
+  privacy_opt_out: 'privacy_opt_out',
+  disabled: 'disabled',
+  bot: 'bot',
+} as const;
+
+export interface AnalyticsVisitResult {
+  recorded: boolean;
+  reason: AnalyticsVisitResultReason;
+}
+
+export interface AnalyticsCounts {
+  /** @minimum 0 */
+  visitors: number;
+  /** @minimum 0 */
+  newVisitors: number;
+  /** @minimum 0 */
+  returningVisitors: number;
+  /** @minimum 0 */
+  newUsers: number;
+  /** @minimum 0 */
+  activeUsers: number;
+  /** @minimum 0 */
+  taskCompletions: number;
+  /** @minimum 0 */
+  claimActivities: number;
+  /** @minimum 0 */
+  verifiedClaims: number;
+  /** @minimum 0 */
+  userActivity: number;
+}
+
+export interface AnalyticsPoint {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  counts: AnalyticsCounts;
+  /** Whether any visitor collection was available in this bucket */
+  trafficMeasured?: boolean;
+  /** Whether visitor collection covers only part of this bucket */
+  trafficPartial?: boolean;
+}
+
+export interface AnalyticsTotals {
+  /** @minimum 0 */
+  visitors: number;
+  /** @minimum 0 */
+  registeredUsers: number;
+  /** @minimum 0 */
+  taskCompletions: number;
+  /** @minimum 0 */
+  claimActivities: number;
+  /** @minimum 0 */
+  verifiedClaims: number;
+}
+
+export interface AnalyticsCampaigns {
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  upcoming: number;
+  /** @minimum 0 */
+  running: number;
+  /** @minimum 0 */
+  inactive: number;
+  /** @minimum 0 */
+  completed: number;
+  /** @minimum 0 */
+  claimLive: number;
+}
+
+export type PlatformAnalyticsInterval = typeof PlatformAnalyticsInterval[keyof typeof PlatformAnalyticsInterval];
+
+
+export const PlatformAnalyticsInterval = {
+  day: 'day',
+  week: 'week',
+  month: 'month',
+} as const;
+
+export type PlatformAnalyticsTimezone = typeof PlatformAnalyticsTimezone[keyof typeof PlatformAnalyticsTimezone];
+
+
+export const PlatformAnalyticsTimezone = {
+  UTC: 'UTC',
+} as const;
+
+export type PlatformAnalyticsTrafficCoverage = typeof PlatformAnalyticsTrafficCoverage[keyof typeof PlatformAnalyticsTrafficCoverage];
+
+
+export const PlatformAnalyticsTrafficCoverage = {
+  none: 'none',
+  partial: 'partial',
+  full: 'full',
+} as const;
+
+export interface PlatformAnalytics {
+  from: string;
+  to: string;
+  interval: PlatformAnalyticsInterval;
+  timezone: PlatformAnalyticsTimezone;
+  generatedAt: string;
+  trackingEnabled: boolean;
+  trackingStartedAt: string;
+  trafficCoverage?: PlatformAnalyticsTrafficCoverage;
+  summary: AnalyticsCounts;
+  totals: AnalyticsTotals;
+  campaigns: AnalyticsCampaigns;
+  points: AnalyticsPoint[];
+  definitions: string[];
+}
+
 export type CalendarCampaignInputAirdropType = typeof CalendarCampaignInputAirdropType[keyof typeof CalendarCampaignInputAirdropType];
 
 
@@ -2123,6 +2489,302 @@ export interface EmailCampaignList {
   items: EmailCampaign[];
 }
 
+export interface BrowserPushConfig {
+  enabled: boolean;
+  configured: boolean;
+  /** @nullable */
+  publicKey: string | null;
+  /** @nullable */
+  reason: string | null;
+}
+
+export interface BrowserPushCapability {
+  /**
+     * @minLength 32
+     * @maxLength 128
+     */
+  managementToken: string;
+}
+
+export type BrowserPushPreference = BrowserPushCapability & {
+  active: boolean;
+};
+
+export type BrowserPushRegistrationSubscriptionKeys = {
+  /**
+     * @minLength 80
+     * @maxLength 100
+     */
+  p256dh: string;
+  /**
+     * @minLength 20
+     * @maxLength 32
+     */
+  auth: string;
+};
+
+export type BrowserPushRegistrationSubscription = {
+  /** @maxLength 4096 */
+  endpoint: string;
+  /** @nullable */
+  expirationTime?: number | null;
+  keys: BrowserPushRegistrationSubscriptionKeys;
+};
+
+export interface BrowserPushRegistration {
+  subscription: BrowserPushRegistrationSubscription;
+  previousSubscriptionId?: string;
+  /**
+     * @minLength 32
+     * @maxLength 128
+     */
+  managementToken?: string;
+}
+
+export interface BrowserPushSubscriptionStatus {
+  id: string;
+  active: boolean;
+  /** @nullable */
+  disabledReason: string | null;
+}
+
+export type BrowserPushSubscription = BrowserPushSubscriptionStatus & {
+  managementToken: string;
+};
+
+export type BrowserPushReceiptType = typeof BrowserPushReceiptType[keyof typeof BrowserPushReceiptType];
+
+
+export const BrowserPushReceiptType = {
+  display_requested: 'display_requested',
+  clicked: 'clicked',
+} as const;
+
+export interface BrowserPushReceipt {
+  deliveryId: string;
+  /**
+     * @minLength 32
+     * @maxLength 128
+     */
+  token: string;
+  type: BrowserPushReceiptType;
+}
+
+export interface UpdateBrowserPushSettings {
+  enabled: boolean;
+  /** @maxLength 250 */
+  contactSubject: string;
+  /**
+     * @minimum 60
+     * @maximum 2419200
+     */
+  ttlSeconds: number;
+}
+
+export type BrowserPushSettings = UpdateBrowserPushSettings & ({
+  configured: boolean;
+  /** @nullable */
+  publicKey: string | null;
+});
+
+export interface BrowserPushVersion {
+  /** @minimum 1 */
+  expectedVersion: number;
+}
+
+export type BrowserPushNotificationWriteMediaKind = typeof BrowserPushNotificationWriteMediaKind[keyof typeof BrowserPushNotificationWriteMediaKind];
+
+
+export const BrowserPushNotificationWriteMediaKind = {
+  image: 'image',
+  icon: 'icon',
+} as const;
+
+export type BrowserPushNotificationWriteStatus = typeof BrowserPushNotificationWriteStatus[keyof typeof BrowserPushNotificationWriteStatus];
+
+
+export const BrowserPushNotificationWriteStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+} as const;
+
+export interface BrowserPushNotificationWrite {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 1200
+     */
+  message: string;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  destinationUrl: string | null;
+  /** @nullable */
+  mediaId: string | null;
+  mediaKind: BrowserPushNotificationWriteMediaKind;
+  status: BrowserPushNotificationWriteStatus;
+  /** @nullable */
+  scheduledAt: string | null;
+}
+
+export type BrowserPushNotificationUpdate = BrowserPushNotificationWrite & BrowserPushVersion;
+
+export interface BrowserPushCounts {
+  recipients: number;
+  pending: number;
+  attempting: number;
+  accepted: number;
+  failed: number;
+  unknown: number;
+  skipped: number;
+  displayRequests: number;
+  clicks: number;
+}
+
+export type BrowserPushNotificationMediaKind = typeof BrowserPushNotificationMediaKind[keyof typeof BrowserPushNotificationMediaKind];
+
+
+export const BrowserPushNotificationMediaKind = {
+  image: 'image',
+  icon: 'icon',
+} as const;
+
+export type BrowserPushNotificationStatus = typeof BrowserPushNotificationStatus[keyof typeof BrowserPushNotificationStatus];
+
+
+export const BrowserPushNotificationStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  sending: 'sending',
+  sent: 'sent',
+  partial: 'partial',
+  failed: 'failed',
+} as const;
+
+export interface BrowserPushNotification {
+  id: string;
+  version: number;
+  title: string;
+  message: string;
+  /** @nullable */
+  destinationUrl: string | null;
+  /** @nullable */
+  mediaId: string | null;
+  mediaKind: BrowserPushNotificationMediaKind;
+  /** @nullable */
+  mediaPreviewUrl: string | null;
+  status: BrowserPushNotificationStatus;
+  /** @nullable */
+  scheduledAt: string | null;
+  /** @nullable */
+  queuedAt: string | null;
+  /** @nullable */
+  finishedAt: string | null;
+  /** @nullable */
+  failureCode: string | null;
+  createdAt: string;
+  updatedAt: string;
+  counts: BrowserPushCounts;
+}
+
+export interface BrowserPushNotificationList {
+  items: BrowserPushNotification[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type BrowserPushDeliveryListItemsItemStatus = typeof BrowserPushDeliveryListItemsItemStatus[keyof typeof BrowserPushDeliveryListItemsItemStatus];
+
+
+export const BrowserPushDeliveryListItemsItemStatus = {
+  pending: 'pending',
+  attempting: 'attempting',
+  accepted: 'accepted',
+  failed: 'failed',
+  unknown: 'unknown',
+  skipped: 'skipped',
+} as const;
+
+export type BrowserPushDeliveryListItemsItem = {
+  id: string;
+  subscriptionId: string;
+  status: BrowserPushDeliveryListItemsItemStatus;
+  /** @nullable */
+  httpStatus: number | null;
+  /** @nullable */
+  reason: string | null;
+  /** @nullable */
+  attemptedAt: string | null;
+  /** @nullable */
+  acceptedAt: string | null;
+  /** @nullable */
+  displayRequestedAt: string | null;
+  /** @nullable */
+  clickedAt: string | null;
+  createdAt: string;
+};
+
+export interface BrowserPushDeliveryList {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: BrowserPushDeliveryListItemsItem[];
+}
+
+export interface BrowserPushAnalytics {
+  totalSubscriptions: number;
+  activeSubscriptions: number;
+  sentNotifications: number;
+  counts: BrowserPushCounts;
+  generatedAt: string;
+}
+
+export interface BrowserPushMedia {
+  id: string;
+  publicUrl: string;
+  previewUrl: string;
+  contentType: string;
+  size: number;
+  width: number;
+  height: number;
+}
+
+export type BrowserPushUploadRequestContentType = typeof BrowserPushUploadRequestContentType[keyof typeof BrowserPushUploadRequestContentType];
+
+
+export const BrowserPushUploadRequestContentType = {
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface BrowserPushUploadRequest {
+  contentType: BrowserPushUploadRequestContentType;
+  /**
+     * @minimum 1
+     * @maximum 5242880
+     */
+  size: number;
+}
+
+/**
+ * Live takes priority whenever an enabled recorded activity occurred within the last minute. Fallback examples are never activity records.
+ */
+export type CommunityActivityListMode = typeof CommunityActivityListMode[keyof typeof CommunityActivityListMode];
+
+
+export const CommunityActivityListMode = {
+  live: 'live',
+  fallback: 'fallback',
+  paused: 'paused',
+} as const;
+
 export type CommunityActivityListNotificationsPerMinute = typeof CommunityActivityListNotificationsPerMinute[keyof typeof CommunityActivityListNotificationsPerMinute];
 
 
@@ -2138,7 +2800,6 @@ export type CommunityActivityListPopupDurationSeconds = typeof CommunityActivity
 export const CommunityActivityListPopupDurationSeconds = {
   NUMBER_5: 5,
   NUMBER_6: 6,
-  NUMBER_7: 7,
 } as const;
 
 export type CommunityActivityEventType = typeof CommunityActivityEventType[keyof typeof CommunityActivityEventType];
@@ -2151,7 +2812,37 @@ export const CommunityActivityEventType = {
   claim_verified: 'claim_verified',
   deposit_verified: 'deposit_verified',
   withdrawal_verified: 'withdrawal_verified',
+  project_viewed: 'project_viewed',
+  blog_viewed: 'blog_viewed',
 } as const;
+
+export type CommunityActivityFallbackSource = typeof CommunityActivityFallbackSource[keyof typeof CommunityActivityFallbackSource];
+
+
+export const CommunityActivityFallbackSource = {
+  historical: 'historical',
+  demo: 'demo',
+} as const;
+
+export interface CommunityActivityFallback {
+  id: string;
+  eventType: CommunityActivityEventType;
+  /** @maxLength 500 */
+  message: string;
+  /** @nullable */
+  countryName: string | null;
+  /**
+     * @nullable
+     * @pattern ^[A-Z]{2}$
+     */
+  countryCode: string | null;
+  /**
+     * Actual historical timestamp; null for display-only demo examples.
+     * @nullable
+     */
+  occurredAt: string | null;
+  source: CommunityActivityFallbackSource;
+}
 
 export interface CommunityActivityItem {
   id: string;
@@ -2172,6 +2863,15 @@ export interface CommunityActivityItem {
 }
 
 export interface CommunityActivityList {
+  /** Live takes priority whenever an enabled recorded activity occurred within the last minute. Fallback examples are never activity records. */
+  mode: CommunityActivityListMode;
+  /**
+     * @minimum 1
+     * @maximum 60
+     */
+  minimumIntervalSeconds: number;
+  /** @maxItems 24 */
+  fallbackEvents: CommunityActivityFallback[];
   publicEnabled: boolean;
   notificationsPerMinute: CommunityActivityListNotificationsPerMinute;
   enabledEventTypes: CommunityActivityEventType[];
@@ -2197,7 +2897,6 @@ export type AdminCommunityActivitySettingsPopupDurationSeconds = typeof AdminCom
 export const AdminCommunityActivitySettingsPopupDurationSeconds = {
   NUMBER_5: 5,
   NUMBER_6: 6,
-  NUMBER_7: 7,
 } as const;
 
 export interface AdminCommunityActivitySettings {
@@ -2232,7 +2931,6 @@ export type UpdateAdminCommunityActivitySettingsRequestPopupDurationSeconds = ty
 export const UpdateAdminCommunityActivitySettingsRequestPopupDurationSeconds = {
   NUMBER_5: 5,
   NUMBER_6: 6,
-  NUMBER_7: 7,
 } as const;
 
 export interface UpdateAdminCommunityActivitySettingsRequest {
@@ -2968,6 +3666,16 @@ export interface FooterSettingsInput {
   footerText: string;
 }
 
+export type AnalyticsPeriodParameter = typeof AnalyticsPeriodParameter[keyof typeof AnalyticsPeriodParameter];
+
+
+export const AnalyticsPeriodParameter = {
+  NUMBER_1: 1,
+  NUMBER_7: 7,
+  NUMBER_30: 30,
+  NUMBER_90: 90,
+} as const;
+
 export type CalendarFromParameter = string;
 
 export type CalendarToParameter = string;
@@ -3010,6 +3718,150 @@ export const CalendarDateFieldParameter = {
   overlap: 'overlap',
   starting: 'starting',
   ending: 'ending',
+} as const;
+
+export type RecordBrowserPushReceipt200 = {
+  ok: boolean;
+};
+
+export type ListAdminBrowserPushNotificationsParams = {
+status?: ListAdminBrowserPushNotificationsStatus;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListAdminBrowserPushNotificationsStatus = typeof ListAdminBrowserPushNotificationsStatus[keyof typeof ListAdminBrowserPushNotificationsStatus];
+
+
+export const ListAdminBrowserPushNotificationsStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  sending: 'sending',
+  sent: 'sent',
+  partial: 'partial',
+  failed: 'failed',
+} as const;
+
+export type DeleteAdminBrowserPushNotification200 = {
+  ok: boolean;
+};
+
+export type ListAdminBrowserPushDeliveriesParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type RequestAdminBrowserPushMediaUpload200 = {
+  mediaId: string;
+  uploadURL: string;
+};
+
+export type ListPublicBlogPostsParams = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+category?: string;
+sort?: ListPublicBlogPostsSort;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListPublicBlogPostsSort = typeof ListPublicBlogPostsSort[keyof typeof ListPublicBlogPostsSort];
+
+
+export const ListPublicBlogPostsSort = {
+  custom: 'custom',
+  latest: 'latest',
+  oldest: 'oldest',
+} as const;
+
+export type ListAdminBlogPostsParams = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+category?: string;
+status?: ListAdminBlogPostsStatus;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListAdminBlogPostsStatus = typeof ListAdminBlogPostsStatus[keyof typeof ListAdminBlogPostsStatus];
+
+
+export const ListAdminBlogPostsStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  published: 'published',
+  unpublished: 'unpublished',
+} as const;
+
+export type DeleteAdminBlogPost200 = {
+  deleted: boolean;
+};
+
+export type GetAdminBlogPreview200 = {
+  html: string;
+};
+
+export type RequestAdminBlogMediaUpload201 = {
+  mediaId: string;
+  uploadURL: string;
+};
+
+export type DeleteAdminBlogCategory200 = {
+  deleted: boolean;
+};
+
+export type GetAdminBlogAnalytics200ActivityItem = {
+  id: string;
+  postId: string;
+  title: string;
+  action: string;
+  createdAt: string;
+};
+
+export type GetAdminBlogAnalytics200 = {
+  totalViews: number;
+  mostViewed: BlogPost[];
+  recentlyPublished: BlogPost[];
+  activity: GetAdminBlogAnalytics200ActivityItem[];
+  definition: string;
+};
+
+export type GetPublicPlatformAnalyticsParams = {
+days?: AnalyticsPeriodParameter;
+};
+
+export type GetAdminPlatformAnalyticsParams = {
+days?: AnalyticsPeriodParameter;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to?: string;
+interval?: GetAdminPlatformAnalyticsInterval;
+};
+
+export type GetAdminPlatformAnalyticsInterval = typeof GetAdminPlatformAnalyticsInterval[keyof typeof GetAdminPlatformAnalyticsInterval];
+
+
+export const GetAdminPlatformAnalyticsInterval = {
+  day: 'day',
+  week: 'week',
+  month: 'month',
 } as const;
 
 export type ListAdminEmailRecipientsParams = {

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { mountBrowserPushControl } from './components/browser-push/public-control';
 import { ClerkLoading, ClerkProvider, Show, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
@@ -24,11 +25,13 @@ import AdminCommunityActivityPanel from '@/components/admin-community-activity-p
 import AdminOperationsPanel from '@/components/admin-operations-panel';
 import AdminDiscoveryPanel from '@/components/admin-discovery-panel';
 import CommunityActivityStream from '@/components/community-activity-stream';
+import CommunityPopupEmbed from '@/components/community-popup-embed';
 import SupportPage from '@/pages/support';
 import SupportInbox from '@/components/support-inbox';
 import SignupOtpGate from '@/components/signup-otp-gate';
 import SessionRecovery from '@/components/session-recovery';
 import GlobalActionFeedback from '@/components/global-action-feedback';
+import PlatformVisitTracker from '@/components/platform-visit-tracker';
 import RunningNewsBar from '@/components/running-news-bar';
 import DiscoveryRoute from '@/pages/discovery';
 import ProjectDetailRoute from '@/pages/project-detail';
@@ -546,8 +549,11 @@ function ClerkRoutes() {
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
       <QueryClientProvider client={queryClient}>
+        <PublicRouteActivity />
+        <BrowserPushPreferences />
         <GlobalActionFeedback />
         <ClerkQueryClientCacheInvalidator />
+        <PlatformVisitTracker />
         <ClerkLoading>
           <Home />
         </ClerkLoading>
@@ -597,6 +603,9 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 }
 
 function App() {
+  if (window.location.pathname === `${basePath}/community` && new URLSearchParams(window.location.search).get('popup') === '1') {
+    return <QueryClientProvider client={queryClient}><CommunityPopupEmbed /></QueryClientProvider>;
+  }
   return (
     <TooltipProvider>
       <WouterRouter base={basePath}>
@@ -607,6 +616,20 @@ function App() {
       <Toaster />
     </TooltipProvider>
   );
+}
+
+function BrowserPushPreferences() {
+  useEffect(() => mountBrowserPushControl(), []);
+  return null;
+}
+
+function PublicRouteActivity() {
+  const [path] = useLocation();
+  const { isLoaded } = useAuth();
+  // Home, User Panel and Community already mount this same component.
+  return isLoaded && path !== '/' && path !== '/community'
+    && !/^\/(panel|auth|login|sign-in|sign-up|admin|project-desk)(\/|$)/.test(path)
+    ? <CommunityActivityStream /> : null;
 }
 
 export default App;

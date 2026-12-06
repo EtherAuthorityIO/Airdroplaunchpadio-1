@@ -15,6 +15,7 @@ export const campaignTaskCompletions = pgTable("campaign_task_completions", {
     table.taskId,
   ),
   index("campaign_task_completions_campaign_idx").on(table.campaignId, table.completedAt),
+  index("campaign_task_completions_completed_idx").on(table.completedAt),
 ]);
 
 export type CampaignTaskCompletion = typeof campaignTaskCompletions.$inferSelect;

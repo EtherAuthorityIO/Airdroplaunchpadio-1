@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import {
   GetAdminCommunityActivitySettingsResponse,
   ListCommunityActivitiesResponse,
@@ -14,6 +14,7 @@ import {
   formatCommunityActivity,
 } from "../lib/community-activity";
 import { HttpError } from "../middlewares/errors";
+import { LIVE_ACTIVITY_WINDOW_MS, selectCommunityFallback } from "../lib/community-activity-fallback";
 
 function publicSettingsPayload(settings?: typeof communityActivitySettings.$inferSelect) {
   return {
@@ -21,6 +22,7 @@ function publicSettingsPayload(settings?: typeof communityActivitySettings.$infe
     notificationsPerMinute: settings?.notificationsPerMinute ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.notificationsPerMinute,
     enabledEventTypes: settings?.enabledEventTypes ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes,
     popupDurationSeconds: settings?.popupDurationSeconds ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.popupDurationSeconds,
+    minimumIntervalSeconds: settings?.minimumIntervalSeconds ?? DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.minimumIntervalSeconds,
   };
 }
 
@@ -36,7 +38,7 @@ function adminSettingsPayload(settings?: typeof communityActivitySettings.$infer
 function serializeActivity(activity: typeof communityActivities.$inferSelect) {
   return {
     id: activity.id,
-    eventType: activity.eventType as "user_joined" | "task_completed" | "referral_reward_accrued" | "claim_verified" | "deposit_verified" | "withdrawal_verified",
+    eventType: activity.eventType as (typeof DEFAULT_COMMUNITY_ACTIVITY_SETTINGS.enabledEventTypes)[number],
     message: formatCommunityActivity(activity),
     countryName: activity.countryName,
     countryCode: activity.countryCode ?? countryCodeFromName(activity.countryName),
@@ -49,17 +51,28 @@ export function createCommunityActivityRouter(database: typeof db = db): IRouter
 
   router.get("/community/activities", async (_req, res): Promise<void> => {
     const now = new Date();
-    const [settings, items, popupEvents] = await Promise.all([
-      database.select().from(communityActivitySettings).where(eq(communityActivitySettings.id, "primary")).limit(1),
+    const [settings] = await database.select().from(communityActivitySettings).where(eq(communityActivitySettings.id, "primary")).limit(1);
+    const config = publicSettingsPayload(settings);
+    const liveSince = new Date(now.getTime() - LIVE_ACTIVITY_WINDOW_MS);
+    const [items, popupEvents, liveActivity] = await Promise.all([
       database.select().from(communityActivities).orderBy(desc(communityActivities.createdAt)).limit(20),
       database.select().from(communityActivities).where(and(
         eq(communityActivities.popupStatus, "published"),
         gte(communityActivities.popupPublishedAt, new Date(now.getTime() - 10_000)),
+        gte(communityActivities.createdAt, liveSince),
+        inArray(communityActivities.eventType, [...config.enabledEventTypes]),
       )).orderBy(desc(communityActivities.popupPublishedAt)).limit(3),
+      database.select({ id: communityActivities.id }).from(communityActivities).where(and(
+        gte(communityActivities.createdAt, liveSince),
+        inArray(communityActivities.eventType, [...config.enabledEventTypes]),
+      )).limit(1),
     ]);
-    const config = publicSettingsPayload(settings[0]);
+    const mode = !config.publicEnabled ? "paused" : liveActivity.length ? "live" : "fallback";
+    res.setHeader("Cache-Control", "no-store");
     res.json(ListCommunityActivitiesResponse.parse({
       ...config,
+      mode,
+      fallbackEvents: mode === "fallback" ? selectCommunityFallback(items.map(serializeActivity), config.enabledEventTypes) : [],
       items: items.map(serializeActivity),
       popupEvents: config.publicEnabled ? popupEvents.map(serializeActivity) : [],
     }));
@@ -77,7 +90,7 @@ export function createCommunityActivityRouter(database: typeof db = db): IRouter
     const admin = await requireAdmin(req, database);
     const parsed = UpdateAdminCommunityActivitySettingsBody.safeParse(req.body);
     if (!parsed.success) {
-      throw new HttpError(400, "INVALID_COMMUNITY_ACTIVITY_SETTINGS", "Choose supported event types, a rate of one to three per minute, spacing of 1 to 60 seconds, a duration of 5 to 7 seconds, and one to three simultaneous pop-ups.");
+      throw new HttpError(400, "INVALID_COMMUNITY_ACTIVITY_SETTINGS", "Choose supported event types, a rate of one to three per minute, spacing of 1 to 60 seconds, a duration of 5 or 6 seconds, and one to three simultaneous pop-ups.");
     }
     const updatedAt = new Date();
     const saved = await database.transaction(async (tx) => {

@@ -38,6 +38,111 @@ const secondActivity = {
   countryCode: null,
 };
 
+function fallbackData() {
+  return {
+    publicEnabled: true, mode: 'fallback', notificationsPerMinute: 3,
+    enabledEventTypes: ['user_joined', 'task_completed'], popupDurationSeconds: 5,
+    minimumIntervalSeconds: 1, items: [], popupEvents: [],
+    fallbackEvents: [
+      { ...activity, source: 'historical', occurredAt: activity.createdAt },
+      { ...secondActivity, source: 'demo', occurredAt: null, message: 'Example: A participant completed a campaign task.' },
+    ],
+  };
+}
+
+test('idle fallback is clearly labelled, keeps historical dates, spaces popups and avoids consecutive repeats', () => {
+  vi.useFakeTimers();
+  try {
+    mocks.activityQuery = { data: fallbackData(), isError: false };
+    render(<CommunityActivityStream />);
+    expect(screen.getByText('Historical activity · not live')).toBeVisible();
+    expect(screen.getByText(activity.message)).toBeVisible();
+    expect(document.querySelector('time')).toHaveAttribute('datetime', activity.createdAt);
+    act(() => vi.advanceTimersByTime(5_180));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(14_820));
+    expect(screen.getByText('Demo example · not real activity')).toBeVisible();
+    expect(screen.getByText('Example: A participant completed a campaign task.')).toBeVisible();
+    expect(document.querySelector('time')).toBeNull();
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(screen.getByText('Historical activity · not live')).toBeVisible();
+  } finally { vi.useRealTimers(); }
+});
+
+test('fresh activity immediately replaces fallback without waiting for the fallback timer', () => {
+  vi.useFakeTimers();
+  try {
+    mocks.activityQuery = { data: fallbackData(), isError: false };
+    const view = render(<CommunityActivityStream />);
+    act(() => vi.advanceTimersByTime(1_000));
+    const fresh = { ...secondActivity, createdAt: new Date().toISOString() };
+    mocks.activityQuery = { data: { ...fallbackData(), mode: 'live', fallbackEvents: [], popupEvents: [fresh], items: [fresh] }, isError: false };
+    view.rerender(<CommunityActivityStream />);
+    expect(screen.queryByText('Historical activity · not live')).not.toBeInTheDocument();
+    expect(screen.queryByText('Demo example · not real activity')).not.toBeInTheDocument();
+    expect(screen.getByText('Recorded activity')).toBeVisible();
+    expect(screen.getByText(fresh.message)).toBeVisible();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+  } finally { vi.useRealTimers(); }
+});
+
+test('fallback stops on Admin disable, network error or offline pause and resumes when service recovers', () => {
+  vi.useFakeTimers();
+  try {
+    mocks.activityQuery = { data: fallbackData(), isError: false };
+    const view = render(<CommunityActivityStream />);
+    expect(screen.getByRole('status')).toBeVisible();
+    mocks.activityQuery = { data: fallbackData(), isError: true };
+    view.rerender(<CommunityActivityStream />);
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    mocks.activityQuery = { data: fallbackData(), isError: false, isPaused: true };
+    view.rerender(<CommunityActivityStream />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    mocks.activityQuery = { data: fallbackData(), isError: false };
+    view.rerender(<CommunityActivityStream />);
+    expect(screen.getByRole('status')).toBeVisible();
+    mocks.activityQuery = { data: { ...fallbackData(), publicEnabled: false, mode: 'paused', fallbackEvents: [] }, isError: false };
+    view.rerender(<CommunityActivityStream />);
+    act(() => vi.advanceTimersByTime(120_000));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  } finally { vi.useRealTimers(); }
+});
+
+test('fallback settings filter disabled types and its rotation survives navigation', () => {
+  vi.useFakeTimers();
+  try {
+    mocks.activityQuery = { data: fallbackData(), isError: false };
+    const view = render(<CommunityActivityStream />);
+    expect(screen.getByText('Historical activity · not live')).toBeVisible();
+    view.unmount();
+    render(<CommunityActivityStream />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(screen.getByText('Demo example · not real activity')).toBeVisible();
+  } finally { vi.useRealTimers(); }
+});
+
+test('Admin event selections and updated minimum spacing apply to idle fallback', () => {
+  vi.useFakeTimers();
+  try {
+    mocks.activityQuery = { data: fallbackData(), isError: false };
+    const view = render(<CommunityActivityStream />);
+    act(() => vi.advanceTimersByTime(1_000));
+    mocks.activityQuery = { data: { ...fallbackData(), minimumIntervalSeconds: 60 }, isError: false };
+    view.rerender(<CommunityActivityStream />);
+    act(() => vi.advanceTimersByTime(19_000));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(40_000));
+    expect(screen.getByText('Demo example · not real activity')).toBeVisible();
+    mocks.activityQuery = { data: { ...fallbackData(), enabledEventTypes: [] }, isError: false };
+    view.rerender(<CommunityActivityStream />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(120_000));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  } finally { vi.useRealTimers(); }
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   window.sessionStorage.clear();
@@ -108,7 +213,7 @@ test('shows one popup at a time and presents the next after the first leaves', (
         publicEnabled: true,
         notificationsPerMinute: 3,
         enabledEventTypes: ['user_joined', 'task_completed'],
-        popupDurationSeconds: 7,
+        popupDurationSeconds: 6,
         items: [activity, secondActivity],
         popupEvents: [activity, secondActivity],
       },
@@ -118,7 +223,7 @@ test('shows one popup at a time and presents the next after the first leaves', (
     expect(screen.getByTestId(`community-activity-popup-${activity.id}`)).toBeVisible();
     expect(screen.queryByTestId(`community-activity-popup-${secondActivity.id}`)).not.toBeInTheDocument();
     expect(screen.getAllByTestId(/^community-activity-popup-/)).toHaveLength(1);
-    act(() => vi.advanceTimersByTime(7_180));
+    act(() => vi.advanceTimersByTime(6_180));
     expect(screen.getByTestId(`community-activity-popup-${secondActivity.id}`)).toBeVisible();
     expect(screen.queryByTestId(`community-activity-popup-${activity.id}`)).not.toBeInTheDocument();
     expect(screen.getAllByTestId(/^community-activity-popup-/)).toHaveLength(1);
@@ -133,7 +238,7 @@ test('the Admin form saves every configured activity control', async () => {
       publicEnabled: false,
       notificationsPerMinute: 3,
       enabledEventTypes: ['user_joined', 'claim_verified'],
-      popupDurationSeconds: 7,
+      popupDurationSeconds: 6,
       minimumIntervalSeconds: 12,
       maxSimultaneousPopups: 2,
     });
@@ -142,7 +247,7 @@ test('the Admin form saves every configured activity control', async () => {
   fireEvent.click(screen.getByTestId('switch-public-community-activity'));
   fireEvent.click(screen.getByTestId('checkbox-community-event-task_completed'));
   fireEvent.change(screen.getByTestId('select-community-activity-rate'), { target: { value: '3' } });
-  fireEvent.change(screen.getByTestId('select-community-activity-duration'), { target: { value: '7' } });
+  fireEvent.change(screen.getByTestId('select-community-activity-duration'), { target: { value: '6' } });
   fireEvent.change(screen.getByTestId('input-community-activity-spacing'), { target: { value: '12' } });
   fireEvent.change(screen.getByTestId('select-community-activity-simultaneous'), { target: { value: '2' } });
   fireEvent.submit(screen.getByTestId('form-admin-community-activity'));
@@ -152,7 +257,7 @@ test('the Admin form saves every configured activity control', async () => {
       publicEnabled: false,
       notificationsPerMinute: 3,
       enabledEventTypes: ['user_joined', 'referral_reward_accrued', 'claim_verified', 'deposit_verified', 'withdrawal_verified'],
-      popupDurationSeconds: 7,
+      popupDurationSeconds: 6,
       minimumIntervalSeconds: 12,
       maxSimultaneousPopups: 2,
     } },
