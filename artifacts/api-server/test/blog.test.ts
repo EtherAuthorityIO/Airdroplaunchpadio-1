@@ -43,7 +43,7 @@ test("blog database lifecycle protects drafts, validates uploads, schedules publ
   await pool.query(`CREATE SCHEMA "${namespace}"`);
   const fixture = createDatabase(process.env.DATABASE_URL!, { options: `-c search_path=${namespace}` });
   try {
-    for (const table of ["app_users", "admin_activity", "footer_settings", "blog_categories", "blog_posts", "blog_media", "blog_tags", "blog_post_tags", "blog_publication_events", "blog_views", "community_activities"]) {
+    for (const table of ["app_users", "admin_activity", "footer_settings", "official_social_accounts", "blog_categories", "blog_posts", "blog_media", "blog_tags", "blog_post_tags", "blog_publication_events", "blog_views", "community_activities"]) {
       await fixture.pool.query(`CREATE TABLE "${table}" (LIKE public."${table}" INCLUDING ALL)`);
     }
     const database = fixture.db;

@@ -23,6 +23,14 @@ export interface BlogDocumentData {
   notice?: string;
   telegramChannelUrl?: string | null;
   telegramGroupUrl?: string | null;
+  officialSocialAccounts?: {
+    id: string;
+    platform: string;
+    accountName: string;
+    url: string;
+    iconKey: string | null;
+    iconUrl: string | null;
+  }[];
 }
 
 type Post = BlogPage["items"][number];
@@ -333,8 +341,9 @@ dl.facts dt{color:var(--muted)}dl.facts dd{margin:0;text-align:right;font-weight
 .preview-flag span{background:var(--signal-ink);color:var(--signal);padding:3px 8px;border-radius:6px}
 
 footer.foot{margin-top:24px;border-top:1px solid var(--line);padding:28px 0 40px;font-size:12px;color:var(--muted)}
-footer.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+footer.foot .wrap{display:grid;gap:18px}
 footer.foot a{color:var(--teal);font-weight:600;text-decoration:none}
+.official{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--card)}.official h2{margin:0;font:700 20px var(--display);color:var(--text)}.official p{margin:6px 0 0;max-width:65ch}.official-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.official-account{display:inline-flex;align-items:center;gap:9px;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:7px 12px;background:var(--paper)}.official-account img,.official-icon{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:var(--soft);object-fit:cover;font:700 10px var(--mono);color:var(--ink)}.official-links{display:flex;flex-wrap:wrap;gap:12px}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .rise{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -370,8 +379,17 @@ function header(data: BlogDocumentData): string {
 </div></div></header>`;
 }
 
-function footer(): string {
-  return `<footer class="foot"><div class="wrap"><p>© ${new Date().getUTCFullYear()} ${SITE}. Editorial guidance only — campaign details come from each project and no reward is guaranteed.</p><p><a href="/blog">All articles</a> · <a href="/discover">Discover</a> · <a href="/calendar">Calendar</a> · <a href="/support?mode=chat">Live chat</a> · <a href="/support?mode=query">Submit a query</a> · <a href="/login?panel=project_desk">Project listing</a></p></div></footer>`;
+function officialMark(account: NonNullable<BlogDocumentData["officialSocialAccounts"]>[number]): string {
+  if (account.iconUrl && account.iconUrl.startsWith("https://")) return `<img src="${e(account.iconUrl)}" alt="" loading="lazy">`;
+  const symbols: Record<string, string> = { x: "𝕏", telegram: "TG", discord: "D", instagram: "IG", facebook: "f", youtube: "▶", medium: "M", linkedin: "in", globe: "◎", link: "↗", send: "➤" };
+  const key = (account.iconKey || account.platform).toLowerCase();
+  return `<span class="official-icon" aria-hidden="true">${e(symbols[key] ?? "◎")}</span>`;
+}
+function footer(data: BlogDocumentData): string {
+  const accounts = (data.officialSocialAccounts ?? []).map((account) =>
+    `<a class="official-account" href="${e(account.url)}" target="_blank" rel="noopener noreferrer" aria-label="${e(account.accountName)} (opens in a new tab)">${officialMark(account)}<span>${e(account.accountName)}</span></a>`,
+  ).join("");
+  return `<footer class="foot"><div class="wrap"><section class="official" aria-labelledby="official-accounts-title"><h2 id="official-accounts-title">Only Trust Our Official Accounts</h2><p>Check this list before following links or responding to messages claiming to represent Airdrop Launchpad.</p>${accounts ? `<div class="official-list">${accounts}</div>` : `<p>No official accounts are published right now. Verify links here before following a new channel.</p>`}</section><div class="official-links"><span>© ${new Date().getUTCFullYear()} ${SITE}. Editorial guidance only — campaign details come from each project and no reward is guaranteed.</span><span><a href="/blog">All articles</a> · <a href="/discover">Discover</a> · <a href="/calendar">Calendar</a> · <a href="/support?mode=chat">Live chat</a> · <a href="/support?mode=query">Submit a query</a> · <a href="/login?panel=project_desk">Project listing</a></span></div></div></footer>`;
 }
 
 interface Meta {
@@ -418,7 +436,7 @@ ${!data.preview ? `<link rel="manifest" href="/manifest.webmanifest">` : ""}
 ${data.preview ? `<div class="preview-flag" role="status" data-testid="preview-badge"><span>Private preview</span>${e(previewStatus)}${previewVisibility} · preview not indexed · saved version only</div>` : ""}
 ${header(data)}
 ${body}
-${footer()}
+${footer(data)}
 ${!data.preview ? `<script type="module" src="${process.env.APP_ENV === "production" ? "/browser-push.js" : "/src/browser-push-entry.ts"}"></script>` : ""}
 ${!data.preview && !data.notice ? `<script nonce="${n}">(function(){var busy=false,last=0;function visit(){if(document.visibilityState!=='visible'||busy||Date.now()-last<10000)return;busy=true;last=Date.now();fetch('/api/analytics/visit',{method:'POST',credentials:'include',keepalive:true}).catch(function(){}).finally(function(){busy=false;});}visit();document.addEventListener('visibilitychange',visit);setInterval(visit,60000);})();</script>` : ""}
 ${script ? `<script nonce="${n}">${script}</script>` : ""}

@@ -4,7 +4,7 @@ import { canRecordCommunityPageVisit, recordCommunityPageVisit } from "../lib/co
 import { Readable } from "node:stream";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod/v4";
-import { db, blogCategories, blogPosts, blogMedia, blogViews, blogPublicationEvents, adminActivity, footerSettings } from "@workspace/db";
+import { db, blogCategories, blogPosts, blogMedia, blogViews, blogPublicationEvents, adminActivity, footerSettings, officialSocialAccounts } from "@workspace/db";
 import {
   CreateAdminBlogPostBody, UpdateAdminBlogPostBody, DeleteAdminBlogPostBody,
   CreateAdminBlogCategoryBody, UpdateAdminBlogCategoryBody, RequestAdminBlogMediaUploadBody,
@@ -16,6 +16,7 @@ import { requireAdmin } from "../lib/authz";
 import { HttpError } from "../middlewares/errors";
 import { blogQuery, blogViewsFor, getStoredBlog, listBlogs, publishDueBlogs, readBlogArticle, saveBlog, visibleBlog } from "../lib/blog-service";
 import { blogStorage } from "../lib/blog-storage";
+import { createProjectAssetReadUrl } from "../lib/project-asset-storage";
 import { escapeHtml, renderBlogDocument, type BlogDocumentData } from "../lib/blog-document";
 declare const __BLOG_PREVIEW_LOGO__: string;
 
@@ -46,12 +47,38 @@ function blogOrigin(req: Request): string {
   } catch { throw new HttpError(400, "INVALID_SITE_HOST", "The website address could not be determined."); }
 }
 export async function blogDocumentData(database: typeof db, req: Request) {
-  const [settings] = await database.select().from(footerSettings).limit(1);
+  const [settingsRows, accounts] = await Promise.all([
+    database.select().from(footerSettings).limit(1),
+    database.select().from(officialSocialAccounts)
+      .where(eq(officialSocialAccounts.active, true))
+      .orderBy(asc(officialSocialAccounts.sortOrder), asc(officialSocialAccounts.createdAt)),
+  ]);
+  const settings = settingsRows[0];
+  const officialSocialLinks = await Promise.all(accounts.map(async (account) => {
+    let safeUrl: string | null = null;
+    try {
+      const parsed = new URL(account.url);
+      if (parsed.protocol === "https:" && !parsed.username && !parsed.password) safeUrl = parsed.href;
+    } catch { /* Do not emit malformed or unsafe persisted destinations. */ }
+    if (!safeUrl) return null;
+    const iconUrl = account.iconPath
+      ? await createProjectAssetReadUrl(account.iconPath, "official-social-accounts").catch(() => null)
+      : null;
+    return {
+      id: account.id,
+      platform: account.platform,
+      accountName: account.accountName,
+      url: safeUrl,
+      iconKey: account.iconKey,
+      iconUrl,
+    };
+  }));
   return {
     origin: blogOrigin(req), nonce: randomBytes(18).toString("base64"),
     previewLogoDataUrl: typeof __BLOG_PREVIEW_LOGO__ === "string" ? __BLOG_PREVIEW_LOGO__ : undefined,
     categories: await database.select().from(blogCategories).where(sql`EXISTS (SELECT 1 FROM ${blogPosts} WHERE ${blogPosts.categoryId}=${blogCategories.id} AND ${visibleBlog})`).orderBy(asc(blogCategories.name)),
     telegramChannelUrl: settings?.telegramChannelUrl ?? null, telegramGroupUrl: settings?.telegramGroupUrl ?? null,
+    officialSocialAccounts: officialSocialLinks.filter((account): account is NonNullable<typeof account> => account !== null),
   };
 }
 function htmlHeaders(res: Response, nonce: string, preview = false) {

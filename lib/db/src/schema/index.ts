@@ -36,3 +36,4 @@ export * from "./admin-controls";
 export * from "./support";
 export * from "./discovery";
 export * from "./platform-analytics";
+export * from "./official-content";

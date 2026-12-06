@@ -94,6 +94,8 @@ import type {
   DeleteAdminBlogCategory200,
   DeleteAdminBlogPost200,
   DeleteAdminBrowserPushNotification200,
+  DeleteFaqResult,
+  DeleteOfficialSocialAccountResult,
   DiscoveryCampaignList,
   DiscoveryConfig,
   EmailCampaign,
@@ -133,6 +135,13 @@ import type {
   OfficialCampaignControlsInput,
   OfficialCampaignPublicResponse,
   OfficialCampaignUpdateInput,
+  OfficialSocialAccount,
+  OfficialSocialAccountInput,
+  OfficialSocialAccountList,
+  OfficialSocialAccountOrderInput,
+  OfficialSocialAccountUpdate,
+  OfficialSocialIconUpload,
+  OfficialSocialIconUploadInput,
   PanelAccessRequest,
   PanelAccessResponse,
   PlatformAnalytics,
@@ -153,6 +162,11 @@ import type {
   ProjectRecord,
   ProjectReviewInput,
   ProjectViewResponse,
+  PublicFaq,
+  PublicFaqInput,
+  PublicFaqList,
+  PublicFaqOrderInput,
+  PublicFaqUpdate,
   PublicProjectDetail,
   PublicProjectList,
   RecordBrowserPushReceipt200,
@@ -13486,6 +13500,1176 @@ export const useUpdateSupportConversationStatus = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getUpdateSupportConversationStatusMutationOptions(options), queryClient);
+    }
+
+export const getGetPublicOfficialSocialAccountsUrl = () => {
+
+
+
+
+  return `/api/site/official-social-accounts`
+}
+
+/**
+ * @summary Read active verified official social accounts
+ */
+export const getPublicOfficialSocialAccounts = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficialSocialAccountList> => {
+
+  return customFetch<OfficialSocialAccountList>(getGetPublicOfficialSocialAccountsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicOfficialSocialAccountsQueryKey = () => {
+    return [
+    `/api/site/official-social-accounts`
+    ] as const;
+    }
+
+
+export const getGetPublicOfficialSocialAccountsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicOfficialSocialAccountsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>> = ({ signal }) => getPublicOfficialSocialAccounts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicOfficialSocialAccountsQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>>
+export type GetPublicOfficialSocialAccountsQueryError = ErrorType<unknown>
+
+
+export function useGetPublicOfficialSocialAccounts<TData = Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicOfficialSocialAccounts<TData = Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicOfficialSocialAccounts<TData = Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read active verified official social accounts
+ */
+
+export function useGetPublicOfficialSocialAccounts<TData = Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialSocialAccounts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicOfficialSocialAccountsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAdminOfficialSocialAccountsUrl = () => {
+
+
+
+
+  return `/api/admin/official-social-accounts`
+}
+
+/**
+ * @summary Read all official accounts for management
+ */
+export const listAdminOfficialSocialAccounts = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficialSocialAccountList> => {
+
+  return customFetch<OfficialSocialAccountList>(getListAdminOfficialSocialAccountsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminOfficialSocialAccountsQueryKey = () => {
+    return [
+    `/api/admin/official-social-accounts`
+    ] as const;
+    }
+
+
+export const getListAdminOfficialSocialAccountsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminOfficialSocialAccountsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>> = ({ signal }) => listAdminOfficialSocialAccounts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminOfficialSocialAccountsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>>
+export type ListAdminOfficialSocialAccountsQueryError = ErrorType<unknown>
+
+
+export function useListAdminOfficialSocialAccounts<TData = Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminOfficialSocialAccounts<TData = Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminOfficialSocialAccounts<TData = Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read all official accounts for management
+ */
+
+export function useListAdminOfficialSocialAccounts<TData = Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminOfficialSocialAccounts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminOfficialSocialAccountsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminOfficialSocialAccountUrl = () => {
+
+
+
+
+  return `/api/admin/official-social-accounts`
+}
+
+/**
+ * @summary Add an official social account
+ */
+export const createAdminOfficialSocialAccount = async (officialSocialAccountInput: OfficialSocialAccountInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialSocialAccount> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialSocialAccount>(getCreateAdminOfficialSocialAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialSocialAccountInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminOfficialSocialAccountMutationKey = () => ['createAdminOfficialSocialAccount'] as const;
+
+export const getCreateAdminOfficialSocialAccountMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminOfficialSocialAccount>>, TError,CreateAdminOfficialSocialAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminOfficialSocialAccount>>, TError,CreateAdminOfficialSocialAccountMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminOfficialSocialAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminOfficialSocialAccount>>, CreateAdminOfficialSocialAccountMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminOfficialSocialAccount(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminOfficialSocialAccountMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminOfficialSocialAccount>>>
+    export type CreateAdminOfficialSocialAccountMutationBody = BodyType<OfficialSocialAccountInput>
+    export type CreateAdminOfficialSocialAccountMutationError = ErrorType<unknown>
+    export type CreateAdminOfficialSocialAccountMutationVariables = {data: BodyType<OfficialSocialAccountInput>}
+
+    /**
+ * @summary Add an official social account
+ */
+export const useCreateAdminOfficialSocialAccount = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminOfficialSocialAccount>>, TError,CreateAdminOfficialSocialAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminOfficialSocialAccount>>,
+        TError,
+        CreateAdminOfficialSocialAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminOfficialSocialAccountMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminOfficialSocialAccountUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/admin/official-social-accounts/${accountId}`
+}
+
+/**
+ * @summary Update an official social account
+ */
+export const updateAdminOfficialSocialAccount = async (accountId: string,
+    officialSocialAccountUpdate: OfficialSocialAccountUpdate, options?: Parameters<typeof customFetch>[1]): Promise<OfficialSocialAccount> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialSocialAccount>(getUpdateAdminOfficialSocialAccountUrl(accountId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialSocialAccountUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminOfficialSocialAccountMutationKey = () => ['updateAdminOfficialSocialAccount'] as const;
+
+export const getUpdateAdminOfficialSocialAccountMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialSocialAccount>>, TError,UpdateAdminOfficialSocialAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialSocialAccount>>, TError,UpdateAdminOfficialSocialAccountMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminOfficialSocialAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminOfficialSocialAccount>>, UpdateAdminOfficialSocialAccountMutationVariables> = (props) => {
+          const {accountId,data} = props ?? {};
+
+          return  updateAdminOfficialSocialAccount(accountId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminOfficialSocialAccountMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminOfficialSocialAccount>>>
+    export type UpdateAdminOfficialSocialAccountMutationBody = BodyType<OfficialSocialAccountUpdate>
+    export type UpdateAdminOfficialSocialAccountMutationError = ErrorType<unknown>
+    export type UpdateAdminOfficialSocialAccountMutationVariables = {accountId: string;data: BodyType<OfficialSocialAccountUpdate>}
+
+    /**
+ * @summary Update an official social account
+ */
+export const useUpdateAdminOfficialSocialAccount = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialSocialAccount>>, TError,UpdateAdminOfficialSocialAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminOfficialSocialAccount>>,
+        TError,
+        UpdateAdminOfficialSocialAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminOfficialSocialAccountMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminOfficialSocialAccountUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/admin/official-social-accounts/${accountId}`
+}
+
+/**
+ * @summary Remove an official social account
+ */
+export const deleteAdminOfficialSocialAccount = async (accountId: string, options?: Parameters<typeof customFetch>[1]): Promise<DeleteOfficialSocialAccountResult> => {
+
+  return customFetch<DeleteOfficialSocialAccountResult>(getDeleteAdminOfficialSocialAccountUrl(accountId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminOfficialSocialAccountMutationKey = () => ['deleteAdminOfficialSocialAccount'] as const;
+
+export const getDeleteAdminOfficialSocialAccountMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminOfficialSocialAccount>>, TError,DeleteAdminOfficialSocialAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminOfficialSocialAccount>>, TError,DeleteAdminOfficialSocialAccountMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminOfficialSocialAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminOfficialSocialAccount>>, DeleteAdminOfficialSocialAccountMutationVariables> = (props) => {
+          const {accountId} = props ?? {};
+
+          return  deleteAdminOfficialSocialAccount(accountId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminOfficialSocialAccountMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminOfficialSocialAccount>>>
+
+    export type DeleteAdminOfficialSocialAccountMutationError = ErrorType<unknown>
+    export type DeleteAdminOfficialSocialAccountMutationVariables = {accountId: string}
+
+    /**
+ * @summary Remove an official social account
+ */
+export const useDeleteAdminOfficialSocialAccount = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminOfficialSocialAccount>>, TError,DeleteAdminOfficialSocialAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminOfficialSocialAccount>>,
+        TError,
+        DeleteAdminOfficialSocialAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminOfficialSocialAccountMutationOptions(options), queryClient);
+    }
+
+export const getReorderAdminOfficialSocialAccountsUrl = () => {
+
+
+
+
+  return `/api/admin/official-social-accounts/order`
+}
+
+/**
+ * @summary Save official-account display order
+ */
+export const reorderAdminOfficialSocialAccounts = async (officialSocialAccountOrderInput: OfficialSocialAccountOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialSocialAccountList> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialSocialAccountList>(getReorderAdminOfficialSocialAccountsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialSocialAccountOrderInput)
+  }
+);}
+
+
+
+
+
+export const getReorderAdminOfficialSocialAccountsMutationKey = () => ['reorderAdminOfficialSocialAccounts'] as const;
+
+export const getReorderAdminOfficialSocialAccountsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderAdminOfficialSocialAccounts>>, TError,ReorderAdminOfficialSocialAccountsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderAdminOfficialSocialAccounts>>, TError,ReorderAdminOfficialSocialAccountsMutationVariables, TContext> => {
+
+const mutationKey = getReorderAdminOfficialSocialAccountsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderAdminOfficialSocialAccounts>>, ReorderAdminOfficialSocialAccountsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  reorderAdminOfficialSocialAccounts(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderAdminOfficialSocialAccountsMutationResult = NonNullable<Awaited<ReturnType<typeof reorderAdminOfficialSocialAccounts>>>
+    export type ReorderAdminOfficialSocialAccountsMutationBody = BodyType<OfficialSocialAccountOrderInput>
+    export type ReorderAdminOfficialSocialAccountsMutationError = ErrorType<unknown>
+    export type ReorderAdminOfficialSocialAccountsMutationVariables = {data: BodyType<OfficialSocialAccountOrderInput>}
+
+    /**
+ * @summary Save official-account display order
+ */
+export const useReorderAdminOfficialSocialAccounts = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderAdminOfficialSocialAccounts>>, TError,ReorderAdminOfficialSocialAccountsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reorderAdminOfficialSocialAccounts>>,
+        TError,
+        ReorderAdminOfficialSocialAccountsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReorderAdminOfficialSocialAccountsMutationOptions(options), queryClient);
+    }
+
+export const getRequestAdminOfficialSocialIconUploadUrl = () => {
+
+
+
+
+  return `/api/admin/official-social-accounts/icon-upload`
+}
+
+/**
+ * @summary Request a signed upload for a verified official-account icon
+ */
+export const requestAdminOfficialSocialIconUpload = async (officialSocialIconUploadInput: OfficialSocialIconUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialSocialIconUpload> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialSocialIconUpload>(getRequestAdminOfficialSocialIconUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialSocialIconUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestAdminOfficialSocialIconUploadMutationKey = () => ['requestAdminOfficialSocialIconUpload'] as const;
+
+export const getRequestAdminOfficialSocialIconUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdminOfficialSocialIconUpload>>, TError,RequestAdminOfficialSocialIconUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestAdminOfficialSocialIconUpload>>, TError,RequestAdminOfficialSocialIconUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestAdminOfficialSocialIconUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestAdminOfficialSocialIconUpload>>, RequestAdminOfficialSocialIconUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestAdminOfficialSocialIconUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestAdminOfficialSocialIconUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestAdminOfficialSocialIconUpload>>>
+    export type RequestAdminOfficialSocialIconUploadMutationBody = BodyType<OfficialSocialIconUploadInput>
+    export type RequestAdminOfficialSocialIconUploadMutationError = ErrorType<unknown>
+    export type RequestAdminOfficialSocialIconUploadMutationVariables = {data: BodyType<OfficialSocialIconUploadInput>}
+
+    /**
+ * @summary Request a signed upload for a verified official-account icon
+ */
+export const useRequestAdminOfficialSocialIconUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdminOfficialSocialIconUpload>>, TError,RequestAdminOfficialSocialIconUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestAdminOfficialSocialIconUpload>>,
+        TError,
+        RequestAdminOfficialSocialIconUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestAdminOfficialSocialIconUploadMutationOptions(options), queryClient);
+    }
+
+export const getListPublicFaqsUrl = () => {
+
+
+
+
+  return `/api/site/faqs`
+}
+
+/**
+ * @summary Read active public FAQs in configured order
+ */
+export const listPublicFaqs = async ( options?: Parameters<typeof customFetch>[1]): Promise<PublicFaqList> => {
+
+  return customFetch<PublicFaqList>(getListPublicFaqsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPublicFaqsQueryKey = () => {
+    return [
+    `/api/site/faqs`
+    ] as const;
+    }
+
+
+export const getListPublicFaqsQueryOptions = <TData = Awaited<ReturnType<typeof listPublicFaqs>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublicFaqsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublicFaqs>>> = ({ signal }) => listPublicFaqs({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPublicFaqsQueryResult = NonNullable<Awaited<ReturnType<typeof listPublicFaqs>>>
+export type ListPublicFaqsQueryError = ErrorType<unknown>
+
+
+export function useListPublicFaqs<TData = Awaited<ReturnType<typeof listPublicFaqs>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicFaqs>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicFaqs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicFaqs<TData = Awaited<ReturnType<typeof listPublicFaqs>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicFaqs>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicFaqs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicFaqs<TData = Awaited<ReturnType<typeof listPublicFaqs>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read active public FAQs in configured order
+ */
+
+export function useListPublicFaqs<TData = Awaited<ReturnType<typeof listPublicFaqs>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPublicFaqsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAdminFaqsUrl = () => {
+
+
+
+
+  return `/api/admin/faqs`
+}
+
+/**
+ * @summary Read all FAQ records for management
+ */
+export const listAdminFaqs = async ( options?: Parameters<typeof customFetch>[1]): Promise<PublicFaqList> => {
+
+  return customFetch<PublicFaqList>(getListAdminFaqsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminFaqsQueryKey = () => {
+    return [
+    `/api/admin/faqs`
+    ] as const;
+    }
+
+
+export const getListAdminFaqsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminFaqs>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminFaqs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminFaqsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminFaqs>>> = ({ signal }) => listAdminFaqs({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminFaqs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminFaqsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminFaqs>>>
+export type ListAdminFaqsQueryError = ErrorType<unknown>
+
+
+export function useListAdminFaqs<TData = Awaited<ReturnType<typeof listAdminFaqs>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminFaqs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminFaqs>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminFaqs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminFaqs<TData = Awaited<ReturnType<typeof listAdminFaqs>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminFaqs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminFaqs>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminFaqs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminFaqs<TData = Awaited<ReturnType<typeof listAdminFaqs>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminFaqs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read all FAQ records for management
+ */
+
+export function useListAdminFaqs<TData = Awaited<ReturnType<typeof listAdminFaqs>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminFaqs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminFaqsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminFaqUrl = () => {
+
+
+
+
+  return `/api/admin/faqs`
+}
+
+/**
+ * @summary Create an FAQ
+ */
+export const createAdminFaq = async (publicFaqInput: PublicFaqInput, options?: Parameters<typeof customFetch>[1]): Promise<PublicFaq> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PublicFaq>(getCreateAdminFaqUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(publicFaqInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminFaqMutationKey = () => ['createAdminFaq'] as const;
+
+export const getCreateAdminFaqMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminFaq>>, TError,CreateAdminFaqMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminFaq>>, TError,CreateAdminFaqMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminFaqMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminFaq>>, CreateAdminFaqMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminFaq(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminFaqMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminFaq>>>
+    export type CreateAdminFaqMutationBody = BodyType<PublicFaqInput>
+    export type CreateAdminFaqMutationError = ErrorType<unknown>
+    export type CreateAdminFaqMutationVariables = {data: BodyType<PublicFaqInput>}
+
+    /**
+ * @summary Create an FAQ
+ */
+export const useCreateAdminFaq = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminFaq>>, TError,CreateAdminFaqMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminFaq>>,
+        TError,
+        CreateAdminFaqMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminFaqMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminFaqUrl = (faqId: string,) => {
+
+
+
+
+  return `/api/admin/faqs/${faqId}`
+}
+
+/**
+ * @summary Update an FAQ
+ */
+export const updateAdminFaq = async (faqId: string,
+    publicFaqUpdate: PublicFaqUpdate, options?: Parameters<typeof customFetch>[1]): Promise<PublicFaq> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PublicFaq>(getUpdateAdminFaqUrl(faqId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(publicFaqUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminFaqMutationKey = () => ['updateAdminFaq'] as const;
+
+export const getUpdateAdminFaqMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminFaq>>, TError,UpdateAdminFaqMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminFaq>>, TError,UpdateAdminFaqMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminFaqMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminFaq>>, UpdateAdminFaqMutationVariables> = (props) => {
+          const {faqId,data} = props ?? {};
+
+          return  updateAdminFaq(faqId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminFaqMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminFaq>>>
+    export type UpdateAdminFaqMutationBody = BodyType<PublicFaqUpdate>
+    export type UpdateAdminFaqMutationError = ErrorType<unknown>
+    export type UpdateAdminFaqMutationVariables = {faqId: string;data: BodyType<PublicFaqUpdate>}
+
+    /**
+ * @summary Update an FAQ
+ */
+export const useUpdateAdminFaq = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminFaq>>, TError,UpdateAdminFaqMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminFaq>>,
+        TError,
+        UpdateAdminFaqMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminFaqMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminFaqUrl = (faqId: string,) => {
+
+
+
+
+  return `/api/admin/faqs/${faqId}`
+}
+
+/**
+ * @summary Delete an FAQ
+ */
+export const deleteAdminFaq = async (faqId: string, options?: Parameters<typeof customFetch>[1]): Promise<DeleteFaqResult> => {
+
+  return customFetch<DeleteFaqResult>(getDeleteAdminFaqUrl(faqId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminFaqMutationKey = () => ['deleteAdminFaq'] as const;
+
+export const getDeleteAdminFaqMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminFaq>>, TError,DeleteAdminFaqMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminFaq>>, TError,DeleteAdminFaqMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminFaqMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminFaq>>, DeleteAdminFaqMutationVariables> = (props) => {
+          const {faqId} = props ?? {};
+
+          return  deleteAdminFaq(faqId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminFaqMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminFaq>>>
+
+    export type DeleteAdminFaqMutationError = ErrorType<unknown>
+    export type DeleteAdminFaqMutationVariables = {faqId: string}
+
+    /**
+ * @summary Delete an FAQ
+ */
+export const useDeleteAdminFaq = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminFaq>>, TError,DeleteAdminFaqMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminFaq>>,
+        TError,
+        DeleteAdminFaqMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminFaqMutationOptions(options), queryClient);
+    }
+
+export const getReorderAdminFaqsUrl = () => {
+
+
+
+
+  return `/api/admin/faqs/order`
+}
+
+/**
+ * @summary Save FAQ display order
+ */
+export const reorderAdminFaqs = async (publicFaqOrderInput: PublicFaqOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<PublicFaqList> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PublicFaqList>(getReorderAdminFaqsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(publicFaqOrderInput)
+  }
+);}
+
+
+
+
+
+export const getReorderAdminFaqsMutationKey = () => ['reorderAdminFaqs'] as const;
+
+export const getReorderAdminFaqsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderAdminFaqs>>, TError,ReorderAdminFaqsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderAdminFaqs>>, TError,ReorderAdminFaqsMutationVariables, TContext> => {
+
+const mutationKey = getReorderAdminFaqsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderAdminFaqs>>, ReorderAdminFaqsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  reorderAdminFaqs(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderAdminFaqsMutationResult = NonNullable<Awaited<ReturnType<typeof reorderAdminFaqs>>>
+    export type ReorderAdminFaqsMutationBody = BodyType<PublicFaqOrderInput>
+    export type ReorderAdminFaqsMutationError = ErrorType<unknown>
+    export type ReorderAdminFaqsMutationVariables = {data: BodyType<PublicFaqOrderInput>}
+
+    /**
+ * @summary Save FAQ display order
+ */
+export const useReorderAdminFaqs = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderAdminFaqs>>, TError,ReorderAdminFaqsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reorderAdminFaqs>>,
+        TError,
+        ReorderAdminFaqsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReorderAdminFaqsMutationOptions(options), queryClient);
     }
 
 export const getGetPublicFooterSettingsUrl = () => {

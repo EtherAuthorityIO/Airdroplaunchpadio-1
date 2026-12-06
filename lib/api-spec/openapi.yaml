@@ -4013,6 +4013,195 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /site/official-social-accounts:
+    get:
+      operationId: getPublicOfficialSocialAccounts
+      tags: [site]
+      summary: Read active verified official social accounts
+      responses:
+        "200":
+          description: Active public accounts, in display order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficialSocialAccountList" }
+  /admin/official-social-accounts:
+    get:
+      operationId: listAdminOfficialSocialAccounts
+      tags: [admin]
+      summary: Read all official accounts for management
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: Current official account records
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficialSocialAccountList" }
+    post:
+      operationId: createAdminOfficialSocialAccount
+      tags: [admin]
+      summary: Add an official social account
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfficialSocialAccountInput" }
+      responses:
+        "201":
+          description: Account added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficialSocialAccount" }
+  /admin/official-social-accounts/{accountId}:
+    parameters:
+      - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateAdminOfficialSocialAccount
+      tags: [admin]
+      summary: Update an official social account
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfficialSocialAccountUpdate" }
+      responses:
+        "200":
+          description: Account updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficialSocialAccount" }
+    delete:
+      operationId: deleteAdminOfficialSocialAccount
+      tags: [admin]
+      summary: Remove an official social account
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: Account removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeleteOfficialSocialAccountResult" }
+  /admin/official-social-accounts/order:
+    put:
+      operationId: reorderAdminOfficialSocialAccounts
+      tags: [admin]
+      summary: Save official-account display order
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfficialSocialAccountOrderInput" }
+      responses:
+        "200":
+          description: Display order saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficialSocialAccountList" }
+  /admin/official-social-accounts/icon-upload:
+    post:
+      operationId: requestAdminOfficialSocialIconUpload
+      tags: [admin]
+      summary: Request a signed upload for a verified official-account icon
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfficialSocialIconUploadInput" }
+      responses:
+        "200":
+          description: Signed upload URL and private object path
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficialSocialIconUpload" }
+  /site/faqs:
+    get:
+      operationId: listPublicFaqs
+      tags: [site]
+      summary: Read active public FAQs in configured order
+      responses:
+        "200":
+          description: Active public questions and categories
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicFaqList" }
+  /admin/faqs:
+    get:
+      operationId: listAdminFaqs
+      tags: [admin]
+      summary: Read all FAQ records for management
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: Current FAQ records
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicFaqList" }
+    post:
+      operationId: createAdminFaq
+      tags: [admin]
+      summary: Create an FAQ
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PublicFaqInput" }
+      responses:
+        "201":
+          description: FAQ created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicFaq" }
+  /admin/faqs/{faqId}:
+    parameters:
+      - { name: faqId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateAdminFaq
+      tags: [admin]
+      summary: Update an FAQ
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PublicFaqUpdate" }
+      responses:
+        "200":
+          description: FAQ updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicFaq" }
+    delete:
+      operationId: deleteAdminFaq
+      tags: [admin]
+      summary: Delete an FAQ
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: FAQ deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeleteFaqResult" }
+  /admin/faqs/order:
+    put:
+      operationId: reorderAdminFaqs
+      tags: [admin]
+      summary: Save FAQ display order
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PublicFaqOrderInput" }
+      responses:
+        "200":
+          description: FAQ order saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicFaqList" }
   /site/footer-settings:
     get:
       operationId: getPublicFooterSettings
@@ -6497,6 +6686,144 @@ components:
       required: [status]
       properties:
         status: {type: string, enum: [open, resolved]}
+    OfficialSocialAccount:
+      type: object
+      additionalProperties: false
+      required: [id, platform, accountName, url, iconKey, iconPath, iconUrl, active, sortOrder, version]
+      properties:
+        id: { type: string, format: uuid }
+        platform: { type: string, minLength: 1, maxLength: 60 }
+        accountName: { type: string, minLength: 1, maxLength: 120 }
+        url: { type: string, format: uri, minLength: 1, maxLength: 2048 }
+        iconKey: { type: [string, "null"], maxLength: 60 }
+        iconPath: { type: [string, "null"], maxLength: 2048 }
+        iconUrl: { type: [string, "null"], format: uri, maxLength: 4096 }
+        active: { type: boolean }
+        sortOrder: { type: integer, minimum: 0 }
+        version: { type: integer, minimum: 1 }
+    OfficialSocialAccountList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/OfficialSocialAccount" }
+    OfficialSocialAccountInput:
+      type: object
+      additionalProperties: false
+      required: [platform, accountName, url, iconKey, iconPath, active, sortOrder]
+      properties:
+        platform: { type: string, minLength: 1, maxLength: 60 }
+        accountName: { type: string, minLength: 1, maxLength: 120 }
+        url: { type: string, format: uri, minLength: 1, maxLength: 2048 }
+        iconKey: { type: [string, "null"], maxLength: 60 }
+        iconPath: { type: [string, "null"], maxLength: 2048 }
+        active: { type: boolean, default: true }
+        sortOrder: { type: integer, minimum: 0 }
+    OfficialSocialAccountUpdate:
+      allOf:
+        - { $ref: "#/components/schemas/OfficialSocialAccountInput" }
+        - type: object
+          required: [expectedVersion]
+          properties:
+            expectedVersion: { type: integer, minimum: 1 }
+    OfficialSocialAccountOrderItem:
+      type: object
+      additionalProperties: false
+      required: [id, sortOrder]
+      properties:
+        id: { type: string, format: uuid }
+        sortOrder: { type: integer, minimum: 0 }
+    OfficialSocialAccountOrderInput:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/OfficialSocialAccountOrderItem" }
+    OfficialSocialIconUploadInput:
+      type: object
+      additionalProperties: false
+      required: [name, contentType, size]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        contentType: { type: string, enum: [image/png, image/jpeg, image/webp] }
+        size: { type: integer, minimum: 1, maximum: 5242880 }
+    OfficialSocialIconUpload:
+      type: object
+      additionalProperties: false
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL: { type: string, format: uri, maxLength: 4096 }
+        objectPath: { type: string, minLength: 1, maxLength: 2048 }
+    DeleteOfficialSocialAccountResult:
+      type: object
+      additionalProperties: false
+      required: [deleted]
+      properties:
+        deleted: { type: boolean }
+    PublicFaq:
+      type: object
+      additionalProperties: false
+      required: [id, question, answer, category, active, sortOrder, version]
+      properties:
+        id: { type: string, format: uuid }
+        question: { type: string, minLength: 1, maxLength: 300 }
+        answer: { type: string, minLength: 1, maxLength: 6000 }
+        category: { type: string, minLength: 1, maxLength: 80 }
+        active: { type: boolean }
+        sortOrder: { type: integer, minimum: 0 }
+        version: { type: integer, minimum: 1 }
+    PublicFaqList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/PublicFaq" }
+    PublicFaqInput:
+      type: object
+      additionalProperties: false
+      required: [question, answer, category, active, sortOrder]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 300 }
+        answer: { type: string, minLength: 1, maxLength: 6000 }
+        category: { type: string, minLength: 1, maxLength: 80 }
+        active: { type: boolean, default: true }
+        sortOrder: { type: integer, minimum: 0 }
+    PublicFaqUpdate:
+      allOf:
+        - { $ref: "#/components/schemas/PublicFaqInput" }
+        - type: object
+          required: [expectedVersion]
+          properties:
+            expectedVersion: { type: integer, minimum: 1 }
+    PublicFaqOrderItem:
+      type: object
+      additionalProperties: false
+      required: [id, sortOrder]
+      properties:
+        id: { type: string, format: uuid }
+        sortOrder: { type: integer, minimum: 0 }
+    PublicFaqOrderInput:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 500
+          items: { $ref: "#/components/schemas/PublicFaqOrderItem" }
+    DeleteFaqResult:
+      type: object
+      additionalProperties: false
+      required: [deleted]
+      properties:
+        deleted: { type: boolean }
     FooterSocialLink:
       type: object
       additionalProperties: false

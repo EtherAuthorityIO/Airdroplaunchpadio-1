@@ -19,7 +19,7 @@ const document: ApiDocument = {
   info: { title: "Api", version: "0.1.0", description: "Foundation API" },
   paths: { "/health/live": { get: { summary: "Liveness", responses: { "200": {} } } } },
 };
-const healthy = { connected: true, schemaVersion: 10, databaseEnvironment: "development" };
+const healthy = { connected: true, schemaVersion: 11, databaseEnvironment: "development" };
 const silent = pino({ level: "silent" });
 const app = createApp({
   config, probe: async () => evaluateReadiness("development", healthy),
@@ -274,7 +274,7 @@ test("same-host CORS fallback is never enabled outside development", async () =>
     config: { ...config, environment: "production", allowedOrigins: [] },
     probe: async () => evaluateReadiness("production", {
       connected: true,
-      schemaVersion: 10,
+      schemaVersion: 11,
       databaseEnvironment: "production",
     }),
     openApiDocument: document,

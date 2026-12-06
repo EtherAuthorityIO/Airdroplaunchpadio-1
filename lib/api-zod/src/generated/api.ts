@@ -7857,6 +7857,492 @@ export const UpdateSupportConversationStatusResponse = zod.object({
 
 
 /**
+ * @summary Read active verified official social accounts
+ */
+export const getPublicOfficialSocialAccountsResponseItemsItemPlatformMax = 60;
+
+export const getPublicOfficialSocialAccountsResponseItemsItemAccountNameMax = 120;
+
+export const getPublicOfficialSocialAccountsResponseItemsItemUrlMax = 2048;
+
+export const getPublicOfficialSocialAccountsResponseItemsItemIconKeyMax = 60;
+
+export const getPublicOfficialSocialAccountsResponseItemsItemIconPathMax = 2048;
+
+export const getPublicOfficialSocialAccountsResponseItemsItemIconUrlMax = 4096;
+
+export const getPublicOfficialSocialAccountsResponseItemsItemSortOrderMin = 0;
+
+
+
+
+export const GetPublicOfficialSocialAccountsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "platform": zod.string().min(1).max(getPublicOfficialSocialAccountsResponseItemsItemPlatformMax),
+  "accountName": zod.string().min(1).max(getPublicOfficialSocialAccountsResponseItemsItemAccountNameMax),
+  "url": zod.url().min(1).max(getPublicOfficialSocialAccountsResponseItemsItemUrlMax),
+  "iconKey": zod.string().max(getPublicOfficialSocialAccountsResponseItemsItemIconKeyMax).nullable(),
+  "iconPath": zod.string().max(getPublicOfficialSocialAccountsResponseItemsItemIconPathMax).nullable(),
+  "iconUrl": zod.url().max(getPublicOfficialSocialAccountsResponseItemsItemIconUrlMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(getPublicOfficialSocialAccountsResponseItemsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Read all official accounts for management
+ */
+export const listAdminOfficialSocialAccountsResponseItemsItemPlatformMax = 60;
+
+export const listAdminOfficialSocialAccountsResponseItemsItemAccountNameMax = 120;
+
+export const listAdminOfficialSocialAccountsResponseItemsItemUrlMax = 2048;
+
+export const listAdminOfficialSocialAccountsResponseItemsItemIconKeyMax = 60;
+
+export const listAdminOfficialSocialAccountsResponseItemsItemIconPathMax = 2048;
+
+export const listAdminOfficialSocialAccountsResponseItemsItemIconUrlMax = 4096;
+
+export const listAdminOfficialSocialAccountsResponseItemsItemSortOrderMin = 0;
+
+
+
+
+export const ListAdminOfficialSocialAccountsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "platform": zod.string().min(1).max(listAdminOfficialSocialAccountsResponseItemsItemPlatformMax),
+  "accountName": zod.string().min(1).max(listAdminOfficialSocialAccountsResponseItemsItemAccountNameMax),
+  "url": zod.url().min(1).max(listAdminOfficialSocialAccountsResponseItemsItemUrlMax),
+  "iconKey": zod.string().max(listAdminOfficialSocialAccountsResponseItemsItemIconKeyMax).nullable(),
+  "iconPath": zod.string().max(listAdminOfficialSocialAccountsResponseItemsItemIconPathMax).nullable(),
+  "iconUrl": zod.url().max(listAdminOfficialSocialAccountsResponseItemsItemIconUrlMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(listAdminOfficialSocialAccountsResponseItemsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Add an official social account
+ */
+export const createAdminOfficialSocialAccountBodyPlatformMax = 60;
+
+export const createAdminOfficialSocialAccountBodyAccountNameMax = 120;
+
+export const createAdminOfficialSocialAccountBodyUrlMax = 2048;
+
+export const createAdminOfficialSocialAccountBodyIconKeyMax = 60;
+
+export const createAdminOfficialSocialAccountBodyIconPathMax = 2048;
+
+export const createAdminOfficialSocialAccountBodyActiveDefault = true;
+export const createAdminOfficialSocialAccountBodySortOrderMin = 0;
+
+
+
+export const CreateAdminOfficialSocialAccountBody = zod.object({
+  "platform": zod.string().min(1).max(createAdminOfficialSocialAccountBodyPlatformMax),
+  "accountName": zod.string().min(1).max(createAdminOfficialSocialAccountBodyAccountNameMax),
+  "url": zod.url().min(1).max(createAdminOfficialSocialAccountBodyUrlMax),
+  "iconKey": zod.string().max(createAdminOfficialSocialAccountBodyIconKeyMax).nullable(),
+  "iconPath": zod.string().max(createAdminOfficialSocialAccountBodyIconPathMax).nullable(),
+  "active": zod.boolean().default(createAdminOfficialSocialAccountBodyActiveDefault),
+  "sortOrder": zod.int().min(createAdminOfficialSocialAccountBodySortOrderMin)
+})
+
+export const createAdminOfficialSocialAccountResponsePlatformMax = 60;
+
+export const createAdminOfficialSocialAccountResponseAccountNameMax = 120;
+
+export const createAdminOfficialSocialAccountResponseUrlMax = 2048;
+
+export const createAdminOfficialSocialAccountResponseIconKeyMax = 60;
+
+export const createAdminOfficialSocialAccountResponseIconPathMax = 2048;
+
+export const createAdminOfficialSocialAccountResponseIconUrlMax = 4096;
+
+export const createAdminOfficialSocialAccountResponseSortOrderMin = 0;
+
+
+
+
+export const CreateAdminOfficialSocialAccountResponse = zod.object({
+  "id": zod.uuid(),
+  "platform": zod.string().min(1).max(createAdminOfficialSocialAccountResponsePlatformMax),
+  "accountName": zod.string().min(1).max(createAdminOfficialSocialAccountResponseAccountNameMax),
+  "url": zod.url().min(1).max(createAdminOfficialSocialAccountResponseUrlMax),
+  "iconKey": zod.string().max(createAdminOfficialSocialAccountResponseIconKeyMax).nullable(),
+  "iconPath": zod.string().max(createAdminOfficialSocialAccountResponseIconPathMax).nullable(),
+  "iconUrl": zod.url().max(createAdminOfficialSocialAccountResponseIconUrlMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(createAdminOfficialSocialAccountResponseSortOrderMin),
+  "version": zod.int().min(1)
+})
+
+
+/**
+ * @summary Update an official social account
+ */
+export const UpdateAdminOfficialSocialAccountParams = zod.object({
+  "accountId": zod.uuid()
+})
+
+export const updateAdminOfficialSocialAccountBodyOnePlatformMax = 60;
+
+export const updateAdminOfficialSocialAccountBodyOneAccountNameMax = 120;
+
+export const updateAdminOfficialSocialAccountBodyOneUrlMax = 2048;
+
+export const updateAdminOfficialSocialAccountBodyOneIconKeyMax = 60;
+
+export const updateAdminOfficialSocialAccountBodyOneIconPathMax = 2048;
+
+export const updateAdminOfficialSocialAccountBodyOneActiveDefault = true;
+export const updateAdminOfficialSocialAccountBodyOneSortOrderMin = 0;
+
+
+
+
+export const UpdateAdminOfficialSocialAccountBody = zod.object({
+  "platform": zod.string().min(1).max(updateAdminOfficialSocialAccountBodyOnePlatformMax),
+  "accountName": zod.string().min(1).max(updateAdminOfficialSocialAccountBodyOneAccountNameMax),
+  "url": zod.url().min(1).max(updateAdminOfficialSocialAccountBodyOneUrlMax),
+  "iconKey": zod.string().max(updateAdminOfficialSocialAccountBodyOneIconKeyMax).nullable(),
+  "iconPath": zod.string().max(updateAdminOfficialSocialAccountBodyOneIconPathMax).nullable(),
+  "active": zod.boolean().default(updateAdminOfficialSocialAccountBodyOneActiveDefault),
+  "sortOrder": zod.int().min(updateAdminOfficialSocialAccountBodyOneSortOrderMin)
+}).and(zod.object({
+  "expectedVersion": zod.int().min(1)
+}))
+
+export const updateAdminOfficialSocialAccountResponsePlatformMax = 60;
+
+export const updateAdminOfficialSocialAccountResponseAccountNameMax = 120;
+
+export const updateAdminOfficialSocialAccountResponseUrlMax = 2048;
+
+export const updateAdminOfficialSocialAccountResponseIconKeyMax = 60;
+
+export const updateAdminOfficialSocialAccountResponseIconPathMax = 2048;
+
+export const updateAdminOfficialSocialAccountResponseIconUrlMax = 4096;
+
+export const updateAdminOfficialSocialAccountResponseSortOrderMin = 0;
+
+
+
+
+export const UpdateAdminOfficialSocialAccountResponse = zod.object({
+  "id": zod.uuid(),
+  "platform": zod.string().min(1).max(updateAdminOfficialSocialAccountResponsePlatformMax),
+  "accountName": zod.string().min(1).max(updateAdminOfficialSocialAccountResponseAccountNameMax),
+  "url": zod.url().min(1).max(updateAdminOfficialSocialAccountResponseUrlMax),
+  "iconKey": zod.string().max(updateAdminOfficialSocialAccountResponseIconKeyMax).nullable(),
+  "iconPath": zod.string().max(updateAdminOfficialSocialAccountResponseIconPathMax).nullable(),
+  "iconUrl": zod.url().max(updateAdminOfficialSocialAccountResponseIconUrlMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminOfficialSocialAccountResponseSortOrderMin),
+  "version": zod.int().min(1)
+})
+
+
+/**
+ * @summary Remove an official social account
+ */
+export const DeleteAdminOfficialSocialAccountParams = zod.object({
+  "accountId": zod.uuid()
+})
+
+export const DeleteAdminOfficialSocialAccountResponse = zod.object({
+  "deleted": zod.boolean()
+})
+
+
+/**
+ * @summary Save official-account display order
+ */
+export const reorderAdminOfficialSocialAccountsBodyItemsItemSortOrderMin = 0;
+
+export const reorderAdminOfficialSocialAccountsBodyItemsMax = 100;
+
+
+
+export const ReorderAdminOfficialSocialAccountsBody = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "sortOrder": zod.int().min(reorderAdminOfficialSocialAccountsBodyItemsItemSortOrderMin)
+})).max(reorderAdminOfficialSocialAccountsBodyItemsMax)
+})
+
+export const reorderAdminOfficialSocialAccountsResponseItemsItemPlatformMax = 60;
+
+export const reorderAdminOfficialSocialAccountsResponseItemsItemAccountNameMax = 120;
+
+export const reorderAdminOfficialSocialAccountsResponseItemsItemUrlMax = 2048;
+
+export const reorderAdminOfficialSocialAccountsResponseItemsItemIconKeyMax = 60;
+
+export const reorderAdminOfficialSocialAccountsResponseItemsItemIconPathMax = 2048;
+
+export const reorderAdminOfficialSocialAccountsResponseItemsItemIconUrlMax = 4096;
+
+export const reorderAdminOfficialSocialAccountsResponseItemsItemSortOrderMin = 0;
+
+
+
+
+export const ReorderAdminOfficialSocialAccountsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "platform": zod.string().min(1).max(reorderAdminOfficialSocialAccountsResponseItemsItemPlatformMax),
+  "accountName": zod.string().min(1).max(reorderAdminOfficialSocialAccountsResponseItemsItemAccountNameMax),
+  "url": zod.url().min(1).max(reorderAdminOfficialSocialAccountsResponseItemsItemUrlMax),
+  "iconKey": zod.string().max(reorderAdminOfficialSocialAccountsResponseItemsItemIconKeyMax).nullable(),
+  "iconPath": zod.string().max(reorderAdminOfficialSocialAccountsResponseItemsItemIconPathMax).nullable(),
+  "iconUrl": zod.url().max(reorderAdminOfficialSocialAccountsResponseItemsItemIconUrlMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(reorderAdminOfficialSocialAccountsResponseItemsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Request a signed upload for a verified official-account icon
+ */
+export const requestAdminOfficialSocialIconUploadBodyNameMax = 200;
+
+export const requestAdminOfficialSocialIconUploadBodySizeMax = 5242880;
+
+
+
+export const RequestAdminOfficialSocialIconUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestAdminOfficialSocialIconUploadBodyNameMax),
+  "contentType": zod.enum(['image/png', 'image/jpeg', 'image/webp']),
+  "size": zod.int().min(1).max(requestAdminOfficialSocialIconUploadBodySizeMax)
+})
+
+export const requestAdminOfficialSocialIconUploadResponseUploadURLMax = 4096;
+
+export const requestAdminOfficialSocialIconUploadResponseObjectPathMax = 2048;
+
+
+
+export const RequestAdminOfficialSocialIconUploadResponse = zod.object({
+  "uploadURL": zod.url().max(requestAdminOfficialSocialIconUploadResponseUploadURLMax),
+  "objectPath": zod.string().min(1).max(requestAdminOfficialSocialIconUploadResponseObjectPathMax)
+})
+
+
+/**
+ * @summary Read active public FAQs in configured order
+ */
+export const listPublicFaqsResponseItemsItemQuestionMax = 300;
+
+export const listPublicFaqsResponseItemsItemAnswerMax = 6000;
+
+export const listPublicFaqsResponseItemsItemCategoryMax = 80;
+
+export const listPublicFaqsResponseItemsItemSortOrderMin = 0;
+
+
+
+
+export const ListPublicFaqsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(listPublicFaqsResponseItemsItemQuestionMax),
+  "answer": zod.string().min(1).max(listPublicFaqsResponseItemsItemAnswerMax),
+  "category": zod.string().min(1).max(listPublicFaqsResponseItemsItemCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(listPublicFaqsResponseItemsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Read all FAQ records for management
+ */
+export const listAdminFaqsResponseItemsItemQuestionMax = 300;
+
+export const listAdminFaqsResponseItemsItemAnswerMax = 6000;
+
+export const listAdminFaqsResponseItemsItemCategoryMax = 80;
+
+export const listAdminFaqsResponseItemsItemSortOrderMin = 0;
+
+
+
+
+export const ListAdminFaqsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(listAdminFaqsResponseItemsItemQuestionMax),
+  "answer": zod.string().min(1).max(listAdminFaqsResponseItemsItemAnswerMax),
+  "category": zod.string().min(1).max(listAdminFaqsResponseItemsItemCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(listAdminFaqsResponseItemsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Create an FAQ
+ */
+export const createAdminFaqBodyQuestionMax = 300;
+
+export const createAdminFaqBodyAnswerMax = 6000;
+
+export const createAdminFaqBodyCategoryMax = 80;
+
+export const createAdminFaqBodyActiveDefault = true;
+export const createAdminFaqBodySortOrderMin = 0;
+
+
+
+export const CreateAdminFaqBody = zod.object({
+  "question": zod.string().min(1).max(createAdminFaqBodyQuestionMax),
+  "answer": zod.string().min(1).max(createAdminFaqBodyAnswerMax),
+  "category": zod.string().min(1).max(createAdminFaqBodyCategoryMax),
+  "active": zod.boolean().default(createAdminFaqBodyActiveDefault),
+  "sortOrder": zod.int().min(createAdminFaqBodySortOrderMin)
+})
+
+export const createAdminFaqResponseQuestionMax = 300;
+
+export const createAdminFaqResponseAnswerMax = 6000;
+
+export const createAdminFaqResponseCategoryMax = 80;
+
+export const createAdminFaqResponseSortOrderMin = 0;
+
+
+
+
+export const CreateAdminFaqResponse = zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(createAdminFaqResponseQuestionMax),
+  "answer": zod.string().min(1).max(createAdminFaqResponseAnswerMax),
+  "category": zod.string().min(1).max(createAdminFaqResponseCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(createAdminFaqResponseSortOrderMin),
+  "version": zod.int().min(1)
+})
+
+
+/**
+ * @summary Update an FAQ
+ */
+export const UpdateAdminFaqParams = zod.object({
+  "faqId": zod.uuid()
+})
+
+export const updateAdminFaqBodyOneQuestionMax = 300;
+
+export const updateAdminFaqBodyOneAnswerMax = 6000;
+
+export const updateAdminFaqBodyOneCategoryMax = 80;
+
+export const updateAdminFaqBodyOneActiveDefault = true;
+export const updateAdminFaqBodyOneSortOrderMin = 0;
+
+
+
+
+export const UpdateAdminFaqBody = zod.object({
+  "question": zod.string().min(1).max(updateAdminFaqBodyOneQuestionMax),
+  "answer": zod.string().min(1).max(updateAdminFaqBodyOneAnswerMax),
+  "category": zod.string().min(1).max(updateAdminFaqBodyOneCategoryMax),
+  "active": zod.boolean().default(updateAdminFaqBodyOneActiveDefault),
+  "sortOrder": zod.int().min(updateAdminFaqBodyOneSortOrderMin)
+}).and(zod.object({
+  "expectedVersion": zod.int().min(1)
+}))
+
+export const updateAdminFaqResponseQuestionMax = 300;
+
+export const updateAdminFaqResponseAnswerMax = 6000;
+
+export const updateAdminFaqResponseCategoryMax = 80;
+
+export const updateAdminFaqResponseSortOrderMin = 0;
+
+
+
+
+export const UpdateAdminFaqResponse = zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(updateAdminFaqResponseQuestionMax),
+  "answer": zod.string().min(1).max(updateAdminFaqResponseAnswerMax),
+  "category": zod.string().min(1).max(updateAdminFaqResponseCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminFaqResponseSortOrderMin),
+  "version": zod.int().min(1)
+})
+
+
+/**
+ * @summary Delete an FAQ
+ */
+export const DeleteAdminFaqParams = zod.object({
+  "faqId": zod.uuid()
+})
+
+export const DeleteAdminFaqResponse = zod.object({
+  "deleted": zod.boolean()
+})
+
+
+/**
+ * @summary Save FAQ display order
+ */
+export const reorderAdminFaqsBodyItemsItemSortOrderMin = 0;
+
+export const reorderAdminFaqsBodyItemsMax = 500;
+
+
+
+export const ReorderAdminFaqsBody = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "sortOrder": zod.int().min(reorderAdminFaqsBodyItemsItemSortOrderMin)
+})).max(reorderAdminFaqsBodyItemsMax)
+})
+
+export const reorderAdminFaqsResponseItemsItemQuestionMax = 300;
+
+export const reorderAdminFaqsResponseItemsItemAnswerMax = 6000;
+
+export const reorderAdminFaqsResponseItemsItemCategoryMax = 80;
+
+export const reorderAdminFaqsResponseItemsItemSortOrderMin = 0;
+
+
+
+
+export const ReorderAdminFaqsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(reorderAdminFaqsResponseItemsItemQuestionMax),
+  "answer": zod.string().min(1).max(reorderAdminFaqsResponseItemsItemAnswerMax),
+  "category": zod.string().min(1).max(reorderAdminFaqsResponseItemsItemCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(reorderAdminFaqsResponseItemsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
  * @summary Read only configured public footer links
  */
 export const getPublicFooterSettingsResponseSocialLinksItemUrlMax = 2048;

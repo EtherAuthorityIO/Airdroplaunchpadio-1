@@ -3589,6 +3589,202 @@ export interface SupportConversationStatusInput {
   status: SupportConversationStatusInputStatus;
 }
 
+export interface OfficialSocialAccount {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  platform: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  accountName: string;
+  /**
+     * @minLength 1
+     * @maxLength 2048
+     */
+  url: string;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  iconKey: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  iconPath: string | null;
+  /**
+     * @maxLength 4096
+     * @nullable
+     */
+  iconUrl: string | null;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+  /** @minimum 1 */
+  version: number;
+}
+
+export interface OfficialSocialAccountList {
+  items: OfficialSocialAccount[];
+}
+
+export interface OfficialSocialAccountInput {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  platform: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  accountName: string;
+  /**
+     * @minLength 1
+     * @maxLength 2048
+     */
+  url: string;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  iconKey: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  iconPath: string | null;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export type OfficialSocialAccountUpdate = OfficialSocialAccountInput & {
+  /** @minimum 1 */
+  expectedVersion: number;
+};
+
+export interface OfficialSocialAccountOrderItem {
+  id: string;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export interface OfficialSocialAccountOrderInput {
+  /** @maxItems 100 */
+  items: OfficialSocialAccountOrderItem[];
+}
+
+export type OfficialSocialIconUploadInputContentType = typeof OfficialSocialIconUploadInputContentType[keyof typeof OfficialSocialIconUploadInputContentType];
+
+
+export const OfficialSocialIconUploadInputContentType = {
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface OfficialSocialIconUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  contentType: OfficialSocialIconUploadInputContentType;
+  /**
+     * @minimum 1
+     * @maximum 5242880
+     */
+  size: number;
+}
+
+export interface OfficialSocialIconUpload {
+  /** @maxLength 4096 */
+  uploadURL: string;
+  /**
+     * @minLength 1
+     * @maxLength 2048
+     */
+  objectPath: string;
+}
+
+export interface DeleteOfficialSocialAccountResult {
+  deleted: boolean;
+}
+
+export interface PublicFaq {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  question: string;
+  /**
+     * @minLength 1
+     * @maxLength 6000
+     */
+  answer: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  category: string;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+  /** @minimum 1 */
+  version: number;
+}
+
+export interface PublicFaqList {
+  items: PublicFaq[];
+}
+
+export interface PublicFaqInput {
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  question: string;
+  /**
+     * @minLength 1
+     * @maxLength 6000
+     */
+  answer: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  category: string;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export type PublicFaqUpdate = PublicFaqInput & {
+  /** @minimum 1 */
+  expectedVersion: number;
+};
+
+export interface PublicFaqOrderItem {
+  id: string;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export interface PublicFaqOrderInput {
+  /** @maxItems 500 */
+  items: PublicFaqOrderItem[];
+}
+
+export interface DeleteFaqResult {
+  deleted: boolean;
+}
+
 export type FooterSocialLinkPlatform = typeof FooterSocialLinkPlatform[keyof typeof FooterSocialLinkPlatform];
 
 

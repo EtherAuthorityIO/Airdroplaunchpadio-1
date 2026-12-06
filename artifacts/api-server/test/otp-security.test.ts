@@ -31,7 +31,7 @@ async function fixture(run: (context: {
   const stream = new Writable({ write(chunk, _encoding, callback) { logs += chunk.toString(); callback(); } });
   const app = createApp({
     config: readConfig({ ...process.env, APP_ENV: "development", NODE_ENV: "test", PORT: "8080" }),
-    probe: async () => evaluateReadiness("development", { connected: true, schemaVersion: 10, databaseEnvironment: "development" }),
+    probe: async () => evaluateReadiness("development", { connected: true, schemaVersion: 11, databaseEnvironment: "development" }),
     openApiDocument: { info: { title: "API", version: "0.1.0" }, paths: {} },
     requestLogger: pino({ level: "info" }, stream),
   });

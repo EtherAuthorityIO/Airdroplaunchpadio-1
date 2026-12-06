@@ -8,6 +8,7 @@ import AirdropCalendar from '@/components/airdrop-calendar';
 import PublicFooter from '@/components/public-footer';
 import RunningNewsBar from '@/components/running-news-bar';
 import TelegramLinks from '@/components/telegram-links';
+import PublicFaqSection from '@/components/public-faq-section';
 import { HeroAnalyticsCard, PublicMetricBand, type RangeDays } from '@/components/platform-analytics';
 
 const NAV = [
@@ -121,6 +122,7 @@ export default function LaunchpadHome() {
             </div>
           </div>
         </section>
+        <PublicFaqSection />
       </div>
     </main>
     <div className="mx-auto max-w-7xl px-5 sm:px-8"><PublicFooter /></div>

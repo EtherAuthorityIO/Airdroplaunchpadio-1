@@ -21,6 +21,7 @@ import airdropCalendarRouter from "./airdrop-calendar";
 import platformAnalyticsRouter from "./platform-analytics";
 import blogRouter from "./blog";
 import browserPushRouter from "./browser-push";
+import officialContentRouter from "./official-content";
 
 export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRouter {
   const router: IRouter = Router();
@@ -40,6 +41,7 @@ export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRou
   router.use(platformAnalyticsRouter);
   router.use(blogRouter);
   router.use(browserPushRouter);
+  router.use(officialContentRouter);
   router.use(projectDeskRouter);
   router.use(blockchainRouter);
   router.use(referralsRouter);

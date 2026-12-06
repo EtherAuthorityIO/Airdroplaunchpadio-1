@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { Router } from 'wouter';
 import LaunchpadHome from '../src/pages/launchpad-home';
 
-const mocks = vi.hoisted(() => ({ analytics: vi.fn(), footer: vi.fn() }));
+const mocks = vi.hoisted(() => ({ analytics: vi.fn(), footer: vi.fn(), faqs: vi.fn() }));
 
 vi.mock('@/components/campaign-dashboard', () => ({ default: () => null }));
 vi.mock('@/components/community-activity-stream', () => ({ default: () => null }));
@@ -20,8 +20,10 @@ vi.mock('@workspace/api-client-react', () => ({
   getListDiscoveryCampaignsQueryKey: () => ['discovery-campaigns'],
   getGetPublicFooterSettingsQueryKey: () => ['footer'],
   getGetPublicPlatformAnalyticsQueryKey: (p?: unknown) => ['analytics', p],
+  getListPublicFaqsQueryKey: () => ['public-faqs'],
   useGetPublicFooterSettings: mocks.footer,
   useGetPublicPlatformAnalytics: mocks.analytics,
+  useListPublicFaqs: mocks.faqs,
   useGetDiscoveryConfig: () => ({ data: { sections: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetOfficialCampaign: () => ({ data: { name: 'Airdrop Launchpad', campaign: null }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListDiscoveryCampaigns: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
@@ -47,6 +49,7 @@ beforeEach(() => {
   mocks.footer.mockReset();
   mocks.analytics.mockReturnValue({ data: report, isLoading: false, isError: false, isFetching: false, refetch: vi.fn() });
   mocks.footer.mockReturnValue({ data: { telegramChannelUrl: null, telegramGroupUrl: null }, isLoading: false, isError: false });
+  mocks.faqs.mockReturnValue({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() });
 });
 
 test('shows Airdrop Launchpad identity with the new hero copy, CTAs and no bell', () => {
