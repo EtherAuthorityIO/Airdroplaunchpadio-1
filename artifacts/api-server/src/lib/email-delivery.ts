@@ -1,6 +1,6 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import type { EmailSetting } from "@workspace/db";
-import { escapeEmailHtml, renderOtpEmail } from "./email-templates";
+import { escapeEmailHtml, renderNewsletterConfirmationEmail, renderOtpEmail } from "./email-templates";
 
 export class EmailDeliveryError extends Error {
   constructor(public readonly category: "configuration_required" | "invalid_credentials" | "provider_rejected" | "unavailable") {
@@ -113,9 +113,27 @@ export async function sendWalletAddressChangeOtpEmail(
   });
 }
 
-export async function sendAdminEmail(settings: EmailSenderSettings | undefined, email: string, subject: string, body: string) {
+export async function sendAdminEmail(
+  settings: EmailSenderSettings | undefined,
+  email: string,
+  subject: string,
+  body: string,
+  options?: { unsubscribeUrl?: string },
+) {
+  const unsubscribeText = options?.unsubscribeUrl ? `\n\nUnsubscribe from future marketing emails: ${options.unsubscribeUrl}` : "";
+  const unsubscribeHtml = options?.unsubscribeUrl
+    ? `<hr style="border:0;border-top:1px solid #e2e8f0;margin:24px 0"><p style="font-size:12px;color:#64748b">You are receiving this because this address subscribed to Airdrop Launchpad updates. <a href="${escapeEmailHtml(options.unsubscribeUrl)}">Unsubscribe</a></p>`
+    : "";
   return sendApplicationEmail(settings, {
-    email, subject, text: body,
-    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px"><h2>Airdrop Launchpad</h2><div style="white-space:pre-wrap">${escapeEmailHtml(body)}</div></div>`,
+    email, subject, text: `${body}${unsubscribeText}`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px"><h2>Airdrop Launchpad</h2><div style="white-space:pre-wrap">${escapeEmailHtml(body)}</div>${unsubscribeHtml}</div>`,
   });
+}
+
+export async function sendNewsletterConfirmationEmail(
+  settings: EmailSenderSettings | undefined,
+  email: string,
+  confirmationUrl: string,
+) {
+  return sendApplicationEmail(settings, { email, ...renderNewsletterConfirmationEmail(confirmationUrl) });
 }

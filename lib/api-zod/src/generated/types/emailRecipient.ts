@@ -5,11 +5,18 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { EmailRecipientSource } from './emailRecipientSource';
 
 export interface EmailRecipient {
-  clerkUserId: string;
+  /** @nullable */
+  clerkUserId: string | null;
+  /** @nullable */
+  newsletterSubscriberId: string | null;
+  source: EmailRecipientSource;
   email: string;
-  emailVerifiedAt: Date;
-  registeredAt: Date;
+  /** @nullable */
+  emailVerifiedAt: Date | null;
+  /** @nullable */
+  registeredAt: Date | null;
   marketingSubscribed: boolean;
 }

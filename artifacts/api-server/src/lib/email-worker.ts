@@ -1,15 +1,28 @@
-import { and, count, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, lt, lte, or, sql } from "drizzle-orm";
 import {
   adminActivity,
+  appUsers,
   db,
   emailCampaignRecipients,
   emailCampaigns,
   emailSettings,
+  newsletterDeliveryJobs,
+  newsletterSubscribers,
+  newsletterSubscriptionEvents,
+  newsletterSuppressions,
   signupEmailOtpChallenges,
   signupEmailOtpRateEvents,
 } from "@workspace/db";
 import { logger } from "./logger";
-import { sendAdminEmail } from "./email-delivery";
+import { EmailDeliveryError, sendAdminEmail, sendNewsletterConfirmationEmail } from "./email-delivery";
+import { normalizeEmailAddress } from "./email-address";
+import {
+  newsletterCapability,
+  newsletterConfirmationUrl,
+  newsletterEmailHash,
+  newsletterSecret,
+  newsletterUnsubscribeUrl,
+} from "./newsletter-security";
 
 const ROUTINE_RETENTION_MS = 15 * 24 * 60 * 60 * 1000;
 const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -53,6 +66,8 @@ export function startEmailWorker(): () => void {
 }
 
 async function processEmailQueue(): Promise<void> {
+  if (await processNewsletterConfirmationQueue()) return;
+
   const cutoff = new Date(Date.now() - ROUTINE_RETENTION_MS);
   const [campaign] = await db.select().from(emailCampaigns)
     .where(and(
@@ -89,21 +104,47 @@ async function processEmailQueue(): Promise<void> {
     .set({ attempts: sql`${emailCampaignRecipients.attempts} + 1`, updatedAt: new Date() })
     .where(inArray(emailCampaignRecipients.id, ids));
 
+  const recipient = recipients[0];
+  if (!recipient) return;
+
+  if (campaign.audience === "subscribed" && !await hasCurrentMarketingConsent(recipient)) {
+    await db.update(emailCampaignRecipients).set({
+      status: "suppressed",
+      lastError: "consent_revoked",
+      updatedAt: new Date(),
+    }).where(eq(emailCampaignRecipients.id, recipient.id));
+    await updateCampaignTotals(campaign.id);
+    return;
+  }
+  if (campaign.audience === "subscribed" && !campaign.publicOrigin) {
+    await db.update(emailCampaignRecipients).set({
+      status: "failed",
+      lastError: "unsubscribe_origin_unavailable",
+      updatedAt: new Date(),
+    }).where(eq(emailCampaignRecipients.id, recipient.id));
+    await updateCampaignTotals(campaign.id);
+    return;
+  }
+
   const [settings] = await db.select().from(emailSettings).limit(1);
   try {
-    const providerResults: Array<{ id: string }> = [];
-    for (const recipient of recipients) {
-      providerResults.push(await sendAdminEmail(settings, recipient.email, campaign.subject, campaign.body));
+    let unsubscribeUrl: string | undefined;
+    if (campaign.audience === "subscribed") {
+      const secret = newsletterSecret();
+      const subjectType = recipient.newsletterSubscriberId ? "subscriber" : "account";
+      const subjectId = recipient.newsletterSubscriberId ?? recipient.clerkUserId;
+      if (!subjectId) throw new Error("Newsletter recipient identity is missing.");
+      const token = newsletterCapability(secret, "unsubscribe", `${subjectType}:${subjectId}`);
+      unsubscribeUrl = newsletterUnsubscribeUrl(campaign.publicOrigin!, subjectType, subjectId, token);
     }
-    await Promise.all(recipients.map((recipient, index) =>
-      db.update(emailCampaignRecipients).set({
-        status: "sent",
-        providerMessageId: providerResults[index]?.id ?? null,
-        lastError: null,
-        sentAt: new Date(),
-        updatedAt: new Date(),
-      }).where(eq(emailCampaignRecipients.id, recipient.id)),
-    ));
+    const providerResult = await sendAdminEmail(settings, recipient.email, campaign.subject, campaign.body, { unsubscribeUrl });
+    await db.update(emailCampaignRecipients).set({
+      status: "sent",
+      providerMessageId: providerResult.id,
+      lastError: null,
+      sentAt: new Date(),
+      updatedAt: new Date(),
+    }).where(eq(emailCampaignRecipients.id, recipient.id));
   } catch (error) {
     const errorCategory = typeof error === "object" && error !== null && "category" in error
       ? String(error.category)
@@ -118,6 +159,125 @@ async function processEmailQueue(): Promise<void> {
   await updateCampaignTotals(campaign.id);
 }
 
+async function hasCurrentMarketingConsent(recipient: typeof emailCampaignRecipients.$inferSelect): Promise<boolean> {
+  const secret = newsletterSecret();
+  const canonicalEmail = normalizeEmailAddress(recipient.email);
+  const emailHash = newsletterEmailHash(secret, canonicalEmail);
+  const [suppression] = await db.select({ id: newsletterSuppressions.id })
+    .from(newsletterSuppressions)
+    .where(eq(newsletterSuppressions.canonicalEmailHash, emailHash))
+    .limit(1);
+  if (suppression) return false;
+
+  let accountEligible = false;
+  if (recipient.clerkUserId) {
+    const [account] = await db.select().from(appUsers)
+      .where(eq(appUsers.clerkUserId, recipient.clerkUserId))
+      .limit(1);
+    accountEligible = Boolean(
+      account?.status === "active"
+      && account.emailVerifiedAt
+      && account.marketingSubscribed
+      && account.email
+      && normalizeEmailAddress(account.email) === canonicalEmail,
+    );
+  }
+
+  let newsletterEligible = false;
+  if (recipient.newsletterSubscriberId) {
+    const [subscriber] = await db.select().from(newsletterSubscribers)
+      .where(eq(newsletterSubscribers.id, recipient.newsletterSubscriberId))
+      .limit(1);
+    newsletterEligible = Boolean(
+      subscriber?.status === "active"
+      && subscriber.confirmedAt
+      && subscriber.canonicalEmail === canonicalEmail,
+    );
+  }
+  return accountEligible || newsletterEligible;
+}
+
+async function processNewsletterConfirmationQueue(): Promise<boolean> {
+  const now = new Date();
+  const staleSendingBefore = new Date(now.getTime() - 5 * 60 * 1000);
+  await db.update(newsletterDeliveryJobs).set({
+    status: "failed",
+    lastError: "delivery_outcome_unknown",
+    updatedAt: now,
+  }).where(and(
+    eq(newsletterDeliveryJobs.status, "sending"),
+    lt(newsletterDeliveryJobs.updatedAt, staleSendingBefore),
+  ));
+
+  const job = await db.transaction(async (tx) => {
+    const [candidate] = await tx.select().from(newsletterDeliveryJobs)
+      .where(and(
+        eq(newsletterDeliveryJobs.status, "queued"),
+        lte(newsletterDeliveryJobs.nextAttemptAt, now),
+      ))
+      .orderBy(newsletterDeliveryJobs.createdAt)
+      .for("update", { skipLocked: true })
+      .limit(1);
+    if (!candidate) return null;
+    const [claimed] = await tx.update(newsletterDeliveryJobs).set({
+      status: "sending",
+      attempts: sql`${newsletterDeliveryJobs.attempts} + 1`,
+      updatedAt: now,
+    }).where(eq(newsletterDeliveryJobs.id, candidate.id)).returning();
+    return claimed ?? null;
+  });
+  if (!job) return false;
+
+  const [subscriber] = await db.select().from(newsletterSubscribers)
+    .where(eq(newsletterSubscribers.id, job.subscriberId))
+    .limit(1);
+  if (
+    !subscriber
+    || subscriber.status !== "pending"
+    || subscriber.confirmationVersion !== job.confirmationVersion
+    || !subscriber.confirmationExpiresAt
+    || subscriber.confirmationExpiresAt <= now
+  ) {
+    await db.update(newsletterDeliveryJobs).set({
+      status: "failed",
+      lastError: "confirmation_request_superseded",
+      updatedAt: new Date(),
+    }).where(eq(newsletterDeliveryJobs.id, job.id));
+    return true;
+  }
+
+  try {
+    const secret = newsletterSecret();
+    const token = newsletterCapability(secret, "confirmation", subscriber.id, subscriber.confirmationVersion);
+    const confirmationUrl = newsletterConfirmationUrl(job.publicOrigin, subscriber.id, subscriber.confirmationVersion, token);
+    const [settings] = await db.select().from(emailSettings).limit(1);
+    const result = await sendNewsletterConfirmationEmail(settings, subscriber.email, confirmationUrl);
+    await db.update(newsletterDeliveryJobs).set({
+      status: "accepted",
+      providerMessageId: result.id,
+      lastError: null,
+      acceptedAt: new Date(),
+      updatedAt: new Date(),
+    }).where(eq(newsletterDeliveryJobs.id, job.id));
+  } catch (error) {
+    const errorCategory = error instanceof EmailDeliveryError
+      ? error.category
+      : error instanceof Error && error.name === "HttpError"
+        ? "newsletter_security_unavailable"
+        : "delivery_failed";
+    const canRetry = errorCategory === "unavailable" && job.attempts < 3
+      && (!subscriber.confirmationExpiresAt || subscriber.confirmationExpiresAt > now);
+    await db.update(newsletterDeliveryJobs).set({
+      status: canRetry ? "queued" : "failed",
+      nextAttemptAt: canRetry ? new Date(now.getTime() + job.attempts * 60_000) : job.nextAttemptAt,
+      lastError: errorCategory,
+      updatedAt: new Date(),
+    }).where(eq(newsletterDeliveryJobs.id, job.id));
+    logger.warn({ jobId: job.id, errorCategory, retryQueued: canRetry }, "Newsletter confirmation email was not accepted");
+  }
+  return true;
+}
+
 async function updateCampaignTotals(campaignId: string): Promise<void> {
   const [sent] = await db.select({ total: count() }).from(emailCampaignRecipients)
     .where(and(
@@ -129,6 +289,11 @@ async function updateCampaignTotals(campaignId: string): Promise<void> {
       eq(emailCampaignRecipients.campaignId, campaignId),
       eq(emailCampaignRecipients.status, "failed"),
     ));
+  const [suppressed] = await db.select({ total: count() }).from(emailCampaignRecipients)
+    .where(and(
+      eq(emailCampaignRecipients.campaignId, campaignId),
+      eq(emailCampaignRecipients.status, "suppressed"),
+    ));
   const [queued] = await db.select({ total: count() }).from(emailCampaignRecipients)
     .where(and(
       eq(emailCampaignRecipients.campaignId, campaignId),
@@ -136,6 +301,7 @@ async function updateCampaignTotals(campaignId: string): Promise<void> {
     ));
   const sentCount = Number(sent?.total ?? 0);
   const failedCount = Number(failed?.total ?? 0);
+  const suppressedCount = Number(suppressed?.total ?? 0);
   const queuedCount = Number(queued?.total ?? 0);
   const status = queuedCount > 0
     ? "sending"
@@ -147,6 +313,7 @@ async function updateCampaignTotals(campaignId: string): Promise<void> {
   await db.update(emailCampaigns).set({
     sentCount,
     failedCount,
+    suppressedCount,
     status,
     updatedAt: new Date(),
   }).where(eq(emailCampaigns.id, campaignId));

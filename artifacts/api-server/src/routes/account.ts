@@ -19,6 +19,9 @@ import {
   emailSettings,
   userWallets,
   walletAddressOtpChallenges,
+  newsletterSubscribers,
+  newsletterSubscriptionEvents,
+  newsletterSuppressions,
 } from "@workspace/db";
 import { getBlockchainNetwork } from "../lib/blockchain";
 import { isValidWalletAddress, walletAddressIdentity, walletAddressesEqual } from "../lib/wallet-address";
@@ -26,6 +29,8 @@ import { requireAccount } from "../lib/authz";
 import { HttpError } from "../middlewares/errors";
 import { generateEmailOtp, safeEqualHex } from "../lib/email-address";
 import { sendWalletAddressChangeOtpEmail } from "../lib/email-delivery";
+import { normalizeEmailAddress } from "../lib/email-address";
+import { newsletterEmailHash, newsletterSecret } from "../lib/newsletter-security";
 
 const router: IRouter = Router();
 const WALLET_OTP_LIFETIME_MS = 10 * 60 * 1000;
@@ -87,12 +92,87 @@ router.patch("/account/profile", async (req, res): Promise<void> => {
   if (!parsed.success) {
     throw new HttpError(400, "INVALID_EMAIL_PREFERENCES", "Choose a valid email preference.");
   }
+  if (!user.email || !user.emailVerifiedAt) {
+    throw new HttpError(409, "VERIFIED_EMAIL_REQUIRED", "A verified account email is required to update marketing preferences.");
+  }
+  const canonicalEmail = user.normalizedEmail || normalizeEmailAddress(user.email);
+  const secret = newsletterSecret();
+  const emailHash = newsletterEmailHash(secret, canonicalEmail);
   const updatedAt = new Date();
-  const [updated] = await db.update(appUsers).set({
-    marketingSubscribed: parsed.data.marketingSubscribed,
-    marketingSubscribedAt: parsed.data.marketingSubscribed ? updatedAt : null,
-    updatedAt,
-  }).where(eq(appUsers.clerkUserId, user.clerkUserId)).returning();
+  const updated = await db.transaction(async (tx) => {
+    const [saved] = await tx.update(appUsers).set({
+      marketingSubscribed: parsed.data.marketingSubscribed,
+      marketingSubscribedAt: parsed.data.marketingSubscribed ? updatedAt : null,
+      updatedAt,
+    }).where(eq(appUsers.clerkUserId, user.clerkUserId)).returning();
+    if (!saved) return null;
+
+    const [subscriber] = await tx.select().from(newsletterSubscribers)
+      .where(eq(newsletterSubscribers.canonicalEmail, canonicalEmail))
+      .for("update")
+      .limit(1);
+    if (parsed.data.marketingSubscribed) {
+      await tx.delete(newsletterSuppressions).where(eq(newsletterSuppressions.canonicalEmailHash, emailHash));
+      const confirmedAt = updatedAt;
+      const confirmed = subscriber
+        ? await tx.update(newsletterSubscribers).set({
+          email: user.email!,
+          status: "active",
+          consentedAt: updatedAt,
+          confirmedAt,
+          confirmationVersion: subscriber.confirmationVersion + 1,
+          confirmationExpiresAt: null,
+          unsubscribedAt: null,
+          updatedAt,
+        }).where(eq(newsletterSubscribers.id, subscriber.id)).returning()
+        : await tx.insert(newsletterSubscribers).values({
+          email: user.email!,
+          canonicalEmail,
+          status: "active",
+          consentedAt: updatedAt,
+          confirmedAt,
+          confirmationVersion: 1,
+          confirmationExpiresAt: null,
+          createdAt: updatedAt,
+          updatedAt,
+        }).returning();
+      const confirmedSubscriber = confirmed[0];
+      await tx.insert(newsletterSubscriptionEvents).values({
+        subscriberId: confirmedSubscriber?.id ?? subscriber?.id ?? null,
+        email: user.email!,
+        canonicalEmailHash: emailHash,
+        action: "confirmed",
+        actorUserId: user.clerkUserId,
+        createdAt: updatedAt,
+      });
+    } else {
+      await tx.insert(newsletterSuppressions).values({
+        canonicalEmailHash: emailHash,
+        reason: "unsubscribed",
+        createdAt: updatedAt,
+      }).onConflictDoUpdate({
+        target: newsletterSuppressions.canonicalEmailHash,
+        set: { reason: "unsubscribed", createdAt: updatedAt },
+      });
+      if (subscriber) {
+        await tx.update(newsletterSubscribers).set({
+          status: "unsubscribed",
+          unsubscribedAt: updatedAt,
+          confirmationExpiresAt: null,
+          updatedAt,
+        }).where(eq(newsletterSubscribers.id, subscriber.id));
+      }
+      await tx.insert(newsletterSubscriptionEvents).values({
+        subscriberId: subscriber?.id ?? null,
+        email: user.email,
+        canonicalEmailHash: emailHash,
+        action: "unsubscribed",
+        actorUserId: user.clerkUserId,
+        createdAt: updatedAt,
+      });
+    }
+    return saved;
+  });
   if (!updated) throw new HttpError(500, "PREFERENCES_UNAVAILABLE", "Your email preference could not be saved.");
   res.json(UpdateEmailPreferencesResponse.parse({
     marketingSubscribed: updated.marketingSubscribed,

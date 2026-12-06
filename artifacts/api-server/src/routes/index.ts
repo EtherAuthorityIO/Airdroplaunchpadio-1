@@ -8,6 +8,7 @@ import signupOtpRouter from "./signup-otp";
 import accountRouter from "./account";
 import notificationsRouter from "./notifications";
 import adminEmailRouter from "./admin-email";
+import newsletterRouter from "./newsletter";
 import adminAnnouncementsRouter from "./admin-announcements";
 import projectDeskRouter from "./project-desk";
 import blockchainRouter from "./blockchain";
@@ -34,6 +35,7 @@ export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRou
   router.use(signupOtpRouter);
   router.use(accountRouter);
   router.use(notificationsRouter);
+  router.use(newsletterRouter);
   router.use(adminEmailRouter);
   router.use(adminAnnouncementsRouter);
   router.use(adminOperationsRouter);

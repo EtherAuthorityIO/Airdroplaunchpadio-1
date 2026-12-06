@@ -21,5 +21,7 @@ export interface EmailCampaign {
   sentCount: number;
   /** @minimum 0 */
   failedCount: number;
+  /** @minimum 0 */
+  suppressedCount: number;
   createdAt: Date;
 }

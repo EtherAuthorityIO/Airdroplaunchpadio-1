@@ -3063,6 +3063,269 @@ export const UpdateAdminCommunityActivitySettingsResponse = zod.object({
 
 
 /**
+ * @summary Request a confirmed newsletter subscription
+ */
+export const createNewsletterSubscriptionBodyEmailMax = 254;
+
+
+
+export const CreateNewsletterSubscriptionBody = zod.object({
+  "email": zod.email().max(createNewsletterSubscriptionBodyEmailMax),
+  "consent": zod.boolean()
+})
+
+export const CreateNewsletterSubscriptionResponse = zod.object({
+  "status": zod.enum(['accepted']),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Show a scanner-safe confirmation page
+ */
+export const viewNewsletterConfirmationQueryTokenMin = 64;
+export const viewNewsletterConfirmationQueryTokenMax = 64;
+
+
+
+
+export const ViewNewsletterConfirmationQueryParams = zod.object({
+  "subscriberId": zod.uuid(),
+  "token": zod.coerce.string().min(viewNewsletterConfirmationQueryTokenMin).max(viewNewsletterConfirmationQueryTokenMax),
+  "version": zod.coerce.number().int().min(1)
+})
+
+export const ViewNewsletterConfirmationResponse = zod.unknown()
+
+
+/**
+ * @summary Confirm an explicitly requested subscription
+ */
+export const confirmNewsletterSubscriptionBodyTokenMin = 64;
+export const confirmNewsletterSubscriptionBodyTokenMax = 64;
+
+
+
+
+export const ConfirmNewsletterSubscriptionBody = zod.object({
+  "subscriberId": zod.uuid(),
+  "token": zod.string().min(confirmNewsletterSubscriptionBodyTokenMin).max(confirmNewsletterSubscriptionBodyTokenMax),
+  "version": zod.int().min(1)
+})
+
+export const ConfirmNewsletterSubscriptionResponse = zod.object({
+  "status": zod.enum(['active']),
+  "confirmedAt": zod.coerce.date(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Show a scanner-safe unsubscribe confirmation page
+ */
+export const viewNewsletterUnsubscribeQuerySubjectIdMax = 128;
+
+export const viewNewsletterUnsubscribeQueryTokenMin = 64;
+export const viewNewsletterUnsubscribeQueryTokenMax = 64;
+
+
+
+export const ViewNewsletterUnsubscribeQueryParams = zod.object({
+  "subjectType": zod.enum(['subscriber', 'account']),
+  "subjectId": zod.coerce.string().min(1).max(viewNewsletterUnsubscribeQuerySubjectIdMax),
+  "token": zod.coerce.string().min(viewNewsletterUnsubscribeQueryTokenMin).max(viewNewsletterUnsubscribeQueryTokenMax)
+})
+
+export const ViewNewsletterUnsubscribeResponse = zod.unknown()
+
+
+/**
+ * @summary Revoke newsletter consent for a subscriber or registered account
+ */
+export const unsubscribeNewsletterSubscriberBodySubjectIdMax = 128;
+
+export const unsubscribeNewsletterSubscriberBodyTokenMin = 64;
+export const unsubscribeNewsletterSubscriberBodyTokenMax = 64;
+
+
+
+export const UnsubscribeNewsletterSubscriberBody = zod.object({
+  "subjectType": zod.enum(['subscriber', 'account']),
+  "subjectId": zod.string().min(1).max(unsubscribeNewsletterSubscriberBodySubjectIdMax),
+  "token": zod.string().min(unsubscribeNewsletterSubscriberBodyTokenMin).max(unsubscribeNewsletterSubscriberBodyTokenMax)
+})
+
+export const UnsubscribeNewsletterSubscriberResponse = zod.object({
+  "status": zod.enum(['unsubscribed']),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Search and filter confirmed newsletter records
+ */
+export const listAdminNewsletterSubscribersQuerySearchMax = 120;
+
+export const listAdminNewsletterSubscribersQueryStatusDefault = `all`;
+export const listAdminNewsletterSubscribersQueryPageDefault = 1;
+
+export const listAdminNewsletterSubscribersQueryPageSizeDefault = 25;
+export const listAdminNewsletterSubscribersQueryPageSizeMax = 100;
+
+
+
+export const ListAdminNewsletterSubscribersQueryParams = zod.object({
+  "search": zod.coerce.string().max(listAdminNewsletterSubscribersQuerySearchMax).optional(),
+  "status": zod.enum(['all', 'active', 'pending', 'deactivated', 'unsubscribed']).default(listAdminNewsletterSubscribersQueryStatusDefault),
+  "page": zod.coerce.number().int().min(1).default(listAdminNewsletterSubscribersQueryPageDefault),
+  "pageSize": zod.coerce.number().int().min(1).max(listAdminNewsletterSubscribersQueryPageSizeMax).default(listAdminNewsletterSubscribersQueryPageSizeDefault)
+})
+
+export const listAdminNewsletterSubscribersResponseTotalMin = 0;
+
+
+export const listAdminNewsletterSubscribersResponsePageSizeMax = 100;
+
+export const listAdminNewsletterSubscribersResponseActiveCountMin = 0;
+
+export const listAdminNewsletterSubscribersResponsePendingCountMin = 0;
+
+export const listAdminNewsletterSubscribersResponseDeactivatedCountMin = 0;
+
+export const listAdminNewsletterSubscribersResponseUnsubscribedCountMin = 0;
+
+
+
+export const ListAdminNewsletterSubscribersResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "status": zod.enum(['pending', 'active', 'deactivated', 'unsubscribed']),
+  "consentedAt": zod.coerce.date(),
+  "confirmedAt": zod.coerce.date().nullable(),
+  "unsubscribedAt": zod.coerce.date().nullable(),
+  "deliveryStatus": zod.union([zod.literal('queued'),zod.literal('sending'),zod.literal('accepted'),zod.literal('failed'),zod.literal(null)]).nullable(),
+  "deliveryAcceptedAt": zod.coerce.date().nullable(),
+  "lastDeliveryError": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "total": zod.int().min(listAdminNewsletterSubscribersResponseTotalMin),
+  "page": zod.int().min(1),
+  "pageSize": zod.int().min(1).max(listAdminNewsletterSubscribersResponsePageSizeMax),
+  "activeCount": zod.int().min(listAdminNewsletterSubscribersResponseActiveCountMin),
+  "pendingCount": zod.int().min(listAdminNewsletterSubscribersResponsePendingCountMin),
+  "deactivatedCount": zod.int().min(listAdminNewsletterSubscribersResponseDeactivatedCountMin),
+  "unsubscribedCount": zod.int().min(listAdminNewsletterSubscribersResponseUnsubscribedCountMin)
+})
+
+
+/**
+ * @summary Activate or deactivate a subscriber with recorded consent
+ */
+export const UpdateAdminNewsletterSubscriberParams = zod.object({
+  "subscriberId": zod.uuid()
+})
+
+export const UpdateAdminNewsletterSubscriberBody = zod.object({
+  "status": zod.enum(['active', 'deactivated'])
+})
+
+export const UpdateAdminNewsletterSubscriberResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "status": zod.enum(['pending', 'active', 'deactivated', 'unsubscribed']),
+  "consentedAt": zod.coerce.date(),
+  "confirmedAt": zod.coerce.date().nullable(),
+  "unsubscribedAt": zod.coerce.date().nullable(),
+  "deliveryStatus": zod.union([zod.literal('queued'),zod.literal('sending'),zod.literal('accepted'),zod.literal('failed'),zod.literal(null)]).nullable(),
+  "deliveryAcceptedAt": zod.coerce.date().nullable(),
+  "lastDeliveryError": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Remove a subscriber and suppress already queued marketing mail
+ */
+export const RemoveAdminNewsletterSubscriberParams = zod.object({
+  "subscriberId": zod.uuid()
+})
+
+export const RemoveAdminNewsletterSubscriberResponse = zod.object({
+  "removed": zod.literal(true)
+})
+
+
+/**
+ * @summary Review subscriber unsubscribe records
+ */
+export const listAdminNewsletterUnsubscribesQuerySearchMax = 120;
+
+export const listAdminNewsletterUnsubscribesQueryPageDefault = 1;
+
+export const listAdminNewsletterUnsubscribesQueryPageSizeDefault = 25;
+export const listAdminNewsletterUnsubscribesQueryPageSizeMax = 100;
+
+
+
+export const ListAdminNewsletterUnsubscribesQueryParams = zod.object({
+  "search": zod.coerce.string().max(listAdminNewsletterUnsubscribesQuerySearchMax).optional(),
+  "page": zod.coerce.number().int().min(1).default(listAdminNewsletterUnsubscribesQueryPageDefault),
+  "pageSize": zod.coerce.number().int().min(1).max(listAdminNewsletterUnsubscribesQueryPageSizeMax).default(listAdminNewsletterUnsubscribesQueryPageSizeDefault)
+})
+
+export const listAdminNewsletterUnsubscribesResponseTotalMin = 0;
+
+
+export const listAdminNewsletterUnsubscribesResponsePageSizeMax = 100;
+
+
+
+export const ListAdminNewsletterUnsubscribesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "createdAt": zod.coerce.date()
+})),
+  "total": zod.int().min(listAdminNewsletterUnsubscribesResponseTotalMin),
+  "page": zod.int().min(1),
+  "pageSize": zod.int().min(1).max(listAdminNewsletterUnsubscribesResponsePageSizeMax)
+})
+
+
+/**
+ * @summary Export matching newsletter subscriber records
+ */
+export const exportAdminNewsletterSubscribersQuerySearchMax = 120;
+
+export const exportAdminNewsletterSubscribersQueryStatusDefault = `all`;
+
+export const ExportAdminNewsletterSubscribersQueryParams = zod.object({
+  "search": zod.coerce.string().max(exportAdminNewsletterSubscribersQuerySearchMax).optional(),
+  "status": zod.enum(['all', 'active', 'pending', 'deactivated', 'unsubscribed']).default(exportAdminNewsletterSubscribersQueryStatusDefault)
+})
+
+export const ExportAdminNewsletterSubscribersResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "status": zod.enum(['pending', 'active', 'deactivated', 'unsubscribed']),
+  "consentedAt": zod.coerce.date(),
+  "confirmedAt": zod.coerce.date().nullable(),
+  "unsubscribedAt": zod.coerce.date().nullable(),
+  "deliveryStatus": zod.union([zod.literal('queued'),zod.literal('sending'),zod.literal('accepted'),zod.literal('failed'),zod.literal(null)]).nullable(),
+  "deliveryAcceptedAt": zod.coerce.date().nullable(),
+  "lastDeliveryError": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "exportedAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Check the configured app email sender
  */
 export const GetAdminEmailStatusResponse = zod.object({
@@ -3153,10 +3416,12 @@ export const listAdminEmailRecipientsResponseTotalMin = 0;
 
 export const ListAdminEmailRecipientsResponse = zod.object({
   "items": zod.array(zod.object({
-  "clerkUserId": zod.string(),
+  "clerkUserId": zod.string().nullable(),
+  "newsletterSubscriberId": zod.uuid().nullable(),
+  "source": zod.enum(['account', 'newsletter']),
   "email": zod.email(),
-  "emailVerifiedAt": zod.coerce.date(),
-  "registeredAt": zod.coerce.date(),
+  "emailVerifiedAt": zod.coerce.date().nullable(),
+  "registeredAt": zod.coerce.date().nullable(),
   "marketingSubscribed": zod.boolean()
 })),
   "page": zod.int().min(1),
@@ -3174,6 +3439,8 @@ export const listAdminEmailCampaignsResponseItemsItemSentCountMin = 0;
 
 export const listAdminEmailCampaignsResponseItemsItemFailedCountMin = 0;
 
+export const listAdminEmailCampaignsResponseItemsItemSuppressedCountMin = 0;
+
 
 
 export const ListAdminEmailCampaignsResponse = zod.object({
@@ -3186,6 +3453,7 @@ export const ListAdminEmailCampaignsResponse = zod.object({
   "recipientCount": zod.int().min(listAdminEmailCampaignsResponseItemsItemRecipientCountMin),
   "sentCount": zod.int().min(listAdminEmailCampaignsResponseItemsItemSentCountMin),
   "failedCount": zod.int().min(listAdminEmailCampaignsResponseItemsItemFailedCountMin),
+  "suppressedCount": zod.int().min(listAdminEmailCampaignsResponseItemsItemSuppressedCountMin),
   "createdAt": zod.coerce.date()
 }))
 })
@@ -3213,6 +3481,8 @@ export const createAdminEmailCampaignResponseSentCountMin = 0;
 
 export const createAdminEmailCampaignResponseFailedCountMin = 0;
 
+export const createAdminEmailCampaignResponseSuppressedCountMin = 0;
+
 
 
 export const CreateAdminEmailCampaignResponse = zod.object({
@@ -3224,6 +3494,7 @@ export const CreateAdminEmailCampaignResponse = zod.object({
   "recipientCount": zod.int().min(createAdminEmailCampaignResponseRecipientCountMin),
   "sentCount": zod.int().min(createAdminEmailCampaignResponseSentCountMin),
   "failedCount": zod.int().min(createAdminEmailCampaignResponseFailedCountMin),
+  "suppressedCount": zod.int().min(createAdminEmailCampaignResponseSuppressedCountMin),
   "createdAt": zod.coerce.date()
 })
 
@@ -3241,6 +3512,8 @@ export const retryAdminEmailCampaignResponseSentCountMin = 0;
 
 export const retryAdminEmailCampaignResponseFailedCountMin = 0;
 
+export const retryAdminEmailCampaignResponseSuppressedCountMin = 0;
+
 
 
 export const RetryAdminEmailCampaignResponse = zod.object({
@@ -3252,6 +3525,7 @@ export const RetryAdminEmailCampaignResponse = zod.object({
   "recipientCount": zod.int().min(retryAdminEmailCampaignResponseRecipientCountMin),
   "sentCount": zod.int().min(retryAdminEmailCampaignResponseSentCountMin),
   "failedCount": zod.int().min(retryAdminEmailCampaignResponseFailedCountMin),
+  "suppressedCount": zod.int().min(retryAdminEmailCampaignResponseSuppressedCountMin),
   "createdAt": zod.coerce.date()
 })
 

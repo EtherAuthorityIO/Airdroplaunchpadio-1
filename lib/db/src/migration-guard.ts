@@ -1,4 +1,4 @@
-export const FOUNDATION_SCHEMA_VERSION = 13;
+export const FOUNDATION_SCHEMA_VERSION = 14;
 
 export function assertDevelopmentInstallation(
   installation: { environment: string; schema_version: number } | undefined,

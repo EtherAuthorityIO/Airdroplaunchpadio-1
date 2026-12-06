@@ -246,6 +246,20 @@
       "when": 1796529784403,
       "tag": "0034_great_shadowcat",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796532136308,
+      "tag": "0035_fat_moonstone",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796532454065,
+      "tag": "0036_overconfident_leader",
+      "breakpoints": true
     }
   ]
 }

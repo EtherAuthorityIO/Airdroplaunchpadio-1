@@ -2503,11 +2503,25 @@ export interface EmailProviderStatus {
   message: string;
 }
 
+export type EmailRecipientSource = typeof EmailRecipientSource[keyof typeof EmailRecipientSource];
+
+
+export const EmailRecipientSource = {
+  account: 'account',
+  newsletter: 'newsletter',
+} as const;
+
 export interface EmailRecipient {
-  clerkUserId: string;
+  /** @nullable */
+  clerkUserId: string | null;
+  /** @nullable */
+  newsletterSubscriberId: string | null;
+  source: EmailRecipientSource;
   email: string;
-  emailVerifiedAt: string;
-  registeredAt: string;
+  /** @nullable */
+  emailVerifiedAt: string | null;
+  /** @nullable */
+  registeredAt: string | null;
   marketingSubscribed: boolean;
 }
 
@@ -2522,6 +2536,185 @@ export interface EmailRecipientList {
   pageSize: number;
   /** @minimum 0 */
   total: number;
+}
+
+export interface NewsletterSubscriptionInput {
+  /** @maxLength 254 */
+  email: string;
+  consent: boolean;
+}
+
+export interface NewsletterConfirmationInput {
+  subscriberId: string;
+  /**
+     * @minLength 64
+     * @maxLength 64
+     */
+  token: string;
+  /** @minimum 1 */
+  version: number;
+}
+
+export type NewsletterUnsubscribeInputSubjectType = typeof NewsletterUnsubscribeInputSubjectType[keyof typeof NewsletterUnsubscribeInputSubjectType];
+
+
+export const NewsletterUnsubscribeInputSubjectType = {
+  subscriber: 'subscriber',
+  account: 'account',
+} as const;
+
+export interface NewsletterUnsubscribeInput {
+  subjectType: NewsletterUnsubscribeInputSubjectType;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  subjectId: string;
+  /**
+     * @minLength 64
+     * @maxLength 64
+     */
+  token: string;
+}
+
+export type NewsletterRequestAcceptedStatus = typeof NewsletterRequestAcceptedStatus[keyof typeof NewsletterRequestAcceptedStatus];
+
+
+export const NewsletterRequestAcceptedStatus = {
+  accepted: 'accepted',
+} as const;
+
+export interface NewsletterRequestAccepted {
+  status: NewsletterRequestAcceptedStatus;
+  message: string;
+}
+
+export type NewsletterConfirmationResultStatus = typeof NewsletterConfirmationResultStatus[keyof typeof NewsletterConfirmationResultStatus];
+
+
+export const NewsletterConfirmationResultStatus = {
+  active: 'active',
+} as const;
+
+export interface NewsletterConfirmationResult {
+  status: NewsletterConfirmationResultStatus;
+  confirmedAt: string;
+  message: string;
+}
+
+export type NewsletterUnsubscribeResultStatus = typeof NewsletterUnsubscribeResultStatus[keyof typeof NewsletterUnsubscribeResultStatus];
+
+
+export const NewsletterUnsubscribeResultStatus = {
+  unsubscribed: 'unsubscribed',
+} as const;
+
+export interface NewsletterUnsubscribeResult {
+  status: NewsletterUnsubscribeResultStatus;
+  message: string;
+}
+
+export interface NewsletterRemovalResult {
+  removed: true;
+}
+
+export type AdminNewsletterSubscriberStatus = typeof AdminNewsletterSubscriberStatus[keyof typeof AdminNewsletterSubscriberStatus];
+
+
+export const AdminNewsletterSubscriberStatus = {
+  pending: 'pending',
+  active: 'active',
+  deactivated: 'deactivated',
+  unsubscribed: 'unsubscribed',
+} as const;
+
+/**
+ * @nullable
+ */
+export type AdminNewsletterSubscriberDeliveryStatus = typeof AdminNewsletterSubscriberDeliveryStatus[keyof typeof AdminNewsletterSubscriberDeliveryStatus] | null;
+
+
+export const AdminNewsletterSubscriberDeliveryStatus = {
+  queued: 'queued',
+  sending: 'sending',
+  accepted: 'accepted',
+  failed: 'failed',
+} as const;
+
+export interface AdminNewsletterSubscriber {
+  id: string;
+  email: string;
+  status: AdminNewsletterSubscriberStatus;
+  consentedAt: string;
+  /** @nullable */
+  confirmedAt: string | null;
+  /** @nullable */
+  unsubscribedAt: string | null;
+  /** @nullable */
+  deliveryStatus: AdminNewsletterSubscriberDeliveryStatus;
+  /** @nullable */
+  deliveryAcceptedAt: string | null;
+  /** @nullable */
+  lastDeliveryError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminNewsletterSubscriberList {
+  items: AdminNewsletterSubscriber[];
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 1 */
+  page: number;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  pageSize: number;
+  /** @minimum 0 */
+  activeCount: number;
+  /** @minimum 0 */
+  pendingCount: number;
+  /** @minimum 0 */
+  deactivatedCount: number;
+  /** @minimum 0 */
+  unsubscribedCount: number;
+}
+
+export type NewsletterSubscriberStatusInputStatus = typeof NewsletterSubscriberStatusInputStatus[keyof typeof NewsletterSubscriberStatusInputStatus];
+
+
+export const NewsletterSubscriberStatusInputStatus = {
+  active: 'active',
+  deactivated: 'deactivated',
+} as const;
+
+export interface NewsletterSubscriberStatusInput {
+  status: NewsletterSubscriberStatusInputStatus;
+}
+
+export interface AdminNewsletterUnsubscribe {
+  id: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface AdminNewsletterUnsubscribeList {
+  items: AdminNewsletterUnsubscribe[];
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 1 */
+  page: number;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  pageSize: number;
+}
+
+export interface AdminNewsletterExport {
+  items: AdminNewsletterSubscriber[];
+  exportedAt: string;
 }
 
 export type EmailCampaignInputCategory = typeof EmailCampaignInputCategory[keyof typeof EmailCampaignInputCategory];
@@ -2594,6 +2787,8 @@ export interface EmailCampaign {
   sentCount: number;
   /** @minimum 0 */
   failedCount: number;
+  /** @minimum 0 */
+  suppressedCount: number;
   createdAt: string;
 }
 
@@ -4662,6 +4857,104 @@ export const GetAdminPlatformAnalyticsInterval = {
   day: 'day',
   week: 'week',
   month: 'month',
+} as const;
+
+export type ViewNewsletterConfirmationParams = {
+subscriberId: string;
+/**
+ * @minLength 64
+ * @maxLength 64
+ */
+token: string;
+/**
+ * @minimum 1
+ */
+version: number;
+};
+
+export type ViewNewsletterUnsubscribeParams = {
+subjectType: ViewNewsletterUnsubscribeSubjectType;
+/**
+ * @minLength 1
+ * @maxLength 128
+ */
+subjectId: string;
+/**
+ * @minLength 64
+ * @maxLength 64
+ */
+token: string;
+};
+
+export type ViewNewsletterUnsubscribeSubjectType = typeof ViewNewsletterUnsubscribeSubjectType[keyof typeof ViewNewsletterUnsubscribeSubjectType];
+
+
+export const ViewNewsletterUnsubscribeSubjectType = {
+  subscriber: 'subscriber',
+  account: 'account',
+} as const;
+
+export type ListAdminNewsletterSubscribersParams = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+status?: ListAdminNewsletterSubscribersStatus;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+pageSize?: number;
+};
+
+export type ListAdminNewsletterSubscribersStatus = typeof ListAdminNewsletterSubscribersStatus[keyof typeof ListAdminNewsletterSubscribersStatus];
+
+
+export const ListAdminNewsletterSubscribersStatus = {
+  all: 'all',
+  active: 'active',
+  pending: 'pending',
+  deactivated: 'deactivated',
+  unsubscribed: 'unsubscribed',
+} as const;
+
+export type ListAdminNewsletterUnsubscribesParams = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+pageSize?: number;
+};
+
+export type ExportAdminNewsletterSubscribersParams = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+status?: ExportAdminNewsletterSubscribersStatus;
+};
+
+export type ExportAdminNewsletterSubscribersStatus = typeof ExportAdminNewsletterSubscribersStatus[keyof typeof ExportAdminNewsletterSubscribersStatus];
+
+
+export const ExportAdminNewsletterSubscribersStatus = {
+  all: 'all',
+  active: 'active',
+  pending: 'pending',
+  deactivated: 'deactivated',
+  unsubscribed: 'unsubscribed',
 } as const;
 
 export type ListAdminEmailRecipientsParams = {

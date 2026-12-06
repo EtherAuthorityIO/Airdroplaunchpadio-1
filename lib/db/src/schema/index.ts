@@ -39,3 +39,4 @@ export * from "./discovery";
 export * from "./platform-analytics";
 export * from "./official-content";
 export * from "./safety";
+export * from "./newsletter";

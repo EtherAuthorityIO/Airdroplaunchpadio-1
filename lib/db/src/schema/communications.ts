@@ -14,6 +14,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { appUsers } from "./auth-user";
 import { dashboardAnnouncements } from "./dashboard-announcements";
+import { newsletterSubscribers } from "./newsletter";
 
 export const emailSettings = pgTable("email_settings", {
   id: text("id").primaryKey().default("primary"),
@@ -34,23 +35,26 @@ export const emailCampaigns = pgTable("email_campaigns", {
   category: text("category").notNull(),
   audience: text("audience").notNull(),
   status: text("status").notNull().default("queued"),
+  publicOrigin: text("public_origin"),
   recipientCount: integer("recipient_count").notNull(),
   sentCount: integer("sent_count").notNull().default(0),
   failedCount: integer("failed_count").notNull().default(0),
+  suppressedCount: integer("suppressed_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   check("email_campaign_category_valid", sql`${table.category} IN ('service', 'marketing')`),
   check("email_campaign_audience_valid", sql`${table.audience} IN ('all_registered', 'subscribed')`),
   check("email_campaign_status_valid", sql`${table.status} IN ('queued', 'sending', 'sent', 'partial', 'failed')`),
-  check("email_campaign_counts_nonnegative", sql`${table.recipientCount} >= 0 AND ${table.sentCount} >= 0 AND ${table.failedCount} >= 0`),
+  check("email_campaign_counts_nonnegative", sql`${table.recipientCount} >= 0 AND ${table.sentCount} >= 0 AND ${table.failedCount} >= 0 AND ${table.suppressedCount} >= 0`),
   index("email_campaigns_created_at_idx").on(table.createdAt),
 ]);
 
 export const emailCampaignRecipients = pgTable("email_campaign_recipients", {
   id: uuid("id").primaryKey().defaultRandom(),
   campaignId: uuid("campaign_id").notNull().references(() => emailCampaigns.id, { onDelete: "cascade" }),
-  clerkUserId: text("clerk_user_id").notNull().references(() => appUsers.clerkUserId, { onDelete: "cascade" }),
+  clerkUserId: text("clerk_user_id").references(() => appUsers.clerkUserId, { onDelete: "cascade" }),
+  newsletterSubscriberId: uuid("newsletter_subscriber_id").references(() => newsletterSubscribers.id, { onDelete: "set null" }),
   email: text("email").notNull(),
   status: text("status").notNull().default("queued"),
   attempts: integer("attempts").notNull().default(0),
@@ -60,9 +64,11 @@ export const emailCampaignRecipients = pgTable("email_campaign_recipients", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
-  check("email_campaign_recipient_status_valid", sql`${table.status} IN ('queued', 'sent', 'failed')`),
+  check("email_campaign_recipient_identity_required", sql`${table.clerkUserId} IS NOT NULL OR ${table.newsletterSubscriberId} IS NOT NULL`),
+  check("email_campaign_recipient_status_valid", sql`${table.status} IN ('queued', 'sent', 'failed', 'suppressed')`),
   check("email_campaign_recipient_attempts_nonnegative", sql`${table.attempts} >= 0`),
-  uniqueIndex("email_campaign_recipient_unique").on(table.campaignId, table.clerkUserId),
+  uniqueIndex("email_campaign_recipient_account_unique").on(table.campaignId, table.clerkUserId).where(sql`${table.clerkUserId} IS NOT NULL`),
+  uniqueIndex("email_campaign_recipient_newsletter_unique").on(table.campaignId, table.newsletterSubscriberId).where(sql`${table.newsletterSubscriberId} IS NOT NULL`),
   index("email_campaign_recipients_queue_idx").on(table.status, table.createdAt),
 ]);
 
