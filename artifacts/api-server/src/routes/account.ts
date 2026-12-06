@@ -31,14 +31,15 @@ import { generateEmailOtp, safeEqualHex } from "../lib/email-address";
 import { sendWalletAddressChangeOtpEmail } from "../lib/email-delivery";
 import { normalizeEmailAddress } from "../lib/email-address";
 import { newsletterEmailHash, newsletterSecret } from "../lib/newsletter-security";
+import { OTP_MAX_ATTEMPTS, OTP_MAX_REQUESTS } from "../lib/otp-policy";
 
 const router: IRouter = Router();
 const WALLET_OTP_LIFETIME_MS = 10 * 60 * 1000;
 const WALLET_OTP_RESEND_MS = 60 * 1000;
 const WALLET_OTP_WINDOW_MS = 15 * 60 * 1000;
 const WALLET_OTP_COOLDOWN_MS = 15 * 60 * 1000;
-const WALLET_OTP_MAX_REQUESTS = 3;
-const WALLET_OTP_MAX_ATTEMPTS = 5;
+const WALLET_OTP_MAX_REQUESTS = OTP_MAX_REQUESTS;
+const WALLET_OTP_MAX_ATTEMPTS = OTP_MAX_ATTEMPTS;
 
 function walletOtpSecret(): string {
   const secret = process.env.SESSION_SECRET;
@@ -164,7 +165,7 @@ router.patch("/account/profile", async (req, res): Promise<void> => {
       }
       await tx.insert(newsletterSubscriptionEvents).values({
         subscriberId: subscriber?.id ?? null,
-        email: user.email,
+        email: user.email!,
         canonicalEmailHash: emailHash,
         action: "unsubscribed",
         actorUserId: user.clerkUserId,

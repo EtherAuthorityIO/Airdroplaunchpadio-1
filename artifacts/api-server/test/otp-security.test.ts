@@ -82,13 +82,29 @@ test("expired and consumed codes cannot verify", () => fixture(async ({ app, ema
   await request(app).post("/api/auth/signup-email-otp/verify").send({ email, code }).expect(400);
 }));
 
-test("five incorrect attempts lock out even the correct code", () => fixture(async ({ app, email, code, insert }) => {
+test("ten incorrect attempts lock out even the correct code", () => fixture(async ({ app, email, code, insert }) => {
   await insert();
   const wrong = code === "000000" ? "000001" : "000000";
-  for (let attempt = 1; attempt <= 5; attempt += 1) {
-    await request(app).post("/api/auth/signup-email-otp/verify").send({ email, code: wrong }).expect(attempt === 5 ? 429 : 400);
+  for (let attempt = 1; attempt <= 10; attempt += 1) {
+    await request(app).post("/api/auth/signup-email-otp/verify").send({ email, code: wrong }).expect(attempt === 10 ? 429 : 400);
   }
   await request(app).post("/api/auth/signup-email-otp/verify").send({ email, code }).expect(429);
+}));
+
+test("the tenth code-entry attempt can still succeed after nine mistakes", () => fixture(async ({ app, email, code, insert }) => {
+  await insert();
+  const wrong = code === "000000" ? "000001" : "000000";
+  for (let attempt = 1; attempt <= 9; attempt += 1) {
+    await request(app).post("/api/auth/signup-email-otp/verify").send({ email, code: wrong }).expect(400);
+  }
+  await request(app).post("/api/auth/signup-email-otp/verify").send({ email, code }).expect(200);
+}));
+
+test("missing challenges cannot bypass the ten-failure mailbox limit", () => fixture(async ({ app, email, accountKeyHash }) => {
+  await db.insert(signupEmailOtpRateEvents).values(Array.from({ length: 10 }, () => ({
+    accountKeyHash, ipHash: hashRateLimitKey("fixture", randomUUID()), kind: "failed_verify",
+  })));
+  await request(app).post("/api/auth/signup-email-otp/verify").send({ email, code: "000000" }).expect(429);
 }));
 
 test("codes are bound to signup purpose and the exact canonical mailbox", () => fixture(async ({ app, email, code, insert }) => {
@@ -107,10 +123,10 @@ test("resend cooldown rejects a second request before SMTP is contacted", () => 
   assert.equal("developmentOtp" in response.body, false);
 }));
 
-test("resend caps three requests per canonical mailbox in fifteen minutes", () => fixture(async ({ app, email, accountKeyHash }) => {
+test("resend caps ten requests per canonical mailbox in fifteen minutes", () => fixture(async ({ app, email, accountKeyHash }) => {
   process.env.SMTP_USER = "fixture@example.test";
   process.env.SMTP_PASSWORD = "test-only-no-network-will-be-called";
-  await db.insert(signupEmailOtpRateEvents).values([1, 2, 3].map(() => ({
+  await db.insert(signupEmailOtpRateEvents).values(Array.from({ length: 10 }, () => ({
     accountKeyHash, ipHash: hashRateLimitKey("fixture", randomUUID()), kind: "request",
     createdAt: new Date(Date.now() - 120_000),
   })));
@@ -119,7 +135,7 @@ test("resend caps three requests per canonical mailbox in fifteen minutes", () =
 
 test("IP limits also apply to verification requests with no live challenge", () => fixture(async ({ app, email, accountKeyHash }) => {
   const ip = "198.51.100.197";
-  await db.insert(signupEmailOtpRateEvents).values(Array.from({ length: 20 }, () => ({
+  await db.insert(signupEmailOtpRateEvents).values(Array.from({ length: 100 }, () => ({
     accountKeyHash, ipHash: hashRateLimitKey("otp-security-database-fixture-not-production", ip), kind: "failed_verify",
   })));
   await request(app).post("/api/auth/signup-email-otp/verify").set("X-Forwarded-For", ip).send({ email, code: "000000" }).expect(429);

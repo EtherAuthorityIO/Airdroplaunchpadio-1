@@ -20,3 +20,9 @@ Remove all temporary OTP display, code logging and verification fallbacks, inclu
 **Why:** the user replaced the earlier temporary-testing request with real email-only verification.
 
 **How to apply:** missing or failed email delivery must not create a preview code, log a code, or authorize account/wallet changes.
+
+Application-owned email verification must allow at least 10 code requests and 10 code-entry attempts rather than the earlier smaller limits.
+
+**Why:** The user requested a minimum of 10 requests/attempts throughout the application's OTP flows after encountering the earlier limit.
+
+**How to apply:** Apply the limit consistently to registration and wallet-change OTPs, including mobile clients calling the shared backend. Clerk-owned sign-in and recovery limits are managed separately; do not claim application code changes those provider limits.

@@ -22,6 +22,7 @@ import {
   safeEqualHex,
 } from "../lib/email-address";
 import { getEmailProviderStatus, sendSignupOtpEmail, sanitizeSmtpError, smtpOptions } from "../lib/email-delivery";
+import { OTP_IP_MAX_EVENTS, OTP_MAX_ATTEMPTS, OTP_MAX_REQUESTS } from "../lib/otp-policy";
 
 const router: IRouter = Router();
 const RATE_WINDOW_MS = 15 * 60 * 1000;
@@ -58,7 +59,7 @@ async function checkIpLimit(tx: Parameters<Parameters<typeof db.transaction>[0]>
       eq(signupEmailOtpRateEvents.ipHash, ipHash),
       gt(signupEmailOtpRateEvents.createdAt, new Date(now.getTime() - RATE_WINDOW_MS)),
     ));
-  if (Number(result?.total ?? 0) >= 20) {
+  if (Number(result?.total ?? 0) >= OTP_IP_MAX_EVENTS) {
     throw new HttpError(429, "EMAIL_VERIFICATION_RATE_LIMITED", "Try again in 15 minutes.");
   }
 }
@@ -93,8 +94,8 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
         eq(signupEmailOtpRateEvents.kind, "request"),
         gt(signupEmailOtpRateEvents.createdAt, new Date(now.getTime() - RATE_WINDOW_MS)),
       ));
-    if (Number(result?.total ?? 0) >= 3) {
-      throw new HttpError(429, "EMAIL_VERIFICATION_RATE_LIMITED", "Try again in 15 minutes.");
+    if (Number(result?.total ?? 0) >= OTP_MAX_REQUESTS) {
+      throw new HttpError(429, "EMAIL_VERIFICATION_RATE_LIMITED", "You have requested 10 codes within 15 minutes. Try again after the request window resets.");
     }
     const [recentRequest] = await tx.select({ id: signupEmailOtpRateEvents.id }).from(signupEmailOtpRateEvents)
       .where(and(
@@ -118,7 +119,7 @@ router.post("/auth/signup-email-otp", async (req, res): Promise<void> => {
         gt(signupEmailOtpChallenges.cooldownUntil, now),
       ))
       .limit(1);
-    if (Number(failedResult?.total ?? 0) >= 5 || activeCooldown) {
+    if (Number(failedResult?.total ?? 0) >= OTP_MAX_ATTEMPTS || activeCooldown) {
       throw new HttpError(429, "EMAIL_VERIFICATION_RATE_LIMITED", "Try again in 15 minutes.");
     }
     await tx.insert(signupEmailOtpRateEvents).values({
@@ -200,6 +201,15 @@ router.post("/auth/signup-email-otp/verify", async (req, res): Promise<void> => 
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${keys.ipHash}))`);
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${keys.accountKeyHash}))`);
     await checkIpLimit(tx, keys.ipHash, now);
+    const [recentFailures] = await tx.select({ total: count() }).from(signupEmailOtpRateEvents)
+      .where(and(
+        eq(signupEmailOtpRateEvents.accountKeyHash, keys.accountKeyHash),
+        eq(signupEmailOtpRateEvents.kind, "failed_verify"),
+        gt(signupEmailOtpRateEvents.createdAt, new Date(now.getTime() - RATE_WINDOW_MS)),
+      ));
+    if (Number(recentFailures?.total ?? 0) >= OTP_MAX_ATTEMPTS) {
+      return { verified: false, limited: true };
+    }
     const [challenge] = await tx.select().from(signupEmailOtpChallenges)
       .where(eq(signupEmailOtpChallenges.normalizedEmail, keys.normalizedEmail))
       .for("update")
@@ -215,14 +225,14 @@ router.post("/auth/signup-email-otp/verify", async (req, res): Promise<void> => 
     if (challenge.cooldownUntil && challenge.cooldownUntil > now) {
       return { verified: false, limited: true };
     }
-    if (challenge.failedAttempts >= 5) return { verified: false, limited: true };
+    if (challenge.failedAttempts >= OTP_MAX_ATTEMPTS) return { verified: false, limited: true };
 
     const suppliedHash = hashEmailOtp(secret, keys.normalizedEmail, parsed.data.code);
     if (!safeEqualHex(challenge.codeHash, suppliedHash)) {
       const failedAttempts = challenge.failedAttempts + 1;
       await tx.update(signupEmailOtpChallenges).set({
         failedAttempts,
-        cooldownUntil: failedAttempts >= 5 ? new Date(now.getTime() + OTP_COOLDOWN_MS) : null,
+        cooldownUntil: failedAttempts >= OTP_MAX_ATTEMPTS ? new Date(now.getTime() + OTP_COOLDOWN_MS) : null,
       }).where(eq(signupEmailOtpChallenges.id, challenge.id));
       await tx.insert(signupEmailOtpRateEvents).values({
         accountKeyHash: keys.accountKeyHash,
@@ -234,7 +244,7 @@ router.post("/auth/signup-email-otp/verify", async (req, res): Promise<void> => 
           eq(signupEmailOtpRateEvents.ipHash, keys.ipHash),
           gt(signupEmailOtpRateEvents.createdAt, new Date(now.getTime() - RATE_WINDOW_MS)),
         ));
-      return { verified: false, limited: Number(ipAttempts?.total ?? 0) >= 20 || failedAttempts >= 5 };
+      return { verified: false, limited: Number(ipAttempts?.total ?? 0) >= OTP_IP_MAX_EVENTS || failedAttempts >= OTP_MAX_ATTEMPTS };
     }
 
     await tx.update(signupEmailOtpChallenges).set({

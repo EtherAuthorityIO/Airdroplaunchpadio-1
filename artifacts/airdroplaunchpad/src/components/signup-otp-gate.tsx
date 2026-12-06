@@ -16,7 +16,12 @@ function safeSignupFeedback(error: unknown, fallback: string) {
   const data = typeof error === 'object' && error !== null && 'data' in error ? error.data : null;
   const detail = typeof data === 'object' && data !== null && 'error' in data ? data.error : null;
   if (typeof detail !== 'object' || detail === null || !('code' in detail)) return fallback;
-  if (detail.code === 'EMAIL_VERIFICATION_RATE_LIMITED') return 'Too many requests or attempts. Wait before resending; after repeated attempts, try again in 15 minutes.';
+  if (detail.code === 'EMAIL_VERIFICATION_RATE_LIMITED') {
+    if ('message' in detail && detail.message === 'Wait one minute before requesting another verification code.') {
+      return detail.message;
+    }
+    return 'You can request up to 10 codes in 15 minutes, one minute apart, with up to 10 code-entry attempts. If a limit is reached, wait 15 minutes before trying again.';
+  }
   if (detail.code === 'EMAIL_VERIFICATION_UNAVAILABLE') return 'Email verification is temporarily unavailable. No testing code or bypass is available. Please try again later.';
   if (detail.code === 'INVALID_EMAIL_CODE') return 'The code is invalid, expired, or already used. Request a new email code if needed.';
   return fallback;
