@@ -20,6 +20,16 @@ test("published article is indexable and escapes title", () => {
   assert.ok(!html.includes("Safety <first>"));
   assert.ok(!html.includes("preview-badge"));
 });
+test("server-rendered blog pages preserve the universal footer and newsletter consent form", () => {
+  const html = article();
+  assert.match(html, /aria-label="Explore"/);
+  assert.match(html, /href="\/discover\?status=running"/);
+  assert.match(html, /href="\/panel\/project_desk">Get Listed/);
+  assert.match(html, /Subscribe to receive the latest airdrop updates, new project announcements, important alerts, and platform news directly in your inbox\./);
+  assert.match(html, /id="alp-newsletter-form"/);
+  assert.match(html, /fetch\('\/api\/newsletter\/subscriptions'/);
+  assert.match(html, /Only Trust Our Official Accounts/);
+});
 for (const status of ["draft", "scheduled", "unpublished"]) {
   test(`${status} article is labelled private and noindex`, () => {
     const html = article({ status });

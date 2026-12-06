@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'wouter';
+import { Link, useParams, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@clerk/react';
 import { ArrowUpRight, Check, Heart, Layers3, Search, ShieldCheck, SlidersHorizontal } from 'lucide-react';
@@ -58,7 +58,7 @@ function CampaignTile({ item }: { item: DiscoveryCampaignItem }) {
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
         <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-secondary font-display text-lg font-bold text-primary" data-testid={`project-mark-${project.id}`}>
-          {project.logoPath ? <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/logo`} alt={`${project.name} logo`} className="h-full w-full object-cover" /> : project.name.slice(0, 1).toUpperCase()}
+          {project.logoPath ? <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/logo`} alt={`${project.name} logo`} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : project.name.slice(0, 1).toUpperCase()}
         </div>
          <div className="min-w-0"><p className="truncate text-[10px] font-semibold uppercase tracking-[.13em] text-muted-foreground" data-testid={`text-project-company-${project.id}`}>{project.companyName || project.name}</p>{project.companyName && <p className="mt-0.5 truncate text-xs font-semibold" data-testid={`text-project-name-${project.id}`}>{project.name}</p>}<p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{project.tokenName} · {project.tokenSymbol} · {campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType === 'testnet' ? 'Testnet' : 'Mainnet'}` : ''}</p></div>
       </div>
@@ -66,7 +66,7 @@ function CampaignTile({ item }: { item: DiscoveryCampaignItem }) {
          <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground" aria-label={`${project.likeCount} likes`}><Heart className="h-3.5 w-3.5" />{project.likeCount}</span>
          <button type="button" onClick={() => {
            if (!user) {
-             setLocation('/login?panel=user');
+             setLocation('/login');
              return;
            }
            if (user.primaryEmailAddress?.verification.status !== 'verified') {
@@ -111,9 +111,21 @@ function CampaignGrid({ items, loading, error, retry, empty }: { items: Discover
 }
 
 export function HomeDiscovery() {
-  const config = useGetDiscoveryConfig({ query: { queryKey: getGetDiscoveryConfigQueryKey() } });
-  const official = useGetOfficialCampaign({ query: { queryKey: getGetOfficialCampaignQueryKey() } });
-  return <div className="space-y-7" data-testid="home-discovery">
+  const discoveryRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    const element = discoveryRef.current;
+    if (!element || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: '180px 0px' });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const config = useGetDiscoveryConfig({ query: { enabled: inView, staleTime: 300_000, queryKey: getGetDiscoveryConfigQueryKey() } });
+  const official = useGetOfficialCampaign({ query: { enabled: inView, staleTime: 60_000, refetchInterval: inView ? 60_000 : false, queryKey: getGetOfficialCampaignQueryKey() } });
+  return <div ref={discoveryRef} className="space-y-7" data-testid="home-discovery">
     <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-[#edf4ed] p-5 sm:p-7" data-testid="official-campaign-home">
       <div className="absolute -right-10 -top-14 h-52 w-52 rounded-full border border-primary/15"><div className="absolute inset-8 rounded-full border border-primary/15" /></div>
       <p className="font-mono text-[9px] uppercase tracking-[.18em] text-primary">Airdrop Launchpad / official campaign</p>
@@ -127,7 +139,8 @@ export function HomeDiscovery() {
     </section>
     <section>
       <div className="mb-4 flex items-end justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.16em] text-primary">Published by project owners</p><h2 className="font-display mt-1 text-2xl font-bold">Campaigns to explore</h2></div><Link href="/discover" className="text-xs font-bold text-primary hover:underline" data-testid="link-view-all-discover">Browse all</Link></div>
-      {config.isLoading ? <div role="status" className="grid gap-4 sm:grid-cols-2"><div className="skeleton h-52 rounded-2xl" /><div className="skeleton h-52 rounded-2xl" /></div>
+      {!inView && !config.data ? <div role="status" className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-5 text-xs text-muted-foreground" data-testid="status-home-discovery-deferred">Campaign lists load as you browse to this section.</div>
+        : config.isLoading ? <div role="status" className="grid gap-4 sm:grid-cols-2"><div className="skeleton h-52 rounded-2xl" /><div className="skeleton h-52 rounded-2xl" /></div>
         : config.isError || !config.data ? <div role="alert" className="rounded-xl border border-destructive/25 bg-card p-5 text-xs text-destructive">Discovery sections could not load. <button type="button" onClick={() => void config.refetch()} className="underline" data-testid="button-retry-home-discovery">Retry</button></div>
           : <div className="space-y-7">{config.data.sections.filter((section) => section.enabled).map((section) => <HomeDiscoverySection key={section.key} section={section} />)}</div>}
     </section>
@@ -144,25 +157,39 @@ type HomeDiscoverySectionConfig = {
 };
 
 function HomeDiscoverySection({ section }: { section: HomeDiscoverySectionConfig }) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    const element = sectionRef.current;
+    if (!element || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: '180px 0px' });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const params: ListDiscoveryCampaignsParams = {
     section: section.key,
     page: 1,
     pageSize: section.projectLimit,
   };
   const query = useListDiscoveryCampaigns(params, {
-    query: { queryKey: getListDiscoveryCampaignsQueryKey(params), refetchInterval: 30000 },
+    query: { queryKey: getListDiscoveryCampaignsQueryKey(params), enabled: inView, staleTime: 60_000, refetchInterval: inView ? 30_000 : false },
   });
   const items = query.data?.items ?? [];
-  return <section data-testid={`home-discovery-section-${section.key}`}>
+  return <section ref={sectionRef} data-testid={`home-discovery-section-${section.key}`}>
     <div className="mb-3 flex items-end justify-between gap-3">
       <div><h3 className="font-display text-lg font-bold">{section.title}</h3><p className="mt-1 text-[10px] text-muted-foreground">{query.data?.total ?? '—'} campaigns</p></div>
       <Link href="/discover" className="text-[10px] font-bold text-primary hover:underline">View all</Link>
     </div>
-    <CampaignGrid items={items} loading={query.isLoading} error={query.isError} retry={() => void query.refetch()} empty="No published campaigns currently match this section." />
+      {!inView && !query.data ? <div className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-5 text-xs text-muted-foreground" data-testid={`status-home-discovery-deferred-${section.key}`}>Campaign listings load as you browse to this section.</div>
+        : <CampaignGrid items={items} loading={query.isLoading} error={query.isError} retry={() => void query.refetch()} empty="No published campaigns currently match this section." />}
   </section>;
 }
 
 export function DiscoveryPage() {
+  const searchString = useSearch();
   const config = useGetDiscoveryConfig({ query: { queryKey: getGetDiscoveryConfigQueryKey() } });
   const networkList = useGetBlockchainNetworks({ query: { queryKey: getGetBlockchainNetworksQueryKey() } });
   const [search, setSearch] = useState('');
@@ -186,11 +213,27 @@ export function DiscoveryPage() {
   const [startTo, setStartTo] = useState('');
   const [endFrom, setEndFrom] = useState('');
   const [endTo, setEndTo] = useState('');
-  const [sort, setSort] = useState<ListDiscoveryCampaignsParams['sort']>('automatic');
+  const [sort, setSort] = useState<ListDiscoveryCampaignsParams['sort']>(() => {
+    const requested = new URLSearchParams(window.location.search).get('sort');
+    const options = ['automatic', 'latest', 'recently_updated', 'participants', 'completions', 'popular', 'most_liked', 'highest_rewards', 'lowest_rewards', 'hot', 'trending', 'featured'];
+    return options.includes(requested ?? '') ? requested as ListDiscoveryCampaignsParams['sort'] : 'automatic';
+  });
+  const [status, setStatus] = useState<ListDiscoveryCampaignsParams['status']>(() => {
+    const requested = new URLSearchParams(window.location.search).get('status');
+    return ['upcoming', 'running', 'inactive', 'complete'].includes(requested ?? '') ? requested as ListDiscoveryCampaignsParams['status'] : undefined;
+  });
   const [page, setPage] = useState(1);
   useEffect(() => {
+    const params = new URLSearchParams(searchString);
+    const requestedStatus = params.get('status');
+    const requestedSort = params.get('sort');
+    const options = ['automatic', 'latest', 'recently_updated', 'participants', 'completions', 'popular', 'most_liked', 'highest_rewards', 'lowest_rewards', 'hot', 'trending', 'featured'];
+    setStatus(['upcoming', 'running', 'inactive', 'complete'].includes(requestedStatus ?? '') ? requestedStatus as ListDiscoveryCampaignsParams['status'] : undefined);
+    if (options.includes(requestedSort ?? '')) setSort(requestedSort as ListDiscoveryCampaignsParams['sort']);
+  }, [searchString]);
+  useEffect(() => {
     setPage(1);
-  }, [search, network, kind, category, company, projectName, token, verified, featured, claimLive, activeTasks, tokenRewards, availableRewards, minimumReward, maximumReward, startPreset, endPreset, startFrom, startTo, endFrom, endTo, sort]);
+  }, [search, network, kind, category, company, projectName, token, verified, featured, claimLive, activeTasks, tokenRewards, availableRewards, minimumReward, maximumReward, startPreset, endPreset, startFrom, startTo, endFrom, endTo, sort, status]);
   const params = useMemo<ListDiscoveryCampaignsParams>(() => ({
     q: search.trim() || undefined,
     networks: network ? [network] : undefined,
@@ -199,6 +242,7 @@ export function DiscoveryPage() {
     company: company.trim() || undefined,
     projectName: projectName.trim() || undefined,
     token: token.trim() || undefined,
+    status,
     verified: verified || undefined,
     featured: featured || undefined,
     claimLive: claimLive || undefined,
@@ -216,7 +260,7 @@ export function DiscoveryPage() {
     page,
     pageSize: 12,
     sort,
-  }), [search, network, kind, category, company, projectName, token, verified, featured, claimLive, activeTasks, tokenRewards, availableRewards, minimumReward, maximumReward, startPreset, endPreset, startFrom, startTo, endFrom, endTo, page, sort]);
+  }), [search, network, kind, category, company, projectName, token, status, verified, featured, claimLive, activeTasks, tokenRewards, availableRewards, minimumReward, maximumReward, startPreset, endPreset, startFrom, startTo, endFrom, endTo, page, sort]);
   const query = useListDiscoveryCampaigns(params, { query: { queryKey: getListDiscoveryCampaignsQueryKey(params), refetchInterval: 30000 } });
   const campaigns = query.data?.items ?? [];
   const networkOptions = networkList.data?.items ?? [];
@@ -224,7 +268,7 @@ export function DiscoveryPage() {
   const resetFilters = () => {
     setSearch(''); setNetwork(''); setKind(''); setCategory(''); setCompany(''); setProjectName(''); setToken('');
     setVerified(false); setFeatured(false); setClaimLive(false); setActiveTasks(false); setTokenRewards(false); setAvailableRewards(false);
-    setMinimumReward(''); setMaximumReward(''); setStartPreset(''); setEndPreset('');
+    setMinimumReward(''); setMaximumReward(''); setStartPreset(''); setEndPreset(''); setStatus(undefined);
     setStartFrom(''); setStartTo(''); setEndFrom(''); setEndTo(''); setSort('automatic');
   };
   return <div className="min-h-[100dvh] bg-background">
@@ -287,7 +331,9 @@ export function DiscoveryPage() {
 export function PublicProjectPage() {
   const { projectId = '' } = useParams<{ projectId: string }>();
   const { user } = useUser();
-  const query = useGetPublicProjectDetail(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetPublicProjectDetailQueryKey(projectId) } });
+  const [detailsRequested, setDetailsRequested] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const query = useGetPublicProjectDetail(projectId, { query: { enabled: Boolean(projectId) && detailsOpen, queryKey: getGetPublicProjectDetailQueryKey(projectId), staleTime: 60_000 } });
   const detail = query.data;
   const view = useRecordProjectView();
   const recordViewRef = useRef(view.mutate);
@@ -303,23 +349,31 @@ export function PublicProjectPage() {
     } catch { /* View tracking is optional. */ }
   }, [project, projectId, user]);
   return <div className="min-h-[100dvh] bg-background"><BrandHeader /><main className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
-    {query.isLoading ? <div role="status" className="space-y-4" data-testid="status-project-detail-loading"><div className="skeleton h-64 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /></div>
+    {detailsOpen && <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <Link href="/discover" className="inline-flex items-center gap-2 text-xs font-semibold text-primary" data-testid="link-project-back">← Back to discovery</Link>
+      <button type="button" aria-expanded="true" onClick={() => setDetailsOpen(false)} className="rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold text-primary hover:bg-primary/5" data-testid="button-collapse-project-details">Hide project details</button>
+    </div>}
+    {!detailsOpen ? <section className="rounded-2xl border border-card-border bg-card p-6 sm:p-8" data-testid="project-detail-on-demand">
+      <p className="font-mono text-[10px] uppercase tracking-[.18em] text-primary">Project Discovery</p>
+      <h1 className="font-display mt-2 text-2xl font-bold sm:text-3xl">Project and campaign details</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{detailsRequested ? 'The detailed project profile is hidden. Open it when you need the full information.' : 'Load the full project profile, published campaigns, and their configured dates, rewards, and claim information.'}</p>
+      <button type="button" aria-expanded="false" onClick={() => { setDetailsRequested(true); setDetailsOpen(true); }} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="button-load-project-details">{detailsRequested ? 'Show project details' : 'Load project details'}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></button>
+    </section> : query.isLoading ? <div role="status" className="space-y-4" data-testid="status-project-detail-loading"><div className="skeleton h-64 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /></div>
        : query.isError || !project || !detail ? <section role="alert" className="rounded-2xl border border-border bg-card p-7 text-center" data-testid="alert-project-detail"><h1 className="font-display text-xl font-bold">Project detail unavailable</h1><p className="mt-2 text-sm text-muted-foreground">This listing may be unpublished, or the detail service could not load it.</p><button type="button" onClick={() => void query.refetch()} className="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground" data-testid="button-retry-project-detail">Retry</button><Link href="/discover" className="ml-3 text-xs font-semibold text-primary" data-testid="link-back-discover">Back to discovery</Link></section>
       : <>
-        <Link href="/discover" className="mb-4 inline-flex items-center gap-2 text-xs font-semibold text-primary" data-testid="link-project-back">← Back to discovery</Link>
         <section className="overflow-hidden rounded-2xl border border-card-border bg-card" data-testid={`project-detail-${project.id}`}>
           <div className="relative min-h-44 overflow-hidden bg-[#173f45] sm:min-h-60">
-            {project.bannerPath && <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/banner`} alt={`${project.name} banner`} className="absolute inset-0 h-full w-full object-cover opacity-65" />}
+            {project.bannerPath && <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/banner`} alt={`${project.name} banner`} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-65" />}
             <div className="absolute inset-0 bg-gradient-to-t from-[#173f45] via-[#173f45]/60 to-transparent" />
             <div className="relative flex h-full min-h-44 items-end gap-4 px-5 py-6 text-white sm:min-h-60 sm:px-8">
-              <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/25 bg-white/10 font-display text-2xl font-bold">{project.logoPath ? <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/logo`} alt={`${project.name} logo`} className="h-full w-full object-cover" /> : project.name.slice(0, 1)}</div>
+              <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/25 bg-white/10 font-display text-2xl font-bold">{project.logoPath ? <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/logo`} alt={`${project.name} logo`} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : project.name.slice(0, 1)}</div>
               <div className="min-w-0"><div className="mb-2 flex flex-wrap gap-1.5">{project.isVerified && <span className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[9px]">Verified project</span>}{project.isFeatured && <span className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[9px]">Featured</span>}{project.adminLabels.map((label) => <span key={label} className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[9px]">{label}</span>)}</div><h1 className="font-display text-2xl font-bold sm:text-4xl" data-testid="heading-project-name">{project.name}</h1><p className="mt-1 text-xs text-white/75">{project.companyName || 'Project information'}{project.category ? ` · ${project.category}` : ''}</p></div>
             </div>
           </div>
           <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[1fr_260px]">
             <div><h2 className="font-display text-lg font-bold">About the project</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-muted-foreground" data-testid="text-project-description">{project.description}</p>
               <div className="mt-6 grid gap-3 sm:grid-cols-2"><div className="rounded-xl border border-border p-4"><p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Token</p><p className="mt-2 text-sm font-bold">{project.tokenName} <span className="font-mono text-primary">{project.tokenSymbol}</span></p><p className="mt-1 break-all font-mono text-[10px] text-muted-foreground">{project.tokenContractAddress}</p><p className="mt-3 text-xs leading-5 text-muted-foreground">{project.tokenDetails}</p></div><div className="rounded-xl border border-border p-4"><p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Project network and contract</p><p className="mt-2 text-sm font-bold">{project.network}</p><p className="mt-3 text-xs leading-5 text-muted-foreground">{project.smartContractDetails}</p></div></div>
-               {project.projectImages.length > 0 && <section className="mt-6"><h2 className="font-display text-lg font-bold">Project gallery</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{project.projectImages.map((image, index) => <img key={`${image}-${index}`} src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/gallery/${index}`} alt={`${project.name} gallery ${index + 1}`} className="aspect-[4/3] w-full rounded-xl border border-border object-cover" data-testid={`img-project-gallery-${index}`} />)}</div></section>}
+                {project.projectImages.length > 0 && <section className="mt-6"><h2 className="font-display text-lg font-bold">Project gallery</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{project.projectImages.map((image, index) => <img key={`${image}-${index}`} src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/gallery/${index}`} alt={`${project.name} gallery ${index + 1}`} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-xl border border-border object-cover" data-testid={`img-project-gallery-${index}`} />)}</div></section>}
                <section className="mt-7"><div className="mb-3 flex items-end justify-between"><div><p className="font-mono text-[9px] uppercase tracking-wider text-primary">Approved campaign configuration</p><h2 className="font-display mt-1 text-xl font-bold">Campaigns</h2></div><span className="text-[10px] text-muted-foreground">{detail.campaigns.length} published</span></div>
                  {!detail.campaigns.length ? <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">No public campaign details are currently available.</p> : <div className="space-y-4">{detail.campaigns.map(({ campaign, metrics }) => <article key={campaign.id} className="rounded-2xl border border-border bg-background/60 p-4 sm:p-5" data-testid={`detail-campaign-${campaign.id}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap gap-1.5"><span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[9px] uppercase">{campaign.discoveryStatus}</span>{campaign.airdropType && <span className="rounded-full bg-primary/10 px-2.5 py-1 font-mono text-[9px] uppercase text-primary">{campaign.airdropType}</span>}{campaign.adminLabels.map((label) => <span key={label} className="rounded-full border border-border px-2.5 py-1 font-mono text-[9px]">{label}</span>)}</div><h3 className="font-display mt-2 text-lg font-bold">{campaign.name}</h3></div><span className="rounded-lg bg-primary/10 px-3 py-2 font-mono text-xs font-bold text-primary">{campaign.tokenSymbol}</span></div>

@@ -2,7 +2,6 @@ import { useGetPublicOfficialInformation, getGetPublicOfficialInformationQueryKe
 import { AlertCircle, ArrowDownToLine, FileText, ShieldCheck } from 'lucide-react';
 import { Link } from 'wouter';
 import { BrandLogo } from '@/components/brand-mark';
-import PublicFooter from '@/components/public-footer';
 import { safeErrorDetails } from '@/lib/error-feedback';
 import { useState } from 'react';
 
@@ -39,7 +38,7 @@ export default function OfficialInformationPage() {
           <Link href="/discover" className="rounded-lg px-3 py-2 text-xs font-semibold text-foreground/75 hover:bg-secondary" data-testid="link-official-info-discover">Discover</Link>
           <Link href="/calendar" className="rounded-lg px-3 py-2 text-xs font-semibold text-foreground/75 hover:bg-secondary" data-testid="link-official-info-calendar">Calendar</Link>
           <Link href="/official-info" aria-current="page" className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold text-primary" data-testid="link-official-info-current">Official information</Link>
-          <Link href="/login?panel=user" className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary" data-testid="link-official-info-account">Account</Link>
+          <Link href="/login" className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary" data-testid="link-official-info-account">Account</Link>
         </nav>
       </div>
     </header>
@@ -96,6 +95,5 @@ export default function OfficialInformationPage() {
         </div>
       </div>}
     </main>
-    <div className="mx-auto max-w-7xl px-5 sm:px-8"><PublicFooter /></div>
   </div>;
 }

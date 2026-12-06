@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { PublicOfficialAccounts } from "../src/components/official-social-accounts";
 import PublicFaqSection from "../src/components/public-faq-section";
@@ -40,7 +40,7 @@ test("public official accounts hide inactive records and use safe external links
   expect(screen.getByRole("link", { name: /Launchpad.*opens in a new tab/i })).toHaveAttribute("rel", "noopener noreferrer");
 });
 
-test("FAQ page groups active content into keyboard-accessible accordion disclosures", () => {
+test("FAQ data loads only when opened and groups active content accessibly", async () => {
   mocks.faqs.mockReturnValue({
     data: { items: [
       { id: "active", question: "How do categories work?", answer: "They organize the answers.", category: "Campaigns", active: true, sortOrder: 0 },
@@ -50,7 +50,11 @@ test("FAQ page groups active content into keyboard-accessible accordion disclosu
   });
   render(<PublicFaqSection />);
   expect(screen.getByRole("heading", { name: "Frequently asked questions" })).toBeInTheDocument();
+  expect(mocks.faqs).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId("button-toggle-faq"));
+  expect(await screen.findByText("How do categories work?")).toBeInTheDocument();
   expect(screen.getByText("Campaigns")).toBeInTheDocument();
   expect(screen.getByText("How do categories work?").closest("summary")).toBeInTheDocument();
   expect(screen.queryByText("Not published?")).not.toBeInTheDocument();
+  expect(mocks.faqs).toHaveBeenCalledTimes(1);
 });

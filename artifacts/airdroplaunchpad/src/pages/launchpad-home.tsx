@@ -4,18 +4,19 @@ import { Link } from 'wouter';
 import { BrandLogo } from '@/components/brand-mark';
 import { HomeDiscovery } from '@/components/discovery';
 import CommunityActivityStream from '@/components/community-activity-stream';
-import AirdropCalendar from '@/components/airdrop-calendar';
-import PublicFooter from '@/components/public-footer';
+import DeferredAirdropCalendar from '@/components/deferred-airdrop-calendar';
+import HomeAnalyticsSection from '@/components/home-analytics-section';
 import RunningNewsBar from '@/components/running-news-bar';
 import TelegramLinks from '@/components/telegram-links';
 import PublicFaqSection from '@/components/public-faq-section';
-import { HeroAnalyticsCard, PublicMetricBand, type RangeDays } from '@/components/platform-analytics';
+import type { RangeDays } from '@/components/platform-analytics';
 
 const NAV = [
   { href: '/discover', label: 'Discover airdrops', id: 'discover' },
   { href: '/calendar', label: 'Airdrop Calendar', id: 'calendar' },
   { href: '/community', label: 'Community', id: 'community' },
   { href: '/official-info', label: 'Official information', id: 'official-info' },
+  { href: '/about', label: 'About', id: 'about' },
   { href: '/stay-safe', label: 'Stay Safe', id: 'stay-safe' },
   { href: '/login?panel=project_desk', label: 'Project Desk', id: 'project-desk' },
 ];
@@ -35,7 +36,7 @@ function HomeHeader() {
       <div className="flex items-center gap-2">
         <TelegramLinks scope="home-header" />
         <Link href="/login" className="hidden min-h-10 items-center rounded-lg px-3 text-[13px] font-bold text-foreground hover:bg-secondary sm:inline-flex" data-testid="link-login">Log in</Link>
-        <Link href="/sign-up?panel=user" className="hidden min-h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-bold text-primary-foreground transition hover:bg-primary/90 sm:inline-flex" data-testid="link-register">Register<ArrowUpRight className="h-3.5 w-3.5" /></Link>
+        <Link href="/sign-up" className="hidden min-h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-bold text-primary-foreground transition hover:bg-primary/90 sm:inline-flex" data-testid="link-register">Register<ArrowUpRight className="h-3.5 w-3.5" /></Link>
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="home-mobile-nav" aria-label={open ? 'Close menu' : 'Open menu'} className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card lg:hidden" data-testid="button-home-menu">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}</button>
       </div>
     </div>
@@ -44,7 +45,7 @@ function HomeHeader() {
       <a href="/blog" className="flex min-h-11 items-center justify-between border-b border-border/50 text-sm font-semibold" data-testid="link-mobile-blog">Blog<ArrowRight className="h-4 w-4 text-muted-foreground" /></a>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Link href="/login" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-lg border border-border text-sm font-bold" data-testid="link-mobile-login">Log in</Link>
-        <Link href="/sign-up?panel=user" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground" data-testid="link-mobile-register">Register</Link>
+        <Link href="/sign-up" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground" data-testid="link-mobile-register">Register</Link>
       </div>
     </nav>}
   </header>;
@@ -53,7 +54,7 @@ function HomeHeader() {
 const STEPS = [
   { icon: Compass, title: 'Discover Projects', body: 'Explore upcoming, running, inactive, and completed airdrop campaigns.', href: '/discover', cta: 'Open discovery' },
   { icon: FileSearch, title: 'Explore Project Details', body: 'View project information, official websites, campaign dates, networks, and available opportunities.', href: '/discover', cta: 'Browse projects' },
-  { icon: ListChecks, title: 'Participate in Tasks', body: 'Explore the tasks and participation requirements configured by each project.', href: '/login', cta: 'Enter User Panel' },
+  { icon: ListChecks, title: 'Participate in Tasks', body: 'Explore the tasks and participation requirements configured by each project.', href: '/login', cta: 'Log in to participate' },
   { icon: CalendarDays, title: 'Track Campaigns', body: 'Follow starting dates, ending dates, campaign status, and claim availability.', href: '/calendar', cta: 'View calendar' },
   { icon: BellRing, title: 'Stay Updated', body: 'Follow project announcements, platform news, and important updates.', href: '/community', cta: 'Community activity' },
 ];
@@ -84,9 +85,8 @@ export default function LaunchpadHome() {
               {['Campaign details shown as configured by projects', 'No guaranteed rewards or token allocations', 'Dates, networks and claim status in one view', 'Analytics from real platform records only'].map((item) => <li key={item} className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#9fd0c4]" />{item}</li>)}
             </ul>
           </div>
-          <div className="rise" style={{ animationDelay: '120ms' }}><HeroAnalyticsCard days={days} onDaysChange={setDays} /></div>
+          <div className="rise" style={{ animationDelay: '120ms' }}><HomeAnalyticsSection days={days} onDaysChange={setDays} /></div>
         </div>
-        <div className="relative mx-auto max-w-7xl px-5 pb-10 sm:px-8 lg:pb-12" data-testid="home-metric-band"><PublicMetricBand days={days} /></div>
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20" aria-labelledby="how-title" data-testid="section-how-it-works">
@@ -107,12 +107,12 @@ export default function LaunchpadHome() {
       <div className="mx-auto max-w-7xl space-y-14 px-5 pb-16 sm:px-8" id="explore">
         <div>
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div><p className="font-mono text-[10px] uppercase tracking-[.18em] text-primary">Project discovery</p><h2 className="font-display mt-2 text-3xl font-bold">Live listings, grouped for you</h2></div>
+            <div><p className="font-mono text-[10px] uppercase tracking-[.18em] text-primary">Project discovery</p><h2 className="font-display mt-2 text-3xl font-bold">Explore Airdrop Projects</h2></div>
             <Link href="/discover" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-xs font-bold hover:bg-secondary" data-testid="link-discovery-all">Filter by status, network, testnet or mainnet<ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           <HomeDiscovery />
         </div>
-        <AirdropCalendar id="home-calendar" />
+        <DeferredAirdropCalendar id="home-calendar" />
         <CommunityActivityStream />
         <section className="join-cta relative overflow-hidden rounded-[1.75rem] bg-[#17302f] p-7 text-[#eef3e4] sm:p-10" data-testid="section-join-telegram">
           <div className="hero-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
@@ -127,6 +127,5 @@ export default function LaunchpadHome() {
         <PublicFaqSection />
       </div>
     </main>
-    <div className="mx-auto max-w-7xl px-5 sm:px-8"><PublicFooter /></div>
   </div>;
 }

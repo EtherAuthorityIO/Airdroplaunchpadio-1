@@ -1,11 +1,11 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { mountBrowserPushControl } from './components/browser-push/public-control';
+import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ClerkLoading, ClerkProvider, Show, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, Copy, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-mark';
+import PublicFooter from '@/components/public-footer';
 import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { useCheckPanelAccess } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -14,38 +14,38 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import Home from '@/pages/launchpad-home';
 import LoginPage from '@/pages/login';
-import UserEmailPanel from '@/components/user-email-panel';
+const UserEmailPanel = lazy(() => import('@/components/user-email-panel'));
 import UserPanelHeaderActions from '@/components/user-panel-header-actions';
-import AdminEmailPanel from '@/components/admin-email-panel';
-import ProjectDeskPanel from '@/components/project-desk-panel';
-import AdminProjectDeskPanel from '@/components/admin-project-desk-panel';
-import OfficialCampaignAdmin from '@/components/official-campaign-admin';
-import OfficialInformationPage from '@/pages/official-information';
-import AdminBlockchainPanel from '@/components/admin-blockchain-panel';
-import AdminCommunityActivityPanel from '@/components/admin-community-activity-panel';
-import AdminOperationsPanel from '@/components/admin-operations-panel';
-import AdminDiscoveryPanel from '@/components/admin-discovery-panel';
+const AdminEmailPanel = lazy(() => import('@/components/admin-email-panel'));
+const ProjectDeskPanel = lazy(() => import('@/components/project-desk-panel'));
+const AdminProjectDeskPanel = lazy(() => import('@/components/admin-project-desk-panel'));
+const OfficialCampaignAdmin = lazy(() => import('@/components/official-campaign-admin'));
+const OfficialInformationPage = lazy(() => import('@/pages/official-information'));
+const AdminBlockchainPanel = lazy(() => import('@/components/admin-blockchain-panel'));
+const AdminCommunityActivityPanel = lazy(() => import('@/components/admin-community-activity-panel'));
+const AdminOperationsPanel = lazy(() => import('@/components/admin-operations-panel'));
+const AdminDiscoveryPanel = lazy(() => import('@/components/admin-discovery-panel'));
 import CommunityActivityStream from '@/components/community-activity-stream';
-import CommunityPopupEmbed from '@/components/community-popup-embed';
-import SupportPage from '@/pages/support';
-import SupportInbox from '@/components/support-inbox';
+const CommunityPopupEmbed = lazy(() => import('@/components/community-popup-embed'));
+const SupportPage = lazy(() => import('@/pages/support'));
+const SupportInbox = lazy(() => import('@/components/support-inbox'));
 import SignupOtpGate from '@/components/signup-otp-gate';
 import SessionRecovery from '@/components/session-recovery';
 import GlobalActionFeedback from '@/components/global-action-feedback';
 import PlatformVisitTracker from '@/components/platform-visit-tracker';
 import RunningNewsBar from '@/components/running-news-bar';
-import DiscoveryRoute from '@/pages/discovery';
-import ProjectDetailRoute from '@/pages/project-detail';
-import CommunityPage from '@/pages/community';
-import CalendarPage from '@/pages/calendar';
-import StaySafePage from '@/pages/stay-safe';
-import AirdropCalendar from '@/components/airdrop-calendar';
+const DiscoveryRoute = lazy(() => import('@/pages/discovery'));
+const ProjectDetailRoute = lazy(() => import('@/pages/project-detail'));
+const CommunityPage = lazy(() => import('@/pages/community'));
+const CalendarPage = lazy(() => import('@/pages/calendar'));
+const StaySafePage = lazy(() => import('@/pages/stay-safe'));
+const AboutPage = lazy(() => import('@/pages/about'));
+import DeferredAirdropCalendar from '@/components/deferred-airdrop-calendar';
 import { panelAccessFailureFrom, type PanelAccessFailure } from '@/lib/panel-access-error';
 import { emitGlobalActionError, safeErrorDetails } from '@/lib/error-feedback';
 import { createFeedbackQueryClient } from '@/lib/query-client';
 
 type PanelKey = 'user' | 'project_desk' | 'admin';
-type LoginPanel = 'user' | 'owner' | 'admin';
 const referralStorageKey = 'airdrop-launchpad-referral-code';
 const registrationCountryStorageKey = 'airdrop-launchpad-registration-country';
 const legacyReferralStorageKey = 'drop-connect-referral-code';
@@ -135,19 +135,7 @@ function HomeRedirect() {
 }
 
 function LoginChooserRoute() {
-  const [, setLocation] = useLocation();
-  const preferred = readPanel(new URLSearchParams(window.location.search).get('panel'));
-  const preferredPanel: LoginPanel | null = preferred === 'project_desk' ? 'owner' : preferred;
-
-  return (
-    <LoginPage
-      preferredPanel={preferredPanel}
-      onSelectPanel={(panel) => {
-        const key = panel === 'owner' ? 'project_desk' : panel;
-        setLocation(`/sign-in?panel=${key}`);
-      }}
-    />
-  );
+  return <LoginPage />;
 }
 
 function AuthPageFrame({ children }: { children: ReactNode }) {
@@ -243,7 +231,7 @@ function AccessDenied({ panel, details }: { panel: PanelKey; details: string }) 
         <section className="mx-auto max-w-5xl rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-8" data-testid="section-project-owner-application">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/80 pb-5">
             <div><p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Airdrop Launchpad</p><h1 className="font-display mt-2 text-2xl font-bold">Project Desk access</h1><p className="mt-2 text-sm text-muted-foreground">Project-owner access is granted after an Admin reviews your request.</p></div>
-            <Link href="/login" data-testid="link-return-to-panels" className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary">Return to panel choices</Link>
+            <Link href="/" data-testid="link-return-to-launchpad" className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary">Return to Airdrop Launchpad</Link>
           </div>
           <ProjectDeskPanel accessRequestOnly />
         </section>
@@ -259,8 +247,8 @@ function AccessDenied({ panel, details }: { panel: PanelKey; details: string }) 
         panelLabel={label}
         details={details || `The server did not grant access to ${label}.`}
       >
-        <Link href="/login" data-testid="link-return-to-panels" className="mt-6 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
-          Return to panel choices
+        <Link href="/" data-testid="link-return-to-launchpad" className="mt-6 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+          Return to Airdrop Launchpad
         </Link>
       </SessionRecovery>
     </AuthPageFrame>
@@ -319,7 +307,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
   useEffect(() => {
     if (!isLoaded) return;
     if (!isSignedIn) {
-      setLocation('/login');
+      setLocation(`/sign-in?panel=${panel}`);
       return;
     }
     if (started.current) return;
@@ -455,11 +443,11 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
         </div>
         {panel === 'user' && <RunningNewsBar />}
         {panel === 'user' && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2"><Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex text-xs font-bold text-primary hover:underline">Open Airdrop Calendar page</Link><Link href="/stay-safe" data-testid="link-panel-stay-safe" className="inline-flex text-xs font-bold text-primary hover:underline">Open Stay Safe guide</Link><Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex text-xs font-bold text-primary hover:underline">Official information</Link></div>}
-        {panel === 'user' && <><AirdropCalendar id="panel-calendar" /><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
+        {panel === 'user' && <><DeferredAirdropCalendar id="panel-calendar" /><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
         {panel === 'admin' && <><AdminOperationsPanel /><AdminDiscoveryPanel /><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminCommunityActivityPanel /><AdminEmailPanel /></>}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
-        <Link href="/login" data-testid="link-switch-panel" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
-          Choose another panel
+        <Link href="/" data-testid="link-return-to-launchpad" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          Return to Airdrop Launchpad
         </Link>
       </section>
     </main>
@@ -532,7 +520,8 @@ const clerkAppearance = {
 };
 
 function ClerkRoutes() {
-  const [, setLocation] = useLocation();
+  const [path, setLocation] = useLocation();
+  const showGlobalFooter = !/^\/(sign-in|sign-up|auth|login)(\/|$)/.test(path);
 
   return (
     <>
@@ -560,6 +549,7 @@ function ClerkRoutes() {
           <Home />
         </ClerkLoading>
         <Show when="signed-in">
+          <Suspense fallback={<RouteLoading />}>
           <Switch>
             <Route path="/" component={HomeRedirect} />
             <Route path="/discover" component={DiscoveryRoute} />
@@ -567,6 +557,7 @@ function ClerkRoutes() {
             <Route path="/community" component={CommunityPage} />
             <Route path="/calendar" component={CalendarPage} />
             <Route path="/stay-safe" component={StaySafePage} />
+            <Route path="/about" component={AboutPage} />
             <Route path="/stay-safe/preview" component={StaySafePage} />
             <Route path="/official-info" component={OfficialInformationPage} />
             <Route path="/login" component={LoginChooserRoute} />
@@ -578,8 +569,10 @@ function ClerkRoutes() {
             <Route path="/panel/:panel" component={PanelRoute} />
             <Route component={NotFound} />
           </Switch>
+          </Suspense>
         </Show>
         <Show when="signed-out">
+          <Suspense fallback={<RouteLoading />}>
           <Switch>
             <Route path="/" component={Home} />
             <Route path="/discover" component={DiscoveryRoute} />
@@ -587,6 +580,7 @@ function ClerkRoutes() {
             <Route path="/community" component={CommunityPage} />
             <Route path="/calendar" component={CalendarPage} />
             <Route path="/stay-safe" component={StaySafePage} />
+            <Route path="/about" component={AboutPage} />
             <Route path="/stay-safe/preview" component={StaySafePage} />
             <Route path="/official-info" component={OfficialInformationPage} />
             <Route path="/login" component={LoginChooserRoute} />
@@ -598,7 +592,9 @@ function ClerkRoutes() {
             <Route path="/panel/:panel" component={PanelRoute} />
             <Route component={NotFound} />
           </Switch>
+          </Suspense>
         </Show>
+        {showGlobalFooter && <div className="mx-auto max-w-7xl px-5 sm:px-8"><PublicFooter /></div>}
       </QueryClientProvider>
     </ClerkProvider>
     </>
@@ -612,7 +608,7 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 
 function App() {
   if (window.location.pathname === `${basePath}/community` && new URLSearchParams(window.location.search).get('popup') === '1') {
-    return <QueryClientProvider client={queryClient}><CommunityPopupEmbed /></QueryClientProvider>;
+    return <QueryClientProvider client={queryClient}><Suspense fallback={null}><CommunityPopupEmbed /></Suspense></QueryClientProvider>;
   }
   return (
     <TooltipProvider>
@@ -627,8 +623,20 @@ function App() {
 }
 
 function BrowserPushPreferences() {
-  useEffect(() => mountBrowserPushControl(), []);
+  useEffect(() => {
+    let cancelled = false;
+    void import('./components/browser-push/public-control').then(({ mountBrowserPushControl }) => {
+      if (!cancelled) mountBrowserPushControl();
+    });
+    return () => { cancelled = true; };
+  }, []);
   return null;
+}
+
+function RouteLoading() {
+  return <main role="status" aria-label="Loading page" className="mx-auto grid min-h-[50dvh] max-w-7xl place-items-center px-5 py-12 text-sm text-muted-foreground" data-testid="status-route-loading">
+    <span className="inline-flex items-center gap-2"><span className="h-4 w-4 animate-spin rounded-full border-2 border-primary/25 border-t-primary" />Loading…</span>
+  </main>;
 }
 
 function PublicRouteActivity() {

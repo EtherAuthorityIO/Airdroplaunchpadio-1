@@ -106,19 +106,23 @@ test('filters apply to events and rows; status filter renders only that group; d
   fireEvent.change(screen.getByTestId('select-calendar-datefield'), { target: { value: 'ending' } });
   const expected = { status: 'complete', claimStatus: 'live', airdropType: 'testnet', network: 'Ethereum', dateField: 'ending' };
   expect(lastEventParams()).toMatchObject(expected);
-  expect(mocks.projects.mock.calls.at(-1)![0]).toMatchObject(expected);
   expect(screen.queryByTestId('group-upcoming')).toBeNull();
   expect(screen.getByTestId('heading-group-complete')).toHaveTextContent('Completed Airdrop');
+  expect(mocks.projects).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId('button-toggle-group-complete'));
+  expect(mocks.projects.mock.calls.at(-1)![0]).toMatchObject(expected);
   fireEvent.click(screen.getByTestId('button-select-date-2025-03-12'));
   expect(mocks.projects.mock.calls.at(-1)![0]).toMatchObject({ from: '2025-03-12', to: '2025-03-12' });
 });
 
-test('rows paginate per status with offset/limit and offer Claim Now only for live https claims', () => {
+test('status rows load only when opened, then paginate and offer Claim Now only for live https claims', () => {
   mocks.projects.mockImplementation((p: { status: string; offset: number }) => ok({
     items: p.status === 'running' ? Array.from({ length: 20 }, (_, i) => row(p.offset + i, i === 0 ? { claimStatus: 'live', claimUrl: 'https://claim.example.org' } : i === 1 ? { claimStatus: 'live', claimUrl: null } : {})) : [],
     total: p.status === 'running' ? 45 : 0, offset: p.offset, limit: 20,
   }));
   render(<AirdropCalendar now={now} />);
+  expect(mocks.projects).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId('button-toggle-group-running'));
   const group = screen.getByTestId('group-running');
   expect(within(group).getByTestId('link-row-claim-r0')).toHaveAttribute('href', 'https://claim.example.org');
   expect(within(group).queryByTestId('link-row-claim-r1')).toBeNull();
@@ -128,6 +132,7 @@ test('rows paginate per status with offset/limit and offer Claim Now only for li
   expect(screen.getByTestId('text-group-count-running')).toHaveTextContent('40 of 45');
   fireEvent.click(screen.getByTestId('button-show-less-running'));
   expect(screen.getByTestId('text-group-count-running')).toHaveTextContent('20 of 45');
+  fireEvent.click(screen.getByTestId('button-toggle-group-upcoming'));
   expect(screen.getByTestId('empty-group-upcoming')).toBeInTheDocument();
 });
 

@@ -10,10 +10,10 @@ vi.mock('@workspace/api-client-react', () => ({
 const set = (channel: string | null, group: string | null) => mocks.footer.mockReturnValue({ data: { telegramChannelUrl: channel, telegramGroupUrl: group }, isLoading: false, isError: false });
 beforeEach(() => mocks.footer.mockReset());
 
-test('both links configured shows both options and polls every 10s', () => {
+test('both links configured shows both options and refreshes at a lower frequency', () => {
   set('https://t.me/al_channel', 'https://t.me/al_group');
   render(<TelegramLinks variant="button" scope="cta" />);
-  expect(mocks.footer).toHaveBeenCalledWith(expect.objectContaining({ query: expect.objectContaining({ refetchInterval: 10000 }) }));
+  expect(mocks.footer).toHaveBeenCalledWith(expect.objectContaining({ query: expect.objectContaining({ staleTime: 30000, refetchInterval: 60000 }) }));
   fireEvent.click(screen.getByTestId('button-cta-telegram'));
   expect(screen.getByTestId('link-cta-telegram-channel')).toHaveAttribute('href', 'https://t.me/al_channel');
   expect(screen.getByTestId('link-cta-telegram-group')).toHaveAttribute('href', 'https://t.me/al_group');

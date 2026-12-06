@@ -58,9 +58,10 @@ test('shows Airdrop Launchpad identity with the new hero copy, CTAs and no bell'
   expect(screen.queryByText(/Drop\s*Connect/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/Find the drop/)).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Discover Airdrops\.\s*Track Opportunities\.\s*Explore What’s Next\./);
+  expect(screen.getByRole('heading', { name: 'Explore Airdrop Projects' })).toBeInTheDocument();
   expect(screen.getByTestId('link-hero-explore')).toHaveAttribute('href', '/discover');
   expect(screen.getByTestId('link-hero-calendar')).toHaveAttribute('href', '/calendar');
-  expect(screen.getByTestId('link-register')).toHaveAttribute('href', '/sign-up?panel=user');
+  expect(screen.getByTestId('link-register')).toHaveAttribute('href', '/sign-up');
   expect(screen.getByTestId('running-news-bar')).toBeInTheDocument();
   expect(screen.queryByTestId('button-header-notifications')).not.toBeInTheDocument();
   expect(screen.getByTestId('button-hero-telegram-disabled')).toBeDisabled();
@@ -68,9 +69,11 @@ test('shows Airdrop Launchpad identity with the new hero copy, CTAs and no bell'
   for (let step = 1; step <= 5; step += 1) expect(screen.getByTestId(`card-step-${step}`)).toBeInTheDocument();
 });
 
-test('maps real analytics fields and labels claims as attempts', () => {
+test('loads homepage analytics only after requested and keeps real definitions', async () => {
   render(<Router><LaunchpadHome /></Router>);
-  expect(screen.getAllByTestId('metric-hero-visitors')[0]).toHaveTextContent('41');
+  expect(mocks.analytics).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId('button-toggle-home-analytics'));
+  expect(await screen.findByTestId('metric-hero-visitors', {}, { timeout: 5000 })).toHaveTextContent('41');
   expect(screen.getByTestId('metric-daily-visitors')).toHaveTextContent('17');
   expect(screen.getByTestId('metric-total-visitors')).toHaveTextContent('57');
   expect(screen.getByTestId('metric-new-users')).toHaveTextContent('6');
@@ -89,8 +92,11 @@ test('maps real analytics fields and labels claims as attempts', () => {
   expect(screen.getByTestId('row-analytics-2026-03-04')).toHaveTextContent('5');
 });
 
-test('range changes request the matching period', () => {
+test('range changes request the matching period after analytics is opened', async () => {
   render(<Router><LaunchpadHome /></Router>);
+  expect(mocks.analytics).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId('button-toggle-home-analytics'));
+  expect(await screen.findByTestId('button-range-7', {}, { timeout: 5000 })).toBeInTheDocument();
   expect(mocks.analytics).toHaveBeenLastCalledWith({ days: 7 }, expect.anything());
   fireEvent.click(screen.getByTestId('button-range-30'));
   expect(mocks.analytics).toHaveBeenLastCalledWith({ days: 30 }, expect.objectContaining({ query: expect.objectContaining({ refetchInterval: 30000 }) }));
@@ -99,10 +105,12 @@ test('range changes request the matching period', () => {
   expect(screen.getByTestId('button-range-1')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('shows a retryable error instead of fabricated numbers', () => {
+test('shows a retryable error instead of fabricated numbers after opening analytics', async () => {
   const refetch = vi.fn();
   mocks.analytics.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new Error('boom'), refetch });
   render(<Router><LaunchpadHome /></Router>);
-  expect(screen.getByText('Platform analytics could not load.')).toBeInTheDocument();
+  expect(mocks.analytics).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId('button-toggle-home-analytics'));
+  expect(await screen.findByText('Platform analytics could not load.', {}, { timeout: 5000 })).toBeInTheDocument();
   expect(screen.queryByTestId('metric-hero-visitors')).not.toBeInTheDocument();
 });

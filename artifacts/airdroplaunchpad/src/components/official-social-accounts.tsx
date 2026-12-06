@@ -18,7 +18,7 @@ const catalogIcons = {
 function AccountMark({ account }: { account: OfficialSocialAccount }) {
   const [imageFailed, setImageFailed] = useState(false);
   if (account.iconUrl && !imageFailed) {
-    return <img src={account.iconUrl} alt="" onError={() => setImageFailed(true)} className="h-6 w-6 rounded-md object-cover" />;
+    return <img src={account.iconUrl} alt="" loading="lazy" decoding="async" onError={() => setImageFailed(true)} className="h-6 w-6 rounded-md object-cover" />;
   }
   const key = account.iconKey?.toLowerCase() ?? account.platform.toLowerCase();
   const PlatformIcon = platformIcons[key];
@@ -30,7 +30,7 @@ function AccountMark({ account }: { account: OfficialSocialAccount }) {
 
 export function PublicOfficialAccounts({ safetyWarning = false }: { safetyWarning?: boolean }) {
   const query = useGetPublicOfficialSocialAccounts({
-    query: { queryKey: getGetPublicOfficialSocialAccountsQueryKey(), refetchInterval: 15_000, refetchOnWindowFocus: true },
+    query: { queryKey: getGetPublicOfficialSocialAccountsQueryKey(), staleTime: 60_000, refetchInterval: 60_000, refetchOnWindowFocus: true },
   });
   const accounts = useMemo(() => [...(query.data?.items ?? [])].filter((item) => item.active), [query.data?.items])
     .sort((a, b) => a.sortOrder - b.sortOrder);

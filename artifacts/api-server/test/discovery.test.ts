@@ -4,6 +4,7 @@ import {
   DEFAULT_DISCOVERY_LABELS,
   DEFAULT_DISCOVERY_SECTIONS,
   DEFAULT_DISCOVERY_WEIGHTS,
+  discoveryTextPreview,
   getAdditionalNetworkForListing,
   getDiscoveryStatus,
   isUniqueAdditionalNetworkList,
@@ -40,6 +41,15 @@ test("discovery ranking weights must total 100 and remain non-negative integers"
 test("popular discovery sorting is recognized while unknown values fail to automatic", () => {
   assert.equal(toDiscoverySort("popular"), "popular");
   assert.equal(toDiscoverySort("not-a-sort"), "automatic");
+});
+
+test("campaign list descriptions are bounded without changing short descriptions", () => {
+  const short = "A concise campaign summary.";
+  assert.equal(discoveryTextPreview(short), short);
+  const long = `${"A".repeat(239)}  and further detail`;
+  const preview = discoveryTextPreview(long);
+  assert.equal(preview.length, 240);
+  assert.equal(preview.endsWith("…"), true);
 });
 
 test("discovery query contract accepts combined filters, custom dates and bounded pagination", () => {

@@ -9,6 +9,7 @@ import { evaluateReadiness } from "../src/lib/readiness";
 import { renderApiDocumentation, type ApiDocument } from "../src/lib/api-documentation";
 import { errorHandler, notFound } from "../src/middlewares/errors";
 import express from "express";
+import { FOUNDATION_SCHEMA_VERSION } from "@workspace/db";
 
 const testEnvironment = {
   APP_ENV: "development", NODE_ENV: "test", PORT: "8080",
@@ -19,7 +20,7 @@ const document: ApiDocument = {
   info: { title: "Api", version: "0.1.0", description: "Foundation API" },
   paths: { "/health/live": { get: { summary: "Liveness", responses: { "200": {} } } } },
 };
-const healthy = { connected: true, schemaVersion: 13, databaseEnvironment: "development" };
+const healthy = { connected: true, schemaVersion: FOUNDATION_SCHEMA_VERSION, databaseEnvironment: "development" };
 const silent = pino({ level: "silent" });
 const app = createApp({
   config, probe: async () => evaluateReadiness("development", healthy),
@@ -73,7 +74,7 @@ test("database outage never reports readiness", () => {
   assert.equal(result.checks.find((check) => check.id === "database")?.status, "failed");
 });
 test("missing installation and incompatible schema versions fail closed", () => {
-  for (const schemaVersion of [null, 0, 1, 9]) {
+  for (const schemaVersion of [null, 0, 1, FOUNDATION_SCHEMA_VERSION - 1]) {
     const result = evaluateReadiness("development", { ...healthy, schemaVersion });
     assert.equal(result.status, "not_ready");
     assert.equal(result.checks.find((check) => check.id === "migrations")?.status, "failed");
@@ -274,7 +275,7 @@ test("same-host CORS fallback is never enabled outside development", async () =>
     config: { ...config, environment: "production", allowedOrigins: [] },
     probe: async () => evaluateReadiness("production", {
       connected: true,
-      schemaVersion: 13,
+      schemaVersion: FOUNDATION_SCHEMA_VERSION,
       databaseEnvironment: "production",
     }),
     openApiDocument: document,

@@ -39,6 +39,12 @@ export const DEFAULT_DISCOVERY_WEIGHTS: DiscoveryRankingWeights = {
 
 export type DiscoveryCampaignStatus = "upcoming" | "running" | "inactive" | "complete";
 
+export function discoveryTextPreview(value: string, maxLength = 240): string {
+  if (value.length <= maxLength) return value;
+  const contentLength = Math.max(1, maxLength - 1);
+  return `${value.slice(0, contentLength).trimEnd()}…`;
+}
+
 export function getDiscoveryStatus(input: {
   startsAt: Date;
   endsAt: Date;

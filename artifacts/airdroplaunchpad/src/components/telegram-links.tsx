@@ -30,7 +30,8 @@ export function useTelegramOptions() {
   const footer = useGetPublicFooterSettings({
     query: {
       queryKey: getGetPublicFooterSettingsQueryKey(),
-      refetchInterval: 10000,
+      staleTime: 30_000,
+      refetchInterval: 60_000,
       refetchOnWindowFocus: true,
       meta: { suppressGlobalError: true },
     },

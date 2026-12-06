@@ -81,7 +81,9 @@ export function mountBrowserPushControl() {
     } catch (e) { if (alive) { status.textContent = 'Notification status could not be verified. No permission prompt was opened.'; failed(e); } }
     finally { busy = false; if (alive) controls(); }
   };
-  toggle.onclick = () => { panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) void refresh(); };
+  const openPreferences = () => { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); void refresh(); };
+  toggle.onclick = () => { if (panel.hidden) openPreferences(); else { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); } };
+  window.addEventListener('airdrop-launchpad:open-browser-alerts', openPreferences);
   find<HTMLButtonElement>('[data-testid="button-close-browser-push"]').onclick = () => { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); toggle.focus(); };
   retry.onclick = () => { void refresh(); };
   copy.onclick = async () => { try { await navigator.clipboard.writeText(error.textContent ?? ''); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select and copy the error above'; } };
@@ -147,5 +149,5 @@ export function mountBrowserPushControl() {
     })();
   };
   void refresh();
-  return () => { alive = false; host.remove(); };
+  return () => { alive = false; window.removeEventListener('airdrop-launchpad:open-browser-alerts', openPreferences); host.remove(); };
 }

@@ -7,6 +7,7 @@ const { query } = vi.hoisted(() => ({ query: vi.fn() }));
 vi.mock('@workspace/api-client-react', () => ({
   getGetPublicFooterSettingsQueryKey: () => ['site-footer'],
   useGetPublicFooterSettings: query,
+  useCreateNewsletterSubscription: () => ({ mutate: vi.fn(), isPending: false }),
   getGetPublicOfficialSocialAccountsQueryKey: () => ['official-social-public'],
   useGetPublicOfficialSocialAccounts: () => ({
     data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn(),
@@ -33,6 +34,9 @@ test('footer keeps support links and uses the official account section instead o
   render(<PublicFooter />);
   expect(screen.getByTestId('link-footer-live-chat')).toHaveAttribute('href', '/support?mode=chat');
   expect(screen.getByTestId('link-footer-query')).toHaveAttribute('href', '/support?mode=query');
+  expect(screen.getByTestId('link-footer-project-owner')).toHaveAttribute('href', '/panel/project_desk');
+  expect(screen.getByTestId('link-footer-project-owner')).toHaveTextContent('Project Owner / Get Listed');
+  expect(screen.getByTestId('link-footer-admin-login')).toHaveAttribute('href', '/panel/admin');
   expect(screen.queryByTestId('link-footer-social-youtube')).not.toBeInTheDocument();
   expect(screen.queryByTestId('link-footer-social-instagram')).not.toBeInTheDocument();
   expect(screen.queryByTestId('link-footer-telegram-support')).not.toBeInTheDocument();
@@ -42,9 +46,32 @@ test('footer keeps support links and uses the official account section instead o
 test('footer remains reachable with chat and query when public settings fail', () => {
   query.mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch: vi.fn() });
   render(<PublicFooter />);
-  expect(screen.getByRole('alert')).toHaveTextContent('Footer settings could not load.');
+  expect(screen.getByRole('alert')).toHaveTextContent('Some footer links could not load.');
   expect(screen.getByRole('link', { name: 'Live chat' })).toHaveAttribute('href', '/support?mode=chat');
   expect(screen.getByRole('link', { name: 'Submit a query' })).toHaveAttribute('href', '/support?mode=query');
+  expect(screen.getByTestId('link-footer-project-owner')).toHaveAttribute('href', '/panel/project_desk');
+  expect(screen.getByTestId('link-footer-admin-login')).toHaveAttribute('href', '/panel/admin');
+});
+
+test('Explore footer links appear in the requested sequence with campaign filters', () => {
+  render(<PublicFooter />);
+  const expected = [
+    'Home', 'Latest Airdrops', 'Upcoming Airdrops', 'Running Airdrops',
+    'Inactive Airdrops', 'Completed Airdrops', 'Airdrop Calendar', 'Blog', 'FAQ',
+  ];
+  const explore = screen.getByRole('navigation', { name: 'Explore' });
+  expect([...explore.querySelectorAll('a,button')].map((node) => node.textContent)).toEqual([...expected, 'Airdrop Alert', 'Contact Us']);
+  expect(screen.getByTestId('link-footer-explore-running-airdrops')).toHaveAttribute('href', '/discover?status=running');
+  expect(screen.getByTestId('link-footer-explore-faq')).toHaveAttribute('href', '/#faq');
+  expect(screen.getByTestId('button-footer-browser-alerts')).toBeInTheDocument();
+  expect(screen.getByTestId('section-newsletter-signup')).toBeInTheDocument();
+});
+
+test('Project Owner and temporary Admin links remain visible while footer settings load', () => {
+  query.mockReturnValue({ data: undefined, isLoading: true, isError: false, refetch: vi.fn() });
+  render(<PublicFooter />);
+  expect(screen.getByTestId('link-footer-project-owner')).toHaveAttribute('href', '/panel/project_desk');
+  expect(screen.getByTestId('link-footer-admin-login')).toHaveAttribute('href', '/panel/admin');
 });
 
 test('configured Telegram support links directly to its validated support address', () => {

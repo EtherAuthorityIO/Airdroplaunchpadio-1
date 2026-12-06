@@ -359,7 +359,7 @@ function TaskCard({
 
 function ProjectMark({ project, size = 'small' }: { project: PublicProject; size?: 'small' | 'large' }) {
   return <span className={`grid shrink-0 place-items-center overflow-hidden rounded-xl border border-border/70 bg-secondary font-display font-bold text-primary ${size === 'large' ? 'h-12 w-12 text-lg' : 'h-11 w-11 text-base'}`} data-testid={`project-logo-${project.id}`}>
-    {project.logoPath ? <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/logo`} alt={`${project.name} logo`} className="h-full w-full object-cover" /> : project.name.slice(0, 1).toUpperCase()}
+    {project.logoPath ? <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/logo`} alt={`${project.name} logo`} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : project.name.slice(0, 1).toUpperCase()}
   </span>;
 }
 

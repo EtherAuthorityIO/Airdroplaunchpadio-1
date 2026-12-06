@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { BrandHeader } from '@/components/discovery';
-import AirdropCalendar from '@/components/airdrop-calendar';
-import PublicFooter from '@/components/public-footer';
+import DeferredAirdropCalendar from '@/components/deferred-airdrop-calendar';
 
 export default function CalendarPage() {
   useEffect(() => {
@@ -30,8 +29,7 @@ export default function CalendarPage() {
   return <div className="min-h-[100dvh] bg-background">
     <BrandHeader />
     <main className="mx-auto max-w-7xl px-5 pb-16 sm:px-8">
-      <AirdropCalendar id="calendar-page" />
+      <DeferredAirdropCalendar id="calendar-page" />
     </main>
-    <PublicFooter />
   </div>;
 }

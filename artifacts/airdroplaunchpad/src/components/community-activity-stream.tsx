@@ -38,7 +38,7 @@ function countryFlag(code: string) {
 }
 
 export default function CommunityActivityStream({ onVisibilityChange }: { onVisibilityChange?: (visible: boolean) => void } = {}) {
-  const query = useListCommunityActivities({ query: { refetchInterval: 3000, retry: 1 } });
+  const query = useListCommunityActivities({ query: { staleTime: 5_000, refetchInterval: 10_000, refetchOnWindowFocus: true, retry: 1 } });
   const initialState = useRef<PopupState | null>(null);
   if (initialState.current === null) initialState.current = readPopupState();
   const persisted = initialState.current;

@@ -341,8 +341,20 @@ dl.facts dt{color:var(--muted)}dl.facts dd{margin:0;text-align:right;font-weight
 .preview-flag span{background:var(--signal-ink);color:var(--signal);padding:3px 8px;border-radius:6px}
 
 footer.foot{margin-top:24px;border-top:1px solid var(--line);padding:28px 0 40px;font-size:12px;color:var(--muted)}
-footer.foot .wrap{display:grid;gap:18px}
+footer.foot .wrap{display:grid;gap:24px}
 footer.foot a{color:var(--teal);font-weight:600;text-decoration:none}
+footer.foot .foot-grid{display:grid;gap:24px}
+footer.foot .foot-grid h2,footer.foot .foot-grid h3{margin:0 0 10px;color:var(--text);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+footer.foot .foot-links{display:grid;gap:8px}
+footer.foot .foot-links button{width:fit-content;padding:0;border:0;background:transparent;color:var(--teal);font:600 12px var(--sans);text-align:left;cursor:pointer}
+footer.foot .foot-newsletter{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
+footer.foot .foot-newsletter p{margin:0 0 12px}
+footer.foot .foot-newsletter input[type=email]{width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--line-2);border-radius:9px;font:inherit}
+footer.foot .foot-newsletter label{display:flex;gap:8px;margin:10px 0;font-size:11px}
+footer.foot .foot-newsletter button{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:var(--teal);color:white;font:600 12px var(--sans);cursor:pointer}
+footer.foot .foot-newsletter button:disabled{opacity:.6}
+footer.foot .foot-status{min-height:1.5em;margin-top:8px}
+@media(min-width:860px){footer.foot .foot-grid{grid-template-columns:1.1fr .85fr .8fr 1.3fr}}
 .official{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--card)}.official h2{margin:0;font:700 20px var(--display);color:var(--text)}.official p{margin:6px 0 0;max-width:65ch}.official-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.official-account{display:inline-flex;align-items:center;gap:9px;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:7px 12px;background:var(--paper)}.official-account img,.official-icon{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:var(--soft);object-fit:cover;font:700 10px var(--mono);color:var(--ink)}.official-links{display:flex;flex-wrap:wrap;gap:12px}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .rise{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
@@ -389,7 +401,18 @@ function footer(data: BlogDocumentData): string {
   const accounts = (data.officialSocialAccounts ?? []).map((account) =>
     `<a class="official-account" href="${e(account.url)}" target="_blank" rel="noopener noreferrer" aria-label="${e(account.accountName)} (opens in a new tab)">${officialMark(account)}<span>${e(account.accountName)}</span></a>`,
   ).join("");
-  return `<footer class="foot"><div class="wrap"><section class="official" aria-labelledby="official-accounts-title"><h2 id="official-accounts-title">Only Trust Our Official Accounts</h2><p>Check this list before following links or responding to messages claiming to represent Airdrop Launchpad.</p>${accounts ? `<div class="official-list">${accounts}</div>` : `<p>No official accounts are published right now. Verify links here before following a new channel.</p>`}</section><div class="official-links"><span>© ${new Date().getUTCFullYear()} ${SITE}. Editorial guidance only — campaign details come from each project and no reward is guaranteed.</span><span><a href="/blog">All articles</a> · <a href="/discover">Discover</a> · <a href="/calendar">Calendar</a> · <a href="/support?mode=chat">Live chat</a> · <a href="/support?mode=query">Submit a query</a> · <a href="/login?panel=project_desk">Project listing</a></span></div></div></footer>`;
+  const explore = [
+    ["Home", "/"], ["Latest Airdrops", "/discover?sort=latest"],
+    ["Upcoming Airdrops", "/discover?status=upcoming"], ["Running Airdrops", "/discover?status=running"],
+    ["Inactive Airdrops", "/discover?status=inactive"], ["Completed Airdrops", "/discover?status=complete"],
+    ["Airdrop Calendar", "/calendar"], ["Blog", "/blog"], ["FAQ", "/#faq"],
+  ].map(([label, href]) => `<a href="${href}">${label}</a>`).join("");
+  return `<footer class="foot"><div class="wrap"><div class="foot-grid">
+    <section><a class="brand" href="/" aria-label="Airdrop Launchpad home"><img src="/brand/logo-full-colour.png" alt="Airdrop Launchpad" loading="lazy" width="176" height="48"></a><p>By the Crypto Community, For the Crypto Community.</p><p>Campaign details are shown as configured and reviewed; funding status is not a guarantee of future availability.</p></section>
+    <nav aria-label="Explore"><h2>Explore</h2><div class="foot-links">${explore}<button type="button" data-open-browser-alerts>Airdrop Alert</button><a href="/support?mode=query">Contact Us</a></div></nav>
+    <nav aria-label="For Project Owners and support"><h2>For Project Owners</h2><div class="foot-links"><a href="/panel/project_desk">Get Listed</a><a href="/stay-safe">Stay Safe</a><a href="/support?mode=chat">Live chat</a><a href="/support?mode=query">Submit a query</a>${data.telegramChannelUrl ? `<a href="${e(data.telegramChannelUrl)}" target="_blank" rel="noopener noreferrer">Telegram Channel</a>` : ""}${data.telegramGroupUrl ? `<a href="${e(data.telegramGroupUrl)}" target="_blank" rel="noopener noreferrer">Telegram Group</a>` : ""}</div></nav>
+    <section class="foot-newsletter"><h2>Subscribe to Our Newsletter</h2><p>Subscribe to receive the latest airdrop updates, new project announcements, important alerts, and platform news directly in your inbox.</p><form id="alp-newsletter-form"><label for="alp-newsletter-email" style="display:block">Email address</label><input id="alp-newsletter-email" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com"><label><input type="checkbox" name="consent" value="yes" required> I agree to receive Airdrop Launchpad newsletter emails. I can unsubscribe at any time.</label><button type="submit">Subscribe</button><p class="foot-status" id="alp-newsletter-status" role="status" aria-live="polite"></p></form></section>
+  </div><section class="official" aria-labelledby="official-accounts-title"><h2 id="official-accounts-title">Only Trust Our Official Accounts</h2><p>Check this list before following links or responding to messages claiming to represent Airdrop Launchpad.</p>${accounts ? `<div class="official-list">${accounts}</div>` : `<p>No official accounts are published right now. Verify links here before following a new channel.</p>`}</section><div class="official-links"><span>© ${new Date().getUTCFullYear()} ${SITE}. Editorial guidance only — campaign details come from each project and no reward is guaranteed.</span><span><a href="/panel/admin" aria-label="Temporary Admin Login">Admin Login</a> · <a href="/blog">All articles</a></span></div></div></footer>`;
 }
 
 interface Meta {
@@ -438,6 +461,7 @@ ${header(data)}
 ${body}
 ${footer(data)}
 ${!data.preview ? `<script type="module" src="${process.env.APP_ENV === "production" ? "/browser-push.js" : "/src/browser-push-entry.ts"}"></script>` : ""}
+${!data.preview ? `<script nonce="${n}">(function(){var form=document.getElementById('alp-newsletter-form'),status=document.getElementById('alp-newsletter-status');if(form&&status){form.addEventListener('submit',async function(event){event.preventDefault();var button=form.querySelector('button[type=submit]'),email=form.elements.email.value.trim().toLowerCase(),consent=form.elements.consent.checked;if(!consent){status.textContent='Please confirm your consent to subscribe.';return;}button.disabled=true;status.textContent='Submitting your request…';try{var response=await fetch('/api/newsletter/subscriptions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,consent:true})});var body=await response.json().catch(function(){return null;});if(!response.ok)throw new Error(body&&body.error&&body.error.message||'The request could not be submitted. Please try again.');status.textContent=body&&body.message||'Request received. Check your inbox for a confirmation email.';form.reset();}catch(error){status.textContent=error instanceof Error?error.message:'The request could not be submitted. Please try again.';}finally{button.disabled=false;}});}document.querySelectorAll('[data-open-browser-alerts]').forEach(function(control){control.addEventListener('click',function(event){event.preventDefault();window.dispatchEvent(new Event('airdrop-launchpad:open-browser-alerts'));});});})();</script>` : ""}
 ${!data.preview && !data.notice ? `<script nonce="${n}">(function(){var busy=false,last=0;function visit(){if(document.visibilityState!=='visible'||busy||Date.now()-last<10000)return;busy=true;last=Date.now();fetch('/api/analytics/visit',{method:'POST',credentials:'include',keepalive:true}).catch(function(){}).finally(function(){busy=false;});}visit();document.addEventListener('visibilitychange',visit);setInterval(visit,60000);})();</script>` : ""}
 ${script ? `<script nonce="${n}">${script}</script>` : ""}
 ${!data.preview && !data.notice ? `<iframe id="alp-community-popups" title="Community activity notifications" src="/community?popup=1" style="position:fixed;right:0;bottom:0;width:min(100vw,380px);height:0;border:0;background:transparent;z-index:100" scrolling="no"></iframe><script nonce="${n}">(function(){var frame=document.getElementById('alp-community-popups');window.addEventListener('message',function(event){if(event.origin!==location.origin||event.source!==frame.contentWindow||!event.data||event.data.type!=='airdrop-community-popup')return;var h=event.data.height;if(typeof h==='number'&&Number.isFinite(h))frame.style.height=Math.max(0,Math.min(220,h))+'px';});})();</script>` : ""}

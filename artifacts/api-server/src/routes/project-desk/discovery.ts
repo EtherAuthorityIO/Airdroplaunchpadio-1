@@ -64,6 +64,7 @@ import { BLOCKCHAIN_NETWORKS, requireBlockchainAdapter } from "../../lib/blockch
 import {
   DEFAULT_DISCOVERY_LABELS,
   DEFAULT_DISCOVERY_SECTIONS,
+  discoveryTextPreview,
   getAdditionalNetworkForListing,
   getDiscoveryStatus,
   isUniqueAdditionalNetworkList,
@@ -427,27 +428,29 @@ function publicProjectSummary(
   liked: boolean,
   likeCount: unknown,
   settings: Awaited<ReturnType<typeof readDiscoverySettings>>,
+  includeDetails = false,
 ) {
   const snapshot = project.publishedSnapshot;
   if (!snapshot) return null;
+  const description = snapshot.description;
   return {
     id: project.id,
     name: snapshot.name,
-    description: snapshot.description,
+    description: includeDetails ? description : discoveryTextPreview(description),
     companyName: snapshot.companyName ?? null,
     category: snapshot.category ?? null,
     logoPath: snapshot.logoPath ?? null,
-    bannerPath: snapshot.bannerPath ?? null,
-    projectImages: snapshot.projectImages ?? [],
+    bannerPath: includeDetails ? snapshot.bannerPath ?? null : null,
+    projectImages: includeDetails ? snapshot.projectImages ?? [] : [],
     tokenName: snapshot.tokenName,
     tokenSymbol: snapshot.tokenSymbol,
-    tokenDetails: snapshot.tokenDetails,
-    tokenContractAddress: snapshot.tokenContractAddress,
+    tokenDetails: includeDetails ? snapshot.tokenDetails : '',
+    tokenContractAddress: includeDetails ? snapshot.tokenContractAddress : '',
     network: snapshot.network,
-    smartContractDetails: snapshot.smartContractDetails,
-    website: snapshot.website,
-    documentationUrl: snapshot.documentationUrl ?? null,
-    socialLinks: snapshot.socialLinks ?? [],
+    smartContractDetails: includeDetails ? snapshot.smartContractDetails : '',
+    website: includeDetails ? snapshot.website : '',
+    documentationUrl: includeDetails ? snapshot.documentationUrl ?? null : null,
+    socialLinks: includeDetails ? snapshot.socialLinks ?? [] : [],
     isFeatured: project.isFeatured,
     isVerified: project.isVerified,
     adminLabels: project.adminLabels.filter((key) => settings.labels.some((label) => label.key === key && label.enabled)),
@@ -462,11 +465,12 @@ function makeCampaignItem(
   row: Awaited<ReturnType<typeof queryDiscoveryRows>>["rows"][number],
   liked: boolean,
   settings: Awaited<ReturnType<typeof readDiscoverySettings>>,
+  includeDetails = false,
 ) {
-  const projectSummary = publicProjectSummary(row.project, liked, row.likes, settings);
+  const projectSummary = publicProjectSummary(row.project, liked, row.likes, settings, includeDetails);
   const snapshot = row.campaign.publishedSnapshot as Record<string, unknown> | null;
   if (!projectSummary || !snapshot) return null;
-  const tasks = Array.isArray(snapshot.tasks) ? snapshot.tasks as typeof row.campaign.tasks : [];
+  const tasks = includeDetails && Array.isArray(snapshot.tasks) ? snapshot.tasks as typeof row.campaign.tasks : [];
   const status = row.status as "upcoming" | "running" | "inactive" | "complete";
   const taskRewardAmount = sumTokenAmounts(tasks.map((task) => task.rewardAmount));
   const referralRewardAmount = String(snapshot.referralRewardAmount ?? "0");
@@ -506,7 +510,7 @@ function makeCampaignItem(
     campaign: {
       id: row.campaign.id,
       name: String(snapshot.name ?? row.campaign.name),
-      description: String(snapshot.description ?? ""),
+       description: includeDetails ? String(snapshot.description ?? "") : discoveryTextPreview(String(snapshot.description ?? "")),
       startsAt: row.startAt,
       endsAt: row.endAt,
       network: String(row.network),
@@ -514,8 +518,8 @@ function makeCampaignItem(
       tokenSymbol: projectSummary.tokenSymbol,
       tasks,
       referralRewardAmount,
-      referralRewardDetails: typeof snapshot.referralRewardDetails === "string" ? snapshot.referralRewardDetails : null,
-      tokenDistributionDetails: String(snapshot.tokenDistributionDetails ?? ""),
+       referralRewardDetails: includeDetails && typeof snapshot.referralRewardDetails === "string" ? snapshot.referralRewardDetails : null,
+       tokenDistributionDetails: includeDetails ? String(snapshot.tokenDistributionDetails ?? "") : "",
       gasPayer: snapshot.gasPayer === "project_owner" ? "project_owner" : "user",
       discoveryStatus: status,
       statusOverride: row.campaign.statusOverride,
@@ -685,11 +689,11 @@ router.get("/projects/:projectId", async (req, res): Promise<void> => {
   const paramsForRows = ListDiscoveryCampaignsQueryParams.parse({ page: 1, pageSize: 50 });
   const userId = getAuth(req).userId ?? undefined;
   const result = await queryDiscoveryRows(paramsForRows, settings, { projectId: project.id, viewerId: userId, all: true });
-  const summary = publicProjectSummary(project, result.likedIds.has(project.id), result.rows[0]?.likes ?? 0, settings);
+  const summary = publicProjectSummary(project, result.likedIds.has(project.id), result.rows[0]?.likes ?? 0, settings, true);
   if (!summary) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
 
   const itemRows = result.rows.flatMap((row) => {
-    const item = makeCampaignItem(row, result.likedIds.has(row.project.id), settings);
+    const item = makeCampaignItem(row, result.likedIds.has(row.project.id), settings, true);
     return item ? [item] : [];
   });
   const metrics = await getProjectAnalytics(project.id);

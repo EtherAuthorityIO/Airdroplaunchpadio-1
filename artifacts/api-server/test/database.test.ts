@@ -2,14 +2,14 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { pool, assertDevelopmentInstallation } from "@workspace/db";
+import { pool, assertDevelopmentInstallation, FOUNDATION_SCHEMA_VERSION } from "@workspace/db";
 import { observeDatabase, evaluateReadiness } from "../src/lib/readiness";
 
 after(async () => { await pool.end(); });
 
 test("migration guard allows only a clean or correctly bound development installation", () => {
   assert.doesNotThrow(() => assertDevelopmentInstallation(undefined));
-  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 13 }));
+  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: FOUNDATION_SCHEMA_VERSION }));
 });
 
 test("migration guard accepts older development schemas for an ordered upgrade", () => {
@@ -18,9 +18,9 @@ test("migration guard accepts older development schemas for an ordered upgrade",
 
 test("migration guard rejects foreign environments and future schemas before DDL", () => {
   for (const installation of [
-    { environment: "production", schema_version: 13 },
-    { environment: "staging", schema_version: 13 },
-    { environment: "development", schema_version: 14 },
+    { environment: "production", schema_version: FOUNDATION_SCHEMA_VERSION },
+    { environment: "staging", schema_version: FOUNDATION_SCHEMA_VERSION },
+    { environment: "development", schema_version: FOUNDATION_SCHEMA_VERSION + 1 },
   ]) {
     assert.throws(() => assertDevelopmentInstallation(installation), /identity/);
   }
@@ -28,7 +28,7 @@ test("migration guard rejects foreign environments and future schemas before DDL
 test("real development database has the required installation and binding", async () => {
   const observed = await observeDatabase();
   assert.equal(observed.connected, true);
-  assert.equal(observed.schemaVersion, 13);
+  assert.equal(observed.schemaVersion, FOUNDATION_SCHEMA_VERSION);
   assert.equal(observed.databaseEnvironment, "development");
   assert.equal(evaluateReadiness("development", observed).status, "ready");
   assert.equal(evaluateReadiness("production", observed).status, "not_ready");

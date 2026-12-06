@@ -10,7 +10,8 @@ export default function RunningNewsBar() {
   const news = useListPublicRunningNews({
     query: {
       queryKey: getListPublicRunningNewsQueryKey(),
-      refetchInterval: 10000,
+      staleTime: 30_000,
+      refetchInterval: 60_000,
     },
   });
   const items = (news.data?.items ?? []).filter((item) => item.isActive);

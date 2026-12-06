@@ -19,7 +19,7 @@ import {
 export const CALENDAR_PAGE_SIZE = 20;
 const VISIBLE_PER_CELL = 3;
 const MAX_RANGE_DAYS = 366;
-const live = { refetchInterval: 15_000, refetchOnWindowFocus: true } as const;
+const live = { staleTime: 60_000, refetchInterval: 60_000, refetchOnWindowFocus: true } as const;
 
 type Span = 1 | 3 | 4 | 'custom';
 type DateField = 'overlap' | 'starting' | 'ending';
@@ -148,7 +148,7 @@ function MonthGrid({ year, month, range, eventsByDate, today, selectedDate, onSe
 
 function GroupPage({ params, status, offset, onTotal, dateField }: { params: ListCalendarProjectsParams; status: CalendarStatusKey; offset: number; onTotal?: (total: number) => void; dateField: DateField }) {
   const pageParams: ListCalendarProjectsParams = { ...params, status, offset, limit: CALENDAR_PAGE_SIZE };
-  const query = useListCalendarProjects(pageParams, { query: { queryKey: getListCalendarProjectsQueryKey(pageParams), ...live } });
+  const query = useListCalendarProjects(pageParams, { query: { queryKey: getListCalendarProjectsQueryKey(pageParams), staleTime: 60_000, refetchOnWindowFocus: true } });
   const totalRef = useRef(onTotal);
   totalRef.current = onTotal;
   useEffect(() => { if (query.data) totalRef.current?.(query.data.total); }, [query.data]);
@@ -183,28 +183,34 @@ function ProjectRow({ item, number, dateField }: { item: CalendarProject; number
 function StatusGroup({ status, params, dateField }: { status: CalendarStatusKey; params: ListCalendarProjectsParams; dateField: DateField }) {
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const paramsKey = JSON.stringify(params);
   useEffect(() => { setPages(1); }, [paramsKey]);
   const shown = Math.min(pages * CALENDAR_PAGE_SIZE, total ?? 0);
   return <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid={`group-${status}`} aria-labelledby={`heading-group-${status}`}>
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/40 px-3 py-2">
-      <h3 id={`heading-group-${status}`} data-testid={`heading-group-${status}`} className="flex items-center gap-2 text-sm font-bold"><span className={`h-2 w-2 rounded-full ${STATUS_TONE[status].dot}`} />{STATUS_GROUP_TITLE[status]}</h3>
-      <span className="font-mono text-[10px] text-muted-foreground" data-testid={`text-group-count-${status}`}>{total === null ? '…' : `${shown} of ${total}`}</span>
+      <h3 id={`heading-group-${status}`} data-testid={`heading-group-${status}`} className="text-sm font-bold">
+        <button type="button" aria-expanded={expanded} aria-controls={`group-content-${status}`} onClick={() => setExpanded((value) => !value)} className="flex min-h-8 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid={`button-toggle-group-${status}`}>
+          <span className={`h-2 w-2 rounded-full ${STATUS_TONE[status].dot}`} />{STATUS_GROUP_TITLE[status]}<ChevronRight className={`h-4 w-4 text-muted-foreground transition-transform ${expanded ? 'rotate-90' : ''}`} aria-hidden="true" />
+        </button>
+      </h3>
+      <span className="font-mono text-[10px] text-muted-foreground" data-testid={`text-group-count-${status}`}>{total === null ? 'Expand to load' : `${shown} of ${total}`}</span>
     </div>
-    <div className="overflow-x-auto" tabIndex={0} aria-label={`${STATUS_GROUP_TITLE[status]} table, scroll horizontally on small screens`}>
-      <table className="w-full min-w-[1180px] text-left text-xs">
-        <thead className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground"><tr className="border-b border-border/60">{['No.', 'Date', 'Project / company', 'Live status', 'Website', 'Short info', 'Starts', 'Ends', 'Claim status', 'Type', 'Action'].map((h) => <th key={h} scope="col" className="px-2.5 py-2 font-medium">{h}</th>)}</tr></thead>
-        {Array.from({ length: pages }, (_, i) => <GroupPage key={i} params={params} status={status} offset={i * CALENDAR_PAGE_SIZE} dateField={dateField} onTotal={i === 0 ? setTotal : undefined} />)}
-      </table>
-    </div>
+    {expanded && <div id={`group-content-${status}`} data-testid={`group-content-${status}`}>
+      <div className="overflow-x-auto" tabIndex={0} aria-label={`${STATUS_GROUP_TITLE[status]} table, scroll horizontally on small screens`}>
+        <table className="w-full min-w-[1180px] text-left text-xs">
+          <thead className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground"><tr className="border-b border-border/60">{['No.', 'Date', 'Project / company', 'Live status', 'Website', 'Short info', 'Starts', 'Ends', 'Claim status', 'Type', 'Action'].map((h) => <th key={h} scope="col" className="px-2.5 py-2 font-medium">{h}</th>)}</tr></thead>
+          {Array.from({ length: pages }, (_, i) => <GroupPage key={i} params={params} status={status} offset={i * CALENDAR_PAGE_SIZE} dateField={dateField} onTotal={i === 0 ? setTotal : undefined} />)}
+        </table>
+      </div>
     {total !== null && total > CALENDAR_PAGE_SIZE && <div className="flex items-center justify-end gap-2 border-t border-border/70 px-3 py-2">
       {pages > 1 && <button type="button" onClick={() => setPages(1)} className="rounded-md border border-border px-2.5 py-1 text-[11px] font-semibold hover:bg-secondary" data-testid={`button-show-less-${status}`}>Show Less</button>}
       {pages * CALENDAR_PAGE_SIZE < total && <button type="button" onClick={() => setPages((p) => p + 1)} className="rounded-md bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground hover:bg-primary/90" data-testid={`button-show-more-${status}`}>Show More</button>}
-    </div>}
+    </div>}</div>}
   </section>;
 }
 
-export default function AirdropCalendar({ now, heading = true, id = 'airdrop-calendar' }: { now?: Date; heading?: boolean; id?: string }) {
+export default function AirdropCalendar({ now, heading = true, id = 'airdrop-calendar', active = true }: { now?: Date; heading?: boolean; id?: string; active?: boolean }) {
   const today = todayUtc(now ?? new Date());
   const [ty, tm] = today.split('-').map(Number);
   const [anchor, setAnchor] = useState({ year: ty, month: tm - 1 });
@@ -231,8 +237,8 @@ export default function AirdropCalendar({ now, heading = true, id = 'airdrop-cal
 
   const apiFilters = toApiFilters(filters);
   const eventParams: ListCalendarEventsParams = { from: range.from, to: range.to, ...apiFilters };
-  const events = useListCalendarEvents(eventParams, { query: { queryKey: getListCalendarEventsQueryKey(eventParams), ...live } });
-  const networks = useGetBlockchainNetworks({ query: { queryKey: getGetBlockchainNetworksQueryKey(), staleTime: 300_000 } });
+  const events = useListCalendarEvents(eventParams, { query: { queryKey: getListCalendarEventsQueryKey(eventParams), enabled: active, ...live } });
+  const networks = useGetBlockchainNetworks({ query: { queryKey: getGetBlockchainNetworksQueryKey(), enabled: active, staleTime: 300_000 } });
   const rowRange = selectedDate && selectedDate >= range.from && selectedDate <= range.to ? { from: selectedDate, to: selectedDate } : range;
   const rowParams: ListCalendarProjectsParams = { from: rowRange.from, to: rowRange.to, ...apiFilters };
 
