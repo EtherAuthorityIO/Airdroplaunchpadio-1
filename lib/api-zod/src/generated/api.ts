@@ -6063,6 +6063,303 @@ export const UpdateOfficialCampaignAnnouncementResponse = zod.object({
 
 
 /**
+ * @summary Get published official roadmap and campaign information
+ */
+export const getPublicOfficialInformationResponseRoadmapOneTitleMax = 180;
+
+export const getPublicOfficialInformationResponseRoadmapOneFileNameMax = 180;
+
+export const getPublicOfficialInformationResponseTokenDetailsOneHtmlMax = 100000;
+
+export const getPublicOfficialInformationResponseAirdropDetailsOneHtmlMax = 100000;
+
+
+
+export const GetPublicOfficialInformationResponse = zod.object({
+  "roadmap": zod.union([zod.object({
+  "title": zod.string().min(1).max(getPublicOfficialInformationResponseRoadmapOneTitleMax),
+  "fileName": zod.string().min(1).max(getPublicOfficialInformationResponseRoadmapOneFileNameMax),
+  "documentUrl": zod.enum(['/api/official-information/roadmap.pdf'])
+}),zod.null()]),
+  "tokenDetails": zod.union([zod.object({
+  "html": zod.string().max(getPublicOfficialInformationResponseTokenDetailsOneHtmlMax)
+}),zod.null()]),
+  "airdropDetails": zod.union([zod.object({
+  "html": zod.string().max(getPublicOfficialInformationResponseAirdropDetailsOneHtmlMax)
+}),zod.null()])
+})
+
+
+/**
+ * @summary Get official information drafts and publication state
+ */
+export const getAdminOfficialInformationResponseRoadmapTitleMax = 180;
+
+export const getAdminOfficialInformationResponseRoadmapFileNameMax = 180;
+
+export const getAdminOfficialInformationResponseTokenDetailsHtmlMax = 100000;
+
+export const getAdminOfficialInformationResponseAirdropDetailsHtmlMax = 100000;
+
+
+
+
+export const GetAdminOfficialInformationResponse = zod.object({
+  "roadmapTitle": zod.string().max(getAdminOfficialInformationResponseRoadmapTitleMax),
+  "roadmapFileName": zod.string().max(getAdminOfficialInformationResponseRoadmapFileNameMax).nullable(),
+  "roadmapIsActive": zod.boolean(),
+  "roadmapPreviewUrl": zod.string().nullable(),
+  "tokenDetailsHtml": zod.string().max(getAdminOfficialInformationResponseTokenDetailsHtmlMax),
+  "tokenDetailsIsActive": zod.boolean(),
+  "airdropDetailsHtml": zod.string().max(getAdminOfficialInformationResponseAirdropDetailsHtmlMax),
+  "airdropDetailsIsActive": zod.boolean(),
+  "version": zod.int().min(1),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Save and publish or hide official token information
+ */
+export const updateAdminOfficialTokenDetailsBodyHtmlMax = 100000;
+
+
+
+
+export const UpdateAdminOfficialTokenDetailsBody = zod.object({
+  "html": zod.string().max(updateAdminOfficialTokenDetailsBodyHtmlMax),
+  "isActive": zod.boolean(),
+  "expectedVersion": zod.int().min(1)
+})
+
+export const updateAdminOfficialTokenDetailsResponseRoadmapTitleMax = 180;
+
+export const updateAdminOfficialTokenDetailsResponseRoadmapFileNameMax = 180;
+
+export const updateAdminOfficialTokenDetailsResponseTokenDetailsHtmlMax = 100000;
+
+export const updateAdminOfficialTokenDetailsResponseAirdropDetailsHtmlMax = 100000;
+
+
+
+
+export const UpdateAdminOfficialTokenDetailsResponse = zod.object({
+  "roadmapTitle": zod.string().max(updateAdminOfficialTokenDetailsResponseRoadmapTitleMax),
+  "roadmapFileName": zod.string().max(updateAdminOfficialTokenDetailsResponseRoadmapFileNameMax).nullable(),
+  "roadmapIsActive": zod.boolean(),
+  "roadmapPreviewUrl": zod.string().nullable(),
+  "tokenDetailsHtml": zod.string().max(updateAdminOfficialTokenDetailsResponseTokenDetailsHtmlMax),
+  "tokenDetailsIsActive": zod.boolean(),
+  "airdropDetailsHtml": zod.string().max(updateAdminOfficialTokenDetailsResponseAirdropDetailsHtmlMax),
+  "airdropDetailsIsActive": zod.boolean(),
+  "version": zod.int().min(1),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Save and publish or hide official airdrop information
+ */
+export const updateAdminOfficialAirdropDetailsBodyHtmlMax = 100000;
+
+
+
+
+export const UpdateAdminOfficialAirdropDetailsBody = zod.object({
+  "html": zod.string().max(updateAdminOfficialAirdropDetailsBodyHtmlMax),
+  "isActive": zod.boolean(),
+  "expectedVersion": zod.int().min(1)
+})
+
+export const updateAdminOfficialAirdropDetailsResponseRoadmapTitleMax = 180;
+
+export const updateAdminOfficialAirdropDetailsResponseRoadmapFileNameMax = 180;
+
+export const updateAdminOfficialAirdropDetailsResponseTokenDetailsHtmlMax = 100000;
+
+export const updateAdminOfficialAirdropDetailsResponseAirdropDetailsHtmlMax = 100000;
+
+
+
+
+export const UpdateAdminOfficialAirdropDetailsResponse = zod.object({
+  "roadmapTitle": zod.string().max(updateAdminOfficialAirdropDetailsResponseRoadmapTitleMax),
+  "roadmapFileName": zod.string().max(updateAdminOfficialAirdropDetailsResponseRoadmapFileNameMax).nullable(),
+  "roadmapIsActive": zod.boolean(),
+  "roadmapPreviewUrl": zod.string().nullable(),
+  "tokenDetailsHtml": zod.string().max(updateAdminOfficialAirdropDetailsResponseTokenDetailsHtmlMax),
+  "tokenDetailsIsActive": zod.boolean(),
+  "airdropDetailsHtml": zod.string().max(updateAdminOfficialAirdropDetailsResponseAirdropDetailsHtmlMax),
+  "airdropDetailsIsActive": zod.boolean(),
+  "version": zod.int().min(1),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update roadmap title or publication status
+ */
+export const updateAdminOfficialRoadmapBodyTitleMax = 180;
+
+
+
+
+export const UpdateAdminOfficialRoadmapBody = zod.object({
+  "title": zod.string().max(updateAdminOfficialRoadmapBodyTitleMax),
+  "isActive": zod.boolean(),
+  "expectedVersion": zod.int().min(1)
+})
+
+export const updateAdminOfficialRoadmapResponseRoadmapTitleMax = 180;
+
+export const updateAdminOfficialRoadmapResponseRoadmapFileNameMax = 180;
+
+export const updateAdminOfficialRoadmapResponseTokenDetailsHtmlMax = 100000;
+
+export const updateAdminOfficialRoadmapResponseAirdropDetailsHtmlMax = 100000;
+
+
+
+
+export const UpdateAdminOfficialRoadmapResponse = zod.object({
+  "roadmapTitle": zod.string().max(updateAdminOfficialRoadmapResponseRoadmapTitleMax),
+  "roadmapFileName": zod.string().max(updateAdminOfficialRoadmapResponseRoadmapFileNameMax).nullable(),
+  "roadmapIsActive": zod.boolean(),
+  "roadmapPreviewUrl": zod.string().nullable(),
+  "tokenDetailsHtml": zod.string().max(updateAdminOfficialRoadmapResponseTokenDetailsHtmlMax),
+  "tokenDetailsIsActive": zod.boolean(),
+  "airdropDetailsHtml": zod.string().max(updateAdminOfficialRoadmapResponseAirdropDetailsHtmlMax),
+  "airdropDetailsIsActive": zod.boolean(),
+  "version": zod.int().min(1),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Remove the roadmap PDF and its public listing
+ */
+
+
+
+export const DeleteAdminOfficialRoadmapBody = zod.object({
+  "expectedVersion": zod.int().min(1)
+})
+
+export const deleteAdminOfficialRoadmapResponseRoadmapTitleMax = 180;
+
+export const deleteAdminOfficialRoadmapResponseRoadmapFileNameMax = 180;
+
+export const deleteAdminOfficialRoadmapResponseTokenDetailsHtmlMax = 100000;
+
+export const deleteAdminOfficialRoadmapResponseAirdropDetailsHtmlMax = 100000;
+
+
+
+
+export const DeleteAdminOfficialRoadmapResponse = zod.object({
+  "roadmapTitle": zod.string().max(deleteAdminOfficialRoadmapResponseRoadmapTitleMax),
+  "roadmapFileName": zod.string().max(deleteAdminOfficialRoadmapResponseRoadmapFileNameMax).nullable(),
+  "roadmapIsActive": zod.boolean(),
+  "roadmapPreviewUrl": zod.string().nullable(),
+  "tokenDetailsHtml": zod.string().max(deleteAdminOfficialRoadmapResponseTokenDetailsHtmlMax),
+  "tokenDetailsIsActive": zod.boolean(),
+  "airdropDetailsHtml": zod.string().max(deleteAdminOfficialRoadmapResponseAirdropDetailsHtmlMax),
+  "airdropDetailsIsActive": zod.boolean(),
+  "version": zod.int().min(1),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Create a short-lived private PDF upload URL
+ */
+export const createAdminOfficialRoadmapUploadBodyFileNameMin = 5;
+export const createAdminOfficialRoadmapUploadBodyFileNameMax = 180;
+
+export const createAdminOfficialRoadmapUploadBodySizeMax = 20971520;
+
+
+
+export const CreateAdminOfficialRoadmapUploadBody = zod.object({
+  "fileName": zod.string().min(createAdminOfficialRoadmapUploadBodyFileNameMin).max(createAdminOfficialRoadmapUploadBodyFileNameMax),
+  "contentType": zod.enum(['application/pdf']),
+  "size": zod.int().min(1).max(createAdminOfficialRoadmapUploadBodySizeMax)
+})
+
+export const CreateAdminOfficialRoadmapUploadResponse = zod.object({
+  "uploadId": zod.uuid(),
+  "uploadURL": zod.url(),
+  "expiresAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Verify a PDF upload and attach it to the roadmap
+ */
+export const CompleteAdminOfficialRoadmapUploadParams = zod.object({
+  "uploadId": zod.uuid()
+})
+
+export const completeAdminOfficialRoadmapUploadBodyTitleMax = 180;
+
+
+
+
+export const CompleteAdminOfficialRoadmapUploadBody = zod.object({
+  "title": zod.string().min(1).max(completeAdminOfficialRoadmapUploadBodyTitleMax),
+  "expectedVersion": zod.int().min(1)
+})
+
+export const completeAdminOfficialRoadmapUploadResponseRoadmapTitleMax = 180;
+
+export const completeAdminOfficialRoadmapUploadResponseRoadmapFileNameMax = 180;
+
+export const completeAdminOfficialRoadmapUploadResponseTokenDetailsHtmlMax = 100000;
+
+export const completeAdminOfficialRoadmapUploadResponseAirdropDetailsHtmlMax = 100000;
+
+
+
+
+export const CompleteAdminOfficialRoadmapUploadResponse = zod.object({
+  "roadmapTitle": zod.string().max(completeAdminOfficialRoadmapUploadResponseRoadmapTitleMax),
+  "roadmapFileName": zod.string().max(completeAdminOfficialRoadmapUploadResponseRoadmapFileNameMax).nullable(),
+  "roadmapIsActive": zod.boolean(),
+  "roadmapPreviewUrl": zod.string().nullable(),
+  "tokenDetailsHtml": zod.string().max(completeAdminOfficialRoadmapUploadResponseTokenDetailsHtmlMax),
+  "tokenDetailsIsActive": zod.boolean(),
+  "airdropDetailsHtml": zod.string().max(completeAdminOfficialRoadmapUploadResponseAirdropDetailsHtmlMax),
+  "airdropDetailsIsActive": zod.boolean(),
+  "version": zod.int().min(1),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary View or download the published roadmap PDF
+ */
+export const getPublicOfficialRoadmapPdfQueryDownloadDefault = false;
+
+export const GetPublicOfficialRoadmapPdfQueryParams = zod.object({
+  "download": zod.coerce.boolean().default(getPublicOfficialRoadmapPdfQueryDownloadDefault)
+})
+
+export const GetPublicOfficialRoadmapPdfResponse = zod.unknown()
+
+
+/**
+ * @summary Preview or download the roadmap PDF as Admin
+ */
+export const getAdminOfficialRoadmapPdfQueryDownloadDefault = false;
+
+export const GetAdminOfficialRoadmapPdfQueryParams = zod.object({
+  "download": zod.coerce.boolean().default(getAdminOfficialRoadmapPdfQueryDownloadDefault)
+})
+
+export const GetAdminOfficialRoadmapPdfResponse = zod.unknown()
+
+
+/**
  * @summary Calendar start and end events from approved campaign snapshots
  */
 export const listCalendarEventsQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
@@ -8340,6 +8637,1123 @@ export const ReorderAdminFaqsResponse = zod.object({
   "version": zod.int().min(1)
 }))
 })
+
+
+/**
+ * @summary Read the published safety guide only
+ */
+export const getPublicSafetyGuideResponseTitleMax = 180;
+
+export const getPublicSafetyGuideResponseMetaDescriptionMax = 320;
+
+export const getPublicSafetyGuideResponseSectionsItemHeadingMax = 180;
+
+export const getPublicSafetyGuideResponseSectionsItemBodyMax = 24000;
+
+export const getPublicSafetyGuideResponseSectionsItemIconKeyMax = 60;
+
+export const getPublicSafetyGuideResponseSectionsItemIconUrlMax = 4096;
+
+export const getPublicSafetyGuideResponseSectionsItemImageUrlMax = 4096;
+
+export const getPublicSafetyGuideResponseSectionsItemImageAltMax = 300;
+
+export const getPublicSafetyGuideResponseSectionsItemSortOrderMin = 0;
+
+
+export const getPublicSafetyGuideResponseWarningsItemTitleMax = 180;
+
+export const getPublicSafetyGuideResponseWarningsItemBodyMax = 3000;
+
+export const getPublicSafetyGuideResponseWarningsItemSortOrderMin = 0;
+
+
+export const getPublicSafetyGuideResponseFaqsItemQuestionMax = 300;
+
+export const getPublicSafetyGuideResponseFaqsItemAnswerMax = 6000;
+
+export const getPublicSafetyGuideResponseFaqsItemCategoryMax = 80;
+
+export const getPublicSafetyGuideResponseFaqsItemSortOrderMin = 0;
+
+
+
+
+export const GetPublicSafetyGuideResponse = zod.object({
+  "title": zod.string().min(1).max(getPublicSafetyGuideResponseTitleMax),
+  "metaDescription": zod.string().min(1).max(getPublicSafetyGuideResponseMetaDescriptionMax),
+  "isPublished": zod.literal(true),
+  "sections": zod.array(zod.object({
+  "id": zod.uuid(),
+  "heading": zod.string().min(1).max(getPublicSafetyGuideResponseSectionsItemHeadingMax),
+  "body": zod.string().min(1).max(getPublicSafetyGuideResponseSectionsItemBodyMax),
+  "iconKey": zod.string().max(getPublicSafetyGuideResponseSectionsItemIconKeyMax).nullable(),
+  "iconUrl": zod.url().max(getPublicSafetyGuideResponseSectionsItemIconUrlMax).nullable(),
+  "imageUrl": zod.url().max(getPublicSafetyGuideResponseSectionsItemImageUrlMax).nullable(),
+  "imageAlt": zod.string().max(getPublicSafetyGuideResponseSectionsItemImageAltMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(getPublicSafetyGuideResponseSectionsItemSortOrderMin),
+  "version": zod.int().min(1)
+})),
+  "warnings": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(getPublicSafetyGuideResponseWarningsItemTitleMax),
+  "body": zod.string().min(1).max(getPublicSafetyGuideResponseWarningsItemBodyMax),
+  "severity": zod.enum(['critical', 'warning', 'info']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(getPublicSafetyGuideResponseWarningsItemSortOrderMin),
+  "version": zod.int().min(1)
+})),
+  "faqs": zod.array(zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(getPublicSafetyGuideResponseFaqsItemQuestionMax),
+  "answer": zod.string().min(1).max(getPublicSafetyGuideResponseFaqsItemAnswerMax),
+  "category": zod.string().min(1).max(getPublicSafetyGuideResponseFaqsItemCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(getPublicSafetyGuideResponseFaqsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Read editable guide draft for Admin management or private preview
+ */
+export const getAdminSafetyGuideDraftResponseTitleMax = 180;
+
+export const getAdminSafetyGuideDraftResponseMetaDescriptionMax = 320;
+
+
+export const getAdminSafetyGuideDraftResponseSectionsItemOneHeadingMax = 180;
+
+export const getAdminSafetyGuideDraftResponseSectionsItemOneBodyMax = 24000;
+
+export const getAdminSafetyGuideDraftResponseSectionsItemOneIconKeyMax = 60;
+
+export const getAdminSafetyGuideDraftResponseSectionsItemOneIconUrlMax = 4096;
+
+export const getAdminSafetyGuideDraftResponseSectionsItemOneImageUrlMax = 4096;
+
+export const getAdminSafetyGuideDraftResponseSectionsItemOneImageAltMax = 300;
+
+export const getAdminSafetyGuideDraftResponseSectionsItemOneSortOrderMin = 0;
+
+
+export const getAdminSafetyGuideDraftResponseSectionsItemTwoIconPathMax = 2048;
+
+export const getAdminSafetyGuideDraftResponseSectionsItemTwoImagePathMax = 2048;
+
+export const getAdminSafetyGuideDraftResponseWarningsItemTitleMax = 180;
+
+export const getAdminSafetyGuideDraftResponseWarningsItemBodyMax = 3000;
+
+export const getAdminSafetyGuideDraftResponseWarningsItemSortOrderMin = 0;
+
+
+export const getAdminSafetyGuideDraftResponseFaqsItemQuestionMax = 300;
+
+export const getAdminSafetyGuideDraftResponseFaqsItemAnswerMax = 6000;
+
+export const getAdminSafetyGuideDraftResponseFaqsItemCategoryMax = 80;
+
+export const getAdminSafetyGuideDraftResponseFaqsItemSortOrderMin = 0;
+
+
+
+
+export const GetAdminSafetyGuideDraftResponse = zod.object({
+  "title": zod.string().min(1).max(getAdminSafetyGuideDraftResponseTitleMax),
+  "metaDescription": zod.string().min(1).max(getAdminSafetyGuideDraftResponseMetaDescriptionMax),
+  "draftVersion": zod.int().min(1),
+  "isPublished": zod.boolean(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "sections": zod.array(zod.object({
+  "id": zod.uuid(),
+  "heading": zod.string().min(1).max(getAdminSafetyGuideDraftResponseSectionsItemOneHeadingMax),
+  "body": zod.string().min(1).max(getAdminSafetyGuideDraftResponseSectionsItemOneBodyMax),
+  "iconKey": zod.string().max(getAdminSafetyGuideDraftResponseSectionsItemOneIconKeyMax).nullable(),
+  "iconUrl": zod.url().max(getAdminSafetyGuideDraftResponseSectionsItemOneIconUrlMax).nullable(),
+  "imageUrl": zod.url().max(getAdminSafetyGuideDraftResponseSectionsItemOneImageUrlMax).nullable(),
+  "imageAlt": zod.string().max(getAdminSafetyGuideDraftResponseSectionsItemOneImageAltMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(getAdminSafetyGuideDraftResponseSectionsItemOneSortOrderMin),
+  "version": zod.int().min(1)
+}).and(zod.object({
+  "iconPath": zod.string().max(getAdminSafetyGuideDraftResponseSectionsItemTwoIconPathMax).nullable(),
+  "imagePath": zod.string().max(getAdminSafetyGuideDraftResponseSectionsItemTwoImagePathMax).nullable()
+}))),
+  "warnings": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(getAdminSafetyGuideDraftResponseWarningsItemTitleMax),
+  "body": zod.string().min(1).max(getAdminSafetyGuideDraftResponseWarningsItemBodyMax),
+  "severity": zod.enum(['critical', 'warning', 'info']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(getAdminSafetyGuideDraftResponseWarningsItemSortOrderMin),
+  "version": zod.int().min(1)
+})),
+  "faqs": zod.array(zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(getAdminSafetyGuideDraftResponseFaqsItemQuestionMax),
+  "answer": zod.string().min(1).max(getAdminSafetyGuideDraftResponseFaqsItemAnswerMax),
+  "category": zod.string().min(1).max(getAdminSafetyGuideDraftResponseFaqsItemCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(getAdminSafetyGuideDraftResponseFaqsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Update draft title and search description
+ */
+export const updateAdminSafetyGuideMetadataBodyTitleMax = 180;
+
+export const updateAdminSafetyGuideMetadataBodyMetaDescriptionMax = 320;
+
+
+
+
+export const UpdateAdminSafetyGuideMetadataBody = zod.object({
+  "title": zod.string().min(1).max(updateAdminSafetyGuideMetadataBodyTitleMax),
+  "metaDescription": zod.string().min(1).max(updateAdminSafetyGuideMetadataBodyMetaDescriptionMax),
+  "expectedVersion": zod.int().min(1)
+})
+
+export const updateAdminSafetyGuideMetadataResponseTitleMax = 180;
+
+export const updateAdminSafetyGuideMetadataResponseMetaDescriptionMax = 320;
+
+
+export const updateAdminSafetyGuideMetadataResponseSectionsItemOneHeadingMax = 180;
+
+export const updateAdminSafetyGuideMetadataResponseSectionsItemOneBodyMax = 24000;
+
+export const updateAdminSafetyGuideMetadataResponseSectionsItemOneIconKeyMax = 60;
+
+export const updateAdminSafetyGuideMetadataResponseSectionsItemOneIconUrlMax = 4096;
+
+export const updateAdminSafetyGuideMetadataResponseSectionsItemOneImageUrlMax = 4096;
+
+export const updateAdminSafetyGuideMetadataResponseSectionsItemOneImageAltMax = 300;
+
+export const updateAdminSafetyGuideMetadataResponseSectionsItemOneSortOrderMin = 0;
+
+
+export const updateAdminSafetyGuideMetadataResponseSectionsItemTwoIconPathMax = 2048;
+
+export const updateAdminSafetyGuideMetadataResponseSectionsItemTwoImagePathMax = 2048;
+
+export const updateAdminSafetyGuideMetadataResponseWarningsItemTitleMax = 180;
+
+export const updateAdminSafetyGuideMetadataResponseWarningsItemBodyMax = 3000;
+
+export const updateAdminSafetyGuideMetadataResponseWarningsItemSortOrderMin = 0;
+
+
+export const updateAdminSafetyGuideMetadataResponseFaqsItemQuestionMax = 300;
+
+export const updateAdminSafetyGuideMetadataResponseFaqsItemAnswerMax = 6000;
+
+export const updateAdminSafetyGuideMetadataResponseFaqsItemCategoryMax = 80;
+
+export const updateAdminSafetyGuideMetadataResponseFaqsItemSortOrderMin = 0;
+
+
+
+
+export const UpdateAdminSafetyGuideMetadataResponse = zod.object({
+  "title": zod.string().min(1).max(updateAdminSafetyGuideMetadataResponseTitleMax),
+  "metaDescription": zod.string().min(1).max(updateAdminSafetyGuideMetadataResponseMetaDescriptionMax),
+  "draftVersion": zod.int().min(1),
+  "isPublished": zod.boolean(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "sections": zod.array(zod.object({
+  "id": zod.uuid(),
+  "heading": zod.string().min(1).max(updateAdminSafetyGuideMetadataResponseSectionsItemOneHeadingMax),
+  "body": zod.string().min(1).max(updateAdminSafetyGuideMetadataResponseSectionsItemOneBodyMax),
+  "iconKey": zod.string().max(updateAdminSafetyGuideMetadataResponseSectionsItemOneIconKeyMax).nullable(),
+  "iconUrl": zod.url().max(updateAdminSafetyGuideMetadataResponseSectionsItemOneIconUrlMax).nullable(),
+  "imageUrl": zod.url().max(updateAdminSafetyGuideMetadataResponseSectionsItemOneImageUrlMax).nullable(),
+  "imageAlt": zod.string().max(updateAdminSafetyGuideMetadataResponseSectionsItemOneImageAltMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminSafetyGuideMetadataResponseSectionsItemOneSortOrderMin),
+  "version": zod.int().min(1)
+}).and(zod.object({
+  "iconPath": zod.string().max(updateAdminSafetyGuideMetadataResponseSectionsItemTwoIconPathMax).nullable(),
+  "imagePath": zod.string().max(updateAdminSafetyGuideMetadataResponseSectionsItemTwoImagePathMax).nullable()
+}))),
+  "warnings": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(updateAdminSafetyGuideMetadataResponseWarningsItemTitleMax),
+  "body": zod.string().min(1).max(updateAdminSafetyGuideMetadataResponseWarningsItemBodyMax),
+  "severity": zod.enum(['critical', 'warning', 'info']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminSafetyGuideMetadataResponseWarningsItemSortOrderMin),
+  "version": zod.int().min(1)
+})),
+  "faqs": zod.array(zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(updateAdminSafetyGuideMetadataResponseFaqsItemQuestionMax),
+  "answer": zod.string().min(1).max(updateAdminSafetyGuideMetadataResponseFaqsItemAnswerMax),
+  "category": zod.string().min(1).max(updateAdminSafetyGuideMetadataResponseFaqsItemCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminSafetyGuideMetadataResponseFaqsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Add a section to the guide draft
+ */
+export const createAdminSafetyGuideSectionBodyHeadingMax = 180;
+
+export const createAdminSafetyGuideSectionBodyBodyMax = 24000;
+
+export const createAdminSafetyGuideSectionBodyIconKeyMax = 60;
+
+export const createAdminSafetyGuideSectionBodyIconPathMax = 2048;
+
+export const createAdminSafetyGuideSectionBodyImagePathMax = 2048;
+
+export const createAdminSafetyGuideSectionBodyImageAltMax = 300;
+
+export const createAdminSafetyGuideSectionBodySortOrderMin = 0;
+
+
+
+export const CreateAdminSafetyGuideSectionBody = zod.object({
+  "heading": zod.string().min(1).max(createAdminSafetyGuideSectionBodyHeadingMax),
+  "body": zod.string().min(1).max(createAdminSafetyGuideSectionBodyBodyMax),
+  "iconKey": zod.string().max(createAdminSafetyGuideSectionBodyIconKeyMax).nullable(),
+  "iconPath": zod.string().max(createAdminSafetyGuideSectionBodyIconPathMax).nullable(),
+  "imagePath": zod.string().max(createAdminSafetyGuideSectionBodyImagePathMax).nullable(),
+  "imageAlt": zod.string().max(createAdminSafetyGuideSectionBodyImageAltMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(createAdminSafetyGuideSectionBodySortOrderMin)
+})
+
+export const createAdminSafetyGuideSectionResponseHeadingMax = 180;
+
+export const createAdminSafetyGuideSectionResponseBodyMax = 24000;
+
+export const createAdminSafetyGuideSectionResponseIconKeyMax = 60;
+
+export const createAdminSafetyGuideSectionResponseIconUrlMax = 4096;
+
+export const createAdminSafetyGuideSectionResponseImageUrlMax = 4096;
+
+export const createAdminSafetyGuideSectionResponseImageAltMax = 300;
+
+export const createAdminSafetyGuideSectionResponseSortOrderMin = 0;
+
+
+
+
+export const CreateAdminSafetyGuideSectionResponse = zod.object({
+  "id": zod.uuid(),
+  "heading": zod.string().min(1).max(createAdminSafetyGuideSectionResponseHeadingMax),
+  "body": zod.string().min(1).max(createAdminSafetyGuideSectionResponseBodyMax),
+  "iconKey": zod.string().max(createAdminSafetyGuideSectionResponseIconKeyMax).nullable(),
+  "iconUrl": zod.url().max(createAdminSafetyGuideSectionResponseIconUrlMax).nullable(),
+  "imageUrl": zod.url().max(createAdminSafetyGuideSectionResponseImageUrlMax).nullable(),
+  "imageAlt": zod.string().max(createAdminSafetyGuideSectionResponseImageAltMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(createAdminSafetyGuideSectionResponseSortOrderMin),
+  "version": zod.int().min(1)
+})
+
+
+/**
+ * @summary Save the complete guide-section order
+ */
+export const reorderAdminSafetyGuideSectionsBodyItemsItemSortOrderMin = 0;
+
+
+export const reorderAdminSafetyGuideSectionsBodyItemsMax = 100;
+
+
+
+export const ReorderAdminSafetyGuideSectionsBody = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "sortOrder": zod.int().min(reorderAdminSafetyGuideSectionsBodyItemsItemSortOrderMin),
+  "expectedVersion": zod.int().min(1)
+})).max(reorderAdminSafetyGuideSectionsBodyItemsMax)
+})
+
+export const reorderAdminSafetyGuideSectionsResponseItemsItemOneHeadingMax = 180;
+
+export const reorderAdminSafetyGuideSectionsResponseItemsItemOneBodyMax = 24000;
+
+export const reorderAdminSafetyGuideSectionsResponseItemsItemOneIconKeyMax = 60;
+
+export const reorderAdminSafetyGuideSectionsResponseItemsItemOneIconUrlMax = 4096;
+
+export const reorderAdminSafetyGuideSectionsResponseItemsItemOneImageUrlMax = 4096;
+
+export const reorderAdminSafetyGuideSectionsResponseItemsItemOneImageAltMax = 300;
+
+export const reorderAdminSafetyGuideSectionsResponseItemsItemOneSortOrderMin = 0;
+
+
+export const reorderAdminSafetyGuideSectionsResponseItemsItemTwoIconPathMax = 2048;
+
+export const reorderAdminSafetyGuideSectionsResponseItemsItemTwoImagePathMax = 2048;
+
+
+
+export const ReorderAdminSafetyGuideSectionsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "heading": zod.string().min(1).max(reorderAdminSafetyGuideSectionsResponseItemsItemOneHeadingMax),
+  "body": zod.string().min(1).max(reorderAdminSafetyGuideSectionsResponseItemsItemOneBodyMax),
+  "iconKey": zod.string().max(reorderAdminSafetyGuideSectionsResponseItemsItemOneIconKeyMax).nullable(),
+  "iconUrl": zod.url().max(reorderAdminSafetyGuideSectionsResponseItemsItemOneIconUrlMax).nullable(),
+  "imageUrl": zod.url().max(reorderAdminSafetyGuideSectionsResponseItemsItemOneImageUrlMax).nullable(),
+  "imageAlt": zod.string().max(reorderAdminSafetyGuideSectionsResponseItemsItemOneImageAltMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(reorderAdminSafetyGuideSectionsResponseItemsItemOneSortOrderMin),
+  "version": zod.int().min(1)
+}).and(zod.object({
+  "iconPath": zod.string().max(reorderAdminSafetyGuideSectionsResponseItemsItemTwoIconPathMax).nullable(),
+  "imagePath": zod.string().max(reorderAdminSafetyGuideSectionsResponseItemsItemTwoImagePathMax).nullable()
+})))
+})
+
+
+/**
+ * @summary Edit a draft guide section
+ */
+export const UpdateAdminSafetyGuideSectionParams = zod.object({
+  "sectionId": zod.uuid()
+})
+
+export const updateAdminSafetyGuideSectionBodyOneHeadingMax = 180;
+
+export const updateAdminSafetyGuideSectionBodyOneBodyMax = 24000;
+
+export const updateAdminSafetyGuideSectionBodyOneIconKeyMax = 60;
+
+export const updateAdminSafetyGuideSectionBodyOneIconPathMax = 2048;
+
+export const updateAdminSafetyGuideSectionBodyOneImagePathMax = 2048;
+
+export const updateAdminSafetyGuideSectionBodyOneImageAltMax = 300;
+
+export const updateAdminSafetyGuideSectionBodyOneSortOrderMin = 0;
+
+
+
+
+export const UpdateAdminSafetyGuideSectionBody = zod.object({
+  "heading": zod.string().min(1).max(updateAdminSafetyGuideSectionBodyOneHeadingMax),
+  "body": zod.string().min(1).max(updateAdminSafetyGuideSectionBodyOneBodyMax),
+  "iconKey": zod.string().max(updateAdminSafetyGuideSectionBodyOneIconKeyMax).nullable(),
+  "iconPath": zod.string().max(updateAdminSafetyGuideSectionBodyOneIconPathMax).nullable(),
+  "imagePath": zod.string().max(updateAdminSafetyGuideSectionBodyOneImagePathMax).nullable(),
+  "imageAlt": zod.string().max(updateAdminSafetyGuideSectionBodyOneImageAltMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminSafetyGuideSectionBodyOneSortOrderMin)
+}).and(zod.object({
+  "expectedVersion": zod.int().min(1)
+}))
+
+export const updateAdminSafetyGuideSectionResponseHeadingMax = 180;
+
+export const updateAdminSafetyGuideSectionResponseBodyMax = 24000;
+
+export const updateAdminSafetyGuideSectionResponseIconKeyMax = 60;
+
+export const updateAdminSafetyGuideSectionResponseIconUrlMax = 4096;
+
+export const updateAdminSafetyGuideSectionResponseImageUrlMax = 4096;
+
+export const updateAdminSafetyGuideSectionResponseImageAltMax = 300;
+
+export const updateAdminSafetyGuideSectionResponseSortOrderMin = 0;
+
+
+
+
+export const UpdateAdminSafetyGuideSectionResponse = zod.object({
+  "id": zod.uuid(),
+  "heading": zod.string().min(1).max(updateAdminSafetyGuideSectionResponseHeadingMax),
+  "body": zod.string().min(1).max(updateAdminSafetyGuideSectionResponseBodyMax),
+  "iconKey": zod.string().max(updateAdminSafetyGuideSectionResponseIconKeyMax).nullable(),
+  "iconUrl": zod.url().max(updateAdminSafetyGuideSectionResponseIconUrlMax).nullable(),
+  "imageUrl": zod.url().max(updateAdminSafetyGuideSectionResponseImageUrlMax).nullable(),
+  "imageAlt": zod.string().max(updateAdminSafetyGuideSectionResponseImageAltMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminSafetyGuideSectionResponseSortOrderMin),
+  "version": zod.int().min(1)
+})
+
+
+/**
+ * @summary Remove a section from the draft
+ */
+export const DeleteAdminSafetyGuideSectionParams = zod.object({
+  "sectionId": zod.uuid()
+})
+
+export const DeleteAdminSafetyGuideSectionResponse = zod.object({
+  "deleted": zod.boolean()
+})
+
+
+/**
+ * @summary Add a warning to the guide draft
+ */
+export const createAdminSafetyGuideWarningBodyTitleMax = 180;
+
+export const createAdminSafetyGuideWarningBodyBodyMax = 3000;
+
+export const createAdminSafetyGuideWarningBodySortOrderMin = 0;
+
+
+
+export const CreateAdminSafetyGuideWarningBody = zod.object({
+  "title": zod.string().min(1).max(createAdminSafetyGuideWarningBodyTitleMax),
+  "body": zod.string().min(1).max(createAdminSafetyGuideWarningBodyBodyMax),
+  "severity": zod.enum(['critical', 'warning', 'info']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(createAdminSafetyGuideWarningBodySortOrderMin)
+})
+
+export const createAdminSafetyGuideWarningResponseTitleMax = 180;
+
+export const createAdminSafetyGuideWarningResponseBodyMax = 3000;
+
+export const createAdminSafetyGuideWarningResponseSortOrderMin = 0;
+
+
+
+
+export const CreateAdminSafetyGuideWarningResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(createAdminSafetyGuideWarningResponseTitleMax),
+  "body": zod.string().min(1).max(createAdminSafetyGuideWarningResponseBodyMax),
+  "severity": zod.enum(['critical', 'warning', 'info']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(createAdminSafetyGuideWarningResponseSortOrderMin),
+  "version": zod.int().min(1)
+})
+
+
+/**
+ * @summary Save the complete warning order
+ */
+export const reorderAdminSafetyGuideWarningsBodyItemsItemSortOrderMin = 0;
+
+
+export const reorderAdminSafetyGuideWarningsBodyItemsMax = 100;
+
+
+
+export const ReorderAdminSafetyGuideWarningsBody = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "sortOrder": zod.int().min(reorderAdminSafetyGuideWarningsBodyItemsItemSortOrderMin),
+  "expectedVersion": zod.int().min(1)
+})).max(reorderAdminSafetyGuideWarningsBodyItemsMax)
+})
+
+export const reorderAdminSafetyGuideWarningsResponseItemsItemTitleMax = 180;
+
+export const reorderAdminSafetyGuideWarningsResponseItemsItemBodyMax = 3000;
+
+export const reorderAdminSafetyGuideWarningsResponseItemsItemSortOrderMin = 0;
+
+
+
+
+export const ReorderAdminSafetyGuideWarningsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(reorderAdminSafetyGuideWarningsResponseItemsItemTitleMax),
+  "body": zod.string().min(1).max(reorderAdminSafetyGuideWarningsResponseItemsItemBodyMax),
+  "severity": zod.enum(['critical', 'warning', 'info']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(reorderAdminSafetyGuideWarningsResponseItemsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Edit a draft warning
+ */
+export const UpdateAdminSafetyGuideWarningParams = zod.object({
+  "warningId": zod.uuid()
+})
+
+export const updateAdminSafetyGuideWarningBodyOneTitleMax = 180;
+
+export const updateAdminSafetyGuideWarningBodyOneBodyMax = 3000;
+
+export const updateAdminSafetyGuideWarningBodyOneSortOrderMin = 0;
+
+
+
+
+export const UpdateAdminSafetyGuideWarningBody = zod.object({
+  "title": zod.string().min(1).max(updateAdminSafetyGuideWarningBodyOneTitleMax),
+  "body": zod.string().min(1).max(updateAdminSafetyGuideWarningBodyOneBodyMax),
+  "severity": zod.enum(['critical', 'warning', 'info']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminSafetyGuideWarningBodyOneSortOrderMin)
+}).and(zod.object({
+  "expectedVersion": zod.int().min(1)
+}))
+
+export const updateAdminSafetyGuideWarningResponseTitleMax = 180;
+
+export const updateAdminSafetyGuideWarningResponseBodyMax = 3000;
+
+export const updateAdminSafetyGuideWarningResponseSortOrderMin = 0;
+
+
+
+
+export const UpdateAdminSafetyGuideWarningResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(updateAdminSafetyGuideWarningResponseTitleMax),
+  "body": zod.string().min(1).max(updateAdminSafetyGuideWarningResponseBodyMax),
+  "severity": zod.enum(['critical', 'warning', 'info']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminSafetyGuideWarningResponseSortOrderMin),
+  "version": zod.int().min(1)
+})
+
+
+/**
+ * @summary Remove a warning from the draft
+ */
+export const DeleteAdminSafetyGuideWarningParams = zod.object({
+  "warningId": zod.uuid()
+})
+
+export const DeleteAdminSafetyGuideWarningResponse = zod.object({
+  "deleted": zod.boolean()
+})
+
+
+/**
+ * @summary Select and order shared FAQ records for the safety page
+ */
+export const setAdminSafetyGuideFaqsBodyItemsItemSortOrderMin = 0;
+
+export const setAdminSafetyGuideFaqsBodyItemsMax = 50;
+
+
+
+export const SetAdminSafetyGuideFaqsBody = zod.object({
+  "items": zod.array(zod.object({
+  "faqId": zod.uuid(),
+  "sortOrder": zod.int().min(setAdminSafetyGuideFaqsBodyItemsItemSortOrderMin)
+})).max(setAdminSafetyGuideFaqsBodyItemsMax)
+})
+
+export const setAdminSafetyGuideFaqsResponseItemsItemQuestionMax = 300;
+
+export const setAdminSafetyGuideFaqsResponseItemsItemAnswerMax = 6000;
+
+export const setAdminSafetyGuideFaqsResponseItemsItemCategoryMax = 80;
+
+export const setAdminSafetyGuideFaqsResponseItemsItemSortOrderMin = 0;
+
+
+
+
+export const SetAdminSafetyGuideFaqsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(setAdminSafetyGuideFaqsResponseItemsItemQuestionMax),
+  "answer": zod.string().min(1).max(setAdminSafetyGuideFaqsResponseItemsItemAnswerMax),
+  "category": zod.string().min(1).max(setAdminSafetyGuideFaqsResponseItemsItemCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(setAdminSafetyGuideFaqsResponseItemsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Request a signed upload for a guide image or icon
+ */
+export const requestAdminSafetyGuideMediaUploadBodyNameMax = 200;
+
+export const requestAdminSafetyGuideMediaUploadBodySizeMax = 5242880;
+
+
+
+export const RequestAdminSafetyGuideMediaUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestAdminSafetyGuideMediaUploadBodyNameMax),
+  "contentType": zod.enum(['image/png', 'image/jpeg', 'image/webp']),
+  "size": zod.int().min(1).max(requestAdminSafetyGuideMediaUploadBodySizeMax)
+})
+
+export const requestAdminSafetyGuideMediaUploadResponseUploadURLMax = 4096;
+
+export const requestAdminSafetyGuideMediaUploadResponseObjectPathMax = 2048;
+
+
+
+export const RequestAdminSafetyGuideMediaUploadResponse = zod.object({
+  "uploadURL": zod.url().max(requestAdminSafetyGuideMediaUploadResponseUploadURLMax),
+  "objectPath": zod.string().min(1).max(requestAdminSafetyGuideMediaUploadResponseObjectPathMax)
+})
+
+
+/**
+ * @summary Publish the current complete guide draft
+ */
+
+
+
+export const PublishAdminSafetyGuideBody = zod.object({
+  "expectedVersion": zod.int().min(1)
+})
+
+export const publishAdminSafetyGuideResponseTitleMax = 180;
+
+export const publishAdminSafetyGuideResponseMetaDescriptionMax = 320;
+
+
+export const publishAdminSafetyGuideResponseSectionsItemOneHeadingMax = 180;
+
+export const publishAdminSafetyGuideResponseSectionsItemOneBodyMax = 24000;
+
+export const publishAdminSafetyGuideResponseSectionsItemOneIconKeyMax = 60;
+
+export const publishAdminSafetyGuideResponseSectionsItemOneIconUrlMax = 4096;
+
+export const publishAdminSafetyGuideResponseSectionsItemOneImageUrlMax = 4096;
+
+export const publishAdminSafetyGuideResponseSectionsItemOneImageAltMax = 300;
+
+export const publishAdminSafetyGuideResponseSectionsItemOneSortOrderMin = 0;
+
+
+export const publishAdminSafetyGuideResponseSectionsItemTwoIconPathMax = 2048;
+
+export const publishAdminSafetyGuideResponseSectionsItemTwoImagePathMax = 2048;
+
+export const publishAdminSafetyGuideResponseWarningsItemTitleMax = 180;
+
+export const publishAdminSafetyGuideResponseWarningsItemBodyMax = 3000;
+
+export const publishAdminSafetyGuideResponseWarningsItemSortOrderMin = 0;
+
+
+export const publishAdminSafetyGuideResponseFaqsItemQuestionMax = 300;
+
+export const publishAdminSafetyGuideResponseFaqsItemAnswerMax = 6000;
+
+export const publishAdminSafetyGuideResponseFaqsItemCategoryMax = 80;
+
+export const publishAdminSafetyGuideResponseFaqsItemSortOrderMin = 0;
+
+
+
+
+export const PublishAdminSafetyGuideResponse = zod.object({
+  "title": zod.string().min(1).max(publishAdminSafetyGuideResponseTitleMax),
+  "metaDescription": zod.string().min(1).max(publishAdminSafetyGuideResponseMetaDescriptionMax),
+  "draftVersion": zod.int().min(1),
+  "isPublished": zod.boolean(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "sections": zod.array(zod.object({
+  "id": zod.uuid(),
+  "heading": zod.string().min(1).max(publishAdminSafetyGuideResponseSectionsItemOneHeadingMax),
+  "body": zod.string().min(1).max(publishAdminSafetyGuideResponseSectionsItemOneBodyMax),
+  "iconKey": zod.string().max(publishAdminSafetyGuideResponseSectionsItemOneIconKeyMax).nullable(),
+  "iconUrl": zod.url().max(publishAdminSafetyGuideResponseSectionsItemOneIconUrlMax).nullable(),
+  "imageUrl": zod.url().max(publishAdminSafetyGuideResponseSectionsItemOneImageUrlMax).nullable(),
+  "imageAlt": zod.string().max(publishAdminSafetyGuideResponseSectionsItemOneImageAltMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(publishAdminSafetyGuideResponseSectionsItemOneSortOrderMin),
+  "version": zod.int().min(1)
+}).and(zod.object({
+  "iconPath": zod.string().max(publishAdminSafetyGuideResponseSectionsItemTwoIconPathMax).nullable(),
+  "imagePath": zod.string().max(publishAdminSafetyGuideResponseSectionsItemTwoImagePathMax).nullable()
+}))),
+  "warnings": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(publishAdminSafetyGuideResponseWarningsItemTitleMax),
+  "body": zod.string().min(1).max(publishAdminSafetyGuideResponseWarningsItemBodyMax),
+  "severity": zod.enum(['critical', 'warning', 'info']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(publishAdminSafetyGuideResponseWarningsItemSortOrderMin),
+  "version": zod.int().min(1)
+})),
+  "faqs": zod.array(zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(publishAdminSafetyGuideResponseFaqsItemQuestionMax),
+  "answer": zod.string().min(1).max(publishAdminSafetyGuideResponseFaqsItemAnswerMax),
+  "category": zod.string().min(1).max(publishAdminSafetyGuideResponseFaqsItemCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(publishAdminSafetyGuideResponseFaqsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Hide the public safety guide without deleting its content
+ */
+
+
+
+export const UnpublishAdminSafetyGuideBody = zod.object({
+  "expectedVersion": zod.int().min(1)
+})
+
+export const unpublishAdminSafetyGuideResponseTitleMax = 180;
+
+export const unpublishAdminSafetyGuideResponseMetaDescriptionMax = 320;
+
+
+export const unpublishAdminSafetyGuideResponseSectionsItemOneHeadingMax = 180;
+
+export const unpublishAdminSafetyGuideResponseSectionsItemOneBodyMax = 24000;
+
+export const unpublishAdminSafetyGuideResponseSectionsItemOneIconKeyMax = 60;
+
+export const unpublishAdminSafetyGuideResponseSectionsItemOneIconUrlMax = 4096;
+
+export const unpublishAdminSafetyGuideResponseSectionsItemOneImageUrlMax = 4096;
+
+export const unpublishAdminSafetyGuideResponseSectionsItemOneImageAltMax = 300;
+
+export const unpublishAdminSafetyGuideResponseSectionsItemOneSortOrderMin = 0;
+
+
+export const unpublishAdminSafetyGuideResponseSectionsItemTwoIconPathMax = 2048;
+
+export const unpublishAdminSafetyGuideResponseSectionsItemTwoImagePathMax = 2048;
+
+export const unpublishAdminSafetyGuideResponseWarningsItemTitleMax = 180;
+
+export const unpublishAdminSafetyGuideResponseWarningsItemBodyMax = 3000;
+
+export const unpublishAdminSafetyGuideResponseWarningsItemSortOrderMin = 0;
+
+
+export const unpublishAdminSafetyGuideResponseFaqsItemQuestionMax = 300;
+
+export const unpublishAdminSafetyGuideResponseFaqsItemAnswerMax = 6000;
+
+export const unpublishAdminSafetyGuideResponseFaqsItemCategoryMax = 80;
+
+export const unpublishAdminSafetyGuideResponseFaqsItemSortOrderMin = 0;
+
+
+
+
+export const UnpublishAdminSafetyGuideResponse = zod.object({
+  "title": zod.string().min(1).max(unpublishAdminSafetyGuideResponseTitleMax),
+  "metaDescription": zod.string().min(1).max(unpublishAdminSafetyGuideResponseMetaDescriptionMax),
+  "draftVersion": zod.int().min(1),
+  "isPublished": zod.boolean(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "sections": zod.array(zod.object({
+  "id": zod.uuid(),
+  "heading": zod.string().min(1).max(unpublishAdminSafetyGuideResponseSectionsItemOneHeadingMax),
+  "body": zod.string().min(1).max(unpublishAdminSafetyGuideResponseSectionsItemOneBodyMax),
+  "iconKey": zod.string().max(unpublishAdminSafetyGuideResponseSectionsItemOneIconKeyMax).nullable(),
+  "iconUrl": zod.url().max(unpublishAdminSafetyGuideResponseSectionsItemOneIconUrlMax).nullable(),
+  "imageUrl": zod.url().max(unpublishAdminSafetyGuideResponseSectionsItemOneImageUrlMax).nullable(),
+  "imageAlt": zod.string().max(unpublishAdminSafetyGuideResponseSectionsItemOneImageAltMax).nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(unpublishAdminSafetyGuideResponseSectionsItemOneSortOrderMin),
+  "version": zod.int().min(1)
+}).and(zod.object({
+  "iconPath": zod.string().max(unpublishAdminSafetyGuideResponseSectionsItemTwoIconPathMax).nullable(),
+  "imagePath": zod.string().max(unpublishAdminSafetyGuideResponseSectionsItemTwoImagePathMax).nullable()
+}))),
+  "warnings": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(unpublishAdminSafetyGuideResponseWarningsItemTitleMax),
+  "body": zod.string().min(1).max(unpublishAdminSafetyGuideResponseWarningsItemBodyMax),
+  "severity": zod.enum(['critical', 'warning', 'info']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(unpublishAdminSafetyGuideResponseWarningsItemSortOrderMin),
+  "version": zod.int().min(1)
+})),
+  "faqs": zod.array(zod.object({
+  "id": zod.uuid(),
+  "question": zod.string().min(1).max(unpublishAdminSafetyGuideResponseFaqsItemQuestionMax),
+  "answer": zod.string().min(1).max(unpublishAdminSafetyGuideResponseFaqsItemAnswerMax),
+  "category": zod.string().min(1).max(unpublishAdminSafetyGuideResponseFaqsItemCategoryMax),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(unpublishAdminSafetyGuideResponseFaqsItemSortOrderMin),
+  "version": zod.int().min(1)
+}))
+})
+
+
+/**
+ * @summary Request a private evidence upload for a signed-in user
+ */
+export const requestSafetyReportEvidenceUploadBodyNameMax = 200;
+
+export const requestSafetyReportEvidenceUploadBodySizeMax = 5242880;
+
+
+
+export const RequestSafetyReportEvidenceUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestSafetyReportEvidenceUploadBodyNameMax),
+  "contentType": zod.enum(['image/png', 'image/jpeg', 'image/webp']),
+  "size": zod.int().min(1).max(requestSafetyReportEvidenceUploadBodySizeMax)
+})
+
+export const requestSafetyReportEvidenceUploadResponseUploadURLMax = 4096;
+
+
+
+export const RequestSafetyReportEvidenceUploadResponse = zod.object({
+  "uploadId": zod.uuid(),
+  "uploadURL": zod.url().max(requestSafetyReportEvidenceUploadResponseUploadURLMax)
+})
+
+
+/**
+ * @summary Submit a private safety report for Admin review
+ */
+export const submitSafetyReportBodyNameMax = 160;
+
+export const submitSafetyReportBodySuspiciousUrlMax = 2048;
+
+export const submitSafetyReportBodyDescriptionMax = 8000;
+
+
+
+export const SubmitSafetyReportBody = zod.object({
+  "submissionKey": zod.uuid(),
+  "category": zod.enum(['fake_launchpad_account', 'suspicious_project_listing', 'fake_claim_link', 'fraudulent_social_account', 'phishing_website', 'suspicious_platform_content', 'other']),
+  "name": zod.string().min(1).max(submitSafetyReportBodyNameMax),
+  "suspiciousUrl": zod.string().max(submitSafetyReportBodySuspiciousUrlMax).nullable(),
+  "description": zod.string().min(1).max(submitSafetyReportBodyDescriptionMax),
+  "uploadId": zod.uuid().nullable()
+})
+
+export const submitSafetyReportResponseReferenceMin = 8;
+export const submitSafetyReportResponseReferenceMax = 40;
+
+
+
+export const SubmitSafetyReportResponse = zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().min(submitSafetyReportResponseReferenceMin).max(submitSafetyReportResponseReferenceMax),
+  "duplicate": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Read the private Admin safety-report queue
+ */
+export const ListAdminSafetyReportsQueryParams = zod.object({
+  "status": zod.enum(['submitted', 'under_review', 'resolved', 'rejected']).optional()
+})
+
+export const listAdminSafetyReportsResponseItemsItemReferenceMin = 8;
+export const listAdminSafetyReportsResponseItemsItemReferenceMax = 40;
+
+export const listAdminSafetyReportsResponseItemsItemSuspiciousUrlMax = 2048;
+
+
+export const listAdminSafetyReportsResponseTotalMin = 0;
+
+
+
+export const ListAdminSafetyReportsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().min(listAdminSafetyReportsResponseItemsItemReferenceMin).max(listAdminSafetyReportsResponseItemsItemReferenceMax),
+  "category": zod.enum(['fake_launchpad_account', 'suspicious_project_listing', 'fake_claim_link', 'fraudulent_social_account', 'phishing_website', 'suspicious_platform_content', 'other']),
+  "name": zod.string(),
+  "suspiciousUrl": zod.string().max(listAdminSafetyReportsResponseItemsItemSuspiciousUrlMax).nullable(),
+  "status": zod.enum(['submitted', 'under_review', 'resolved', 'rejected']),
+  "reporterEmail": zod.email().nullable(),
+  "hasEvidence": zod.boolean(),
+  "version": zod.int().min(1),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "total": zod.int().min(listAdminSafetyReportsResponseTotalMin)
+})
+
+
+/**
+ * @summary Read report details and private internal notes
+ */
+export const GetAdminSafetyReportParams = zod.object({
+  "reportId": zod.uuid()
+})
+
+export const getAdminSafetyReportResponseOneReferenceMin = 8;
+export const getAdminSafetyReportResponseOneReferenceMax = 40;
+
+export const getAdminSafetyReportResponseOneSuspiciousUrlMax = 2048;
+
+
+export const getAdminSafetyReportResponseTwoDescriptionMax = 8000;
+
+export const getAdminSafetyReportResponseTwoEvidenceOneSizeMax = 5242880;
+
+export const getAdminSafetyReportResponseTwoNotesItemBodyMax = 4000;
+
+
+
+export const GetAdminSafetyReportResponse = zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().min(getAdminSafetyReportResponseOneReferenceMin).max(getAdminSafetyReportResponseOneReferenceMax),
+  "category": zod.enum(['fake_launchpad_account', 'suspicious_project_listing', 'fake_claim_link', 'fraudulent_social_account', 'phishing_website', 'suspicious_platform_content', 'other']),
+  "name": zod.string(),
+  "suspiciousUrl": zod.string().max(getAdminSafetyReportResponseOneSuspiciousUrlMax).nullable(),
+  "status": zod.enum(['submitted', 'under_review', 'resolved', 'rejected']),
+  "reporterEmail": zod.email().nullable(),
+  "hasEvidence": zod.boolean(),
+  "version": zod.int().min(1),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "description": zod.string().max(getAdminSafetyReportResponseTwoDescriptionMax),
+  "evidence": zod.union([zod.object({
+  "uploadId": zod.uuid(),
+  "contentType": zod.enum(['image/webp']),
+  "size": zod.int().min(1).max(getAdminSafetyReportResponseTwoEvidenceOneSizeMax),
+  "uploadedAt": zod.coerce.date()
+}),zod.null()]),
+  "notes": zod.array(zod.object({
+  "id": zod.uuid(),
+  "body": zod.string().min(1).max(getAdminSafetyReportResponseTwoNotesItemBodyMax),
+  "authorEmail": zod.email().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+}))
+
+
+/**
+ * @summary Change report review status
+ */
+export const UpdateAdminSafetyReportStatusParams = zod.object({
+  "reportId": zod.uuid()
+})
+
+
+
+
+export const UpdateAdminSafetyReportStatusBody = zod.object({
+  "status": zod.enum(['submitted', 'under_review', 'resolved', 'rejected']),
+  "expectedVersion": zod.int().min(1)
+})
+
+export const updateAdminSafetyReportStatusResponseOneReferenceMin = 8;
+export const updateAdminSafetyReportStatusResponseOneReferenceMax = 40;
+
+export const updateAdminSafetyReportStatusResponseOneSuspiciousUrlMax = 2048;
+
+
+export const updateAdminSafetyReportStatusResponseTwoDescriptionMax = 8000;
+
+export const updateAdminSafetyReportStatusResponseTwoEvidenceOneSizeMax = 5242880;
+
+export const updateAdminSafetyReportStatusResponseTwoNotesItemBodyMax = 4000;
+
+
+
+export const UpdateAdminSafetyReportStatusResponse = zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().min(updateAdminSafetyReportStatusResponseOneReferenceMin).max(updateAdminSafetyReportStatusResponseOneReferenceMax),
+  "category": zod.enum(['fake_launchpad_account', 'suspicious_project_listing', 'fake_claim_link', 'fraudulent_social_account', 'phishing_website', 'suspicious_platform_content', 'other']),
+  "name": zod.string(),
+  "suspiciousUrl": zod.string().max(updateAdminSafetyReportStatusResponseOneSuspiciousUrlMax).nullable(),
+  "status": zod.enum(['submitted', 'under_review', 'resolved', 'rejected']),
+  "reporterEmail": zod.email().nullable(),
+  "hasEvidence": zod.boolean(),
+  "version": zod.int().min(1),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "description": zod.string().max(updateAdminSafetyReportStatusResponseTwoDescriptionMax),
+  "evidence": zod.union([zod.object({
+  "uploadId": zod.uuid(),
+  "contentType": zod.enum(['image/webp']),
+  "size": zod.int().min(1).max(updateAdminSafetyReportStatusResponseTwoEvidenceOneSizeMax),
+  "uploadedAt": zod.coerce.date()
+}),zod.null()]),
+  "notes": zod.array(zod.object({
+  "id": zod.uuid(),
+  "body": zod.string().min(1).max(updateAdminSafetyReportStatusResponseTwoNotesItemBodyMax),
+  "authorEmail": zod.email().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+}))
+
+
+/**
+ * @summary Permanently delete a confirmed report and its private evidence
+ */
+export const DeleteAdminSafetyReportParams = zod.object({
+  "reportId": zod.uuid()
+})
+
+
+export const deleteAdminSafetyReportBodyConfirmationReferenceMin = 8;
+export const deleteAdminSafetyReportBodyConfirmationReferenceMax = 40;
+
+
+
+export const DeleteAdminSafetyReportBody = zod.object({
+  "expectedVersion": zod.int().min(1),
+  "confirmationReference": zod.string().min(deleteAdminSafetyReportBodyConfirmationReferenceMin).max(deleteAdminSafetyReportBodyConfirmationReferenceMax)
+})
+
+export const DeleteAdminSafetyReportResponse = zod.object({
+  "deleted": zod.boolean()
+})
+
+
+/**
+ * @summary Add a private internal report note
+ */
+export const AddAdminSafetyReportNoteParams = zod.object({
+  "reportId": zod.uuid()
+})
+
+export const addAdminSafetyReportNoteBodyBodyMax = 4000;
+
+
+
+export const AddAdminSafetyReportNoteBody = zod.object({
+  "body": zod.string().min(1).max(addAdminSafetyReportNoteBodyBodyMax)
+})
+
+export const addAdminSafetyReportNoteResponseBodyMax = 4000;
+
+
+
+export const AddAdminSafetyReportNoteResponse = zod.object({
+  "id": zod.uuid(),
+  "body": zod.string().min(1).max(addAdminSafetyReportNoteResponseBodyMax),
+  "authorEmail": zod.email().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Stream private evidence to an authorized Admin
+ */
+export const GetAdminSafetyReportEvidenceParams = zod.object({
+  "reportId": zod.uuid(),
+  "uploadId": zod.uuid()
+})
+
+export const GetAdminSafetyReportEvidenceResponse = zod.unknown()
 
 
 /**

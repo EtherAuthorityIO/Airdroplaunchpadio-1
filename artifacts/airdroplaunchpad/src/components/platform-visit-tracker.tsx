@@ -33,6 +33,7 @@ export default function PlatformVisitTracker() {
   const [location] = useLocation();
 
   useEffect(() => {
+    if (location.split('?')[0].replace(/\/+$/, '') === '/stay-safe/preview') return;
     void sendPlatformVisit(ROUTE_MIN_GAP_MS);
   }, [location]);
 

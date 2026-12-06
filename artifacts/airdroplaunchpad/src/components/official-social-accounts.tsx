@@ -28,7 +28,7 @@ function AccountMark({ account }: { account: OfficialSocialAccount }) {
     : <CatalogIcon aria-hidden="true" className="h-5 w-5" />;
 }
 
-export function PublicOfficialAccounts() {
+export function PublicOfficialAccounts({ safetyWarning = false }: { safetyWarning?: boolean }) {
   const query = useGetPublicOfficialSocialAccounts({
     query: { queryKey: getGetPublicOfficialSocialAccountsQueryKey(), refetchInterval: 15_000, refetchOnWindowFocus: true },
   });
@@ -46,6 +46,7 @@ export function PublicOfficialAccounts() {
         <span className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/15 bg-card px-3 py-2 font-mono text-[10px] text-primary"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary" />Official links only</span>
       </div>
       <div className="p-5 sm:p-7">
+        {safetyWarning && <p role="note" className="mb-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950" data-testid="notice-official-account-safety">Beware of fake accounts impersonating Airdrop Launchpad. We cannot guarantee the authenticity of accounts or messages outside our officially published channels. Always verify links through our official website.</p>}
         {query.isLoading ? <div role="status" aria-label="Loading official accounts" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((item) => <div key={item} className="skeleton h-[76px] rounded-xl" />)}
         </div> : query.isError ? <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/[.04] p-4 text-sm text-destructive" data-testid="status-official-accounts-error">

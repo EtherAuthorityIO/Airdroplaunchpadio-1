@@ -56,6 +56,10 @@ vi.mock('@/components/project-desk-panel', () => ({
   </div>,
 }));
 
+vi.mock('@/components/official-information-admin', () => ({
+  default: () => <div data-testid="mock-official-information-admin" />,
+}));
+
 const announcementId = '9a31f437-3cae-44f2-a5d1-9b474b40ca8a';
 const announcement = {
   id: announcementId,

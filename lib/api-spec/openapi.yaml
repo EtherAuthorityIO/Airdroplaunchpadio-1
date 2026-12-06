@@ -2941,6 +2941,364 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /site/official-information:
+    get:
+      operationId: getPublicOfficialInformation
+      tags: [officialInformation]
+      summary: Get published official roadmap and campaign information
+      responses:
+        "200":
+          description: Only information sections enabled by Admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfficialInformationPublicResponse"
+  /admin/official-information:
+    get:
+      operationId: getAdminOfficialInformation
+      tags: [officialInformation]
+      summary: Get official information drafts and publication state
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Official information configuration for Admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfficialInformationAdminResponse"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/official-information/token-details:
+    patch:
+      operationId: updateAdminOfficialTokenDetails
+      tags: [officialInformation]
+      summary: Save and publish or hide official token information
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfficialInformationContentUpdateInput"
+      responses:
+        "200":
+          description: Token information saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfficialInformationAdminResponse"
+        "400":
+          description: Invalid rich text content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The content changed in another Admin session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/official-information/airdrop-details:
+    patch:
+      operationId: updateAdminOfficialAirdropDetails
+      tags: [officialInformation]
+      summary: Save and publish or hide official airdrop information
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfficialInformationContentUpdateInput"
+      responses:
+        "200":
+          description: Airdrop information saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfficialInformationAdminResponse"
+        "400":
+          description: Invalid rich text content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The content changed in another Admin session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/official-information/roadmap:
+    patch:
+      operationId: updateAdminOfficialRoadmap
+      tags: [officialInformation]
+      summary: Update roadmap title or publication status
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfficialRoadmapUpdateInput"
+      responses:
+        "200":
+          description: Roadmap settings saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfficialInformationAdminResponse"
+        "400":
+          description: Invalid roadmap settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The content changed in another Admin session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteAdminOfficialRoadmap
+      tags: [officialInformation]
+      summary: Remove the roadmap PDF and its public listing
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfficialRoadmapDeleteInput"
+      responses:
+        "200":
+          description: Roadmap removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfficialInformationAdminResponse"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The content changed in another Admin session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/official-information/roadmap/uploads:
+    post:
+      operationId: createAdminOfficialRoadmapUpload
+      tags: [officialInformation]
+      summary: Create a short-lived private PDF upload URL
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfficialRoadmapUploadInput"
+      responses:
+        "201":
+          description: Signed upload URL created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfficialRoadmapUploadResponse"
+        "400":
+          description: Invalid file metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/official-information/roadmap/uploads/{uploadId}/complete:
+    post:
+      operationId: completeAdminOfficialRoadmapUpload
+      tags: [officialInformation]
+      summary: Verify a PDF upload and attach it to the roadmap
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfficialRoadmapUploadCompleteInput"
+      responses:
+        "200":
+          description: Verified PDF attached to the roadmap
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfficialInformationAdminResponse"
+        "400":
+          description: Upload is not a valid PDF
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Upload session not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The content changed in another Admin session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /official-information/roadmap.pdf:
+    get:
+      operationId: getPublicOfficialRoadmapPdf
+      tags: [officialInformation]
+      summary: View or download the published roadmap PDF
+      parameters:
+        - name: download
+          in: query
+          required: false
+          schema: {type: boolean, default: false}
+      responses:
+        "200":
+          description: Published PDF document
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        "404":
+          description: No active public roadmap is available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/official-information/roadmap.pdf:
+    get:
+      operationId: getAdminOfficialRoadmapPdf
+      tags: [officialInformation]
+      summary: Preview or download the roadmap PDF as Admin
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: download
+          in: query
+          required: false
+          schema: {type: boolean, default: false}
+      responses:
+        "200":
+          description: Private Admin preview of the PDF document
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: No roadmap PDF is available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /calendar/events:
     get:
       operationId: listCalendarEvents
@@ -4202,6 +4560,467 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PublicFaqList" }
+  /site/safety-guide:
+    get:
+      operationId: getPublicSafetyGuide
+      tags: [site]
+      summary: Read the published safety guide only
+      responses:
+        "200":
+          description: Current published guide and active linked safety FAQs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyGuidePage" }
+        "404":
+          description: Guide is unpublished
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/safety-guide/draft:
+    get:
+      operationId: getAdminSafetyGuideDraft
+      tags: [admin]
+      summary: Read editable guide draft for Admin management or private preview
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: Private draft and publication state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSafetyGuideDraft" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    patch:
+      operationId: updateAdminSafetyGuideMetadata
+      tags: [admin]
+      summary: Update draft title and search description
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyGuideMetadataInput" }
+      responses:
+        "200":
+          description: Updated draft metadata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSafetyGuideDraft" }
+        "409":
+          description: Draft changed in another session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/safety-guide/draft/sections:
+    post:
+      operationId: createAdminSafetyGuideSection
+      tags: [admin]
+      summary: Add a section to the guide draft
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyGuideSectionInput" }
+      responses:
+        "201":
+          description: Draft section added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyGuideSection" }
+  /admin/safety-guide/draft/sections/order:
+    put:
+      operationId: reorderAdminSafetyGuideSections
+      tags: [admin]
+      summary: Save the complete guide-section order
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyGuideSectionOrderInput" }
+      responses:
+        "200":
+          description: Draft sections in the saved order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyGuideSectionList" }
+        "409":
+          description: Section list changed in another session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/safety-guide/draft/sections/{sectionId}:
+    parameters:
+      - { name: sectionId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateAdminSafetyGuideSection
+      tags: [admin]
+      summary: Edit a draft guide section
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyGuideSectionUpdate" }
+      responses:
+        "200":
+          description: Section saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyGuideSection" }
+        "409":
+          description: Section changed in another session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    delete:
+      operationId: deleteAdminSafetyGuideSection
+      tags: [admin]
+      summary: Remove a section from the draft
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: Draft section removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeleteSafetyGuideItemResult" }
+  /admin/safety-guide/draft/warnings:
+    post:
+      operationId: createAdminSafetyGuideWarning
+      tags: [admin]
+      summary: Add a warning to the guide draft
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyGuideWarningInput" }
+      responses:
+        "201":
+          description: Draft warning added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyGuideWarning" }
+  /admin/safety-guide/draft/warnings/order:
+    put:
+      operationId: reorderAdminSafetyGuideWarnings
+      tags: [admin]
+      summary: Save the complete warning order
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyGuideWarningOrderInput" }
+      responses:
+        "200":
+          description: Warnings in the saved order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyGuideWarningList" }
+        "409":
+          description: Warning list changed in another session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/safety-guide/draft/warnings/{warningId}:
+    parameters:
+      - { name: warningId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateAdminSafetyGuideWarning
+      tags: [admin]
+      summary: Edit a draft warning
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyGuideWarningUpdate" }
+      responses:
+        "200":
+          description: Warning saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyGuideWarning" }
+        "409":
+          description: Warning changed in another session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    delete:
+      operationId: deleteAdminSafetyGuideWarning
+      tags: [admin]
+      summary: Remove a warning from the draft
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: Draft warning removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeleteSafetyGuideItemResult" }
+  /admin/safety-guide/draft/faqs:
+    put:
+      operationId: setAdminSafetyGuideFaqs
+      tags: [admin]
+      summary: Select and order shared FAQ records for the safety page
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyGuideFaqOrderInput" }
+      responses:
+        "200":
+          description: Selected shared FAQs in the saved order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyGuideFaqList" }
+  /admin/safety-guide/media-upload:
+    post:
+      operationId: requestAdminSafetyGuideMediaUpload
+      tags: [admin]
+      summary: Request a signed upload for a guide image or icon
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyMediaUploadInput" }
+      responses:
+        "200":
+          description: Signed upload URL and temporary private object path
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyMediaUpload" }
+  /admin/safety-guide/publish:
+    post:
+      operationId: publishAdminSafetyGuide
+      tags: [admin]
+      summary: Publish the current complete guide draft
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyGuidePublishInput" }
+      responses:
+        "200":
+          description: Published guide and next editable draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSafetyGuideDraft" }
+        "409":
+          description: Draft changed or is incomplete
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/safety-guide/unpublish:
+    post:
+      operationId: unpublishAdminSafetyGuide
+      tags: [admin]
+      summary: Hide the public safety guide without deleting its content
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyGuidePublishInput" }
+      responses:
+        "200":
+          description: Guide is unpublished
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSafetyGuideDraft" }
+  /safety-reports/uploads:
+    post:
+      operationId: requestSafetyReportEvidenceUpload
+      tags: [safety]
+      summary: Request a private evidence upload for a signed-in user
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyReportUploadInput" }
+      responses:
+        "201":
+          description: Private upload session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyReportUpload" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /safety-reports:
+    post:
+      operationId: submitSafetyReport
+      tags: [safety]
+      summary: Submit a private safety report for Admin review
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyReportInput" }
+      responses:
+        "201":
+          description: Report saved or matched to a recent duplicate
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyReportReceipt" }
+        "400":
+          description: Invalid report details or evidence
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Submission key is already associated with different details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "429":
+          description: User reporting rate limit reached
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/safety-reports:
+    get:
+      operationId: listAdminSafetyReports
+      tags: [admin]
+      summary: Read the private Admin safety-report queue
+      security: [{ ClerkSession: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [submitted, under_review, resolved, rejected] } }
+      responses:
+        "200":
+          description: Private reports, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSafetyReportList" }
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/safety-reports/{reportId}:
+    parameters:
+      - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getAdminSafetyReport
+      tags: [admin]
+      summary: Read report details and private internal notes
+      security: [{ ClerkSession: [] }]
+      responses:
+        "200":
+          description: Private report details for Admin review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSafetyReport" }
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    patch:
+      operationId: updateAdminSafetyReportStatus
+      tags: [admin]
+      summary: Change report review status
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyReportStatusInput" }
+      responses:
+        "200":
+          description: Report status updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSafetyReport" }
+        "409":
+          description: Report changed in another session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    delete:
+      operationId: deleteAdminSafetyReport
+      tags: [admin]
+      summary: Permanently delete a confirmed report and its private evidence
+      security: [{ ClerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeleteSafetyReportInput" }
+      responses:
+        "200":
+          description: Report and evidence deleted; audit history retained
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeleteSafetyReportResult" }
+        "409":
+          description: Confirmation or report version does not match
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/safety-reports/{reportId}/notes:
+    post:
+      operationId: addAdminSafetyReportNote
+      tags: [admin]
+      summary: Add a private internal report note
+      security: [{ ClerkSession: [] }]
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyReportNoteInput" }
+      responses:
+        "201":
+          description: Private note saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSafetyReportNote" }
+  /admin/safety-reports/{reportId}/evidence/{uploadId}:
+    get:
+      operationId: getAdminSafetyReportEvidence
+      tags: [admin]
+      summary: Stream private evidence to an authorized Admin
+      security: [{ ClerkSession: [] }]
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Authorized, non-cacheable private WebP image
+          headers:
+            Cache-Control:
+              schema: { type: string }
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /site/footer-settings:
     get:
       operationId: getPublicFooterSettings
@@ -5612,6 +6431,88 @@ components:
       required: [isPublished]
       properties:
         isPublished: {type: boolean}
+    OfficialFormattedContent:
+      type: object
+      additionalProperties: false
+      required: [html]
+      properties:
+        html: {type: string, maxLength: 100000}
+    OfficialRoadmapPublic:
+      type: object
+      additionalProperties: false
+      required: [title, fileName, documentUrl]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 180}
+        fileName: {type: string, minLength: 1, maxLength: 180}
+        documentUrl: {type: string, enum: ["/api/official-information/roadmap.pdf"]}
+    OfficialInformationPublicResponse:
+      type: object
+      additionalProperties: false
+      required: [roadmap, tokenDetails, airdropDetails]
+      properties:
+        roadmap: {oneOf: [{$ref: "#/components/schemas/OfficialRoadmapPublic"}, {type: "null"}]}
+        tokenDetails: {oneOf: [{$ref: "#/components/schemas/OfficialFormattedContent"}, {type: "null"}]}
+        airdropDetails: {oneOf: [{$ref: "#/components/schemas/OfficialFormattedContent"}, {type: "null"}]}
+    OfficialInformationAdminResponse:
+      type: object
+      additionalProperties: false
+      required: [roadmapTitle, roadmapFileName, roadmapIsActive, roadmapPreviewUrl, tokenDetailsHtml, tokenDetailsIsActive, airdropDetailsHtml, airdropDetailsIsActive, version, updatedAt]
+      properties:
+        roadmapTitle: {type: string, maxLength: 180}
+        roadmapFileName: {type: ["string", "null"], maxLength: 180}
+        roadmapIsActive: {type: boolean}
+        roadmapPreviewUrl: {type: ["string", "null"]}
+        tokenDetailsHtml: {type: string, maxLength: 100000}
+        tokenDetailsIsActive: {type: boolean}
+        airdropDetailsHtml: {type: string, maxLength: 100000}
+        airdropDetailsIsActive: {type: boolean}
+        version: {type: integer, minimum: 1}
+        updatedAt: {type: string, format: date-time}
+    OfficialInformationContentUpdateInput:
+      type: object
+      additionalProperties: false
+      required: [html, isActive, expectedVersion]
+      properties:
+        html: {type: string, maxLength: 100000}
+        isActive: {type: boolean}
+        expectedVersion: {type: integer, minimum: 1}
+    OfficialRoadmapUpdateInput:
+      type: object
+      additionalProperties: false
+      required: [title, isActive, expectedVersion]
+      properties:
+        title: {type: string, maxLength: 180}
+        isActive: {type: boolean}
+        expectedVersion: {type: integer, minimum: 1}
+    OfficialRoadmapDeleteInput:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+    OfficialRoadmapUploadInput:
+      type: object
+      additionalProperties: false
+      required: [fileName, contentType, size]
+      properties:
+        fileName: {type: string, minLength: 5, maxLength: 180}
+        contentType: {type: string, enum: [application/pdf]}
+        size: {type: integer, minimum: 1, maximum: 20971520}
+    OfficialRoadmapUploadResponse:
+      type: object
+      additionalProperties: false
+      required: [uploadId, uploadURL, expiresAt]
+      properties:
+        uploadId: {type: string, format: uuid}
+        uploadURL: {type: string, format: uri}
+        expiresAt: {type: string, format: date-time}
+    OfficialRoadmapUploadCompleteInput:
+      type: object
+      additionalProperties: false
+      required: [title, expectedVersion]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 180}
+        expectedVersion: {type: integer, minimum: 1}
     ProjectReviewInput:
       type: object
       additionalProperties: false
@@ -6861,4 +7762,359 @@ components:
         telegramGroupUrl: {type: [string, "null"], format: uri, maxLength: 2048}
         supportEmail: {type: [string, "null"], format: email, maxLength: 254}
         footerText: {type: string, minLength: 1, maxLength: 600}
+    SafetyReportCategory:
+      type: string
+      enum: [fake_launchpad_account, suspicious_project_listing, fake_claim_link, fraudulent_social_account, phishing_website, suspicious_platform_content, other]
+    SafetyReportStatus:
+      type: string
+      enum: [submitted, under_review, resolved, rejected]
+    SafetyWarningSeverity:
+      type: string
+      enum: [critical, warning, info]
+    SafetyGuideSection:
+      type: object
+      additionalProperties: false
+      required: [id, heading, body, iconKey, iconUrl, imageUrl, imageAlt, active, sortOrder, version]
+      properties:
+        id: {type: string, format: uuid}
+        heading: {type: string, minLength: 1, maxLength: 180}
+        body: {type: string, minLength: 1, maxLength: 24000}
+        iconKey: {type: [string, "null"], maxLength: 60}
+        iconUrl: {type: [string, "null"], format: uri, maxLength: 4096}
+        imageUrl: {type: [string, "null"], format: uri, maxLength: 4096}
+        imageAlt: {type: [string, "null"], maxLength: 300}
+        active: {type: boolean}
+        sortOrder: {type: integer, minimum: 0}
+        version: {type: integer, minimum: 1}
+    AdminSafetyGuideSection:
+      allOf:
+        - {$ref: "#/components/schemas/SafetyGuideSection"}
+        - type: object
+          additionalProperties: false
+          required: [iconPath, imagePath]
+          properties:
+            iconPath: {type: [string, "null"], maxLength: 2048}
+            imagePath: {type: [string, "null"], maxLength: 2048}
+    SafetyGuideWarning:
+      type: object
+      additionalProperties: false
+      required: [id, title, body, severity, active, sortOrder, version]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string, minLength: 1, maxLength: 180}
+        body: {type: string, minLength: 1, maxLength: 3000}
+        severity: {$ref: "#/components/schemas/SafetyWarningSeverity"}
+        active: {type: boolean}
+        sortOrder: {type: integer, minimum: 0}
+        version: {type: integer, minimum: 1}
+    SafetyGuideFaq:
+      type: object
+      additionalProperties: false
+      required: [id, question, answer, category, active, sortOrder, version]
+      properties:
+        id: {type: string, format: uuid}
+        question: {type: string, minLength: 1, maxLength: 300}
+        answer: {type: string, minLength: 1, maxLength: 6000}
+        category: {type: string, minLength: 1, maxLength: 80}
+        active: {type: boolean}
+        sortOrder: {type: integer, minimum: 0}
+        version: {type: integer, minimum: 1}
+    SafetyGuidePage:
+      type: object
+      additionalProperties: false
+      required: [title, metaDescription, isPublished, sections, warnings, faqs]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 180}
+        metaDescription: {type: string, minLength: 1, maxLength: 320}
+        isPublished: {type: boolean, enum: [true]}
+        sections:
+          type: array
+          items: {$ref: "#/components/schemas/SafetyGuideSection"}
+        warnings:
+          type: array
+          items: {$ref: "#/components/schemas/SafetyGuideWarning"}
+        faqs:
+          type: array
+          items: {$ref: "#/components/schemas/SafetyGuideFaq"}
+    SafetyGuideSectionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/AdminSafetyGuideSection"}
+    SafetyGuideWarningList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/SafetyGuideWarning"}
+    SafetyGuideFaqList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/SafetyGuideFaq"}
+    AdminSafetyGuideDraft:
+      type: object
+      additionalProperties: false
+      required: [title, metaDescription, draftVersion, isPublished, publishedAt, sections, warnings, faqs]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 180}
+        metaDescription: {type: string, minLength: 1, maxLength: 320}
+        draftVersion: {type: integer, minimum: 1}
+        isPublished: {type: boolean}
+        publishedAt: {type: [string, "null"], format: date-time}
+        sections:
+          type: array
+          items: {$ref: "#/components/schemas/AdminSafetyGuideSection"}
+        warnings:
+          type: array
+          items: {$ref: "#/components/schemas/SafetyGuideWarning"}
+        faqs:
+          type: array
+          items: {$ref: "#/components/schemas/SafetyGuideFaq"}
+    SafetyGuideMetadataInput:
+      type: object
+      additionalProperties: false
+      required: [title, metaDescription, expectedVersion]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 180}
+        metaDescription: {type: string, minLength: 1, maxLength: 320}
+        expectedVersion: {type: integer, minimum: 1}
+    SafetyGuideSectionInput:
+      type: object
+      additionalProperties: false
+      required: [heading, body, iconKey, iconPath, imagePath, imageAlt, active, sortOrder]
+      properties:
+        heading: {type: string, minLength: 1, maxLength: 180}
+        body: {type: string, minLength: 1, maxLength: 24000}
+        iconKey: {type: [string, "null"], maxLength: 60}
+        iconPath: {type: [string, "null"], maxLength: 2048}
+        imagePath: {type: [string, "null"], maxLength: 2048}
+        imageAlt: {type: [string, "null"], maxLength: 300}
+        active: {type: boolean}
+        sortOrder: {type: integer, minimum: 0}
+    SafetyGuideSectionUpdate:
+      allOf:
+        - {$ref: "#/components/schemas/SafetyGuideSectionInput"}
+        - type: object
+          required: [expectedVersion]
+          properties:
+            expectedVersion: {type: integer, minimum: 1}
+    SafetyGuideSectionOrderItem:
+      type: object
+      additionalProperties: false
+      required: [id, sortOrder, expectedVersion]
+      properties:
+        id: {type: string, format: uuid}
+        sortOrder: {type: integer, minimum: 0}
+        expectedVersion: {type: integer, minimum: 1}
+    SafetyGuideSectionOrderInput:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items: {$ref: "#/components/schemas/SafetyGuideSectionOrderItem"}
+    SafetyGuideWarningInput:
+      type: object
+      additionalProperties: false
+      required: [title, body, severity, active, sortOrder]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 180}
+        body: {type: string, minLength: 1, maxLength: 3000}
+        severity: {$ref: "#/components/schemas/SafetyWarningSeverity"}
+        active: {type: boolean}
+        sortOrder: {type: integer, minimum: 0}
+    SafetyGuideWarningUpdate:
+      allOf:
+        - {$ref: "#/components/schemas/SafetyGuideWarningInput"}
+        - type: object
+          required: [expectedVersion]
+          properties:
+            expectedVersion: {type: integer, minimum: 1}
+    SafetyGuideWarningOrderItem:
+      type: object
+      additionalProperties: false
+      required: [id, sortOrder, expectedVersion]
+      properties:
+        id: {type: string, format: uuid}
+        sortOrder: {type: integer, minimum: 0}
+        expectedVersion: {type: integer, minimum: 1}
+    SafetyGuideWarningOrderInput:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items: {$ref: "#/components/schemas/SafetyGuideWarningOrderItem"}
+    SafetyGuideFaqOrderItem:
+      type: object
+      additionalProperties: false
+      required: [faqId, sortOrder]
+      properties:
+        faqId: {type: string, format: uuid}
+        sortOrder: {type: integer, minimum: 0}
+    SafetyGuideFaqOrderInput:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items: {$ref: "#/components/schemas/SafetyGuideFaqOrderItem"}
+    SafetyMediaUploadInput:
+      type: object
+      additionalProperties: false
+      required: [name, contentType, size]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        contentType: {type: string, enum: [image/png, image/jpeg, image/webp]}
+        size: {type: integer, minimum: 1, maximum: 5242880}
+    SafetyMediaUpload:
+      type: object
+      additionalProperties: false
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL: {type: string, format: uri, maxLength: 4096}
+        objectPath: {type: string, minLength: 1, maxLength: 2048}
+    SafetyGuidePublishInput:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+    DeleteSafetyGuideItemResult:
+      type: object
+      additionalProperties: false
+      required: [deleted]
+      properties:
+        deleted: {type: boolean}
+    SafetyReportUploadInput:
+      type: object
+      additionalProperties: false
+      required: [name, contentType, size]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        contentType: {type: string, enum: [image/png, image/jpeg, image/webp]}
+        size: {type: integer, minimum: 1, maximum: 5242880}
+    SafetyReportUpload:
+      type: object
+      additionalProperties: false
+      required: [uploadId, uploadURL]
+      properties:
+        uploadId: {type: string, format: uuid}
+        uploadURL: {type: string, format: uri, maxLength: 4096}
+    SafetyReportInput:
+      type: object
+      additionalProperties: false
+      required: [submissionKey, category, name, suspiciousUrl, description, uploadId]
+      properties:
+        submissionKey: {type: string, format: uuid}
+        category: {$ref: "#/components/schemas/SafetyReportCategory"}
+        name: {type: string, minLength: 1, maxLength: 160}
+        suspiciousUrl: {type: [string, "null"], maxLength: 2048}
+        description: {type: string, minLength: 1, maxLength: 8000}
+        uploadId: {type: [string, "null"], format: uuid}
+    SafetyReportReceipt:
+      type: object
+      additionalProperties: false
+      required: [id, reference, duplicate, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        reference: {type: string, minLength: 8, maxLength: 40}
+        duplicate: {type: boolean}
+        createdAt: {type: string, format: date-time}
+    AdminSafetyReportSummary:
+      type: object
+      additionalProperties: false
+      required: [id, reference, category, name, suspiciousUrl, status, reporterEmail, hasEvidence, version, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        reference: {type: string, minLength: 8, maxLength: 40}
+        category: {$ref: "#/components/schemas/SafetyReportCategory"}
+        name: {type: string}
+        suspiciousUrl: {type: [string, "null"], maxLength: 2048}
+        status: {$ref: "#/components/schemas/SafetyReportStatus"}
+        reporterEmail: {type: [string, "null"], format: email}
+        hasEvidence: {type: boolean}
+        version: {type: integer, minimum: 1}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    AdminSafetyReportList:
+      type: object
+      additionalProperties: false
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/AdminSafetyReportSummary"}
+        total: {type: integer, minimum: 0}
+    AdminSafetyReportEvidence:
+      type: object
+      additionalProperties: false
+      required: [uploadId, contentType, size, uploadedAt]
+      properties:
+        uploadId: {type: string, format: uuid}
+        contentType: {type: string, enum: [image/webp]}
+        size: {type: integer, minimum: 1, maximum: 5242880}
+        uploadedAt: {type: string, format: date-time}
+    AdminSafetyReportNote:
+      type: object
+      additionalProperties: false
+      required: [id, body, authorEmail, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        body: {type: string, minLength: 1, maxLength: 4000}
+        authorEmail: {type: [string, "null"], format: email}
+        createdAt: {type: string, format: date-time}
+    AdminSafetyReport:
+      allOf:
+        - {$ref: "#/components/schemas/AdminSafetyReportSummary"}
+        - type: object
+          additionalProperties: false
+          required: [description, evidence, notes]
+          properties:
+            description: {type: string, maxLength: 8000}
+            evidence: {oneOf: [{$ref: "#/components/schemas/AdminSafetyReportEvidence"}, {type: "null"}]}
+            notes:
+              type: array
+              items: {$ref: "#/components/schemas/AdminSafetyReportNote"}
+    SafetyReportStatusInput:
+      type: object
+      additionalProperties: false
+      required: [status, expectedVersion]
+      properties:
+        status: {$ref: "#/components/schemas/SafetyReportStatus"}
+        expectedVersion: {type: integer, minimum: 1}
+    SafetyReportNoteInput:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: {type: string, minLength: 1, maxLength: 4000}
+    DeleteSafetyReportInput:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, confirmationReference]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        confirmationReference: {type: string, minLength: 8, maxLength: 40}
+    DeleteSafetyReportResult:
+      type: object
+      additionalProperties: false
+      required: [deleted]
+      properties:
+        deleted: {type: boolean}
 

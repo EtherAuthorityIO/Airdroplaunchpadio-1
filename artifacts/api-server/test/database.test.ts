@@ -9,7 +9,7 @@ after(async () => { await pool.end(); });
 
 test("migration guard allows only a clean or correctly bound development installation", () => {
   assert.doesNotThrow(() => assertDevelopmentInstallation(undefined));
-  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 11 }));
+  assert.doesNotThrow(() => assertDevelopmentInstallation({ environment: "development", schema_version: 13 }));
 });
 
 test("migration guard accepts older development schemas for an ordered upgrade", () => {
@@ -18,9 +18,9 @@ test("migration guard accepts older development schemas for an ordered upgrade",
 
 test("migration guard rejects foreign environments and future schemas before DDL", () => {
   for (const installation of [
-    { environment: "production", schema_version: 11 },
-    { environment: "staging", schema_version: 11 },
-    { environment: "development", schema_version: 12 },
+    { environment: "production", schema_version: 13 },
+    { environment: "staging", schema_version: 13 },
+    { environment: "development", schema_version: 14 },
   ]) {
     assert.throws(() => assertDevelopmentInstallation(installation), /identity/);
   }
@@ -28,7 +28,7 @@ test("migration guard rejects foreign environments and future schemas before DDL
 test("real development database has the required installation and binding", async () => {
   const observed = await observeDatabase();
   assert.equal(observed.connected, true);
-  assert.equal(observed.schemaVersion, 11);
+  assert.equal(observed.schemaVersion, 13);
   assert.equal(observed.databaseEnvironment, "development");
   assert.equal(evaluateReadiness("development", observed).status, "ready");
   assert.equal(evaluateReadiness("production", observed).status, "not_ready");
@@ -248,9 +248,9 @@ test("versioned migrations install cleanly and constraints reject invalid record
     );
     await client.query("ROLLBACK TO SAVEPOINT invalid_funding_monitor_status");
 
-    await client.query("INSERT INTO foundation_installation (id, schema_version, environment) VALUES ($1,$2,$3)", ["primary", 11, "development"]);
+    await client.query("INSERT INTO foundation_installation (id, schema_version, environment) VALUES ($1,$2,$3)", ["primary", 13, "development"]);
     const result = await client.query("SELECT schema_version, environment, installed_at FROM foundation_installation WHERE id=$1", ["primary"]);
-    assert.equal(result.rows[0].schema_version, 11);
+    assert.equal(result.rows[0].schema_version, 13);
     assert.ok(result.rows[0].installed_at instanceof Date);
     await client.query(
       "INSERT INTO app_users (clerk_user_id, email, normalized_email, email_verified_at) VALUES ($1,$2,$3,now())",

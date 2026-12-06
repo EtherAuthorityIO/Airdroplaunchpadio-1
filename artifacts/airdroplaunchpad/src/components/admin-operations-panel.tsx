@@ -20,6 +20,8 @@ import AdminOfficialContent from '@/components/admin-official-content';
 
 const BlogManagement = lazy(() => import('@/components/blog/blog-management'));
 const AdminBrowserPush = lazy(() => import('@/components/browser-push/admin-browser-push'));
+const AdminSafetyGuideManagement = lazy(() => import('@/components/admin-safety-guide-management'));
+const AdminSafetyReports = lazy(() => import('@/components/admin-safety-reports'));
 const box = 'rounded-2xl border border-card-border bg-card shadow-sm';
 const control = 'w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const fmt = (value: number) => new Intl.NumberFormat().format(value);
@@ -27,7 +29,7 @@ const date = (value?: string | null) => value ? new Intl.DateTimeFormat(undefine
 const USER_PAGE_SIZE = 25;
 const label = (value: string) => value.replaceAll('_', ' ');
 const errorText = (error: unknown) => safeErrorDetails(error);
-type AdminTab = 'overview' | 'users' | 'campaigns' | 'support' | 'announcements' | 'footer' | 'official-content' | 'running-news' | 'calendar' | 'reporting' | 'blog' | 'browser-push';
+type AdminTab = 'overview' | 'users' | 'campaigns' | 'support' | 'announcements' | 'footer' | 'official-content' | 'running-news' | 'calendar' | 'reporting' | 'blog' | 'browser-push' | 'safety-guide' | 'safety-reports';
 
 function downloadCsv(name: string, headers: string[], rows: (string | number | null)[][]) {
   const escape = (value: string | number | null) => {
@@ -201,12 +203,14 @@ export default function AdminOperationsPanel() {
       </div>
     </header>
     <nav aria-label="Admin operations" className="flex gap-2 overflow-x-auto border-b border-border/80 pb-3">
-      {([['overview', 'Analytics'], ['reporting', 'Platform reporting'], ['users', 'Accounts'], ['campaigns', 'Campaign order'], ['support', 'Support queue'], ['announcements', 'Dashboard notices'], ['footer', 'Footer settings'], ['official-content', 'FAQ Management'], ['running-news', 'Running News Bar'], ['calendar', 'Airdrop Calendar'], ['blog', 'Blog Management'], ['browser-push', 'Browser Push Notifications']] as [AdminTab, string][]).map(([key, name]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => { if (key === 'blog') setBlogMounted(true); if (key === 'browser-push') setPushMounted(true); setTab(key); setFeedback(''); }} className={`min-h-10 shrink-0 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === key ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-muted-foreground hover:bg-secondary'}`} data-testid={`button-admin-tab-${key}`}>{name}</button>)}
+      {([['overview', 'Analytics'], ['reporting', 'Platform reporting'], ['users', 'Accounts'], ['campaigns', 'Campaign order'], ['support', 'Support queue'], ['announcements', 'Dashboard notices'], ['footer', 'Footer settings'], ['official-content', 'FAQ Management'], ['running-news', 'Running News Bar'], ['calendar', 'Airdrop Calendar'], ['blog', 'Blog Management'], ['browser-push', 'Browser Push Notifications'], ['safety-guide', 'Safety Guide'], ['safety-reports', 'Safety Reports']] as [AdminTab, string][]).map(([key, name]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => { if (key === 'blog') setBlogMounted(true); if (key === 'browser-push') setPushMounted(true); setTab(key); setFeedback(''); }} className={`min-h-10 shrink-0 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === key ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-muted-foreground hover:bg-secondary'}`} data-testid={`button-admin-tab-${key}`}>{name}</button>)}
     </nav>
     {activeErrors.map((item) => <QueryErrorNotice key={item.title} title={item.title} error={item.error} onRetry={item.retry} />)}
 
     {tab === 'reporting' && <AdminPlatformAnalytics />}
     {tab === 'official-content' && <AdminOfficialContent />}
+    {tab === 'safety-guide' && <Suspense fallback={<div role="status" aria-label="Loading safety guide management" className="skeleton h-[60vh] rounded-2xl" />}><AdminSafetyGuideManagement /></Suspense>}
+    {tab === 'safety-reports' && <Suspense fallback={<div role="status" aria-label="Loading safety reports" className="skeleton h-[60vh] rounded-2xl" />}><AdminSafetyReports /></Suspense>}
     {blogMounted && <div hidden={tab !== 'blog'}><Suspense fallback={<div role="status" aria-label="Loading blog management" className="skeleton h-[60vh] rounded-2xl" />}><BlogManagement /></Suspense></div>}
     {pushMounted && <div hidden={tab !== 'browser-push'}><Suspense fallback={<div role="status" aria-label="Loading browser push notifications" className="skeleton h-[60vh] rounded-2xl" />}><AdminBrowserPush /></Suspense></div>}
     {tab === 'overview' && <section className={box}>

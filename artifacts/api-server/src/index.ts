@@ -9,6 +9,8 @@ import { startCampaignFundingMonitor } from "./lib/campaign-funding-worker";
 import { startCommunityActivityDispatcher } from "./lib/community-activity-worker";
 import { startBlogPublisher } from "./lib/blog-service";
 import { startBrowserPushWorker } from "./lib/browser-push-worker";
+import { startSafetyReportStorageCleanup } from "./lib/safety-report-storage";
+import { startOfficialInformationStorageCleanup } from "./routes/official-information";
 
 declare const __OPENAPI_DOCUMENT__: ApiDocument;
 
@@ -33,6 +35,8 @@ const stopCampaignFundingMonitor = startCampaignFundingMonitor();
 const stopCommunityActivityDispatcher = startCommunityActivityDispatcher();
 const stopBlogPublisher = startBlogPublisher();
 const stopBrowserPushWorker = startBrowserPushWorker();
+const stopSafetyReportStorageCleanup = startSafetyReportStorageCleanup();
+const stopOfficialInformationStorageCleanup = startOfficialInformationStorageCleanup();
 
 server.requestTimeout = 15_000;
 server.headersTimeout = 10_000;
@@ -50,6 +54,8 @@ async function shutdown(signal: string): Promise<void> {
     stopCommunityActivityDispatcher();
     stopBlogPublisher();
     stopBrowserPushWorker();
+    stopSafetyReportStorageCleanup();
+    stopOfficialInformationStorageCleanup();
     await pool.end();
     clearTimeout(timer);
     logger.info("Shutdown complete");

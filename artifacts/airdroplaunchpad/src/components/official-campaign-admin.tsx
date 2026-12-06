@@ -14,6 +14,7 @@ import {
 import type { OfficialCampaignAnnouncement, ProjectCampaignSubmission, ProjectSocialLink } from '@workspace/api-client-react';
 import { CampaignConfigurationForm } from '@/components/project-desk-panel';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import OfficialInformationAdmin from '@/components/official-information-admin';
 
 const field = 'mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
 
@@ -155,6 +156,7 @@ export default function OfficialCampaignAdmin() {
           {feedback.kind === 'error' && <button type="button" onClick={() => void copyErrorDetails()} data-testid="button-copy-official-admin-error" className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-destructive/25 px-2.5 py-1.5 font-semibold"><Copy className="h-3 w-3" />{copiedError ? 'Copied' : 'Copy details'}</button>}
            {feedback.kind === 'error' && copyErrorMessage && <p role="status" className="mt-1 text-[10px]">{copyErrorMessage}</p>}
         </div>}
+        <OfficialInformationAdmin />
       </div>}
   </section>;
 }

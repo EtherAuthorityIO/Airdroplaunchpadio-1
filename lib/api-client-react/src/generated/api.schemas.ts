@@ -2173,6 +2173,118 @@ export interface OfficialCampaignAnnouncementControlsInput {
   isPublished: boolean;
 }
 
+export interface OfficialFormattedContent {
+  /** @maxLength 100000 */
+  html: string;
+}
+
+export type OfficialRoadmapPublicDocumentUrl = typeof OfficialRoadmapPublicDocumentUrl[keyof typeof OfficialRoadmapPublicDocumentUrl];
+
+
+export const OfficialRoadmapPublicDocumentUrl = {
+  '/api/official-information/roadmappdf': '/api/official-information/roadmap.pdf',
+} as const;
+
+export interface OfficialRoadmapPublic {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  fileName: string;
+  documentUrl: OfficialRoadmapPublicDocumentUrl;
+}
+
+export interface OfficialInformationPublicResponse {
+  roadmap: OfficialRoadmapPublic | null;
+  tokenDetails: OfficialFormattedContent | null;
+  airdropDetails: OfficialFormattedContent | null;
+}
+
+export interface OfficialInformationAdminResponse {
+  /** @maxLength 180 */
+  roadmapTitle: string;
+  /**
+     * @maxLength 180
+     * @nullable
+     */
+  roadmapFileName: string | null;
+  roadmapIsActive: boolean;
+  /** @nullable */
+  roadmapPreviewUrl: string | null;
+  /** @maxLength 100000 */
+  tokenDetailsHtml: string;
+  tokenDetailsIsActive: boolean;
+  /** @maxLength 100000 */
+  airdropDetailsHtml: string;
+  airdropDetailsIsActive: boolean;
+  /** @minimum 1 */
+  version: number;
+  updatedAt: string;
+}
+
+export interface OfficialInformationContentUpdateInput {
+  /** @maxLength 100000 */
+  html: string;
+  isActive: boolean;
+  /** @minimum 1 */
+  expectedVersion: number;
+}
+
+export interface OfficialRoadmapUpdateInput {
+  /** @maxLength 180 */
+  title: string;
+  isActive: boolean;
+  /** @minimum 1 */
+  expectedVersion: number;
+}
+
+export interface OfficialRoadmapDeleteInput {
+  /** @minimum 1 */
+  expectedVersion: number;
+}
+
+export type OfficialRoadmapUploadInputContentType = typeof OfficialRoadmapUploadInputContentType[keyof typeof OfficialRoadmapUploadInputContentType];
+
+
+export const OfficialRoadmapUploadInputContentType = {
+  'application/pdf': 'application/pdf',
+} as const;
+
+export interface OfficialRoadmapUploadInput {
+  /**
+     * @minLength 5
+     * @maxLength 180
+     */
+  fileName: string;
+  contentType: OfficialRoadmapUploadInputContentType;
+  /**
+     * @minimum 1
+     * @maximum 20971520
+     */
+  size: number;
+}
+
+export interface OfficialRoadmapUploadResponse {
+  uploadId: string;
+  uploadURL: string;
+  expiresAt: string;
+}
+
+export interface OfficialRoadmapUploadCompleteInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /** @minimum 1 */
+  expectedVersion: number;
+}
+
 export type ProjectReviewInputDecision = typeof ProjectReviewInputDecision[keyof typeof ProjectReviewInputDecision];
 
 
@@ -3862,6 +3974,498 @@ export interface FooterSettingsInput {
   footerText: string;
 }
 
+export type SafetyReportCategory = typeof SafetyReportCategory[keyof typeof SafetyReportCategory];
+
+
+export const SafetyReportCategory = {
+  fake_launchpad_account: 'fake_launchpad_account',
+  suspicious_project_listing: 'suspicious_project_listing',
+  fake_claim_link: 'fake_claim_link',
+  fraudulent_social_account: 'fraudulent_social_account',
+  phishing_website: 'phishing_website',
+  suspicious_platform_content: 'suspicious_platform_content',
+  other: 'other',
+} as const;
+
+export type SafetyReportStatus = typeof SafetyReportStatus[keyof typeof SafetyReportStatus];
+
+
+export const SafetyReportStatus = {
+  submitted: 'submitted',
+  under_review: 'under_review',
+  resolved: 'resolved',
+  rejected: 'rejected',
+} as const;
+
+export type SafetyWarningSeverity = typeof SafetyWarningSeverity[keyof typeof SafetyWarningSeverity];
+
+
+export const SafetyWarningSeverity = {
+  critical: 'critical',
+  warning: 'warning',
+  info: 'info',
+} as const;
+
+export interface SafetyGuideSection {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  heading: string;
+  /**
+     * @minLength 1
+     * @maxLength 24000
+     */
+  body: string;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  iconKey: string | null;
+  /**
+     * @maxLength 4096
+     * @nullable
+     */
+  iconUrl: string | null;
+  /**
+     * @maxLength 4096
+     * @nullable
+     */
+  imageUrl: string | null;
+  /**
+     * @maxLength 300
+     * @nullable
+     */
+  imageAlt: string | null;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+  /** @minimum 1 */
+  version: number;
+}
+
+export type AdminSafetyGuideSection = SafetyGuideSection & ({
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  iconPath: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  imagePath: string | null;
+});
+
+export interface SafetyGuideWarning {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 3000
+     */
+  body: string;
+  severity: SafetyWarningSeverity;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+  /** @minimum 1 */
+  version: number;
+}
+
+export interface SafetyGuideFaq {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  question: string;
+  /**
+     * @minLength 1
+     * @maxLength 6000
+     */
+  answer: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  category: string;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+  /** @minimum 1 */
+  version: number;
+}
+
+export interface SafetyGuidePage {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 320
+     */
+  metaDescription: string;
+  isPublished: true;
+  sections: SafetyGuideSection[];
+  warnings: SafetyGuideWarning[];
+  faqs: SafetyGuideFaq[];
+}
+
+export interface SafetyGuideSectionList {
+  items: AdminSafetyGuideSection[];
+}
+
+export interface SafetyGuideWarningList {
+  items: SafetyGuideWarning[];
+}
+
+export interface SafetyGuideFaqList {
+  items: SafetyGuideFaq[];
+}
+
+export interface AdminSafetyGuideDraft {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 320
+     */
+  metaDescription: string;
+  /** @minimum 1 */
+  draftVersion: number;
+  isPublished: boolean;
+  /** @nullable */
+  publishedAt: string | null;
+  sections: AdminSafetyGuideSection[];
+  warnings: SafetyGuideWarning[];
+  faqs: SafetyGuideFaq[];
+}
+
+export interface SafetyGuideMetadataInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 320
+     */
+  metaDescription: string;
+  /** @minimum 1 */
+  expectedVersion: number;
+}
+
+export interface SafetyGuideSectionInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  heading: string;
+  /**
+     * @minLength 1
+     * @maxLength 24000
+     */
+  body: string;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  iconKey: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  iconPath: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  imagePath: string | null;
+  /**
+     * @maxLength 300
+     * @nullable
+     */
+  imageAlt: string | null;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export type SafetyGuideSectionUpdate = SafetyGuideSectionInput & {
+  /** @minimum 1 */
+  expectedVersion: number;
+};
+
+export interface SafetyGuideSectionOrderItem {
+  id: string;
+  /** @minimum 0 */
+  sortOrder: number;
+  /** @minimum 1 */
+  expectedVersion: number;
+}
+
+export interface SafetyGuideSectionOrderInput {
+  /** @maxItems 100 */
+  items: SafetyGuideSectionOrderItem[];
+}
+
+export interface SafetyGuideWarningInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 3000
+     */
+  body: string;
+  severity: SafetyWarningSeverity;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export type SafetyGuideWarningUpdate = SafetyGuideWarningInput & {
+  /** @minimum 1 */
+  expectedVersion: number;
+};
+
+export interface SafetyGuideWarningOrderItem {
+  id: string;
+  /** @minimum 0 */
+  sortOrder: number;
+  /** @minimum 1 */
+  expectedVersion: number;
+}
+
+export interface SafetyGuideWarningOrderInput {
+  /** @maxItems 100 */
+  items: SafetyGuideWarningOrderItem[];
+}
+
+export interface SafetyGuideFaqOrderItem {
+  faqId: string;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export interface SafetyGuideFaqOrderInput {
+  /** @maxItems 50 */
+  items: SafetyGuideFaqOrderItem[];
+}
+
+export type SafetyMediaUploadInputContentType = typeof SafetyMediaUploadInputContentType[keyof typeof SafetyMediaUploadInputContentType];
+
+
+export const SafetyMediaUploadInputContentType = {
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface SafetyMediaUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  contentType: SafetyMediaUploadInputContentType;
+  /**
+     * @minimum 1
+     * @maximum 5242880
+     */
+  size: number;
+}
+
+export interface SafetyMediaUpload {
+  /** @maxLength 4096 */
+  uploadURL: string;
+  /**
+     * @minLength 1
+     * @maxLength 2048
+     */
+  objectPath: string;
+}
+
+export interface SafetyGuidePublishInput {
+  /** @minimum 1 */
+  expectedVersion: number;
+}
+
+export interface DeleteSafetyGuideItemResult {
+  deleted: boolean;
+}
+
+export type SafetyReportUploadInputContentType = typeof SafetyReportUploadInputContentType[keyof typeof SafetyReportUploadInputContentType];
+
+
+export const SafetyReportUploadInputContentType = {
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface SafetyReportUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  contentType: SafetyReportUploadInputContentType;
+  /**
+     * @minimum 1
+     * @maximum 5242880
+     */
+  size: number;
+}
+
+export interface SafetyReportUpload {
+  uploadId: string;
+  /** @maxLength 4096 */
+  uploadURL: string;
+}
+
+export interface SafetyReportInput {
+  submissionKey: string;
+  category: SafetyReportCategory;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  suspiciousUrl: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 8000
+     */
+  description: string;
+  /** @nullable */
+  uploadId: string | null;
+}
+
+export interface SafetyReportReceipt {
+  id: string;
+  /**
+     * @minLength 8
+     * @maxLength 40
+     */
+  reference: string;
+  duplicate: boolean;
+  createdAt: string;
+}
+
+export interface AdminSafetyReportSummary {
+  id: string;
+  /**
+     * @minLength 8
+     * @maxLength 40
+     */
+  reference: string;
+  category: SafetyReportCategory;
+  name: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  suspiciousUrl: string | null;
+  status: SafetyReportStatus;
+  /** @nullable */
+  reporterEmail: string | null;
+  hasEvidence: boolean;
+  /** @minimum 1 */
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminSafetyReportList {
+  items: AdminSafetyReportSummary[];
+  /** @minimum 0 */
+  total: number;
+}
+
+export type AdminSafetyReportEvidenceContentType = typeof AdminSafetyReportEvidenceContentType[keyof typeof AdminSafetyReportEvidenceContentType];
+
+
+export const AdminSafetyReportEvidenceContentType = {
+  'image/webp': 'image/webp',
+} as const;
+
+export interface AdminSafetyReportEvidence {
+  uploadId: string;
+  contentType: AdminSafetyReportEvidenceContentType;
+  /**
+     * @minimum 1
+     * @maximum 5242880
+     */
+  size: number;
+  uploadedAt: string;
+}
+
+export interface AdminSafetyReportNote {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 4000
+     */
+  body: string;
+  /** @nullable */
+  authorEmail: string | null;
+  createdAt: string;
+}
+
+export type AdminSafetyReport = AdminSafetyReportSummary & ({
+  /** @maxLength 8000 */
+  description: string;
+  evidence: AdminSafetyReportEvidence | null;
+  notes: AdminSafetyReportNote[];
+});
+
+export interface SafetyReportStatusInput {
+  status: SafetyReportStatus;
+  /** @minimum 1 */
+  expectedVersion: number;
+}
+
+export interface SafetyReportNoteInput {
+  /**
+     * @minLength 1
+     * @maxLength 4000
+     */
+  body: string;
+}
+
+export interface DeleteSafetyReportInput {
+  /** @minimum 1 */
+  expectedVersion: number;
+  /**
+     * @minLength 8
+     * @maxLength 40
+     */
+  confirmationReference: string;
+}
+
+export interface DeleteSafetyReportResult {
+  deleted: boolean;
+}
+
 export type AnalyticsPeriodParameter = typeof AnalyticsPeriodParameter[keyof typeof AnalyticsPeriodParameter];
 
 
@@ -4084,6 +4688,14 @@ export const ListAdminEmailRecipientsAudience = {
   all_registered: 'all_registered',
   subscribed: 'subscribed',
 } as const;
+
+export type GetPublicOfficialRoadmapPdfParams = {
+download?: boolean;
+};
+
+export type GetAdminOfficialRoadmapPdfParams = {
+download?: boolean;
+};
 
 export type ListCalendarEventsParams = {
 /**
@@ -4340,5 +4952,19 @@ export type ListAdminUsersStatus = typeof ListAdminUsersStatus[keyof typeof List
 export const ListAdminUsersStatus = {
   active: 'active',
   suspended: 'suspended',
+} as const;
+
+export type ListAdminSafetyReportsParams = {
+status?: ListAdminSafetyReportsStatus;
+};
+
+export type ListAdminSafetyReportsStatus = typeof ListAdminSafetyReportsStatus[keyof typeof ListAdminSafetyReportsStatus];
+
+
+export const ListAdminSafetyReportsStatus = {
+  submitted: 'submitted',
+  under_review: 'under_review',
+  resolved: 'resolved',
+  rejected: 'rejected',
 } as const;
 

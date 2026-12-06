@@ -79,10 +79,10 @@ export async function createProjectAssetUpload(projectId: string) {
   };
 }
 
-export async function createProjectAssetReadUrl(objectPath: string, projectId: string): Promise<string> {
+export async function createProjectAssetReadUrl(objectPath: string, projectId: string, ttlSeconds = 300): Promise<string> {
   const fullObjectName = objectNameFromPath(objectPath, projectId);
   const [bucketName, ...objectParts] = fullObjectName.split("/");
-  return signObjectUrl(bucketName, objectParts.join("/"), "GET", 300);
+  return signObjectUrl(bucketName, objectParts.join("/"), "GET", ttlSeconds);
 }
 
 /** Scoped deletion for temporary/orphaned uploads; never accepts arbitrary bucket paths. */
@@ -93,6 +93,81 @@ export async function deleteProjectAsset(objectPath: string, projectId: string):
   if (!response.ok && response.status !== 404) {
     throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The unused image could not be removed. Please retry.");
   }
+}
+
+export async function verifyProjectAssetPdf(
+  objectPath: string,
+  projectId: string,
+  expectedSize: number,
+): Promise<void> {
+  const fullObjectName = objectNameFromPath(objectPath, projectId);
+  const [bucketName, ...objectParts] = fullObjectName.split("/");
+  const headUrl = await signObjectUrl(bucketName, objectParts.join("/"), "HEAD", 60);
+  let head: Response;
+  try {
+    head = await fetch(headUrl, { method: "HEAD", signal: AbortSignal.timeout(15_000) });
+  } catch {
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded roadmap could not be verified. Please retry.");
+  }
+  if (head.status === 404) {
+    throw new HttpError(400, "ROADMAP_UPLOAD_MISSING", "The PDF upload has not reached storage yet. Please retry the upload.");
+  }
+  if (!head.ok) {
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded roadmap could not be verified. Please retry.");
+  }
+  const contentType = head.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+  const actualSize = Number(head.headers.get("content-length") ?? head.headers.get("x-goog-stored-content-length"));
+  if (contentType !== "application/pdf" || actualSize !== expectedSize || actualSize <= 0 || actualSize > 20 * 1024 * 1024) {
+    throw new HttpError(400, "INVALID_ROADMAP_PDF", "The uploaded file must be a PDF no larger than 20 MB.");
+  }
+
+  const readUrl = await signObjectUrl(bucketName, objectParts.join("/"), "GET", 60);
+  let response: Response;
+  try {
+    response = await fetch(readUrl, {
+      headers: { Range: "bytes=0-4" },
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded roadmap could not be verified. Please retry.");
+  }
+  if (!response.ok || !response.body) {
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded roadmap could not be verified. Please retry.");
+  }
+  const reader = response.body.getReader();
+  const prefix = new Uint8Array(5);
+  let offset = 0;
+  try {
+    while (offset < prefix.length) {
+      const part = await reader.read();
+      if (part.done) break;
+      const count = Math.min(prefix.length - offset, part.value.length);
+      prefix.set(part.value.subarray(0, count), offset);
+      offset += count;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  if (offset !== 5 || new TextDecoder().decode(prefix) !== "%PDF-") {
+    throw new HttpError(400, "INVALID_ROADMAP_PDF", "The uploaded file does not have a valid PDF signature.");
+  }
+}
+
+export async function openProjectAsset(
+  objectPath: string,
+  projectId: string,
+): Promise<Response> {
+  const signedUrl = await createProjectAssetReadUrl(objectPath, projectId, 300);
+  let response: Response;
+  try {
+    response = await fetch(signedUrl, { signal: AbortSignal.timeout(30_000) });
+  } catch {
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The PDF could not be loaded from private storage. Please retry.");
+  }
+  if (!response.ok || !response.body) {
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The PDF could not be loaded from private storage. Please retry.");
+  }
+  return response;
 }
 
 export async function isValidProjectImage(objectPath: string | null, projectId: string): Promise<boolean> {

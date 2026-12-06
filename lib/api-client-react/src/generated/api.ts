@@ -45,6 +45,10 @@ import type {
   AdminProjectDiscoverySettings,
   AdminProjectDiscoverySettingsInput,
   AdminProjectOwnerRequests,
+  AdminSafetyGuideDraft,
+  AdminSafetyReport,
+  AdminSafetyReportList,
+  AdminSafetyReportNote,
   AdminUser,
   AdminUserList,
   AdminUserRoleInput,
@@ -96,6 +100,9 @@ import type {
   DeleteAdminBrowserPushNotification200,
   DeleteFaqResult,
   DeleteOfficialSocialAccountResult,
+  DeleteSafetyGuideItemResult,
+  DeleteSafetyReportInput,
+  DeleteSafetyReportResult,
   DiscoveryCampaignList,
   DiscoveryConfig,
   EmailCampaign,
@@ -112,7 +119,9 @@ import type {
   FoundationStatus,
   GetAdminBlogAnalytics200,
   GetAdminBlogPreview200,
+  GetAdminOfficialRoadmapPdfParams,
   GetAdminPlatformAnalyticsParams,
+  GetPublicOfficialRoadmapPdfParams,
   GetPublicPlatformAnalyticsParams,
   HealthStatus,
   ListAdminBlogPostsParams,
@@ -120,6 +129,7 @@ import type {
   ListAdminBrowserPushNotificationsParams,
   ListAdminCalendarCampaignsParams,
   ListAdminEmailRecipientsParams,
+  ListAdminSafetyReportsParams,
   ListAdminUsersParams,
   ListCalendarEvents200,
   ListCalendarEventsParams,
@@ -135,6 +145,14 @@ import type {
   OfficialCampaignControlsInput,
   OfficialCampaignPublicResponse,
   OfficialCampaignUpdateInput,
+  OfficialInformationAdminResponse,
+  OfficialInformationContentUpdateInput,
+  OfficialInformationPublicResponse,
+  OfficialRoadmapDeleteInput,
+  OfficialRoadmapUpdateInput,
+  OfficialRoadmapUploadCompleteInput,
+  OfficialRoadmapUploadInput,
+  OfficialRoadmapUploadResponse,
   OfficialSocialAccount,
   OfficialSocialAccountInput,
   OfficialSocialAccountList,
@@ -178,6 +196,29 @@ import type {
   RunningNewsList,
   RunningNewsOrderInput,
   RunningNewsUpdate,
+  SafetyGuideFaqList,
+  SafetyGuideFaqOrderInput,
+  SafetyGuideMetadataInput,
+  SafetyGuidePage,
+  SafetyGuidePublishInput,
+  SafetyGuideSection,
+  SafetyGuideSectionInput,
+  SafetyGuideSectionList,
+  SafetyGuideSectionOrderInput,
+  SafetyGuideSectionUpdate,
+  SafetyGuideWarning,
+  SafetyGuideWarningInput,
+  SafetyGuideWarningList,
+  SafetyGuideWarningOrderInput,
+  SafetyGuideWarningUpdate,
+  SafetyMediaUpload,
+  SafetyMediaUploadInput,
+  SafetyReportInput,
+  SafetyReportNoteInput,
+  SafetyReportReceipt,
+  SafetyReportStatusInput,
+  SafetyReportUpload,
+  SafetyReportUploadInput,
   SignupEmailOtpRequest,
   SignupEmailOtpRequestResponse,
   SignupEmailOtpVerified,
@@ -10312,6 +10353,953 @@ export const useUpdateOfficialCampaignAnnouncement = <TError = ErrorType<ApiErro
       return useMutation(getUpdateOfficialCampaignAnnouncementMutationOptions(options), queryClient);
     }
 
+export const getGetPublicOfficialInformationUrl = () => {
+
+
+
+
+  return `/api/site/official-information`
+}
+
+/**
+ * @summary Get published official roadmap and campaign information
+ */
+export const getPublicOfficialInformation = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficialInformationPublicResponse> => {
+
+  return customFetch<OfficialInformationPublicResponse>(getGetPublicOfficialInformationUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicOfficialInformationQueryKey = () => {
+    return [
+    `/api/site/official-information`
+    ] as const;
+    }
+
+
+export const getGetPublicOfficialInformationQueryOptions = <TData = Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicOfficialInformationQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicOfficialInformation>>> = ({ signal }) => getPublicOfficialInformation({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicOfficialInformationQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicOfficialInformation>>>
+export type GetPublicOfficialInformationQueryError = ErrorType<unknown>
+
+
+export function useGetPublicOfficialInformation<TData = Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicOfficialInformation>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicOfficialInformation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicOfficialInformation<TData = Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicOfficialInformation>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicOfficialInformation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicOfficialInformation<TData = Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get published official roadmap and campaign information
+ */
+
+export function useGetPublicOfficialInformation<TData = Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialInformation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicOfficialInformationQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminOfficialInformationUrl = () => {
+
+
+
+
+  return `/api/admin/official-information`
+}
+
+/**
+ * @summary Get official information drafts and publication state
+ */
+export const getAdminOfficialInformation = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficialInformationAdminResponse> => {
+
+  return customFetch<OfficialInformationAdminResponse>(getGetAdminOfficialInformationUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminOfficialInformationQueryKey = () => {
+    return [
+    `/api/admin/official-information`
+    ] as const;
+    }
+
+
+export const getGetAdminOfficialInformationQueryOptions = <TData = Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminOfficialInformationQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminOfficialInformation>>> = ({ signal }) => getAdminOfficialInformation({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminOfficialInformationQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminOfficialInformation>>>
+export type GetAdminOfficialInformationQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminOfficialInformation<TData = Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminOfficialInformation>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminOfficialInformation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminOfficialInformation<TData = Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminOfficialInformation>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminOfficialInformation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminOfficialInformation<TData = Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get official information drafts and publication state
+ */
+
+export function useGetAdminOfficialInformation<TData = Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialInformation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminOfficialInformationQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminOfficialTokenDetailsUrl = () => {
+
+
+
+
+  return `/api/admin/official-information/token-details`
+}
+
+/**
+ * @summary Save and publish or hide official token information
+ */
+export const updateAdminOfficialTokenDetails = async (officialInformationContentUpdateInput: OfficialInformationContentUpdateInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialInformationAdminResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialInformationAdminResponse>(getUpdateAdminOfficialTokenDetailsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialInformationContentUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminOfficialTokenDetailsMutationKey = () => ['updateAdminOfficialTokenDetails'] as const;
+
+export const getUpdateAdminOfficialTokenDetailsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialTokenDetails>>, TError,UpdateAdminOfficialTokenDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialTokenDetails>>, TError,UpdateAdminOfficialTokenDetailsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminOfficialTokenDetailsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminOfficialTokenDetails>>, UpdateAdminOfficialTokenDetailsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminOfficialTokenDetails(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminOfficialTokenDetailsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminOfficialTokenDetails>>>
+    export type UpdateAdminOfficialTokenDetailsMutationBody = BodyType<OfficialInformationContentUpdateInput>
+    export type UpdateAdminOfficialTokenDetailsMutationError = ErrorType<ApiError>
+    export type UpdateAdminOfficialTokenDetailsMutationVariables = {data: BodyType<OfficialInformationContentUpdateInput>}
+
+    /**
+ * @summary Save and publish or hide official token information
+ */
+export const useUpdateAdminOfficialTokenDetails = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialTokenDetails>>, TError,UpdateAdminOfficialTokenDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminOfficialTokenDetails>>,
+        TError,
+        UpdateAdminOfficialTokenDetailsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminOfficialTokenDetailsMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminOfficialAirdropDetailsUrl = () => {
+
+
+
+
+  return `/api/admin/official-information/airdrop-details`
+}
+
+/**
+ * @summary Save and publish or hide official airdrop information
+ */
+export const updateAdminOfficialAirdropDetails = async (officialInformationContentUpdateInput: OfficialInformationContentUpdateInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialInformationAdminResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialInformationAdminResponse>(getUpdateAdminOfficialAirdropDetailsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialInformationContentUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminOfficialAirdropDetailsMutationKey = () => ['updateAdminOfficialAirdropDetails'] as const;
+
+export const getUpdateAdminOfficialAirdropDetailsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialAirdropDetails>>, TError,UpdateAdminOfficialAirdropDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialAirdropDetails>>, TError,UpdateAdminOfficialAirdropDetailsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminOfficialAirdropDetailsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminOfficialAirdropDetails>>, UpdateAdminOfficialAirdropDetailsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminOfficialAirdropDetails(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminOfficialAirdropDetailsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminOfficialAirdropDetails>>>
+    export type UpdateAdminOfficialAirdropDetailsMutationBody = BodyType<OfficialInformationContentUpdateInput>
+    export type UpdateAdminOfficialAirdropDetailsMutationError = ErrorType<ApiError>
+    export type UpdateAdminOfficialAirdropDetailsMutationVariables = {data: BodyType<OfficialInformationContentUpdateInput>}
+
+    /**
+ * @summary Save and publish or hide official airdrop information
+ */
+export const useUpdateAdminOfficialAirdropDetails = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialAirdropDetails>>, TError,UpdateAdminOfficialAirdropDetailsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminOfficialAirdropDetails>>,
+        TError,
+        UpdateAdminOfficialAirdropDetailsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminOfficialAirdropDetailsMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminOfficialRoadmapUrl = () => {
+
+
+
+
+  return `/api/admin/official-information/roadmap`
+}
+
+/**
+ * @summary Update roadmap title or publication status
+ */
+export const updateAdminOfficialRoadmap = async (officialRoadmapUpdateInput: OfficialRoadmapUpdateInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialInformationAdminResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialInformationAdminResponse>(getUpdateAdminOfficialRoadmapUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialRoadmapUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminOfficialRoadmapMutationKey = () => ['updateAdminOfficialRoadmap'] as const;
+
+export const getUpdateAdminOfficialRoadmapMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialRoadmap>>, TError,UpdateAdminOfficialRoadmapMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialRoadmap>>, TError,UpdateAdminOfficialRoadmapMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminOfficialRoadmapMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminOfficialRoadmap>>, UpdateAdminOfficialRoadmapMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminOfficialRoadmap(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminOfficialRoadmapMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminOfficialRoadmap>>>
+    export type UpdateAdminOfficialRoadmapMutationBody = BodyType<OfficialRoadmapUpdateInput>
+    export type UpdateAdminOfficialRoadmapMutationError = ErrorType<ApiError>
+    export type UpdateAdminOfficialRoadmapMutationVariables = {data: BodyType<OfficialRoadmapUpdateInput>}
+
+    /**
+ * @summary Update roadmap title or publication status
+ */
+export const useUpdateAdminOfficialRoadmap = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOfficialRoadmap>>, TError,UpdateAdminOfficialRoadmapMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminOfficialRoadmap>>,
+        TError,
+        UpdateAdminOfficialRoadmapMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminOfficialRoadmapMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminOfficialRoadmapUrl = () => {
+
+
+
+
+  return `/api/admin/official-information/roadmap`
+}
+
+/**
+ * @summary Remove the roadmap PDF and its public listing
+ */
+export const deleteAdminOfficialRoadmap = async (officialRoadmapDeleteInput: OfficialRoadmapDeleteInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialInformationAdminResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialInformationAdminResponse>(getDeleteAdminOfficialRoadmapUrl(),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialRoadmapDeleteInput)
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminOfficialRoadmapMutationKey = () => ['deleteAdminOfficialRoadmap'] as const;
+
+export const getDeleteAdminOfficialRoadmapMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminOfficialRoadmap>>, TError,DeleteAdminOfficialRoadmapMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminOfficialRoadmap>>, TError,DeleteAdminOfficialRoadmapMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminOfficialRoadmapMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminOfficialRoadmap>>, DeleteAdminOfficialRoadmapMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  deleteAdminOfficialRoadmap(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminOfficialRoadmapMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminOfficialRoadmap>>>
+    export type DeleteAdminOfficialRoadmapMutationBody = BodyType<OfficialRoadmapDeleteInput>
+    export type DeleteAdminOfficialRoadmapMutationError = ErrorType<ApiError>
+    export type DeleteAdminOfficialRoadmapMutationVariables = {data: BodyType<OfficialRoadmapDeleteInput>}
+
+    /**
+ * @summary Remove the roadmap PDF and its public listing
+ */
+export const useDeleteAdminOfficialRoadmap = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminOfficialRoadmap>>, TError,DeleteAdminOfficialRoadmapMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminOfficialRoadmap>>,
+        TError,
+        DeleteAdminOfficialRoadmapMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminOfficialRoadmapMutationOptions(options), queryClient);
+    }
+
+export const getCreateAdminOfficialRoadmapUploadUrl = () => {
+
+
+
+
+  return `/api/admin/official-information/roadmap/uploads`
+}
+
+/**
+ * @summary Create a short-lived private PDF upload URL
+ */
+export const createAdminOfficialRoadmapUpload = async (officialRoadmapUploadInput: OfficialRoadmapUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialRoadmapUploadResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialRoadmapUploadResponse>(getCreateAdminOfficialRoadmapUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialRoadmapUploadInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminOfficialRoadmapUploadMutationKey = () => ['createAdminOfficialRoadmapUpload'] as const;
+
+export const getCreateAdminOfficialRoadmapUploadMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminOfficialRoadmapUpload>>, TError,CreateAdminOfficialRoadmapUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminOfficialRoadmapUpload>>, TError,CreateAdminOfficialRoadmapUploadMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminOfficialRoadmapUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminOfficialRoadmapUpload>>, CreateAdminOfficialRoadmapUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminOfficialRoadmapUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminOfficialRoadmapUploadMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminOfficialRoadmapUpload>>>
+    export type CreateAdminOfficialRoadmapUploadMutationBody = BodyType<OfficialRoadmapUploadInput>
+    export type CreateAdminOfficialRoadmapUploadMutationError = ErrorType<ApiError>
+    export type CreateAdminOfficialRoadmapUploadMutationVariables = {data: BodyType<OfficialRoadmapUploadInput>}
+
+    /**
+ * @summary Create a short-lived private PDF upload URL
+ */
+export const useCreateAdminOfficialRoadmapUpload = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminOfficialRoadmapUpload>>, TError,CreateAdminOfficialRoadmapUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminOfficialRoadmapUpload>>,
+        TError,
+        CreateAdminOfficialRoadmapUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminOfficialRoadmapUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteAdminOfficialRoadmapUploadUrl = (uploadId: string,) => {
+
+
+
+
+  return `/api/admin/official-information/roadmap/uploads/${uploadId}/complete`
+}
+
+/**
+ * @summary Verify a PDF upload and attach it to the roadmap
+ */
+export const completeAdminOfficialRoadmapUpload = async (uploadId: string,
+    officialRoadmapUploadCompleteInput: OfficialRoadmapUploadCompleteInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficialInformationAdminResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficialInformationAdminResponse>(getCompleteAdminOfficialRoadmapUploadUrl(uploadId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officialRoadmapUploadCompleteInput)
+  }
+);}
+
+
+
+
+
+export const getCompleteAdminOfficialRoadmapUploadMutationKey = () => ['completeAdminOfficialRoadmapUpload'] as const;
+
+export const getCompleteAdminOfficialRoadmapUploadMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeAdminOfficialRoadmapUpload>>, TError,CompleteAdminOfficialRoadmapUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeAdminOfficialRoadmapUpload>>, TError,CompleteAdminOfficialRoadmapUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteAdminOfficialRoadmapUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeAdminOfficialRoadmapUpload>>, CompleteAdminOfficialRoadmapUploadMutationVariables> = (props) => {
+          const {uploadId,data} = props ?? {};
+
+          return  completeAdminOfficialRoadmapUpload(uploadId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteAdminOfficialRoadmapUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeAdminOfficialRoadmapUpload>>>
+    export type CompleteAdminOfficialRoadmapUploadMutationBody = BodyType<OfficialRoadmapUploadCompleteInput>
+    export type CompleteAdminOfficialRoadmapUploadMutationError = ErrorType<ApiError>
+    export type CompleteAdminOfficialRoadmapUploadMutationVariables = {uploadId: string;data: BodyType<OfficialRoadmapUploadCompleteInput>}
+
+    /**
+ * @summary Verify a PDF upload and attach it to the roadmap
+ */
+export const useCompleteAdminOfficialRoadmapUpload = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeAdminOfficialRoadmapUpload>>, TError,CompleteAdminOfficialRoadmapUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeAdminOfficialRoadmapUpload>>,
+        TError,
+        CompleteAdminOfficialRoadmapUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteAdminOfficialRoadmapUploadMutationOptions(options), queryClient);
+    }
+
+export const getGetPublicOfficialRoadmapPdfUrl = (params?: GetPublicOfficialRoadmapPdfParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/official-information/roadmap.pdf?${stringifiedParams}` : `/api/official-information/roadmap.pdf`
+}
+
+/**
+ * @summary View or download the published roadmap PDF
+ */
+export const getPublicOfficialRoadmapPdf = async (params?: GetPublicOfficialRoadmapPdfParams, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetPublicOfficialRoadmapPdfUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicOfficialRoadmapPdfQueryKey = (params?: GetPublicOfficialRoadmapPdfParams,) => {
+    return [
+    `/api/official-information/roadmap.pdf`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPublicOfficialRoadmapPdfQueryOptions = <TData = Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError = ErrorType<ApiError>>(params?: GetPublicOfficialRoadmapPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicOfficialRoadmapPdfQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>> = ({ signal }) => getPublicOfficialRoadmapPdf(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicOfficialRoadmapPdfQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>>
+export type GetPublicOfficialRoadmapPdfQueryError = ErrorType<ApiError>
+
+
+export function useGetPublicOfficialRoadmapPdf<TData = Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError = ErrorType<ApiError>>(
+ params: undefined |  GetPublicOfficialRoadmapPdfParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicOfficialRoadmapPdf<TData = Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError = ErrorType<ApiError>>(
+ params?: GetPublicOfficialRoadmapPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicOfficialRoadmapPdf<TData = Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError = ErrorType<ApiError>>(
+ params?: GetPublicOfficialRoadmapPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary View or download the published roadmap PDF
+ */
+
+export function useGetPublicOfficialRoadmapPdf<TData = Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError = ErrorType<ApiError>>(
+ params?: GetPublicOfficialRoadmapPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicOfficialRoadmapPdf>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicOfficialRoadmapPdfQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminOfficialRoadmapPdfUrl = (params?: GetAdminOfficialRoadmapPdfParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/official-information/roadmap.pdf?${stringifiedParams}` : `/api/admin/official-information/roadmap.pdf`
+}
+
+/**
+ * @summary Preview or download the roadmap PDF as Admin
+ */
+export const getAdminOfficialRoadmapPdf = async (params?: GetAdminOfficialRoadmapPdfParams, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetAdminOfficialRoadmapPdfUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminOfficialRoadmapPdfQueryKey = (params?: GetAdminOfficialRoadmapPdfParams,) => {
+    return [
+    `/api/admin/official-information/roadmap.pdf`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAdminOfficialRoadmapPdfQueryOptions = <TData = Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError = ErrorType<ApiError>>(params?: GetAdminOfficialRoadmapPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminOfficialRoadmapPdfQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>> = ({ signal }) => getAdminOfficialRoadmapPdf(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminOfficialRoadmapPdfQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>>
+export type GetAdminOfficialRoadmapPdfQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminOfficialRoadmapPdf<TData = Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError = ErrorType<ApiError>>(
+ params: undefined |  GetAdminOfficialRoadmapPdfParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminOfficialRoadmapPdf<TData = Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError = ErrorType<ApiError>>(
+ params?: GetAdminOfficialRoadmapPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminOfficialRoadmapPdf<TData = Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError = ErrorType<ApiError>>(
+ params?: GetAdminOfficialRoadmapPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Preview or download the roadmap PDF as Admin
+ */
+
+export function useGetAdminOfficialRoadmapPdf<TData = Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError = ErrorType<ApiError>>(
+ params?: GetAdminOfficialRoadmapPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOfficialRoadmapPdf>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminOfficialRoadmapPdfQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getListCalendarEventsUrl = (params: ListCalendarEventsParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -14671,6 +15659,2087 @@ export const useReorderAdminFaqs = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getReorderAdminFaqsMutationOptions(options), queryClient);
     }
+
+export const getGetPublicSafetyGuideUrl = () => {
+
+
+
+
+  return `/api/site/safety-guide`
+}
+
+/**
+ * @summary Read the published safety guide only
+ */
+export const getPublicSafetyGuide = async ( options?: Parameters<typeof customFetch>[1]): Promise<SafetyGuidePage> => {
+
+  return customFetch<SafetyGuidePage>(getGetPublicSafetyGuideUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicSafetyGuideQueryKey = () => {
+    return [
+    `/api/site/safety-guide`
+    ] as const;
+    }
+
+
+export const getGetPublicSafetyGuideQueryOptions = <TData = Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicSafetyGuideQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicSafetyGuide>>> = ({ signal }) => getPublicSafetyGuide({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicSafetyGuideQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicSafetyGuide>>>
+export type GetPublicSafetyGuideQueryError = ErrorType<ApiError>
+
+
+export function useGetPublicSafetyGuide<TData = Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicSafetyGuide>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicSafetyGuide>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicSafetyGuide<TData = Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicSafetyGuide>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicSafetyGuide>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicSafetyGuide<TData = Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read the published safety guide only
+ */
+
+export function useGetPublicSafetyGuide<TData = Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSafetyGuide>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicSafetyGuideQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminSafetyGuideDraftUrl = () => {
+
+
+
+
+  return `/api/admin/safety-guide/draft`
+}
+
+/**
+ * @summary Read editable guide draft for Admin management or private preview
+ */
+export const getAdminSafetyGuideDraft = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminSafetyGuideDraft> => {
+
+  return customFetch<AdminSafetyGuideDraft>(getGetAdminSafetyGuideDraftUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSafetyGuideDraftQueryKey = () => {
+    return [
+    `/api/admin/safety-guide/draft`
+    ] as const;
+    }
+
+
+export const getGetAdminSafetyGuideDraftQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSafetyGuideDraftQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>> = ({ signal }) => getAdminSafetyGuideDraft({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminSafetyGuideDraftQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>>
+export type GetAdminSafetyGuideDraftQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminSafetyGuideDraft<TData = Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSafetyGuideDraft<TData = Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSafetyGuideDraft<TData = Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read editable guide draft for Admin management or private preview
+ */
+
+export function useGetAdminSafetyGuideDraft<TData = Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyGuideDraft>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminSafetyGuideDraftQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminSafetyGuideMetadataUrl = () => {
+
+
+
+
+  return `/api/admin/safety-guide/draft`
+}
+
+/**
+ * @summary Update draft title and search description
+ */
+export const updateAdminSafetyGuideMetadata = async (safetyGuideMetadataInput: SafetyGuideMetadataInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminSafetyGuideDraft> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminSafetyGuideDraft>(getUpdateAdminSafetyGuideMetadataUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyGuideMetadataInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminSafetyGuideMetadataMutationKey = () => ['updateAdminSafetyGuideMetadata'] as const;
+
+export const getUpdateAdminSafetyGuideMetadataMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyGuideMetadata>>, TError,UpdateAdminSafetyGuideMetadataMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyGuideMetadata>>, TError,UpdateAdminSafetyGuideMetadataMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminSafetyGuideMetadataMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminSafetyGuideMetadata>>, UpdateAdminSafetyGuideMetadataMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminSafetyGuideMetadata(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminSafetyGuideMetadataMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminSafetyGuideMetadata>>>
+    export type UpdateAdminSafetyGuideMetadataMutationBody = BodyType<SafetyGuideMetadataInput>
+    export type UpdateAdminSafetyGuideMetadataMutationError = ErrorType<ApiError>
+    export type UpdateAdminSafetyGuideMetadataMutationVariables = {data: BodyType<SafetyGuideMetadataInput>}
+
+    /**
+ * @summary Update draft title and search description
+ */
+export const useUpdateAdminSafetyGuideMetadata = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyGuideMetadata>>, TError,UpdateAdminSafetyGuideMetadataMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminSafetyGuideMetadata>>,
+        TError,
+        UpdateAdminSafetyGuideMetadataMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminSafetyGuideMetadataMutationOptions(options), queryClient);
+    }
+
+export const getCreateAdminSafetyGuideSectionUrl = () => {
+
+
+
+
+  return `/api/admin/safety-guide/draft/sections`
+}
+
+/**
+ * @summary Add a section to the guide draft
+ */
+export const createAdminSafetyGuideSection = async (safetyGuideSectionInput: SafetyGuideSectionInput, options?: Parameters<typeof customFetch>[1]): Promise<SafetyGuideSection> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyGuideSection>(getCreateAdminSafetyGuideSectionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyGuideSectionInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminSafetyGuideSectionMutationKey = () => ['createAdminSafetyGuideSection'] as const;
+
+export const getCreateAdminSafetyGuideSectionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminSafetyGuideSection>>, TError,CreateAdminSafetyGuideSectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminSafetyGuideSection>>, TError,CreateAdminSafetyGuideSectionMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminSafetyGuideSectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminSafetyGuideSection>>, CreateAdminSafetyGuideSectionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminSafetyGuideSection(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminSafetyGuideSectionMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminSafetyGuideSection>>>
+    export type CreateAdminSafetyGuideSectionMutationBody = BodyType<SafetyGuideSectionInput>
+    export type CreateAdminSafetyGuideSectionMutationError = ErrorType<unknown>
+    export type CreateAdminSafetyGuideSectionMutationVariables = {data: BodyType<SafetyGuideSectionInput>}
+
+    /**
+ * @summary Add a section to the guide draft
+ */
+export const useCreateAdminSafetyGuideSection = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminSafetyGuideSection>>, TError,CreateAdminSafetyGuideSectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminSafetyGuideSection>>,
+        TError,
+        CreateAdminSafetyGuideSectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminSafetyGuideSectionMutationOptions(options), queryClient);
+    }
+
+export const getReorderAdminSafetyGuideSectionsUrl = () => {
+
+
+
+
+  return `/api/admin/safety-guide/draft/sections/order`
+}
+
+/**
+ * @summary Save the complete guide-section order
+ */
+export const reorderAdminSafetyGuideSections = async (safetyGuideSectionOrderInput: SafetyGuideSectionOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<SafetyGuideSectionList> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyGuideSectionList>(getReorderAdminSafetyGuideSectionsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyGuideSectionOrderInput)
+  }
+);}
+
+
+
+
+
+export const getReorderAdminSafetyGuideSectionsMutationKey = () => ['reorderAdminSafetyGuideSections'] as const;
+
+export const getReorderAdminSafetyGuideSectionsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderAdminSafetyGuideSections>>, TError,ReorderAdminSafetyGuideSectionsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderAdminSafetyGuideSections>>, TError,ReorderAdminSafetyGuideSectionsMutationVariables, TContext> => {
+
+const mutationKey = getReorderAdminSafetyGuideSectionsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderAdminSafetyGuideSections>>, ReorderAdminSafetyGuideSectionsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  reorderAdminSafetyGuideSections(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderAdminSafetyGuideSectionsMutationResult = NonNullable<Awaited<ReturnType<typeof reorderAdminSafetyGuideSections>>>
+    export type ReorderAdminSafetyGuideSectionsMutationBody = BodyType<SafetyGuideSectionOrderInput>
+    export type ReorderAdminSafetyGuideSectionsMutationError = ErrorType<ApiError>
+    export type ReorderAdminSafetyGuideSectionsMutationVariables = {data: BodyType<SafetyGuideSectionOrderInput>}
+
+    /**
+ * @summary Save the complete guide-section order
+ */
+export const useReorderAdminSafetyGuideSections = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderAdminSafetyGuideSections>>, TError,ReorderAdminSafetyGuideSectionsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reorderAdminSafetyGuideSections>>,
+        TError,
+        ReorderAdminSafetyGuideSectionsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReorderAdminSafetyGuideSectionsMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminSafetyGuideSectionUrl = (sectionId: string,) => {
+
+
+
+
+  return `/api/admin/safety-guide/draft/sections/${sectionId}`
+}
+
+/**
+ * @summary Edit a draft guide section
+ */
+export const updateAdminSafetyGuideSection = async (sectionId: string,
+    safetyGuideSectionUpdate: SafetyGuideSectionUpdate, options?: Parameters<typeof customFetch>[1]): Promise<SafetyGuideSection> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyGuideSection>(getUpdateAdminSafetyGuideSectionUrl(sectionId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyGuideSectionUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminSafetyGuideSectionMutationKey = () => ['updateAdminSafetyGuideSection'] as const;
+
+export const getUpdateAdminSafetyGuideSectionMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyGuideSection>>, TError,UpdateAdminSafetyGuideSectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyGuideSection>>, TError,UpdateAdminSafetyGuideSectionMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminSafetyGuideSectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminSafetyGuideSection>>, UpdateAdminSafetyGuideSectionMutationVariables> = (props) => {
+          const {sectionId,data} = props ?? {};
+
+          return  updateAdminSafetyGuideSection(sectionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminSafetyGuideSectionMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminSafetyGuideSection>>>
+    export type UpdateAdminSafetyGuideSectionMutationBody = BodyType<SafetyGuideSectionUpdate>
+    export type UpdateAdminSafetyGuideSectionMutationError = ErrorType<ApiError>
+    export type UpdateAdminSafetyGuideSectionMutationVariables = {sectionId: string;data: BodyType<SafetyGuideSectionUpdate>}
+
+    /**
+ * @summary Edit a draft guide section
+ */
+export const useUpdateAdminSafetyGuideSection = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyGuideSection>>, TError,UpdateAdminSafetyGuideSectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminSafetyGuideSection>>,
+        TError,
+        UpdateAdminSafetyGuideSectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminSafetyGuideSectionMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminSafetyGuideSectionUrl = (sectionId: string,) => {
+
+
+
+
+  return `/api/admin/safety-guide/draft/sections/${sectionId}`
+}
+
+/**
+ * @summary Remove a section from the draft
+ */
+export const deleteAdminSafetyGuideSection = async (sectionId: string, options?: Parameters<typeof customFetch>[1]): Promise<DeleteSafetyGuideItemResult> => {
+
+  return customFetch<DeleteSafetyGuideItemResult>(getDeleteAdminSafetyGuideSectionUrl(sectionId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminSafetyGuideSectionMutationKey = () => ['deleteAdminSafetyGuideSection'] as const;
+
+export const getDeleteAdminSafetyGuideSectionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSafetyGuideSection>>, TError,DeleteAdminSafetyGuideSectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSafetyGuideSection>>, TError,DeleteAdminSafetyGuideSectionMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminSafetyGuideSectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminSafetyGuideSection>>, DeleteAdminSafetyGuideSectionMutationVariables> = (props) => {
+          const {sectionId} = props ?? {};
+
+          return  deleteAdminSafetyGuideSection(sectionId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminSafetyGuideSectionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminSafetyGuideSection>>>
+
+    export type DeleteAdminSafetyGuideSectionMutationError = ErrorType<unknown>
+    export type DeleteAdminSafetyGuideSectionMutationVariables = {sectionId: string}
+
+    /**
+ * @summary Remove a section from the draft
+ */
+export const useDeleteAdminSafetyGuideSection = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSafetyGuideSection>>, TError,DeleteAdminSafetyGuideSectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminSafetyGuideSection>>,
+        TError,
+        DeleteAdminSafetyGuideSectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminSafetyGuideSectionMutationOptions(options), queryClient);
+    }
+
+export const getCreateAdminSafetyGuideWarningUrl = () => {
+
+
+
+
+  return `/api/admin/safety-guide/draft/warnings`
+}
+
+/**
+ * @summary Add a warning to the guide draft
+ */
+export const createAdminSafetyGuideWarning = async (safetyGuideWarningInput: SafetyGuideWarningInput, options?: Parameters<typeof customFetch>[1]): Promise<SafetyGuideWarning> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyGuideWarning>(getCreateAdminSafetyGuideWarningUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyGuideWarningInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminSafetyGuideWarningMutationKey = () => ['createAdminSafetyGuideWarning'] as const;
+
+export const getCreateAdminSafetyGuideWarningMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminSafetyGuideWarning>>, TError,CreateAdminSafetyGuideWarningMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminSafetyGuideWarning>>, TError,CreateAdminSafetyGuideWarningMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminSafetyGuideWarningMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminSafetyGuideWarning>>, CreateAdminSafetyGuideWarningMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminSafetyGuideWarning(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminSafetyGuideWarningMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminSafetyGuideWarning>>>
+    export type CreateAdminSafetyGuideWarningMutationBody = BodyType<SafetyGuideWarningInput>
+    export type CreateAdminSafetyGuideWarningMutationError = ErrorType<unknown>
+    export type CreateAdminSafetyGuideWarningMutationVariables = {data: BodyType<SafetyGuideWarningInput>}
+
+    /**
+ * @summary Add a warning to the guide draft
+ */
+export const useCreateAdminSafetyGuideWarning = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminSafetyGuideWarning>>, TError,CreateAdminSafetyGuideWarningMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminSafetyGuideWarning>>,
+        TError,
+        CreateAdminSafetyGuideWarningMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminSafetyGuideWarningMutationOptions(options), queryClient);
+    }
+
+export const getReorderAdminSafetyGuideWarningsUrl = () => {
+
+
+
+
+  return `/api/admin/safety-guide/draft/warnings/order`
+}
+
+/**
+ * @summary Save the complete warning order
+ */
+export const reorderAdminSafetyGuideWarnings = async (safetyGuideWarningOrderInput: SafetyGuideWarningOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<SafetyGuideWarningList> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyGuideWarningList>(getReorderAdminSafetyGuideWarningsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyGuideWarningOrderInput)
+  }
+);}
+
+
+
+
+
+export const getReorderAdminSafetyGuideWarningsMutationKey = () => ['reorderAdminSafetyGuideWarnings'] as const;
+
+export const getReorderAdminSafetyGuideWarningsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderAdminSafetyGuideWarnings>>, TError,ReorderAdminSafetyGuideWarningsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderAdminSafetyGuideWarnings>>, TError,ReorderAdminSafetyGuideWarningsMutationVariables, TContext> => {
+
+const mutationKey = getReorderAdminSafetyGuideWarningsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderAdminSafetyGuideWarnings>>, ReorderAdminSafetyGuideWarningsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  reorderAdminSafetyGuideWarnings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderAdminSafetyGuideWarningsMutationResult = NonNullable<Awaited<ReturnType<typeof reorderAdminSafetyGuideWarnings>>>
+    export type ReorderAdminSafetyGuideWarningsMutationBody = BodyType<SafetyGuideWarningOrderInput>
+    export type ReorderAdminSafetyGuideWarningsMutationError = ErrorType<ApiError>
+    export type ReorderAdminSafetyGuideWarningsMutationVariables = {data: BodyType<SafetyGuideWarningOrderInput>}
+
+    /**
+ * @summary Save the complete warning order
+ */
+export const useReorderAdminSafetyGuideWarnings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderAdminSafetyGuideWarnings>>, TError,ReorderAdminSafetyGuideWarningsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reorderAdminSafetyGuideWarnings>>,
+        TError,
+        ReorderAdminSafetyGuideWarningsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReorderAdminSafetyGuideWarningsMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminSafetyGuideWarningUrl = (warningId: string,) => {
+
+
+
+
+  return `/api/admin/safety-guide/draft/warnings/${warningId}`
+}
+
+/**
+ * @summary Edit a draft warning
+ */
+export const updateAdminSafetyGuideWarning = async (warningId: string,
+    safetyGuideWarningUpdate: SafetyGuideWarningUpdate, options?: Parameters<typeof customFetch>[1]): Promise<SafetyGuideWarning> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyGuideWarning>(getUpdateAdminSafetyGuideWarningUrl(warningId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyGuideWarningUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminSafetyGuideWarningMutationKey = () => ['updateAdminSafetyGuideWarning'] as const;
+
+export const getUpdateAdminSafetyGuideWarningMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyGuideWarning>>, TError,UpdateAdminSafetyGuideWarningMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyGuideWarning>>, TError,UpdateAdminSafetyGuideWarningMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminSafetyGuideWarningMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminSafetyGuideWarning>>, UpdateAdminSafetyGuideWarningMutationVariables> = (props) => {
+          const {warningId,data} = props ?? {};
+
+          return  updateAdminSafetyGuideWarning(warningId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminSafetyGuideWarningMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminSafetyGuideWarning>>>
+    export type UpdateAdminSafetyGuideWarningMutationBody = BodyType<SafetyGuideWarningUpdate>
+    export type UpdateAdminSafetyGuideWarningMutationError = ErrorType<ApiError>
+    export type UpdateAdminSafetyGuideWarningMutationVariables = {warningId: string;data: BodyType<SafetyGuideWarningUpdate>}
+
+    /**
+ * @summary Edit a draft warning
+ */
+export const useUpdateAdminSafetyGuideWarning = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyGuideWarning>>, TError,UpdateAdminSafetyGuideWarningMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminSafetyGuideWarning>>,
+        TError,
+        UpdateAdminSafetyGuideWarningMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminSafetyGuideWarningMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminSafetyGuideWarningUrl = (warningId: string,) => {
+
+
+
+
+  return `/api/admin/safety-guide/draft/warnings/${warningId}`
+}
+
+/**
+ * @summary Remove a warning from the draft
+ */
+export const deleteAdminSafetyGuideWarning = async (warningId: string, options?: Parameters<typeof customFetch>[1]): Promise<DeleteSafetyGuideItemResult> => {
+
+  return customFetch<DeleteSafetyGuideItemResult>(getDeleteAdminSafetyGuideWarningUrl(warningId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminSafetyGuideWarningMutationKey = () => ['deleteAdminSafetyGuideWarning'] as const;
+
+export const getDeleteAdminSafetyGuideWarningMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSafetyGuideWarning>>, TError,DeleteAdminSafetyGuideWarningMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSafetyGuideWarning>>, TError,DeleteAdminSafetyGuideWarningMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminSafetyGuideWarningMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminSafetyGuideWarning>>, DeleteAdminSafetyGuideWarningMutationVariables> = (props) => {
+          const {warningId} = props ?? {};
+
+          return  deleteAdminSafetyGuideWarning(warningId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminSafetyGuideWarningMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminSafetyGuideWarning>>>
+
+    export type DeleteAdminSafetyGuideWarningMutationError = ErrorType<unknown>
+    export type DeleteAdminSafetyGuideWarningMutationVariables = {warningId: string}
+
+    /**
+ * @summary Remove a warning from the draft
+ */
+export const useDeleteAdminSafetyGuideWarning = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSafetyGuideWarning>>, TError,DeleteAdminSafetyGuideWarningMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminSafetyGuideWarning>>,
+        TError,
+        DeleteAdminSafetyGuideWarningMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminSafetyGuideWarningMutationOptions(options), queryClient);
+    }
+
+export const getSetAdminSafetyGuideFaqsUrl = () => {
+
+
+
+
+  return `/api/admin/safety-guide/draft/faqs`
+}
+
+/**
+ * @summary Select and order shared FAQ records for the safety page
+ */
+export const setAdminSafetyGuideFaqs = async (safetyGuideFaqOrderInput: SafetyGuideFaqOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<SafetyGuideFaqList> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyGuideFaqList>(getSetAdminSafetyGuideFaqsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyGuideFaqOrderInput)
+  }
+);}
+
+
+
+
+
+export const getSetAdminSafetyGuideFaqsMutationKey = () => ['setAdminSafetyGuideFaqs'] as const;
+
+export const getSetAdminSafetyGuideFaqsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAdminSafetyGuideFaqs>>, TError,SetAdminSafetyGuideFaqsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAdminSafetyGuideFaqs>>, TError,SetAdminSafetyGuideFaqsMutationVariables, TContext> => {
+
+const mutationKey = getSetAdminSafetyGuideFaqsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAdminSafetyGuideFaqs>>, SetAdminSafetyGuideFaqsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAdminSafetyGuideFaqs(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAdminSafetyGuideFaqsMutationResult = NonNullable<Awaited<ReturnType<typeof setAdminSafetyGuideFaqs>>>
+    export type SetAdminSafetyGuideFaqsMutationBody = BodyType<SafetyGuideFaqOrderInput>
+    export type SetAdminSafetyGuideFaqsMutationError = ErrorType<unknown>
+    export type SetAdminSafetyGuideFaqsMutationVariables = {data: BodyType<SafetyGuideFaqOrderInput>}
+
+    /**
+ * @summary Select and order shared FAQ records for the safety page
+ */
+export const useSetAdminSafetyGuideFaqs = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAdminSafetyGuideFaqs>>, TError,SetAdminSafetyGuideFaqsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAdminSafetyGuideFaqs>>,
+        TError,
+        SetAdminSafetyGuideFaqsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAdminSafetyGuideFaqsMutationOptions(options), queryClient);
+    }
+
+export const getRequestAdminSafetyGuideMediaUploadUrl = () => {
+
+
+
+
+  return `/api/admin/safety-guide/media-upload`
+}
+
+/**
+ * @summary Request a signed upload for a guide image or icon
+ */
+export const requestAdminSafetyGuideMediaUpload = async (safetyMediaUploadInput: SafetyMediaUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<SafetyMediaUpload> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyMediaUpload>(getRequestAdminSafetyGuideMediaUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyMediaUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestAdminSafetyGuideMediaUploadMutationKey = () => ['requestAdminSafetyGuideMediaUpload'] as const;
+
+export const getRequestAdminSafetyGuideMediaUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdminSafetyGuideMediaUpload>>, TError,RequestAdminSafetyGuideMediaUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestAdminSafetyGuideMediaUpload>>, TError,RequestAdminSafetyGuideMediaUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestAdminSafetyGuideMediaUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestAdminSafetyGuideMediaUpload>>, RequestAdminSafetyGuideMediaUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestAdminSafetyGuideMediaUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestAdminSafetyGuideMediaUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestAdminSafetyGuideMediaUpload>>>
+    export type RequestAdminSafetyGuideMediaUploadMutationBody = BodyType<SafetyMediaUploadInput>
+    export type RequestAdminSafetyGuideMediaUploadMutationError = ErrorType<unknown>
+    export type RequestAdminSafetyGuideMediaUploadMutationVariables = {data: BodyType<SafetyMediaUploadInput>}
+
+    /**
+ * @summary Request a signed upload for a guide image or icon
+ */
+export const useRequestAdminSafetyGuideMediaUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdminSafetyGuideMediaUpload>>, TError,RequestAdminSafetyGuideMediaUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestAdminSafetyGuideMediaUpload>>,
+        TError,
+        RequestAdminSafetyGuideMediaUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestAdminSafetyGuideMediaUploadMutationOptions(options), queryClient);
+    }
+
+export const getPublishAdminSafetyGuideUrl = () => {
+
+
+
+
+  return `/api/admin/safety-guide/publish`
+}
+
+/**
+ * @summary Publish the current complete guide draft
+ */
+export const publishAdminSafetyGuide = async (safetyGuidePublishInput: SafetyGuidePublishInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminSafetyGuideDraft> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminSafetyGuideDraft>(getPublishAdminSafetyGuideUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyGuidePublishInput)
+  }
+);}
+
+
+
+
+
+export const getPublishAdminSafetyGuideMutationKey = () => ['publishAdminSafetyGuide'] as const;
+
+export const getPublishAdminSafetyGuideMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishAdminSafetyGuide>>, TError,PublishAdminSafetyGuideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishAdminSafetyGuide>>, TError,PublishAdminSafetyGuideMutationVariables, TContext> => {
+
+const mutationKey = getPublishAdminSafetyGuideMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishAdminSafetyGuide>>, PublishAdminSafetyGuideMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  publishAdminSafetyGuide(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishAdminSafetyGuideMutationResult = NonNullable<Awaited<ReturnType<typeof publishAdminSafetyGuide>>>
+    export type PublishAdminSafetyGuideMutationBody = BodyType<SafetyGuidePublishInput>
+    export type PublishAdminSafetyGuideMutationError = ErrorType<ApiError>
+    export type PublishAdminSafetyGuideMutationVariables = {data: BodyType<SafetyGuidePublishInput>}
+
+    /**
+ * @summary Publish the current complete guide draft
+ */
+export const usePublishAdminSafetyGuide = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishAdminSafetyGuide>>, TError,PublishAdminSafetyGuideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publishAdminSafetyGuide>>,
+        TError,
+        PublishAdminSafetyGuideMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublishAdminSafetyGuideMutationOptions(options), queryClient);
+    }
+
+export const getUnpublishAdminSafetyGuideUrl = () => {
+
+
+
+
+  return `/api/admin/safety-guide/unpublish`
+}
+
+/**
+ * @summary Hide the public safety guide without deleting its content
+ */
+export const unpublishAdminSafetyGuide = async (safetyGuidePublishInput: SafetyGuidePublishInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminSafetyGuideDraft> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminSafetyGuideDraft>(getUnpublishAdminSafetyGuideUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyGuidePublishInput)
+  }
+);}
+
+
+
+
+
+export const getUnpublishAdminSafetyGuideMutationKey = () => ['unpublishAdminSafetyGuide'] as const;
+
+export const getUnpublishAdminSafetyGuideMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unpublishAdminSafetyGuide>>, TError,UnpublishAdminSafetyGuideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unpublishAdminSafetyGuide>>, TError,UnpublishAdminSafetyGuideMutationVariables, TContext> => {
+
+const mutationKey = getUnpublishAdminSafetyGuideMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unpublishAdminSafetyGuide>>, UnpublishAdminSafetyGuideMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  unpublishAdminSafetyGuide(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnpublishAdminSafetyGuideMutationResult = NonNullable<Awaited<ReturnType<typeof unpublishAdminSafetyGuide>>>
+    export type UnpublishAdminSafetyGuideMutationBody = BodyType<SafetyGuidePublishInput>
+    export type UnpublishAdminSafetyGuideMutationError = ErrorType<unknown>
+    export type UnpublishAdminSafetyGuideMutationVariables = {data: BodyType<SafetyGuidePublishInput>}
+
+    /**
+ * @summary Hide the public safety guide without deleting its content
+ */
+export const useUnpublishAdminSafetyGuide = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unpublishAdminSafetyGuide>>, TError,UnpublishAdminSafetyGuideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unpublishAdminSafetyGuide>>,
+        TError,
+        UnpublishAdminSafetyGuideMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnpublishAdminSafetyGuideMutationOptions(options), queryClient);
+    }
+
+export const getRequestSafetyReportEvidenceUploadUrl = () => {
+
+
+
+
+  return `/api/safety-reports/uploads`
+}
+
+/**
+ * @summary Request a private evidence upload for a signed-in user
+ */
+export const requestSafetyReportEvidenceUpload = async (safetyReportUploadInput: SafetyReportUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<SafetyReportUpload> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyReportUpload>(getRequestSafetyReportEvidenceUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyReportUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestSafetyReportEvidenceUploadMutationKey = () => ['requestSafetyReportEvidenceUpload'] as const;
+
+export const getRequestSafetyReportEvidenceUploadMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestSafetyReportEvidenceUpload>>, TError,RequestSafetyReportEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestSafetyReportEvidenceUpload>>, TError,RequestSafetyReportEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestSafetyReportEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestSafetyReportEvidenceUpload>>, RequestSafetyReportEvidenceUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestSafetyReportEvidenceUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestSafetyReportEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestSafetyReportEvidenceUpload>>>
+    export type RequestSafetyReportEvidenceUploadMutationBody = BodyType<SafetyReportUploadInput>
+    export type RequestSafetyReportEvidenceUploadMutationError = ErrorType<ApiError>
+    export type RequestSafetyReportEvidenceUploadMutationVariables = {data: BodyType<SafetyReportUploadInput>}
+
+    /**
+ * @summary Request a private evidence upload for a signed-in user
+ */
+export const useRequestSafetyReportEvidenceUpload = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestSafetyReportEvidenceUpload>>, TError,RequestSafetyReportEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestSafetyReportEvidenceUpload>>,
+        TError,
+        RequestSafetyReportEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestSafetyReportEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getSubmitSafetyReportUrl = () => {
+
+
+
+
+  return `/api/safety-reports`
+}
+
+/**
+ * @summary Submit a private safety report for Admin review
+ */
+export const submitSafetyReport = async (safetyReportInput: SafetyReportInput, options?: Parameters<typeof customFetch>[1]): Promise<SafetyReportReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyReportReceipt>(getSubmitSafetyReportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyReportInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitSafetyReportMutationKey = () => ['submitSafetyReport'] as const;
+
+export const getSubmitSafetyReportMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitSafetyReport>>, TError,SubmitSafetyReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitSafetyReport>>, TError,SubmitSafetyReportMutationVariables, TContext> => {
+
+const mutationKey = getSubmitSafetyReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitSafetyReport>>, SubmitSafetyReportMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitSafetyReport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitSafetyReportMutationResult = NonNullable<Awaited<ReturnType<typeof submitSafetyReport>>>
+    export type SubmitSafetyReportMutationBody = BodyType<SafetyReportInput>
+    export type SubmitSafetyReportMutationError = ErrorType<ApiError>
+    export type SubmitSafetyReportMutationVariables = {data: BodyType<SafetyReportInput>}
+
+    /**
+ * @summary Submit a private safety report for Admin review
+ */
+export const useSubmitSafetyReport = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitSafetyReport>>, TError,SubmitSafetyReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitSafetyReport>>,
+        TError,
+        SubmitSafetyReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitSafetyReportMutationOptions(options), queryClient);
+    }
+
+export const getListAdminSafetyReportsUrl = (params?: ListAdminSafetyReportsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/safety-reports?${stringifiedParams}` : `/api/admin/safety-reports`
+}
+
+/**
+ * @summary Read the private Admin safety-report queue
+ */
+export const listAdminSafetyReports = async (params?: ListAdminSafetyReportsParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminSafetyReportList> => {
+
+  return customFetch<AdminSafetyReportList>(getListAdminSafetyReportsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminSafetyReportsQueryKey = (params?: ListAdminSafetyReportsParams,) => {
+    return [
+    `/api/admin/safety-reports`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminSafetyReportsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminSafetyReports>>, TError = ErrorType<ApiError>>(params?: ListAdminSafetyReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSafetyReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminSafetyReportsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminSafetyReports>>> = ({ signal }) => listAdminSafetyReports(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminSafetyReports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminSafetyReportsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminSafetyReports>>>
+export type ListAdminSafetyReportsQueryError = ErrorType<ApiError>
+
+
+export function useListAdminSafetyReports<TData = Awaited<ReturnType<typeof listAdminSafetyReports>>, TError = ErrorType<ApiError>>(
+ params: undefined |  ListAdminSafetyReportsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSafetyReports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminSafetyReports>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminSafetyReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminSafetyReports<TData = Awaited<ReturnType<typeof listAdminSafetyReports>>, TError = ErrorType<ApiError>>(
+ params?: ListAdminSafetyReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSafetyReports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminSafetyReports>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminSafetyReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminSafetyReports<TData = Awaited<ReturnType<typeof listAdminSafetyReports>>, TError = ErrorType<ApiError>>(
+ params?: ListAdminSafetyReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSafetyReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read the private Admin safety-report queue
+ */
+
+export function useListAdminSafetyReports<TData = Awaited<ReturnType<typeof listAdminSafetyReports>>, TError = ErrorType<ApiError>>(
+ params?: ListAdminSafetyReportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSafetyReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminSafetyReportsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminSafetyReportUrl = (reportId: string,) => {
+
+
+
+
+  return `/api/admin/safety-reports/${reportId}`
+}
+
+/**
+ * @summary Read report details and private internal notes
+ */
+export const getAdminSafetyReport = async (reportId: string, options?: Parameters<typeof customFetch>[1]): Promise<AdminSafetyReport> => {
+
+  return customFetch<AdminSafetyReport>(getGetAdminSafetyReportUrl(reportId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSafetyReportQueryKey = (reportId: string,) => {
+    return [
+    `/api/admin/safety-reports/${reportId}`
+    ] as const;
+    }
+
+
+export const getGetAdminSafetyReportQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSafetyReport>>, TError = ErrorType<ApiError>>(reportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSafetyReportQueryKey(reportId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSafetyReport>>> = ({ signal }) => getAdminSafetyReport(reportId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: reportId !== null && reportId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminSafetyReportQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSafetyReport>>>
+export type GetAdminSafetyReportQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminSafetyReport<TData = Awaited<ReturnType<typeof getAdminSafetyReport>>, TError = ErrorType<ApiError>>(
+ reportId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSafetyReport>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSafetyReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSafetyReport<TData = Awaited<ReturnType<typeof getAdminSafetyReport>>, TError = ErrorType<ApiError>>(
+ reportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSafetyReport>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSafetyReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSafetyReport<TData = Awaited<ReturnType<typeof getAdminSafetyReport>>, TError = ErrorType<ApiError>>(
+ reportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read report details and private internal notes
+ */
+
+export function useGetAdminSafetyReport<TData = Awaited<ReturnType<typeof getAdminSafetyReport>>, TError = ErrorType<ApiError>>(
+ reportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminSafetyReportQueryOptions(reportId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminSafetyReportStatusUrl = (reportId: string,) => {
+
+
+
+
+  return `/api/admin/safety-reports/${reportId}`
+}
+
+/**
+ * @summary Change report review status
+ */
+export const updateAdminSafetyReportStatus = async (reportId: string,
+    safetyReportStatusInput: SafetyReportStatusInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminSafetyReport> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminSafetyReport>(getUpdateAdminSafetyReportStatusUrl(reportId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyReportStatusInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminSafetyReportStatusMutationKey = () => ['updateAdminSafetyReportStatus'] as const;
+
+export const getUpdateAdminSafetyReportStatusMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyReportStatus>>, TError,UpdateAdminSafetyReportStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyReportStatus>>, TError,UpdateAdminSafetyReportStatusMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminSafetyReportStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminSafetyReportStatus>>, UpdateAdminSafetyReportStatusMutationVariables> = (props) => {
+          const {reportId,data} = props ?? {};
+
+          return  updateAdminSafetyReportStatus(reportId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminSafetyReportStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminSafetyReportStatus>>>
+    export type UpdateAdminSafetyReportStatusMutationBody = BodyType<SafetyReportStatusInput>
+    export type UpdateAdminSafetyReportStatusMutationError = ErrorType<ApiError>
+    export type UpdateAdminSafetyReportStatusMutationVariables = {reportId: string;data: BodyType<SafetyReportStatusInput>}
+
+    /**
+ * @summary Change report review status
+ */
+export const useUpdateAdminSafetyReportStatus = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSafetyReportStatus>>, TError,UpdateAdminSafetyReportStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminSafetyReportStatus>>,
+        TError,
+        UpdateAdminSafetyReportStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminSafetyReportStatusMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminSafetyReportUrl = (reportId: string,) => {
+
+
+
+
+  return `/api/admin/safety-reports/${reportId}`
+}
+
+/**
+ * @summary Permanently delete a confirmed report and its private evidence
+ */
+export const deleteAdminSafetyReport = async (reportId: string,
+    deleteSafetyReportInput: DeleteSafetyReportInput, options?: Parameters<typeof customFetch>[1]): Promise<DeleteSafetyReportResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DeleteSafetyReportResult>(getDeleteAdminSafetyReportUrl(reportId),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deleteSafetyReportInput)
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminSafetyReportMutationKey = () => ['deleteAdminSafetyReport'] as const;
+
+export const getDeleteAdminSafetyReportMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSafetyReport>>, TError,DeleteAdminSafetyReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSafetyReport>>, TError,DeleteAdminSafetyReportMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminSafetyReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminSafetyReport>>, DeleteAdminSafetyReportMutationVariables> = (props) => {
+          const {reportId,data} = props ?? {};
+
+          return  deleteAdminSafetyReport(reportId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminSafetyReportMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminSafetyReport>>>
+    export type DeleteAdminSafetyReportMutationBody = BodyType<DeleteSafetyReportInput>
+    export type DeleteAdminSafetyReportMutationError = ErrorType<ApiError>
+    export type DeleteAdminSafetyReportMutationVariables = {reportId: string;data: BodyType<DeleteSafetyReportInput>}
+
+    /**
+ * @summary Permanently delete a confirmed report and its private evidence
+ */
+export const useDeleteAdminSafetyReport = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminSafetyReport>>, TError,DeleteAdminSafetyReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminSafetyReport>>,
+        TError,
+        DeleteAdminSafetyReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminSafetyReportMutationOptions(options), queryClient);
+    }
+
+export const getAddAdminSafetyReportNoteUrl = (reportId: string,) => {
+
+
+
+
+  return `/api/admin/safety-reports/${reportId}/notes`
+}
+
+/**
+ * @summary Add a private internal report note
+ */
+export const addAdminSafetyReportNote = async (reportId: string,
+    safetyReportNoteInput: SafetyReportNoteInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminSafetyReportNote> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminSafetyReportNote>(getAddAdminSafetyReportNoteUrl(reportId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyReportNoteInput)
+  }
+);}
+
+
+
+
+
+export const getAddAdminSafetyReportNoteMutationKey = () => ['addAdminSafetyReportNote'] as const;
+
+export const getAddAdminSafetyReportNoteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addAdminSafetyReportNote>>, TError,AddAdminSafetyReportNoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addAdminSafetyReportNote>>, TError,AddAdminSafetyReportNoteMutationVariables, TContext> => {
+
+const mutationKey = getAddAdminSafetyReportNoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addAdminSafetyReportNote>>, AddAdminSafetyReportNoteMutationVariables> = (props) => {
+          const {reportId,data} = props ?? {};
+
+          return  addAdminSafetyReportNote(reportId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddAdminSafetyReportNoteMutationResult = NonNullable<Awaited<ReturnType<typeof addAdminSafetyReportNote>>>
+    export type AddAdminSafetyReportNoteMutationBody = BodyType<SafetyReportNoteInput>
+    export type AddAdminSafetyReportNoteMutationError = ErrorType<unknown>
+    export type AddAdminSafetyReportNoteMutationVariables = {reportId: string;data: BodyType<SafetyReportNoteInput>}
+
+    /**
+ * @summary Add a private internal report note
+ */
+export const useAddAdminSafetyReportNote = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addAdminSafetyReportNote>>, TError,AddAdminSafetyReportNoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addAdminSafetyReportNote>>,
+        TError,
+        AddAdminSafetyReportNoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddAdminSafetyReportNoteMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminSafetyReportEvidenceUrl = (reportId: string,
+    uploadId: string,) => {
+
+
+
+
+  return `/api/admin/safety-reports/${reportId}/evidence/${uploadId}`
+}
+
+/**
+ * @summary Stream private evidence to an authorized Admin
+ */
+export const getAdminSafetyReportEvidence = async (reportId: string,
+    uploadId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetAdminSafetyReportEvidenceUrl(reportId,uploadId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSafetyReportEvidenceQueryKey = (reportId: string,
+    uploadId: string,) => {
+    return [
+    `/api/admin/safety-reports/${reportId}/evidence/${uploadId}`
+    ] as const;
+    }
+
+
+export const getGetAdminSafetyReportEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError = ErrorType<ApiError>>(reportId: string,
+    uploadId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSafetyReportEvidenceQueryKey(reportId,uploadId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>> = ({ signal }) => getAdminSafetyReportEvidence(reportId,uploadId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: reportId !== null && reportId !== undefined && uploadId !== null && uploadId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminSafetyReportEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>>
+export type GetAdminSafetyReportEvidenceQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminSafetyReportEvidence<TData = Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError = ErrorType<ApiError>>(
+ reportId: string,
+    uploadId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSafetyReportEvidence<TData = Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError = ErrorType<ApiError>>(
+ reportId: string,
+    uploadId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSafetyReportEvidence<TData = Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError = ErrorType<ApiError>>(
+ reportId: string,
+    uploadId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Stream private evidence to an authorized Admin
+ */
+
+export function useGetAdminSafetyReportEvidence<TData = Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError = ErrorType<ApiError>>(
+ reportId: string,
+    uploadId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSafetyReportEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminSafetyReportEvidenceQueryOptions(reportId,uploadId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetPublicFooterSettingsUrl = () => {
 

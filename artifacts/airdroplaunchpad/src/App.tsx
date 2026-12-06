@@ -20,6 +20,7 @@ import AdminEmailPanel from '@/components/admin-email-panel';
 import ProjectDeskPanel from '@/components/project-desk-panel';
 import AdminProjectDeskPanel from '@/components/admin-project-desk-panel';
 import OfficialCampaignAdmin from '@/components/official-campaign-admin';
+import OfficialInformationPage from '@/pages/official-information';
 import AdminBlockchainPanel from '@/components/admin-blockchain-panel';
 import AdminCommunityActivityPanel from '@/components/admin-community-activity-panel';
 import AdminOperationsPanel from '@/components/admin-operations-panel';
@@ -37,6 +38,7 @@ import DiscoveryRoute from '@/pages/discovery';
 import ProjectDetailRoute from '@/pages/project-detail';
 import CommunityPage from '@/pages/community';
 import CalendarPage from '@/pages/calendar';
+import StaySafePage from '@/pages/stay-safe';
 import AirdropCalendar from '@/components/airdrop-calendar';
 import { panelAccessFailureFrom, type PanelAccessFailure } from '@/lib/panel-access-error';
 import { emitGlobalActionError, safeErrorDetails } from '@/lib/error-feedback';
@@ -452,7 +454,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           </div>
         </div>
         {panel === 'user' && <RunningNewsBar />}
-        {panel === 'user' && <Link href="/calendar" data-testid="link-panel-calendar" className="mt-4 inline-flex text-xs font-bold text-primary hover:underline">Open Airdrop Calendar page</Link>}
+        {panel === 'user' && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2"><Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex text-xs font-bold text-primary hover:underline">Open Airdrop Calendar page</Link><Link href="/stay-safe" data-testid="link-panel-stay-safe" className="inline-flex text-xs font-bold text-primary hover:underline">Open Stay Safe guide</Link><Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex text-xs font-bold text-primary hover:underline">Official information</Link></div>}
         {panel === 'user' && <><AirdropCalendar id="panel-calendar" /><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
         {panel === 'admin' && <><AdminOperationsPanel /><AdminDiscoveryPanel /><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminCommunityActivityPanel /><AdminEmailPanel /></>}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
@@ -564,6 +566,9 @@ function ClerkRoutes() {
             <Route path="/project/:projectId" component={ProjectDetailRoute} />
             <Route path="/community" component={CommunityPage} />
             <Route path="/calendar" component={CalendarPage} />
+            <Route path="/stay-safe" component={StaySafePage} />
+            <Route path="/stay-safe/preview" component={StaySafePage} />
+            <Route path="/official-info" component={OfficialInformationPage} />
             <Route path="/login" component={LoginChooserRoute} />
             <Route path="/support" component={SupportPage} />
             <Route path="/sign-in/*?" component={SignInPage} />
@@ -581,6 +586,9 @@ function ClerkRoutes() {
             <Route path="/project/:projectId" component={ProjectDetailRoute} />
             <Route path="/community" component={CommunityPage} />
             <Route path="/calendar" component={CalendarPage} />
+            <Route path="/stay-safe" component={StaySafePage} />
+            <Route path="/stay-safe/preview" component={StaySafePage} />
+            <Route path="/official-info" component={OfficialInformationPage} />
             <Route path="/login" component={LoginChooserRoute} />
             <Route path="/support" component={() => <Redirect to="/login" />} />
             <Route path="/sign-in/*?" component={SignInPage} />

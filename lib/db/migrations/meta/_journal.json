@@ -232,6 +232,20 @@
       "when": 1796525635209,
       "tag": "0032_dazzling_forgotten_one",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796527435598,
+      "tag": "0033_useful_slipstream",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796529784403,
+      "tag": "0034_great_shadowcat",
+      "breakpoints": true
     }
   ]
 }

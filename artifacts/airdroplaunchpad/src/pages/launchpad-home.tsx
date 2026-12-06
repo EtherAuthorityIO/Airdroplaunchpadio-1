@@ -15,6 +15,8 @@ const NAV = [
   { href: '/discover', label: 'Discover airdrops', id: 'discover' },
   { href: '/calendar', label: 'Airdrop Calendar', id: 'calendar' },
   { href: '/community', label: 'Community', id: 'community' },
+  { href: '/official-info', label: 'Official information', id: 'official-info' },
+  { href: '/stay-safe', label: 'Stay Safe', id: 'stay-safe' },
   { href: '/login?panel=project_desk', label: 'Project Desk', id: 'project-desk' },
 ];
 

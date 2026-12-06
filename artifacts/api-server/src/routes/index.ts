@@ -22,6 +22,9 @@ import platformAnalyticsRouter from "./platform-analytics";
 import blogRouter from "./blog";
 import browserPushRouter from "./browser-push";
 import officialContentRouter from "./official-content";
+import safetyGuideRouter from "./safety-guide";
+import safetyReportsRouter from "./safety-reports";
+import officialInformationRouter from "./official-information";
 
 export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRouter {
   const router: IRouter = Router();
@@ -42,6 +45,9 @@ export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRou
   router.use(blogRouter);
   router.use(browserPushRouter);
   router.use(officialContentRouter);
+  router.use(safetyGuideRouter);
+  router.use(safetyReportsRouter);
+  router.use(officialInformationRouter);
   router.use(projectDeskRouter);
   router.use(blockchainRouter);
   router.use(referralsRouter);
