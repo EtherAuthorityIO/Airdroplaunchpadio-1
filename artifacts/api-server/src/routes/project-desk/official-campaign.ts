@@ -26,6 +26,7 @@ import { requireAdmin } from "../../lib/authz";
 import { normalizeCampaignTasks } from "../../lib/campaign-tasks";
 import { campaignInputFromRow } from "../../lib/project-desk";
 import { getBlockchainNetwork } from "../../lib/blockchain";
+import { getDiscoveryStatus } from "../../lib/discovery";
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
@@ -110,16 +111,23 @@ function statusFor(campaign: ProjectCampaign | null, completedAt: Date | null): 
   return "active";
 }
 
-function publicCampaign(campaign: ProjectCampaign | null, fundingExhausted: boolean) {
+export function publicCampaign(campaign: ProjectCampaign | null, fundingCompletedAt: Date | null) {
   if (!campaign?.publishedSnapshot) return null;
   const snapshot = campaign.publishedSnapshot;
   const startsAt = new Date(snapshot.startsAt as string);
   const endsAt = new Date(snapshot.endsAt as string);
+  const fundingExhausted = Boolean(fundingCompletedAt);
   const status = fundingExhausted || Date.now() >= endsAt.getTime()
     ? "completed"
     : Date.now() < startsAt.getTime()
       ? "upcoming"
       : "active";
+  const snapshotAirdropType = snapshot.airdropType;
+  const airdropType = snapshotAirdropType === "testnet" || snapshotAirdropType === "mainnet"
+    ? snapshotAirdropType
+    : campaign.airdropType === "testnet" || campaign.airdropType === "mainnet"
+      ? campaign.airdropType
+      : null;
   return {
     id: campaign.id,
     name: OFFICIAL_CAMPAIGN_NAME,
@@ -127,6 +135,7 @@ function publicCampaign(campaign: ProjectCampaign | null, fundingExhausted: bool
     startsAt: snapshot.startsAt,
     endsAt: snapshot.endsAt,
     network: snapshot.network,
+    airdropType,
     tokenSymbol: OFFICIAL_TOKEN_SYMBOL,
     tasks: snapshot.tasks,
     referralRewardAmount: snapshot.referralRewardAmount ?? "0",
@@ -134,6 +143,15 @@ function publicCampaign(campaign: ProjectCampaign | null, fundingExhausted: bool
     tokenDistributionDetails: snapshot.tokenDistributionDetails,
     gasPayer: snapshot.gasPayer,
     status,
+    discoveryStatus: getDiscoveryStatus({
+      startsAt,
+      endsAt,
+      enabled: campaign.isEnabled && !campaign.isLocked,
+      statusOverride: campaign.statusOverride === "inactive" || campaign.statusOverride === "complete"
+        ? campaign.statusOverride
+        : null,
+      fundingCompletedAt,
+    }),
     fundingExhausted,
     displayOrder: 0,
   };
@@ -177,7 +195,7 @@ router.get("/official-campaign", async (_req, res): Promise<void> => {
   res.json(GetOfficialCampaignResponse.parse({
     name: OFFICIAL_CAMPAIGN_NAME,
     tokenSymbol: OFFICIAL_TOKEN_SYMBOL,
-    campaign: publicCampaign(campaign, Boolean(funding?.completedAt)),
+    campaign: publicCampaign(campaign, funding?.completedAt ?? null),
     isEnabled: Boolean(campaign?.isEnabled && !campaign.isLocked),
     status: statusFor(campaign, funding?.completedAt ?? null),
     website: settings.website.trim() || null,
@@ -244,6 +262,7 @@ router.put("/admin/official-campaign", async (req, res): Promise<void> => {
     startsAt: parsed.data.campaign.startsAt,
     endsAt: parsed.data.campaign.endsAt,
     network: network.name,
+    airdropType: parsed.data.campaign.airdropType ?? null,
     campaignContractAddress: parsed.data.campaign.campaignContractAddress?.trim() || null,
     tokenSymbol: OFFICIAL_TOKEN_SYMBOL,
     tasks,
@@ -272,6 +291,7 @@ router.put("/admin/official-campaign", async (req, res): Promise<void> => {
           startsAt: campaignFields.startsAt.toISOString(),
           endsAt: campaignFields.endsAt.toISOString(),
           network: campaignFields.network,
+          airdropType: campaignFields.airdropType,
           campaignContractAddress: campaignFields.campaignContractAddress,
           tokenSymbol: OFFICIAL_TOKEN_SYMBOL,
           tasks,
@@ -297,6 +317,7 @@ router.put("/admin/official-campaign", async (req, res): Promise<void> => {
           startsAt: campaignFields.startsAt.toISOString(),
           endsAt: campaignFields.endsAt.toISOString(),
           network: campaignFields.network,
+          airdropType: campaignFields.airdropType,
           campaignContractAddress: campaignFields.campaignContractAddress,
           tokenSymbol: OFFICIAL_TOKEN_SYMBOL,
           tasks,

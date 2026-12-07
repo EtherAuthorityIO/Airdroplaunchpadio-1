@@ -442,7 +442,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           </div>
         </div>
         {panel === 'user' && <RunningNewsBar />}
-        {panel === 'user' && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2"><Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex text-xs font-bold text-primary hover:underline">Open Airdrop Calendar page</Link><Link href="/stay-safe" data-testid="link-panel-stay-safe" className="inline-flex text-xs font-bold text-primary hover:underline">Open Stay Safe guide</Link><Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex text-xs font-bold text-primary hover:underline">Official information</Link></div>}
+        {panel === 'user' && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2"><Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex text-xs font-bold text-primary hover:underline">Airdrop Calendar</Link><Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex text-xs font-bold text-primary hover:underline">Official information</Link></div>}
         {panel === 'user' && <><DeferredAirdropCalendar id="panel-calendar" /><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
         {panel === 'admin' && <><AdminOperationsPanel /><AdminDiscoveryPanel /><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminCommunityActivityPanel /><AdminEmailPanel /></>}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}

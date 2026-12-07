@@ -43,7 +43,7 @@ export default function PublicFooter() {
   const settings = useGetPublicFooterSettings({ query: { queryKey: getGetPublicFooterSettingsQueryKey(), enabled: nearFooter, staleTime: 30_000, refetchInterval: nearFooter ? 60_000 : false, refetchOnWindowFocus: true } });
   const helpLinks = <>
     <Link href="/panel/project_desk" data-testid="link-footer-project-owner" className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline">Project Owner / Get Listed<ArrowUpRight className="h-3 w-3" aria-hidden="true" /></Link>
-    <Link href="/stay-safe" data-testid="link-footer-stay-safe" className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Stay Safe</Link>
+    <Link href="/stay-safe" data-testid="link-footer-stay-safe" className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Stay Safe Guide</Link>
     <Link href="/support?mode=chat" data-testid="link-footer-live-chat" className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary"><MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />Live chat</Link>
     <Link href="/support?mode=query" data-testid="link-footer-query" className="font-semibold text-foreground hover:text-primary">Submit a query</Link>
     {settings.data?.telegramSupportUrl && <a data-testid="link-footer-telegram-support" href={settings.data.telegramSupportUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary">Telegram support<ArrowUpRight className="h-3 w-3" /></a>}

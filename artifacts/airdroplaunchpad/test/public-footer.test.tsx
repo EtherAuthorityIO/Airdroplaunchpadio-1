@@ -36,6 +36,8 @@ test('footer keeps support links and uses the official account section instead o
   expect(screen.getByTestId('link-footer-query')).toHaveAttribute('href', '/support?mode=query');
   expect(screen.getByTestId('link-footer-project-owner')).toHaveAttribute('href', '/panel/project_desk');
   expect(screen.getByTestId('link-footer-project-owner')).toHaveTextContent('Project Owner / Get Listed');
+  expect(screen.getByTestId('link-footer-stay-safe')).toHaveTextContent('Stay Safe Guide');
+  expect(screen.getByTestId('link-footer-stay-safe')).toHaveAttribute('href', '/stay-safe');
   expect(screen.getByTestId('link-footer-admin-login')).toHaveAttribute('href', '/panel/admin');
   expect(screen.queryByTestId('link-footer-social-youtube')).not.toBeInTheDocument();
   expect(screen.queryByTestId('link-footer-social-instagram')).not.toBeInTheDocument();

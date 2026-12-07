@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Project } from "@workspace/db";
+import type { Project, ProjectCampaign } from "@workspace/db";
 import {
   CreateProjectCampaignBody,
   CreateProjectCampaignResponse,
@@ -12,6 +12,7 @@ import {
 } from "@workspace/api-zod";
 import { campaignRecord, isCompleteProject, projectAssetPath, projectRecord } from "../src/lib/project-desk";
 import { isValidProjectImageMetadata } from "../src/lib/project-asset-storage";
+import { publicCampaign } from "../src/routes/project-desk/official-campaign";
 
 const projectId = "12c3106f-229d-4ad8-ae4f-2b36cb3f4558";
 const completeProject = {
@@ -216,6 +217,40 @@ test("official ALC campaign configuration and public response keep a fixed ident
     campaign: null,
     isEnabled: false,
     website: "",
+    socialLinks: [],
+    announcements: [],
+  }).success, true);
+});
+
+test("published official campaign responses include discovery contract fields", () => {
+  const campaignRow = {
+    id: projectId,
+    airdropType: "mainnet",
+    isEnabled: true,
+    isLocked: false,
+    statusOverride: null,
+    publishedSnapshot: {
+      description: "Official Airdrop Launchpad campaign details.",
+      startsAt: "2030-01-01T00:00:00.000Z",
+      endsAt: "2030-02-01T00:00:00.000Z",
+      network: "Ethereum",
+      tasks: [],
+      referralRewardAmount: "0",
+      referralRewardDetails: null,
+      tokenDistributionDetails: "Distribution details are available in the campaign.",
+      gasPayer: "user",
+    },
+  } as unknown as ProjectCampaign;
+  const campaign = publicCampaign(campaignRow, null);
+  assert.equal(campaign?.airdropType, "mainnet");
+  assert.equal(campaign?.discoveryStatus, "upcoming");
+  assert.equal(GetOfficialCampaignResponse.safeParse({
+    name: "Airdrop Launchpad",
+    tokenSymbol: "ALC",
+    campaign,
+    isEnabled: true,
+    status: "upcoming",
+    website: null,
     socialLinks: [],
     announcements: [],
   }).success, true);
