@@ -41,6 +41,7 @@ function toError(value: unknown): Error {
 function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
   const [copyState, setCopyState] = useState('');
   const details = safeErrorDetails(error);
+  const needsPageReload = isDynamicModuleLoadError(error);
   const copyDetails = async () => {
     try {
       await navigator.clipboard.writeText(details);
@@ -59,19 +60,25 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
           Something went wrong
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              This page hit an error. The rest of the app may still be available. Review the safe error summary, then retry or return to the previous page.
+              {needsPageReload
+                ? 'A page module could not be downloaded. Reloading will request a fresh copy; your saved content is not changed by this reload.'
+                : 'This page hit an error. The rest of the app may still be available. Review the safe error summary, then retry or return to the previous page.'}
             </p>
           </div>
         </div>
         <pre className="mt-4 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/40 p-3 text-left font-mono text-xs text-foreground" data-testid="global-error-details">{details}</pre>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={resetError} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="button-retry-global-error"><RefreshCw className="h-4 w-4" />Try again</button>
+          <button type="button" onClick={() => needsPageReload ? window.location.reload() : resetError()} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="button-retry-global-error"><RefreshCw className="h-4 w-4" />{needsPageReload ? 'Reload page' : 'Try again'}</button>
           <button type="button" onClick={() => void copyDetails()} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="button-copy-global-error"><Copy className="h-4 w-4" />{copyState === 'Error details copied.' ? 'Copied' : 'Copy details'}</button>
         </div>
         {copyState && <p role="status" className="mt-2 text-xs text-muted-foreground">{copyState}</p>}
       </section>
     </main>
   );
+}
+
+export function isDynamicModuleLoadError(error: Error): boolean {
+  return /failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|chunkloaderror|loading chunk .* failed/i.test(error.message);
 }
 
 export class ErrorBoundary extends Component<

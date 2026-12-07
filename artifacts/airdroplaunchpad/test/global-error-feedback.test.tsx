@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import GlobalActionFeedback from '../src/components/global-action-feedback';
-import { ErrorBoundary } from '../src/components/error-boundary';
+import { ErrorBoundary, isDynamicModuleLoadError } from '../src/components/error-boundary';
 
 beforeEach(() => {
   Object.defineProperty(navigator, 'clipboard', {
@@ -79,5 +79,18 @@ test('render errors show safe details and offer retry and copy in every build', 
   expect(screen.getByTestId('global-error-details')).not.toHaveTextContent('private-value');
   expect(screen.getByTestId('button-retry-global-error')).toBeEnabled();
   expect(screen.getByTestId('button-copy-global-error')).toBeEnabled();
+  consoleError.mockRestore();
+});
+
+test('failed lazy module imports offer a full reload because the rejected module is cached', () => {
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  function MissingModule(): JSX.Element {
+    throw new TypeError('Failed to fetch dynamically imported module: /src/components/public-faq-answers.tsx');
+  }
+  render(<ErrorBoundary><MissingModule /></ErrorBoundary>);
+  expect(isDynamicModuleLoadError(new TypeError('Failed to fetch dynamically imported module: /src/components/public-faq-answers.tsx'))).toBe(true);
+  expect(screen.getByText(/Reloading will request a fresh copy/)).toBeInTheDocument();
+  expect(screen.getByTestId('button-retry-global-error')).toHaveTextContent('Reload page');
+  expect(isDynamicModuleLoadError(new Error('Unexpected render error'))).toBe(false);
   consoleError.mockRestore();
 });
