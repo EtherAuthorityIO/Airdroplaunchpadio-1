@@ -31,6 +31,7 @@ beforeEach(() => {
 
 test('renders the active campaign headline as a safely opened link in the moving track', () => {
   render(<RunningNewsBar />);
+  expect(mocks.publicNews.mock.calls[0][0].query.meta).toEqual({ suppressGlobalError: true });
   expect(screen.getByTestId('running-news-track')).toBeInTheDocument();
   expect(screen.getByTestId(`running-news-item-${items[0].id}-copy-0`)).toHaveTextContent(items[0].title);
   const link = screen.getByRole('link', { name: /Latest campaign update/ });
@@ -60,4 +61,19 @@ test('shows actual loading errors with retry and copy controls instead of a misl
   expect(screen.queryByText(welcome)).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId('button-retry-running-news'));
   expect(refetch).toHaveBeenCalled();
+});
+
+test('keeps the last confirmed headline visible during a failed background refresh', () => {
+  mocks.publicNews.mockReturnValue({
+    data: { items },
+    isLoading: false,
+    isError: true,
+    isFetching: false,
+    error: new TypeError('Failed to fetch'),
+    refetch: vi.fn(),
+  });
+  render(<RunningNewsBar />);
+  expect(screen.getByTestId('running-news-track')).toBeInTheDocument();
+  expect(screen.getAllByText(items[0].title)).toHaveLength(2);
+  expect(screen.queryByTestId('status-running-news-error')).not.toBeInTheDocument();
 });

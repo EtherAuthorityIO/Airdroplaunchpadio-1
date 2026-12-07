@@ -12,6 +12,7 @@ export default function RunningNewsBar() {
       queryKey: getListPublicRunningNewsQueryKey(),
       staleTime: 30_000,
       refetchInterval: 60_000,
+      meta: { suppressGlobalError: true },
     },
   });
   const items = (news.data?.items ?? []).filter((item) => item.isActive);
@@ -38,9 +39,9 @@ export default function RunningNewsBar() {
     <section aria-label="Latest platform updates" className="running-news-shell" data-testid="running-news-bar">
       <div className="running-news-label" aria-hidden="true"><Radio className="h-3.5 w-3.5" /><span>LIVE UPDATES</span></div>
       <div className="running-news-viewport">
-        {news.isLoading ? (
+        {news.isLoading && !news.data ? (
           <div className="running-news-loading" role="status" data-testid="status-running-news-loading"><span className="skeleton h-3 w-40 rounded-full" /><span className="skeleton h-3 w-28 rounded-full" /></div>
-        ) : news.isError ? (
+        ) : news.isError && !news.data ? (
           <div className="running-news-error" role="alert" data-testid="status-running-news-error">
             <p><strong>Live updates could not load.</strong> <code>{errorDetails}</code></p>
             <div className="flex shrink-0 gap-1.5">
