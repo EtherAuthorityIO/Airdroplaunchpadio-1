@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, BellRing, CalendarDays, Compass, FileSearch, ListChecks, Menu, Radar, ShieldCheck, X } from 'lucide-react';
+import { Activity, ArrowRight, ArrowUpRight, BellRing, CalendarDays, Compass, FileSearch, ListChecks, Menu, Radar, ShieldCheck, X } from 'lucide-react';
 import { Link } from 'wouter';
 import { BrandLogo } from '@/components/brand-mark';
 import { HomeDiscovery } from '@/components/discovery';
@@ -59,6 +59,13 @@ const STEPS = [
   { icon: BellRing, title: 'Stay Updated', body: 'Follow project announcements, platform news, and important updates.', href: '/community', cta: 'Community activity' },
 ];
 
+const BENEFITS = [
+  { icon: ShieldCheck, text: 'Explore project details, official links, networks, and available campaign information in one place.' },
+  { icon: CalendarDays, text: 'Stay updated with upcoming, running, inactive, and completed airdrop campaigns.' },
+  { icon: ListChecks, text: 'Find available campaign tasks, participation details, and project-specific opportunities.' },
+  { icon: Activity, text: 'Discover community activity, project updates, and platform insights.' },
+];
+
 export default function LaunchpadHome() {
   const [days, setDays] = useState<RangeDays>(7);
   return <div className="relative min-h-[100dvh] bg-background">
@@ -72,17 +79,15 @@ export default function LaunchpadHome() {
         <div className="relative mx-auto grid max-w-7xl gap-10 px-5 pb-10 pt-10 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)] lg:items-center lg:gap-12 lg:pb-14">
           <div className="rise">
             <p className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[10px] tracking-[.06em] text-[#d9dc7a]"><Radar className="h-3.5 w-3.5 shrink-0" /><span>By the Crypto Community, For the Crypto Community.</span></p>
-            <h1 id="home-hero-title" className="font-display mt-5 text-[2.6rem] font-bold leading-[1.02] tracking-[-.045em] sm:text-6xl xl:text-[4.25rem]">
-              Discover Airdrops.<br /><span className="text-[#CED14E]">Track Opportunities.</span><br /><span className="text-[#9fd0c4]">Explore What’s Next.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-[15px] leading-7 text-[#c9dbd5]">Airdrop Launchpad brings upcoming, running, inactive, and completed airdrop campaigns together in one place. Discover projects, explore opportunities, track campaign dates, complete tasks, and follow verified project information.</p>
+            <h1 id="home-hero-title" className="font-display mt-5 max-w-[14ch] text-[2.6rem] font-bold leading-[1.02] tracking-[-.045em] sm:text-6xl xl:text-[4.25rem]">Discover Airdrops. Unlock Opportunities. Stay Ahead.</h1>
+            <p className="mt-5 max-w-xl text-[15px] leading-7 text-[#c9dbd5]">Find promising crypto projects, explore airdrop opportunities, and stay informed at every stage.</p>
             <div className="mt-7 flex flex-wrap items-start gap-3">
               <Link href="/discover" className="cta-primary group inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#CED14E] px-5 text-sm font-bold text-[#17302f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="link-hero-explore">Explore Airdrops<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></Link>
               <Link href="/calendar" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 text-sm font-bold transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="link-hero-calendar"><CalendarDays className="h-4 w-4" />View Airdrop Calendar</Link>
               <TelegramLinks variant="button" scope="hero" tone="dark" />
             </div>
-            <ul className="mt-8 grid max-w-xl gap-2.5 text-[13px] text-[#c9dbd5] sm:grid-cols-2">
-              {['Campaign details shown as configured by projects', 'No guaranteed rewards or token allocations', 'Dates, networks and claim status in one view', 'Analytics from real platform records only'].map((item) => <li key={item} className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#9fd0c4]" />{item}</li>)}
+            <ul className="mt-8 grid max-w-xl gap-2.5 text-[13px] leading-5 text-[#c9dbd5]">
+              {BENEFITS.map(({ icon: Icon, text }) => <li key={text} className="flex items-start gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[#9fc0bb]/35 bg-white/[.04] text-[#d9dc7a]"><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span><span>{text}</span></li>)}
             </ul>
           </div>
           <div className="rise" style={{ animationDelay: '120ms' }}><HomeAnalyticsSection days={days} onDaysChange={setDays} /></div>

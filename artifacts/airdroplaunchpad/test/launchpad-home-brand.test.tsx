@@ -52,15 +52,24 @@ beforeEach(() => {
   mocks.faqs.mockReturnValue({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() });
 });
 
-test('shows Airdrop Launchpad identity with the new hero copy, CTAs and no bell', () => {
+test('shows Airdrop Launchpad identity, exact hero copy, benefits, CTAs and no bell', () => {
   render(<Router><LaunchpadHome /></Router>);
   expect(screen.getByTestId('link-home-brand')).toHaveTextContent('Airdrop Launchpad');
   expect(screen.queryByText(/Drop\s*Connect/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/Find the drop/)).not.toBeInTheDocument();
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Discover Airdrops\.\s*Track Opportunities\.\s*Explore What’s Next\./);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Discover Airdrops. Unlock Opportunities. Stay Ahead.');
+  expect(screen.getByText('Find promising crypto projects, explore airdrop opportunities, and stay informed at every stage.')).toBeInTheDocument();
+  for (const benefit of [
+    'Explore project details, official links, networks, and available campaign information in one place.',
+    'Stay updated with upcoming, running, inactive, and completed airdrop campaigns.',
+    'Find available campaign tasks, participation details, and project-specific opportunities.',
+    'Discover community activity, project updates, and platform insights.',
+  ]) expect(screen.getByText(benefit)).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Explore Airdrop Projects' })).toBeInTheDocument();
   expect(screen.getByTestId('link-hero-explore')).toHaveAttribute('href', '/discover');
+  expect(screen.getByTestId('link-hero-explore')).toHaveTextContent('Explore Airdrops');
   expect(screen.getByTestId('link-hero-calendar')).toHaveAttribute('href', '/calendar');
+  expect(screen.getByTestId('link-hero-calendar')).toHaveTextContent('View Airdrop Calendar');
   expect(screen.getByTestId('link-register')).toHaveAttribute('href', '/sign-up');
   expect(screen.getByTestId('running-news-bar')).toBeInTheDocument();
   expect(screen.queryByTestId('button-header-notifications')).not.toBeInTheDocument();
@@ -69,11 +78,25 @@ test('shows Airdrop Launchpad identity with the new hero copy, CTAs and no bell'
   for (let step = 1; step <= 5; step += 1) expect(screen.getByTestId(`card-step-${step}`)).toBeInTheDocument();
 });
 
-test('loads homepage analytics only after requested and keeps real definitions', async () => {
+test('loads only the lightweight one-day preview initially; detailed analytics load on request', async () => {
   render(<Router><LaunchpadHome /></Router>);
-  expect(mocks.analytics).not.toHaveBeenCalled();
+  expect(mocks.analytics).toHaveBeenCalledTimes(1);
+  expect(mocks.analytics).toHaveBeenCalledWith({ days: 1 }, expect.objectContaining({
+    query: expect.objectContaining({
+      queryKey: ['analytics', { days: 1 }],
+      staleTime: 30_000,
+    }),
+  }));
+  expect(screen.getByText('New users · today UTC')).toBeInTheDocument();
+  expect(screen.getByText('Tasks completed · today UTC')).toBeInTheDocument();
+  expect(screen.getByTestId('preview-new-users')).toHaveTextContent('6');
+  expect(screen.getByTestId('preview-task-completions')).toHaveTextContent('23');
+  expect(screen.getByTestId('preview-running-campaigns')).toHaveTextContent('7');
+  expect(screen.queryByTestId('chart-platform-activity')).not.toBeInTheDocument();
+  expect(screen.queryByTestId('metric-clusters')).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId('button-toggle-home-analytics'));
   expect(await screen.findByTestId('metric-hero-visitors', {}, { timeout: 5000 })).toHaveTextContent('41');
+  expect(mocks.analytics).toHaveBeenCalledWith({ days: 7 }, expect.anything());
   expect(screen.getByTestId('metric-daily-visitors')).toHaveTextContent('17');
   expect(screen.getByTestId('metric-total-visitors')).toHaveTextContent('57');
   expect(screen.getByTestId('metric-new-users')).toHaveTextContent('6');
@@ -94,7 +117,8 @@ test('loads homepage analytics only after requested and keeps real definitions',
 
 test('range changes request the matching period after analytics is opened', async () => {
   render(<Router><LaunchpadHome /></Router>);
-  expect(mocks.analytics).not.toHaveBeenCalled();
+  expect(mocks.analytics).toHaveBeenCalledTimes(1);
+  expect(mocks.analytics).toHaveBeenLastCalledWith({ days: 1 }, expect.anything());
   fireEvent.click(screen.getByTestId('button-toggle-home-analytics'));
   expect(await screen.findByTestId('button-range-7', {}, { timeout: 5000 })).toBeInTheDocument();
   expect(mocks.analytics).toHaveBeenLastCalledWith({ days: 7 }, expect.anything());
@@ -105,12 +129,27 @@ test('range changes request the matching period after analytics is opened', asyn
   expect(screen.getByTestId('button-range-1')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('shows a retryable error instead of fabricated numbers after opening analytics', async () => {
+test('shows a retryable preview error instead of fabricated numbers', () => {
   const refetch = vi.fn();
   mocks.analytics.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new Error('boom'), refetch });
   render(<Router><LaunchpadHome /></Router>);
-  expect(mocks.analytics).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByTestId('button-toggle-home-analytics'));
-  expect(await screen.findByText('Platform analytics could not load.', {}, { timeout: 5000 })).toBeInTheDocument();
+  expect(screen.getByTestId('status-home-analytics-preview-error')).toHaveTextContent('No figures are shown.');
+  expect(screen.queryByTestId('preview-new-users')).not.toBeInTheDocument();
   expect(screen.queryByTestId('metric-hero-visitors')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByTestId('button-retry-home-analytics-preview'));
+  expect(refetch).toHaveBeenCalledOnce();
+});
+
+test('shows a skeleton for the pending lightweight preview', () => {
+  mocks.analytics.mockReturnValue({ data: undefined, isLoading: true, isFetching: true, isError: false, refetch: vi.fn() });
+  render(<Router><LaunchpadHome /></Router>);
+  expect(screen.getByTestId('status-home-analytics-preview-loading')).toHaveAttribute('aria-busy', 'true');
+  expect(screen.queryByTestId('preview-new-users')).not.toBeInTheDocument();
+});
+
+test('homepage structure remains mobile-safe with stacked hero and preview grids', () => {
+  render(<Router><LaunchpadHome /></Router>);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('max-w-[14ch]');
+  expect(screen.getByTestId('home-analytics-preview')).toHaveClass('grid-cols-1');
+  expect(screen.getByTestId('home-analytics-preview')).toHaveClass('sm:grid-cols-3');
 });
