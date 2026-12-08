@@ -243,6 +243,7 @@ test('pins the permanent ALC campaign above owner listings and shows its public 
   expect(officialRow).toHaveTextContent('/ALC');
   expect(officialRow).toHaveTextContent('Official campaign update');
   expect(officialRow).toHaveAttribute('data-testid', 'row-official-campaign');
+  expect(officialRow).toHaveClass('bg-[#17302f]', 'text-[#edf2e9]');
   expect(officialRow.compareDocumentPosition(ownerCampaign) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByTestId('link-official-campaign-detail')).toHaveAttribute('href', '/panel/user/campaign/official-campaign');
 });

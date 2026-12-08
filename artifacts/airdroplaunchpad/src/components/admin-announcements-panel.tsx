@@ -12,6 +12,7 @@ import type { DashboardAnnouncement } from '@workspace/api-client-react';
 import { Bell, Check, Copy, LoaderCircle, Megaphone, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
 import QueryErrorNotice from '@/components/query-error-notice';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminFieldError, AdminGuidance } from '@/components/admin-guidance';
 
 const card = 'rounded-2xl border border-card-border bg-card shadow-sm';
 const control = 'w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -33,12 +34,14 @@ export default function AdminAnnouncementsPanel() {
   const [body, setBody] = useState('');
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ subject?: string; body?: string }>({});
   const pending = create.isPending || update.isPending;
 
   const resetForm = () => {
     setEditing(null);
     setSubject('');
     setBody('');
+    setFieldErrors({});
   };
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: getListAdminDashboardAnnouncementsQueryKey() });
@@ -48,8 +51,13 @@ export default function AdminAnnouncementsPanel() {
     setFeedback('');
     setError('');
     const payload = { subject: subject.trim(), body: body.trim() };
-    if (!payload.subject || !payload.body) {
-      setFeedback('Add a title and message before saving.');
+    const nextErrors = {
+      ...(!payload.subject ? { subject: 'Enter a title before saving.' } : payload.subject.length > 160 ? { subject: 'Keep the title to 160 characters or fewer.' } : {}),
+      ...(!payload.body ? { body: 'Enter a message before saving.' } : payload.body.length > 4000 ? { body: 'Keep the message to 4,000 characters or fewer.' } : {}),
+    };
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      setFeedback('Review the highlighted fields before saving.');
       return;
     }
     const onSuccess = async (message: string) => {
@@ -73,6 +81,7 @@ export default function AdminAnnouncementsPanel() {
     setEditing(item);
     setSubject(item.subject);
     setBody(item.body);
+    setFieldErrors({});
     setFeedback('');
     setError('');
   };
@@ -119,16 +128,25 @@ export default function AdminAnnouncementsPanel() {
       {announcements.data && <span className="rounded-full bg-muted px-3 py-1.5 font-mono text-[10px]">{announcements.data.items.length} notices</span>}
     </header>
 
+    <div className="px-5 pt-4 sm:px-6">
+      <AdminGuidance
+        purpose="Create or revise an in-app notice, then publish it to active accounts when it is ready."
+        scope="Published notices appear in active accounts’ User Panel inboxes; editing updates their existing inbox copies and deleting removes them."
+        confirm="Save draft to keep it unpublished; use Publish on the saved notice to distribute it. The operation status appears only after the API confirms success."
+      />
+    </div>
     <form onSubmit={save} className="space-y-3 border-b border-border/70 p-5 sm:p-6" data-testid="form-dashboard-announcement">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold">{editing ? `Edit ${editing.status} announcement` : 'Create a draft'}</h3>
         {editing && <button type="button" onClick={resetForm} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-secondary" data-testid="button-cancel-announcement-edit"><X className="h-3.5 w-3.5" />Cancel edit</button>}
       </div>
       <label className="block text-xs font-semibold text-muted-foreground">Title
-        <input required minLength={1} maxLength={160} value={subject} onChange={(event) => setSubject(event.target.value)} className={`${control} mt-1.5`} placeholder="A short announcement title" data-testid="input-announcement-subject" />
+         <input required minLength={1} maxLength={160} value={subject} onInvalid={() => setFieldErrors((current) => ({ ...current, subject: 'Enter a title before saving.' }))} onChange={(event) => { setSubject(event.target.value); setFieldErrors((current) => ({ ...current, subject: undefined })); }} aria-invalid={!!fieldErrors.subject} aria-describedby={fieldErrors.subject ? 'announcement-subject-error' : undefined} className={`${control} mt-1.5`} placeholder="A short announcement title" data-testid="input-announcement-subject" />
+         {fieldErrors.subject && <AdminFieldError id="announcement-subject-error">{fieldErrors.subject}</AdminFieldError>}
       </label>
       <label className="block text-xs font-semibold text-muted-foreground">Message
-        <textarea required minLength={1} maxLength={4000} value={body} onChange={(event) => setBody(event.target.value)} className={`${control} mt-1.5 min-h-28 resize-y`} placeholder="Write the notice users will see in their dashboard." data-testid="input-announcement-body" />
+         <textarea required minLength={1} maxLength={4000} value={body} onInvalid={() => setFieldErrors((current) => ({ ...current, body: 'Enter a message before saving.' }))} onChange={(event) => { setBody(event.target.value); setFieldErrors((current) => ({ ...current, body: undefined })); }} aria-invalid={!!fieldErrors.body} aria-describedby={fieldErrors.body ? 'announcement-body-error' : undefined} className={`${control} mt-1.5 min-h-28 resize-y`} placeholder="Write the notice users will see in their dashboard." data-testid="input-announcement-body" />
+         {fieldErrors.body && <AdminFieldError id="announcement-body-error">{fieldErrors.body}</AdminFieldError>}
       </label>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[10px] text-muted-foreground">{subject.length}/160 title characters · {body.length}/4000 message characters</p>

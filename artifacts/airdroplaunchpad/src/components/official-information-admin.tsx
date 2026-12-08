@@ -16,6 +16,7 @@ import {
   useUpdateAdminOfficialTokenDetails,
 } from '@workspace/api-client-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 type Feedback = { type: 'success' | 'error'; message: string; details?: string } | null;
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
@@ -268,6 +269,13 @@ export default function OfficialInformationAdmin() {
         {admin.data && <span className="rounded-full border border-white/20 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-[#e1e7df]" data-testid="status-official-information-version">Version {admin.data.version}</span>}
       </div>
     </header>
+    <div className="px-4 pt-4 sm:px-6">
+      <AdminGuidance
+        purpose="Edit the official token, airdrop, and roadmap information maintained by the publishing team."
+        scope="Published sections and roadmap settings are shown on the public Official Information destination; drafts remain private until their publish state is enabled."
+        confirm="Save each content section or roadmap settings separately. Upload or remove the roadmap PDF with its own action; the interface reports success only after the API completes."
+      />
+    </div>
     {admin.isLoading ? <div role="status" aria-label="Loading official information settings" className="space-y-4 p-5"><div className="skeleton h-24 rounded-xl" /><div className="skeleton h-56 rounded-xl" /><div className="skeleton h-56 rounded-xl" /></div>
       : admin.isError || !admin.data ? <div role="alert" className="p-5 text-sm text-destructive" data-testid="error-admin-official-information"><AlertCircle className="mr-2 inline h-4 w-4" />Official information settings could not load. <button type="button" onClick={() => void admin.refetch()} className="font-semibold underline" data-testid="button-retry-admin-official-information">Retry</button><p className="mt-2 break-words font-mono text-[10px]" data-testid="details-admin-official-information-error">{safeErrorDetails(admin.error)}</p><button type="button" onClick={() => void copyLoadError()} className="mt-2 rounded-md border border-destructive/25 px-2.5 py-1.5 text-xs font-semibold" data-testid="button-copy-admin-official-info-load-error">Copy details</button>{copyMessage && <p role="status" className="mt-1 text-[10px]">{copyMessage}</p>}</div>
         : <div className="space-y-5 p-4 sm:p-6">

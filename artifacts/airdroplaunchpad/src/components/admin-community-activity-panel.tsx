@@ -10,6 +10,7 @@ import {
 import { Activity, Check, Copy, LoaderCircle, RefreshCw, Save, ShieldCheck } from 'lucide-react';
 import QueryErrorNotice from '@/components/query-error-notice';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminFieldError, AdminGuidance } from '@/components/admin-guidance';
 
 const eventOptions: { value: CommunityActivityEventType; label: string; detail: string }[] = [
   { value: 'user_joined', label: 'Participant joined', detail: 'New community registrations' },
@@ -32,6 +33,7 @@ export default function AdminCommunityActivityPanel() {
   const [feedback, setFeedback] = useState('');
   const [errorDetails, setErrorDetails] = useState('');
   const [copyFeedback, setCopyFeedback] = useState('');
+  const [spacingError, setSpacingError] = useState('');
   const value = { ...settings.data, ...draft } as AdminCommunityActivitySettings | undefined;
 
   const change = <K extends keyof AdminCommunityActivitySettings>(key: K, next: AdminCommunityActivitySettings[K]) => {
@@ -55,6 +57,11 @@ export default function AdminCommunityActivityPanel() {
     setFeedback('');
     setErrorDetails('');
     setCopyFeedback('');
+    if (!Number.isInteger(value.minimumIntervalSeconds) || value.minimumIntervalSeconds < 1 || value.minimumIntervalSeconds > 60) {
+      setSpacingError('Enter a whole number from 1 to 60 seconds.');
+      return;
+    }
+    setSpacingError('');
     update.mutate({
       data: {
         publicEnabled: value.publicEnabled,
@@ -101,6 +108,14 @@ export default function AdminCommunityActivityPanel() {
           <RefreshCw className={`h-3.5 w-3.5 ${settings.isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />Refresh
         </button>
       </header>
+
+      <div className="px-5 pt-4 sm:px-6">
+        <AdminGuidance
+          purpose="Choose which recorded activity types can appear in public activity pop-ups and configure their display cadence."
+          scope="These settings affect public activity notifications; the settings do not create activity records."
+          confirm="Adjust the selected options and use Save settings. The saved state is confirmed after the settings update succeeds."
+        />
+      </div>
 
       {settings.isLoading ? (
         <div className="space-y-3 p-5" role="status" aria-label="Loading community activity settings"><div className="skeleton h-12 rounded-lg" /><div className="skeleton h-24 rounded-lg" /><div className="skeleton h-16 rounded-lg" /></div>
@@ -160,7 +175,8 @@ export default function AdminCommunityActivityPanel() {
 
             <label className="rounded-xl border border-border/80 bg-background/50 p-3.5 text-xs font-semibold">
               Minimum spacing between pop-ups
-              <input type="number" min={1} max={60} step={1} required value={value.minimumIntervalSeconds} onChange={(event) => change('minimumIntervalSeconds', Number(event.target.value))} data-testid="input-community-activity-spacing" className="mt-2 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              <input type="number" min={1} max={60} step={1} required value={value.minimumIntervalSeconds} onInvalid={() => setSpacingError('Enter a whole number from 1 to 60 seconds.')} onChange={(event) => { setSpacingError(''); change('minimumIntervalSeconds', Number(event.target.value)); }} aria-invalid={!!spacingError} aria-describedby={spacingError ? 'community-activity-spacing-error' : undefined} data-testid="input-community-activity-spacing" className="mt-2 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              {spacingError && <AdminFieldError id="community-activity-spacing-error">{spacingError}</AdminFieldError>}
               <span className="mt-1.5 block text-[10px] font-normal text-muted-foreground">Choose 1 to 60 seconds</span>
             </label>
 

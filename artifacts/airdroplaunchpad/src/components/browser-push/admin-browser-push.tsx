@@ -6,6 +6,7 @@ import {
 } from '@workspace/api-client-react';
 import type { ListAdminBrowserPushNotificationsParams, BrowserPushNotificationStatus } from '@workspace/api-client-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminGuidance } from '@/components/admin-guidance';
 import PushEditor from './push-editor';
 import PushSettings from './push-settings';
 import { CountGrid, nf, pushDate, PushErrorPanel, StatusPill } from './push-shared';
@@ -77,6 +78,13 @@ export default function AdminBrowserPush() {
         {([['notifications', 'Notifications', BellRing], ['stats', 'Stats', BarChart3], ['settings', 'Settings', Settings2]] as const).map(([key, name, Icon]) => <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)} className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-t-xl px-4 text-xs font-bold transition-colors ${view === key ? 'bg-card text-foreground' : 'text-[#c9dbd5] hover:text-white'}`} data-testid={`tab-push-${key}`}><Icon className="h-3.5 w-3.5" />{name}{key === 'notifications' && dirty && <span className="blog-dirty-dot ml-1" aria-label="unsaved changes" />}</button>)}
       </nav>
     </header>
+    <div className="px-4 pt-4 sm:px-6">
+      <AdminGuidance
+        purpose="Draft, schedule, and manage browser notifications, inspect delivery reporting, and configure push readiness."
+        scope="Notification sends target active browser subscriptions through the configured provider; provider acceptance does not confirm device display."
+        confirm="Save drafts or settings in their respective views. Sending requires configured and enabled settings plus the existing explicit send confirmation."
+      />
+    </div>
 
     <div className={view === 'notifications' ? 'grid min-h-[70vh] lg:grid-cols-[330px_minmax(0,1fr)]' : 'hidden'}>
       <div className="border-b border-border/70 lg:border-b-0 lg:border-r">

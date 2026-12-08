@@ -5,7 +5,7 @@ import { BrandLogo } from '@/components/brand-mark';
 import { HomeDiscovery } from '@/components/discovery';
 import CommunityActivityStream from '@/components/community-activity-stream';
 import DeferredAirdropCalendar from '@/components/deferred-airdrop-calendar';
-import HomeAnalyticsSection from '@/components/home-analytics-section';
+import HomeAnalyticsSection, { HomeAnalyticsDetails } from '@/components/home-analytics-section';
 import RunningNewsBar from '@/components/running-news-bar';
 import TelegramLinks from '@/components/telegram-links';
 import PublicFaqSection from '@/components/public-faq-section';
@@ -68,6 +68,7 @@ const BENEFITS = [
 
 export default function LaunchpadHome() {
   const [days, setDays] = useState<RangeDays>(7);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
   return <div className="relative min-h-[100dvh] bg-background">
     <HomeHeader />
     <div className="mx-auto max-w-7xl px-5 sm:px-8" data-testid="home-running-news"><RunningNewsBar /></div>
@@ -90,9 +91,12 @@ export default function LaunchpadHome() {
               {BENEFITS.map(({ icon: Icon, text }) => <li key={text} className="flex items-start gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[#9fc0bb]/35 bg-white/[.04] text-[#d9dc7a]"><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span><span>{text}</span></li>)}
             </ul>
           </div>
-          <div className="rise" style={{ animationDelay: '120ms' }}><HomeAnalyticsSection days={days} onDaysChange={setDays} /></div>
+          <div className="rise" style={{ animationDelay: '120ms' }}><HomeAnalyticsSection open={analyticsOpen} onToggle={() => setAnalyticsOpen((value) => !value)} /></div>
         </div>
       </section>
+      <div data-testid="home-analytics-details-region">
+        <HomeAnalyticsDetails open={analyticsOpen} days={days} onDaysChange={setDays} />
+      </div>
 
       <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20" aria-labelledby="how-title" data-testid="section-how-it-works">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,.7fr)_minmax(0,1.3fr)] lg:items-end">

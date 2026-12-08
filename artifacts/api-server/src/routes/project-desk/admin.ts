@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
   AdminUpdateProjectBody,
   AdminUpdateProjectParams,
@@ -30,6 +30,7 @@ import {
   adminActivity,
   appUsers,
   campaignFundingMonitor,
+  campaignTaskCompletions,
   db,
   inAppNotifications,
   platformSettings,
@@ -40,7 +41,11 @@ import {
 import { campaignRecord, campaignSnapshot, projectAssetPath, projectImagePathsValid, projectRecord, projectSnapshot } from "../../lib/project-desk";
 import { isValidProjectImage } from "../../lib/project-asset-storage";
 import { requireAdmin } from "../../lib/authz";
-import { normalizeCampaignTasks } from "../../lib/campaign-tasks";
+import {
+  campaignTaskIdsWithProtectedChanges,
+  hasDuplicateCampaignTaskIds,
+  normalizeCampaignTasks,
+} from "../../lib/campaign-tasks";
 import { getAdditionalNetworkForListing, readDiscoverySettings } from "../../lib/discovery";
 import { HttpError } from "../../middlewares/errors";
 
@@ -307,40 +312,82 @@ router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Prom
   const params = AdminUpdateProjectCampaignParams.safeParse(req.params);
   const parsed = AdminUpdateProjectCampaignBody.safeParse(req.body);
   if (!params.success) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
-  if (!parsed.success) throw new HttpError(400, "INVALID_CAMPAIGN", "Complete the required campaign fields.");
-  if (new Date(parsed.data.endsAt).getTime() <= new Date(parsed.data.startsAt).getTime()) {
-    throw new HttpError(400, "INVALID_CAMPAIGN_DATES", "Campaign end time must be after its start time.");
+  if (!parsed.success || Object.keys(parsed.data).length === 0) {
+    throw new HttpError(400, "INVALID_CAMPAIGN", "Provide at least one valid campaign section to save.");
   }
-  const discoverySettings = await readDiscoverySettings();
-  const network = getAdditionalNetworkForListing(parsed.data.network, discoverySettings.additionalNetworks);
-  if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
+  const patch = parsed.data;
+  const discoverySettings = patch.network !== undefined ? await readDiscoverySettings() : null;
+  const network = patch.network !== undefined
+    ? getAdditionalNetworkForListing(patch.network, discoverySettings?.additionalNetworks ?? [])
+    : null;
+  if (patch.network !== undefined && !network) {
+    throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
+  }
   const [existing] = await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1);
   if (!existing) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
   if (existing.isOfficial || !existing.projectId) {
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Manage the official ALC campaign in its separate Admin section.");
   }
-  const [project] = await db.select({ tokenSymbol: projects.tokenSymbol }).from(projects)
+  const [project] = await db.select({ id: projects.id }).from(projects)
     .where(eq(projects.id, existing.projectId)).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+
+  if (patch.startsAt !== undefined || patch.endsAt !== undefined) {
+    const startsAt = new Date(patch.startsAt ?? existing.startsAt).getTime();
+    const endsAt = new Date(patch.endsAt ?? existing.endsAt).getTime();
+    if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt) {
+      throw new HttpError(400, "INVALID_CAMPAIGN_DATES", "Campaign end time must be after its start time.");
+    }
+  }
+  if (patch.tasks) {
+    if (hasDuplicateCampaignTaskIds(patch.tasks)) {
+      throw new HttpError(400, "DUPLICATE_CAMPAIGN_TASK_IDS", "Each existing campaign task can appear only once.");
+    }
+    const protectedTaskIds = campaignTaskIdsWithProtectedChanges(existing.tasks, patch.tasks);
+    if (protectedTaskIds.length > 0) {
+      const [participation] = await db.select({ id: campaignTaskCompletions.id })
+        .from(campaignTaskCompletions)
+        .where(and(
+          eq(campaignTaskCompletions.campaignId, existing.id),
+          inArray(campaignTaskCompletions.taskId, protectedTaskIds),
+        ))
+        .limit(1);
+      if (participation) {
+        throw new HttpError(
+          409,
+          "CAMPAIGN_TASK_HAS_PARTICIPATION",
+          "Tasks with recorded participation cannot be removed or have their reward changed. Existing participation and claim records are protected.",
+        );
+      }
+    }
+  }
+
+  const nextUpdatedAt = new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1));
+  const updateValues: Partial<typeof projectCampaigns.$inferInsert> = {
+    status: "review_pending",
+    reviewReason: null,
+    submittedAt: new Date(),
+    updatedAt: nextUpdatedAt,
+  };
+  if (patch.name !== undefined) updateValues.name = patch.name;
+  if (patch.description !== undefined) updateValues.description = patch.description;
+  if (patch.startsAt !== undefined) updateValues.startsAt = new Date(patch.startsAt);
+  if (patch.endsAt !== undefined) updateValues.endsAt = new Date(patch.endsAt);
+  if (network) updateValues.network = network.name;
+  if (patch.airdropType !== undefined) updateValues.airdropType = patch.airdropType;
+  if (patch.campaignContractAddress !== undefined) {
+    updateValues.campaignContractAddress = patch.campaignContractAddress?.trim() || null;
+  }
+  if (patch.tasks !== undefined) updateValues.tasks = normalizeCampaignTasks(patch.tasks, existing.tasks);
+  if (patch.referralRewardAmount !== undefined) updateValues.referralRewardAmount = patch.referralRewardAmount;
+  if (patch.referralRewardDetails !== undefined) updateValues.referralRewardDetails = patch.referralRewardDetails;
+  if (patch.tokenDistributionDetails !== undefined) updateValues.tokenDistributionDetails = patch.tokenDistributionDetails;
+  if (patch.gasPayer !== undefined) updateValues.gasPayer = patch.gasPayer;
+
   const updated = await db.transaction(async (tx) => {
-    const [saved] = await tx.update(projectCampaigns).set({
-      ...parsed.data,
-      network: network.name,
-      airdropType: parsed.data.airdropType ?? null,
-      startsAt: new Date(parsed.data.startsAt),
-      endsAt: new Date(parsed.data.endsAt),
-      campaignContractAddress: parsed.data.campaignContractAddress?.trim() || null,
-      tokenSymbol: project.tokenSymbol,
-      tasks: normalizeCampaignTasks(parsed.data.tasks, existing.tasks),
-      referralRewardAmount: parsed.data.referralRewardAmount,
-      referralRewardDetails: parsed.data.referralRewardDetails ?? null,
-      status: "review_pending",
-      reviewReason: null,
-      submittedAt: new Date(),
-      updatedAt: new Date(),
-    }).where(and(
+    const [saved] = await tx.update(projectCampaigns).set(updateValues).where(and(
       eq(projectCampaigns.id, existing.id),
-      eq(projectCampaigns.updatedAt, existing.updatedAt),
+      sql`${projectCampaigns.updatedAt} >= ${existing.updatedAt} AND ${projectCampaigns.updatedAt} < ${new Date(existing.updatedAt.getTime() + 1)}`,
     )).returning();
     if (!saved) return null;
     await tx.insert(adminActivity).values({

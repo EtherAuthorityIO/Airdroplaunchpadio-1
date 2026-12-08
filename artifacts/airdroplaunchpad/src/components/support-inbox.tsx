@@ -9,6 +9,7 @@ import {
 import type { SupportConversation, SupportConversationInputCategory } from '@workspace/api-client-react';
 import QueryErrorNotice from '@/components/query-error-notice';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 const card = 'rounded-2xl border border-card-border bg-card shadow-sm';
 const input = 'w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring';
@@ -127,6 +128,13 @@ export default function SupportInbox({ admin = false, projectContext, startInCom
       </div>
       {!admin && <button type="button" onClick={() => { setCompose((value) => !value); setSelected(null); }} className="min-h-10 rounded-lg bg-primary px-3.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="button-new-support-conversation">{compose ? 'Conversation history' : 'Start a conversation'}</button>}
     </div>
+    {admin && <div className="px-5 pt-4 sm:px-6">
+      <AdminGuidance
+        purpose="Review incoming support conversations, inspect their message history, reply, and resolve or reopen a thread."
+        scope="Replies and status changes apply to the selected support conversation; resolved threads can be reopened."
+        confirm="Select a thread to load messages. Send a reply or use Resolve/Reopen; the queue and thread refresh after the API confirms the action."
+      />
+    </div>}
     <div className="grid min-h-[420px] lg:grid-cols-[minmax(240px,.7fr)_minmax(0,1.3fr)]">
       <aside className="border-b border-border/70 lg:border-b-0 lg:border-r" aria-label="Support conversation history">
         {conversations.isLoading ? <div role="status" className="space-y-3 p-4"><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-20 rounded-xl" /></div>

@@ -94,8 +94,14 @@ test('loads only the lightweight one-day preview initially; detailed analytics l
   expect(screen.getByTestId('preview-running-campaigns')).toHaveTextContent('7');
   expect(screen.queryByTestId('chart-platform-activity')).not.toBeInTheDocument();
   expect(screen.queryByTestId('metric-clusters')).not.toBeInTheDocument();
+  expect(screen.queryByTestId('panel-home-analytics')).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId('button-toggle-home-analytics'));
   expect(await screen.findByTestId('metric-hero-visitors', {}, { timeout: 5000 })).toHaveTextContent('41');
+  const details = screen.getByTestId('panel-home-analytics');
+  expect(screen.getByTestId('home-analytics-details-region')).toContainElement(details);
+  expect(details.closest('section[aria-labelledby="home-hero-title"]')).toBeNull();
+  expect(screen.getByTestId('metric-clusters')).toHaveClass('sm:grid-cols-2', 'xl:grid-cols-4');
+  expect(screen.getByTestId('cluster-visitors').querySelector('.mt-3.grid')).toHaveClass('grid-cols-1', 'sm:grid-cols-2');
   expect(mocks.analytics).toHaveBeenCalledWith({ days: 7 }, expect.anything());
   expect(screen.getByTestId('metric-daily-visitors')).toHaveTextContent('17');
   expect(screen.getByTestId('metric-total-visitors')).toHaveTextContent('57');
@@ -113,6 +119,10 @@ test('loads only the lightweight one-day preview initially; detailed analytics l
   // Day before tracking start is "Not measured" for visitors in the table, while tasks remain measured.
   expect(screen.getByTestId('row-analytics-2026-03-04')).toHaveTextContent('Not measured');
   expect(screen.getByTestId('row-analytics-2026-03-04')).toHaveTextContent('5');
+  fireEvent.click(screen.getByTestId('button-toggle-home-analytics'));
+  expect(screen.queryByTestId('panel-home-analytics')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByTestId('button-toggle-home-analytics'));
+  expect(await screen.findByTestId('panel-home-analytics')).toBeInTheDocument();
 });
 
 test('range changes request the matching period after analytics is opened', async () => {

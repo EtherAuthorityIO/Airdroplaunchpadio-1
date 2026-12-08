@@ -3050,7 +3050,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ProjectCampaignSubmission"
+              $ref: "#/components/schemas/ProjectCampaignPatch"
       responses:
         "200":
           description: Campaign updated by Admin
@@ -6630,6 +6630,29 @@ components:
               minItems: 1
               maxItems: 50
               items: {$ref: "#/components/schemas/CampaignTaskInput"}
+    ProjectCampaignPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: {type: string, minLength: 2, maxLength: 120}
+        description: {type: string, minLength: 20, maxLength: 10000}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        network: {type: string, minLength: 1, maxLength: 100}
+        airdropType: {type: ["string", "null"], enum: [testnet, mainnet, null]}
+        campaignContractAddress: {type: ["string", "null"], maxLength: 256}
+        tasks:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: {$ref: "#/components/schemas/CampaignTaskInput"}
+        referralRewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$", maxLength: 40}
+        referralRewardDetails: {type: ["string", "null"], maxLength: 5000}
+        tokenDistributionDetails: {type: string, minLength: 10, maxLength: 5000}
+        gasPayer:
+          type: string
+          enum: [project_owner, user]
     ProjectAssetUploadInput:
       type: object
       additionalProperties: false

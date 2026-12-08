@@ -15,10 +15,11 @@ import type { OfficialCampaignAnnouncement, ProjectCampaignSubmission, ProjectSo
 import { CampaignConfigurationForm } from '@/components/project-desk-panel';
 import { safeErrorDetails } from '@/lib/error-feedback';
 import OfficialInformationAdmin from '@/components/official-information-admin';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 const field = 'mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
 
-export default function OfficialCampaignAdmin() {
+export default function OfficialCampaignAdmin({ showOfficialInformation = true }: { showOfficialInformation?: boolean } = {}) {
   const client = useQueryClient();
   const admin = useGetAdminOfficialCampaign({ query: { queryKey: getGetAdminOfficialCampaignQueryKey() } });
   const saveCampaign = useSaveAdminOfficialCampaign();
@@ -113,6 +114,13 @@ export default function OfficialCampaignAdmin() {
         {admin.data && <span className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase ${admin.data.isEnabled ? 'border-[#a8d7be]/35 bg-[#a8d7be]/10 text-[#c7eed6]' : 'border-white/20 bg-white/5 text-[#e1e7df]'}`} data-testid="status-admin-official-campaign">{!admin.data.campaign ? 'Setup required' : admin.data.isEnabled ? 'Enabled' : 'Paused'}</span>}
       </div>
     </header>
+    <div className="px-4 pt-4 sm:px-6">
+      <AdminGuidance
+        purpose="Maintain the platform-owned campaign configuration, its independent enabled state, official destinations, and announcements."
+        scope="Campaign and announcement changes appear in the public Official Airdrop Launchpad surfaces; the existing public-information editor is separate."
+        confirm="Save campaign details with the campaign form, use the visibility control to pause or enable, and use Publish announcement for a new update. Success follows API confirmation."
+      />
+    </div>
     {admin.isLoading ? <div role="status" aria-label="Loading official campaign settings" className="space-y-4 p-5"><div className="skeleton h-16 rounded-xl" /><div className="skeleton h-48 rounded-xl" /></div> :
       admin.isError || !admin.data ? <div role="alert" className="p-5 text-sm text-destructive" data-testid="error-admin-official-campaign"><AlertCircle className="mr-2 inline h-4 w-4" />Official campaign settings could not load. <button type="button" onClick={() => admin.refetch()} className="font-semibold underline">Retry</button></div> :
       <div className="space-y-6 p-4 sm:p-6">
@@ -156,7 +164,7 @@ export default function OfficialCampaignAdmin() {
           {feedback.kind === 'error' && <button type="button" onClick={() => void copyErrorDetails()} data-testid="button-copy-official-admin-error" className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-destructive/25 px-2.5 py-1.5 font-semibold"><Copy className="h-3 w-3" />{copiedError ? 'Copied' : 'Copy details'}</button>}
            {feedback.kind === 'error' && copyErrorMessage && <p role="status" className="mt-1 text-[10px]">{copyErrorMessage}</p>}
         </div>}
-        <OfficialInformationAdmin />
+         {showOfficialInformation && <OfficialInformationAdmin />}
       </div>}
   </section>;
 }

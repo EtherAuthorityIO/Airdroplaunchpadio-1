@@ -12,6 +12,7 @@ import { Activity, CalendarRange, CheckCircle2, ChevronDown, Clock3, Info, Layer
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import QueryErrorNotice from '@/components/query-error-notice';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminFieldError, AdminGuidance } from '@/components/admin-guidance';
 
 export type RangeDays = 1 | 7 | 30 | 90;
 export const RANGE_OPTIONS: { days: RangeDays; label: string }[] = [
@@ -251,7 +252,7 @@ function Cluster({ icon, title, kicker, metrics, tone, delay }: { icon: ReactNod
       </summary>
       <div className={`mb-3 mt-2 rounded-lg border px-3 py-2 text-[11px] leading-5 ${tone === 'dark' ? 'border-white/10 bg-black/15 text-[#b9d0cb]' : 'border-border/70 bg-background/70 text-muted-foreground'}`} data-testid={`details-cluster-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`}>{CLUSTER_EXPLANATIONS[title]}</div>
     </details>
-    <div className="mt-3 grid grid-cols-2 gap-2">
+    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
       {metrics.map((metric) => <MetricDisclosure key={metric.id} metric={metric} tone={tone} />)}
     </div>
   </section>;
@@ -466,6 +467,8 @@ export function AdminPlatformAnalytics() {
   const [toDraft, setToDraft] = useState('');
   const [applied, setApplied] = useState<{ from: string; to: string } | null>(null);
   const [rangeError, setRangeError] = useState('');
+  const [fromError, setFromError] = useState('');
+  const [toError, setToError] = useState('');
   const [toggleError, setToggleError] = useState('');
   const [toggleStatus, setToggleStatus] = useState('');
   const settings = useUpdatePlatformAnalyticsSettings({ mutation: { meta: { suppressGlobalError: true } } });
@@ -481,10 +484,18 @@ export function AdminPlatformAnalytics() {
 
   const applyCustom = () => {
     setRangeError('');
-    if (!fromDraft || !toDraft) { setRangeError('Choose both a start and an end date.'); return; }
-    if (fromDraft > toDraft) { setRangeError('The start date must be on or before the end date.'); return; }
-    if (toDraft > currentUtcDay()) { setRangeError('The end date cannot be in the future (UTC).'); return; }
-    if (daysBetween(fromDraft, toDraft) > 366) { setRangeError('Custom ranges can cover at most 366 days.'); return; }
+    setFromError('');
+    setToError('');
+    let startError = '';
+    let endError = '';
+    if (!fromDraft) startError = 'Choose a start date.';
+    if (!toDraft) endError = 'Choose an end date.';
+    if (fromDraft && toDraft && fromDraft > toDraft) startError = 'Start date must be on or before the end date.';
+    if (toDraft && toDraft > currentUtcDay()) endError = 'End date cannot be in the future (UTC).';
+    if (fromDraft && toDraft && daysBetween(fromDraft, toDraft) > 366) endError = 'This range can cover at most 366 days.';
+    setFromError(startError);
+    setToError(endError);
+    if (startError || endError) { setRangeError([startError, endError].filter(Boolean).join(' ')); return; }
     setApplied({ from: fromDraft, to: toDraft });
   };
 
@@ -508,6 +519,11 @@ export function AdminPlatformAnalytics() {
   const periodLabel = mode === 'custom' && applied ? `${applied.from} to ${applied.to}` : days === 1 ? 'Today (UTC)' : `Last ${days} days`;
 
   return <section className="space-y-4" data-testid="section-admin-platform-analytics">
+    <AdminGuidance
+      purpose="Explore recorded platform activity by date range and interval, and manage first-party visitor tracking."
+      scope="Range and series selections only change the report view. Tracking on/off changes future visitor collection; existing records are retained."
+      confirm="Apply a custom UTC range to load it. Visitor tracking saves immediately through the server; the status message appears after the update succeeds. Data refreshes automatically every 30 seconds."
+    />
     <div className="rounded-2xl border border-card-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Reporting</p><h3 className="font-display mt-1 text-xl font-bold">Platform analytics</h3><p className="mt-1 max-w-xl text-xs leading-5 text-muted-foreground">Calculated from stored platform events. Nothing here can be typed in by hand.</p></div>
@@ -527,8 +543,8 @@ export function AdminPlatformAnalytics() {
         </div>
         {mode === 'preset' ? <RangeTabs days={days} onChange={setDays} tone="light" />
           : <div className="flex flex-wrap items-end gap-2">
-            <label className="text-[11px] font-semibold text-muted-foreground">From (UTC)<input type="date" value={fromDraft} max={currentUtcDay()} onChange={(event) => setFromDraft(event.target.value)} className={`${control} mt-1 block`} data-testid="input-analytics-from" /></label>
-            <label className="text-[11px] font-semibold text-muted-foreground">To (UTC)<input type="date" value={toDraft} max={currentUtcDay()} onChange={(event) => setToDraft(event.target.value)} className={`${control} mt-1 block`} data-testid="input-analytics-to" /></label>
+             <label className="text-[11px] font-semibold text-muted-foreground">From (UTC)<input type="date" value={fromDraft} max={currentUtcDay()} onChange={(event) => { setFromDraft(event.target.value); setFromError(''); setRangeError(''); }} aria-invalid={!!fromError} aria-describedby={fromError ? 'analytics-from-error' : undefined} className={`${control} mt-1 block`} data-testid="input-analytics-from" />{fromError && <AdminFieldError id="analytics-from-error">{fromError}</AdminFieldError>}</label>
+             <label className="text-[11px] font-semibold text-muted-foreground">To (UTC)<input type="date" value={toDraft} max={currentUtcDay()} onChange={(event) => { setToDraft(event.target.value); setToError(''); setRangeError(''); }} aria-invalid={!!toError} aria-describedby={toError ? 'analytics-to-error' : undefined} className={`${control} mt-1 block`} data-testid="input-analytics-to" />{toError && <AdminFieldError id="analytics-to-error">{toError}</AdminFieldError>}</label>
             <button type="button" onClick={applyCustom} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-bold text-primary-foreground" data-testid="button-apply-analytics-range"><CalendarRange className="h-4 w-4" />Apply range</button>
           </div>}
         <label className="text-[11px] font-semibold text-muted-foreground">Group by<select value={interval} onChange={(event) => setInterval(event.target.value as typeof interval)} className={`${control} mt-1 block`} data-testid="select-analytics-interval"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></label>

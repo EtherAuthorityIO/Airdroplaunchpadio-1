@@ -12,6 +12,7 @@ import {
 } from '@workspace/api-client-react';
 import type { AdminSafetyGuideSection, PublicFaq, SafetyGuideSectionInput, SafetyGuideWarning, SafetyGuideWarningInput, SafetyWarningSeverity } from '@workspace/api-client-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 const field = 'blog-input';
 const button = 'blog-btn';
@@ -152,6 +153,11 @@ export default function AdminSafetyGuideManagement() {
 
   return <section className="mt-6 space-y-5" data-testid="section-admin-safety-guide">
     <header className="overflow-hidden rounded-2xl bg-[#173f45] text-[#f3f4e8]"><div className="grid-field relative flex flex-wrap items-end justify-between gap-5 p-6 sm:p-8"><div><p className="font-mono text-[10px] uppercase tracking-[.18em] text-[#b2d3c9]">Airdrop Launchpad / trust & safety</p><h2 className="font-display mt-2 text-3xl font-bold">Safety guide management</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#d1e1d9]">Edit the private draft, review the full page, then publish deliberately. Draft changes do not appear publicly until published.</p></div><span className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 font-mono text-[10px] text-[#d1e1d9]"><ShieldCheck className="h-4 w-4" />{guide?.isPublished ? 'Currently published' : 'Private draft'}</span></div></header>
+    <AdminGuidance
+      purpose="Prepare the safety guide draft by managing page metadata, guidance sections, warnings, and selected shared FAQs."
+      scope="Edits remain in the private draft; visitors see the draft only after the existing Publish guide action."
+      confirm="Save each metadata, section, warning, or FAQ change with its own action. Preview the draft, then use Publish or Unpublish to change its public state."
+    />
     {status && <div role={error ? 'alert' : 'status'} aria-live="polite" className={`rounded-xl border p-4 ${error ? 'border-destructive/25 bg-destructive/[.04]' : 'border-primary/20 bg-primary/[.04]'}`} data-testid="status-admin-safety-guide"><div className="flex flex-wrap justify-between gap-3"><p className="text-sm font-semibold">{status}</p>{error && <button type="button" onClick={() => void copyError()} className={button}><Copy className="h-3.5 w-3.5" />{copied ? 'Copied' : 'Copy details'}</button>}</div>{error && <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-background p-3 font-mono text-[11px]">{error}</pre>}</div>}
     {guideQuery.isLoading ? <div role="status" aria-label="Loading safety guide draft" className="space-y-3"><div className="skeleton h-24 rounded-xl" /><div className="skeleton h-48 rounded-xl" /><div className="skeleton h-48 rounded-xl" /></div>
       : guideQuery.isError ? <div role="alert" className="rounded-xl border border-destructive/20 p-5 text-sm text-destructive">Safety guide draft could not be loaded. <button type="button" onClick={() => guideQuery.refetch()} className="font-bold underline">Retry</button></div>

@@ -6,6 +6,7 @@ import PostList from './post-list';
 import PostEditor from './post-editor';
 import CategoryManager from './category-manager';
 import BlogAnalytics from './blog-analytics';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 type View = 'posts' | 'categories' | 'analytics';
 interface Session { key: number; id: string | null }
@@ -55,6 +56,13 @@ export default function BlogManagement() {
         {([['posts', 'Posts', Newspaper], ['categories', 'Categories', Tags], ['analytics', 'Analytics', BarChart3]] as const).map(([key, name, Icon]) => <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)} className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-t-xl px-4 text-xs font-bold transition-colors ${view === key ? 'bg-card text-foreground' : 'text-[#c9dbd5] hover:text-white'}`} data-testid={`tab-blog-${key}`}><Icon className="h-3.5 w-3.5" />{name}{key === 'posts' && dirty && <span className="blog-dirty-dot ml-1" aria-label="unsaved changes" />}</button>)}
       </nav>
     </header>
+    <div className="px-4 pt-4 sm:px-6">
+      <AdminGuidance
+        purpose="Manage editorial posts, categories, and blog analytics from one Admin workspace."
+        scope="Post status and active state determine the existing public blog output; categories organize posts and analytics are read-only."
+        confirm="Save or publish from the post editor after reviewing its draft. Category and analytics views use their own existing controls; unsaved post edits are guarded when leaving."
+      />
+    </div>
 
     {/* Editor stays mounted while browsing Categories/Analytics so unsaved edits are never dropped. */}
     <div className={view === 'posts' ? 'grid min-h-[70vh] lg:grid-cols-[340px_minmax(0,1fr)]' : 'hidden'}>

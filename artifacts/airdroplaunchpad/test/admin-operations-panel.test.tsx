@@ -113,7 +113,7 @@ test('Admin overview displays actual server-provided account metrics', () => {
   render(<AdminOperationsPanel />);
   expect(screen.getByText('Registered users').parentElement).toHaveTextContent('12');
   expect(screen.getByText('Approved projects').parentElement).toHaveTextContent('4');
-  expect(screen.getByTestId('button-export-campaign-report')).toBeEnabled();
+  expect(screen.queryByTestId('button-export-campaign-report')).not.toBeInTheDocument();
 });
 
 test('Admin account controls submit status changes to the backend', () => {

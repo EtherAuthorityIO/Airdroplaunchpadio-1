@@ -1,10 +1,10 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowDown, ArrowUp, Check, Copy, Download, LifeBuoy, ListOrdered, LoaderCircle, Search, Settings2, Shield, Users } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowUp, Check, Copy, LifeBuoy, ListOrdered, LoaderCircle, Search, Settings2, Shield, Users } from 'lucide-react';
 import {
-  getGetAdminOverviewQueryKey, getGetAdminCampaignReportQueryKey, getGetAdminCampaignOrderQueryKey,
+  getGetAdminOverviewQueryKey, getGetAdminCampaignOrderQueryKey,
   getListAdminUsersQueryKey, getGetAdminFooterSettingsQueryKey, getGetPublicFooterSettingsQueryKey, getListPublicProjectsQueryKey,
-  useGetAdminOverview, useGetAdminCampaignReport, useListAdminUsers, useUpdateAdminUserStatus,
+  useGetAdminOverview, useListAdminUsers, useUpdateAdminUserStatus,
   useUpdateAdminUserRole, useGetAdminCampaignOrder, useUpdateAdminCampaignOrder,
   useGetAdminFooterSettings, useUpdateAdminFooterSettings,
 } from '@workspace/api-client-react';
@@ -17,6 +17,7 @@ import { AdminPlatformAnalytics } from '@/components/platform-analytics';
 import QueryErrorNotice from '@/components/query-error-notice';
 import { safeErrorDetails } from '@/lib/error-feedback';
 import AdminOfficialContent from '@/components/admin-official-content';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 const BlogManagement = lazy(() => import('@/components/blog/blog-management'));
 const AdminBrowserPush = lazy(() => import('@/components/browser-push/admin-browser-push'));
@@ -30,31 +31,15 @@ const date = (value?: string | null) => value ? new Intl.DateTimeFormat(undefine
 const USER_PAGE_SIZE = 25;
 const label = (value: string) => value.replaceAll('_', ' ');
 const errorText = (error: unknown) => safeErrorDetails(error);
-type AdminTab = 'overview' | 'users' | 'campaigns' | 'support' | 'announcements' | 'footer' | 'official-content' | 'running-news' | 'calendar' | 'reporting' | 'blog' | 'browser-push' | 'safety-guide' | 'safety-reports' | 'newsletter';
+export type AdminOperationsTab = 'overview' | 'users' | 'campaigns' | 'support' | 'announcements' | 'footer' | 'official-content' | 'running-news' | 'calendar' | 'reporting' | 'blog' | 'browser-push' | 'safety-guide' | 'safety-reports' | 'newsletter';
 
-function downloadCsv(name: string, headers: string[], rows: (string | number | null)[][]) {
-  const escape = (value: string | number | null) => {
-    const raw = String(value ?? '');
-    const safe = typeof value === 'string' && /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-    return `"${safe.replaceAll('"', '""')}"`;
-  };
-  const content = [headers, ...rows].map((row) => row.map(escape).join(',')).join('\r\n');
-  const blob = new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-export default function AdminOperationsPanel() {
+export default function AdminOperationsPanel({ activeTab }: { activeTab?: AdminOperationsTab } = {}) {
   const client = useQueryClient();
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const [internalTab, setInternalTab] = useState<AdminOperationsTab>('overview');
+  const tab = activeTab ?? internalTab;
   const [blogMounted, setBlogMounted] = useState(false);
   const [pushMounted, setPushMounted] = useState(false);
   const overview = useGetAdminOverview({ query: { queryKey: getGetAdminOverviewQueryKey(), refetchInterval: 30_000 } });
-  const report = useGetAdminCampaignReport({ query: { queryKey: getGetAdminCampaignReportQueryKey() } });
   const orderQuery = useGetAdminCampaignOrder({ query: { queryKey: getGetAdminCampaignOrderQueryKey() } });
   const [feedback, setFeedback] = useState('');
   const [feedbackError, setFeedbackError] = useState('');
@@ -113,6 +98,11 @@ export default function AdminOperationsPanel() {
     },
     onError: (error) => { setFooterStatus('Footer settings could not be saved. Your edits remain available.'); setFooterError(errorText(error)); },
   } });
+
+  useEffect(() => {
+    if (tab === 'blog') setBlogMounted(true);
+    if (tab === 'browser-push') setPushMounted(true);
+  }, [tab]);
 
   const toggleUser = async (user: AdminUser) => {
     if (!window.confirm(`${user.status === 'active' ? 'Suspend' : 'Reactivate'} ${user.email ?? 'this account'}?`)) return;
@@ -184,10 +174,7 @@ export default function AdminOperationsPanel() {
     ['Referral rewards accrued', overview.data.referralRewardsAccrued], ['Open support', overview.data.openSupportConversations],
   ] : [];
   const activeErrors = tab === 'overview'
-    ? [
-      ...(overview.isError ? [{ title: 'Platform analytics could not load.', error: overview.error, retry: () => overview.refetch() }] : []),
-      ...(report.isError ? [{ title: 'Campaign report could not load.', error: report.error, retry: () => report.refetch() }] : []),
-    ]
+    ? overview.isError ? [{ title: 'Platform analytics could not load.', error: overview.error, retry: () => overview.refetch() }] : []
     : tab === 'users' && users.isError
       ? [{ title: 'User accounts could not load.', error: users.error, retry: () => users.refetch() }]
       : tab === 'campaigns' && orderQuery.isError
@@ -203,10 +190,15 @@ export default function AdminOperationsPanel() {
         <span className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 font-mono text-[10px] text-[#d1e1d9]"><Shield className="h-4 w-4" />Admin permissions apply</span>
       </div>
     </header>
-    <nav aria-label="Admin operations" className="flex gap-2 overflow-x-auto border-b border-border/80 pb-3">
-      {([['overview', 'Analytics'], ['reporting', 'Platform reporting'], ['users', 'Accounts'], ['campaigns', 'Campaign order'], ['support', 'Support queue'], ['announcements', 'Dashboard notices'], ['footer', 'Footer settings'], ['official-content', 'FAQ Management'], ['running-news', 'Running News Bar'], ['calendar', 'Airdrop Calendar'], ['newsletter', 'Newsletter Management'], ['blog', 'Blog Management'], ['browser-push', 'Browser Push Notifications'], ['safety-guide', 'Safety Guide'], ['safety-reports', 'Safety Reports']] as [AdminTab, string][]).map(([key, name]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => { if (key === 'blog') setBlogMounted(true); if (key === 'browser-push') setPushMounted(true); setTab(key); setFeedback(''); }} className={`min-h-10 shrink-0 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === key ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-muted-foreground hover:bg-secondary'}`} data-testid={`button-admin-tab-${key}`}>{name}</button>)}
-    </nav>
+    {activeTab === undefined && <nav aria-label="Admin operations" className="flex gap-2 overflow-x-auto border-b border-border/80 pb-3">
+      {([['overview', 'Analytics'], ['reporting', 'Platform reporting'], ['users', 'Accounts'], ['campaigns', 'Campaign order'], ['support', 'Support queue'], ['announcements', 'Dashboard notices'], ['footer', 'Footer settings'], ['official-content', 'FAQ Management'], ['running-news', 'Running News Bar'], ['calendar', 'Airdrop Calendar'], ['newsletter', 'Newsletter Management'], ['blog', 'Blog Management'], ['browser-push', 'Browser Push Notifications'], ['safety-guide', 'Safety Guide'], ['safety-reports', 'Safety Reports']] as [AdminOperationsTab, string][]).map(([key, name]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => { if (key === 'blog') setBlogMounted(true); if (key === 'browser-push') setPushMounted(true); setInternalTab(key); setFeedback(''); }} className={`min-h-10 shrink-0 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === key ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-muted-foreground hover:bg-secondary'}`} data-testid={`button-admin-tab-${key}`}>{name}</button>)}
+    </nav>}
     {activeErrors.map((item) => <QueryErrorNotice key={item.title} title={item.title} error={item.error} onRetry={item.retry} />)}
+
+    {tab === 'overview' && <AdminGuidance purpose="Review current platform counts for accounts, listings, campaigns, claims, and support." scope="Read-only Admin overview; the server-generated timestamp identifies the snapshot." confirm="Values refresh automatically every 30 seconds; use the page again after a retry if loading fails." />}
+    {tab === 'users' && <AdminGuidance purpose="Find accounts and review their current role, status, and verification state." scope="Role and suspension changes apply to the selected account after the existing confirmation prompt." confirm="Choose a role or status action; a confirmed successful update refreshes the account list and overview." />}
+    {tab === 'campaigns' && <AdminGuidance purpose="Choose automatic discovery order or arrange the complete campaign list manually." scope="Saving submits the full ordered campaign ID list, including campaigns outside the visible area." confirm="Select a mode, reorder if needed, then use Save complete order; the public project list refreshes after success." />}
+    {tab === 'footer' && <AdminGuidance purpose="Edit the public footer text and configured contact destinations." scope="These settings are used in the public site footer; official social account records remain managed in Official Accounts & FAQs." confirm="Choose Edit footer, make changes, and save; success refreshes the Admin and public footer settings." />}
 
     {tab === 'reporting' && <AdminPlatformAnalytics />}
     {tab === 'official-content' && <AdminOfficialContent />}
@@ -216,14 +208,10 @@ export default function AdminOperationsPanel() {
     {blogMounted && <div hidden={tab !== 'blog'}><Suspense fallback={<div role="status" aria-label="Loading blog management" className="skeleton h-[60vh] rounded-2xl" />}><BlogManagement /></Suspense></div>}
     {pushMounted && <div hidden={tab !== 'browser-push'}><Suspense fallback={<div role="status" aria-label="Loading browser push notifications" className="skeleton h-[60vh] rounded-2xl" />}><AdminBrowserPush /></Suspense></div>}
     {tab === 'overview' && <section className={box}>
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/70 p-5 sm:px-6"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Platform telemetry</p><h3 className="font-display mt-1 text-xl font-bold">Operational overview</h3></div><div className="flex flex-wrap items-center gap-3"><button type="button" onClick={() => report.data && downloadCsv('airdrop-launchpad-campaign-report.csv', ['Campaign ID','Project','Campaign','Approval','Status','Network','Token','Participants','Task completions','Claim attempts','Verified claims','Task rewards allocated','Referral accrued','Referral undistributed','Deposited tokens','Allocated tokens','Distributed tokens','Reserved tokens','Remaining tokens','Balance status','Gas funding status','Last checked'], report.data.items.map((row) => [row.campaignId,row.projectName,row.campaignName,row.approvalStatus,row.campaignStatus,row.network,row.tokenSymbol,row.participants,row.taskCompletions,row.claimAttempts,row.verifiedClaims,row.taskRewardsAllocated,row.referralRewardsAccrued,row.referralRewardsUndistributed,row.totalDepositedTokens,row.totalAllocatedTokens,row.totalDistributedTokens,row.reservedTokens,row.remainingTokens,row.balanceStatus,row.gasFundingStatus,row.lastCheckedAt]))} disabled={!report.data || report.isLoading} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-secondary disabled:opacity-50" data-testid="button-export-campaign-report"><Download className="h-3.5 w-3.5" />Export campaign rows</button><span className="font-mono text-[9px] text-muted-foreground">As of {date(overview.data?.generatedAt)}</span></div></div>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/70 p-5 sm:px-6"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Platform telemetry</p><h3 className="font-display mt-1 text-xl font-bold">Operational overview</h3></div><span className="font-mono text-[9px] text-muted-foreground">As of {date(overview.data?.generatedAt)}</span></div>
       {overview.isLoading ? <div role="status" className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3"><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-20 rounded-xl" /></div>
         : overview.isError ? <div role="alert" className="p-6 text-sm text-destructive">Platform analytics could not load. <button onClick={() => overview.refetch()} className="font-semibold underline">Retry</button></div>
-          : <><div className="grid gap-px bg-border/70 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">{metrics.map(([name, value]) => <div key={String(name)} className="bg-card px-5 py-4"><p className="text-[10px] text-muted-foreground">{name}</p><p className="mt-1 font-mono text-2xl font-semibold tracking-tight">{fmt(Number(value))}</p></div>)}</div>
-            <div className="border-t border-border/70 p-5 sm:px-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.14em] text-primary">Campaign performance</p><h4 className="font-display mt-1 text-lg font-bold">Actual campaign rows</h4><p className="mt-1 text-[11px] leading-5 text-muted-foreground">Null chain values mean not configured or unknown. Status fields are reported as supplied; they are not independently verified on-chain.</p></div><span className="font-mono text-[10px] text-muted-foreground">{report.data?.items.length ?? 0} rows · generated {date(report.data?.generatedAt)}</span></div>
-              {report.isLoading ? <div role="status" className="mt-4 space-y-2"><div className="skeleton h-12 rounded-lg" /><div className="skeleton h-12 rounded-lg" /></div> : report.isError ? <div role="alert" className="mt-4 text-sm text-destructive">Campaign report could not load. <button onClick={() => report.refetch()} className="underline">Retry</button></div> : !report.data?.items.length ? <p className="mt-4 rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">No campaign report rows are available.</p> : <div className="mt-4 overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[920px] text-left text-xs"><thead className="bg-muted/60 font-mono text-[9px] uppercase text-muted-foreground"><tr>{['Project / campaign','Approval · status','Network','People','Completions','Claims','Rewards allocated','Referral accrued','Balance status','Gas','Last checked'].map((cell) => <th key={cell} className="px-3 py-3 font-medium">{cell}</th>)}</tr></thead><tbody className="divide-y divide-border/70">{report.data.items.map((item) => <tr key={item.campaignId} className="align-top"><td className="px-3 py-3"><p className="font-semibold">{item.projectName}</p><p className="mt-1 text-muted-foreground">{item.campaignName} · {item.tokenSymbol}</p></td><td className="px-3 py-3">{label(item.approvalStatus)}<p className="mt-1 text-muted-foreground">{label(item.campaignStatus)}</p></td><td className="px-3 py-3">{item.network}</td><td className="px-3 py-3 font-mono">{fmt(item.participants)}</td><td className="px-3 py-3 font-mono">{fmt(item.taskCompletions)}</td><td className="px-3 py-3 font-mono">{fmt(item.claimAttempts)} / {fmt(item.verifiedClaims)} verified</td><td className="px-3 py-3 font-mono">{item.taskRewardsAllocated}</td><td className="px-3 py-3 font-mono">{item.referralRewardsAccrued}<p className="mt-1 text-muted-foreground">Undistributed {item.referralRewardsUndistributed}</p></td><td className="px-3 py-3">{label(item.balanceStatus)}{item.totalDepositedTokens === null && <p className="mt-1 text-[9px] text-muted-foreground">Deposit unknown</p>}</td><td className="px-3 py-3">{label(item.gasFundingStatus)}</td><td className="px-3 py-3 text-muted-foreground">{date(item.lastCheckedAt)}</td></tr>)}</tbody></table></div>}
-             </div></>}
-      {report.data?.items.length ? <details className="border-t border-border/70 p-5 sm:px-6"><summary className="cursor-pointer text-xs font-semibold">Campaign funding and balance details</summary><div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{report.data.items.map((item) => <article key={item.campaignId} className="rounded-xl border border-border/70 bg-background/60 p-3"><p className="truncate text-xs font-semibold">{item.projectName} / {item.campaignName}</p><p className="mt-1 font-mono text-[9px] text-muted-foreground">{item.tokenSymbol} · {label(item.balanceStatus)} · gas {label(item.gasFundingStatus)}</p><dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[10px]"><dt className="text-muted-foreground">Deposited</dt><dd className="text-right font-mono">{item.totalDepositedTokens ?? '—'}</dd><dt className="text-muted-foreground">Allocated</dt><dd className="text-right font-mono">{item.totalAllocatedTokens ?? '—'}</dd><dt className="text-muted-foreground">Distributed</dt><dd className="text-right font-mono">{item.totalDistributedTokens ?? '—'}</dd><dt className="text-muted-foreground">Reserved</dt><dd className="text-right font-mono">{item.reservedTokens ?? '—'}</dd><dt className="text-muted-foreground">Remaining</dt><dd className="text-right font-mono">{item.remainingTokens ?? '—'}</dd></dl></article>)}</div></details> : null}
+          : <div className="grid gap-px bg-border/70 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">{metrics.map(([name, value]) => <div key={String(name)} className="bg-card px-5 py-4"><p className="text-[10px] text-muted-foreground">{name}</p><p className="mt-1 font-mono text-2xl font-semibold tracking-tight">{fmt(Number(value))}</p></div>)}</div>}
     </section>}
 
     {tab === 'users' && <section className={box}>

@@ -1,5 +1,6 @@
 import { useListAdminActivity } from '@workspace/api-client-react';
 import { Activity, CircleAlert, Clock3, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 const actionLabels: Record<string, string> = {
   email_settings_updated: 'Updated email sender settings',
@@ -44,6 +45,14 @@ export default function AdminActivityFeed() {
             <RefreshCw className={`h-3.5 w-3.5 ${activity.isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
         </div>
+      </div>
+
+      <div className="px-5 pt-4 sm:px-6">
+        <AdminGuidance
+          purpose="Review administrator and automated actions recorded during the server-provided recent activity window."
+          scope="Read-only audit events, actor information, targets, and timestamps."
+          confirm="Use Refresh to request the latest activity; retry if loading fails."
+        />
       </div>
 
       {activity.isLoading ? (

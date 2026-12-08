@@ -1,5 +1,6 @@
 import { useGetBlockchainNetworks } from '@workspace/api-client-react';
 import { Layers3, RefreshCw, ShieldAlert } from 'lucide-react';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 const familyLabel: Record<string, string> = {
   evm: 'EVM-compatible',
@@ -23,6 +24,13 @@ export default function AdminBlockchainPanel() {
         </div>
         <button type="button" onClick={() => networks.refetch()} disabled={networks.isFetching} data-testid="button-refresh-blockchain-networks" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-secondary disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${networks.isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />Refresh</button>
       </header>
+      <div className="px-5 pt-4 sm:px-6">
+        <AdminGuidance
+          purpose="Inspect supported network names, address families, and the configuration state exposed to campaign forms."
+          scope="This catalog is read-only here; RPC providers and deployed contracts are not configured by these records."
+          confirm="Use Refresh to reload the catalog. No network changes are saved from this screen."
+        />
+      </div>
       {networks.isPending ? <div role="status" aria-label="Loading supported networks" className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <div key={index} className="skeleton h-24 rounded-xl" />)}</div>
         : networks.isError ? <div className="p-6 text-sm text-destructive" role="alert" data-testid="error-blockchain-networks"><p>Blockchain network configuration could not load.</p><button type="button" onClick={() => networks.refetch()} className="mt-2 font-semibold underline">Retry</button></div>
           : <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="list-blockchain-networks">

@@ -10,6 +10,7 @@ import {
 import type { CalendarCampaignInput, CalendarProject, ListAdminCalendarCampaignsParams } from '@workspace/api-client-react';
 import QueryErrorNotice from '@/components/query-error-notice';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminFieldError, AdminGuidance } from '@/components/admin-guidance';
 import { CLAIM_LABEL, CLAIM_TONE, STATUS_LABEL, STATUS_TONE, fmtDateTime, isSafeHttps, isoToUtcInput, utcInputToIso, type ClaimStatusKey } from '@/lib/calendar-utils';
 
 const ADMIN_PAGE_SIZE = 50;
@@ -78,19 +79,33 @@ function Editor({ item, networks, saving, onSave, onCancel }: { item: CalendarPr
     });
   };
   const networkOptions = networks.includes(draft.network) || !draft.network ? networks : [draft.network, ...networks];
+  const fieldPrefixes: Partial<Record<keyof Draft, string[]>> = {
+    projectName: ['Project name'],
+    campaignName: ['Campaign name'],
+    website: ['Website'],
+    shortDescription: ['Short info'],
+    startsAt: ['Start and end date-times'],
+    endsAt: ['Start and end date-times', 'End must be after start'],
+    network: ['Select a network'],
+    airdropType: ['Select an airdrop type'],
+    claimUrl: ['Claim URL', 'Claim Live needs'],
+    claimStatus: ['Claim Live needs'],
+  };
+  const fieldError = (key: keyof Draft) => errors.find((error) => (fieldPrefixes[key] ?? []).some((prefix) => error.startsWith(prefix)));
+  const fieldId = (key: keyof Draft) => `calendar-${item.campaignId}-${key}-error`;
   return <form onSubmit={submit} className="grid gap-3 border-t border-border/70 bg-muted/25 p-4 sm:grid-cols-2 lg:grid-cols-4" data-testid={`form-calendar-${item.campaignId}`}>
     <p className="text-[11px] leading-5 text-muted-foreground sm:col-span-2 lg:col-span-4">Edits update the existing project and campaign records and their approved snapshot together. Dates are entered in UTC.</p>
-    <label><span className={fieldLabel}>Project name</span><input value={draft.projectName} onChange={(e) => set('projectName', e.target.value)} className={control} data-testid="input-cal-project-name" /></label>
-    <label><span className={fieldLabel}>Campaign name</span><input value={draft.campaignName} onChange={(e) => set('campaignName', e.target.value)} className={control} data-testid="input-cal-campaign-name" /></label>
-    <label className="sm:col-span-2"><span className={fieldLabel}>Website (https)</span><input value={draft.website} onChange={(e) => set('website', e.target.value)} className={control} data-testid="input-cal-website" /></label>
-    <label className="sm:col-span-2 lg:col-span-4"><span className={fieldLabel}>Short info ({draft.shortDescription.length}/300)</span><textarea value={draft.shortDescription} maxLength={300} rows={2} onChange={(e) => set('shortDescription', e.target.value)} className={control} data-testid="input-cal-description" /></label>
-    <label><span className={fieldLabel}>Starts (UTC)</span><input type="datetime-local" value={draft.startsAt} onChange={(e) => set('startsAt', e.target.value)} className={control} data-testid="input-cal-starts" /></label>
-    <label><span className={fieldLabel}>Ends (UTC)</span><input type="datetime-local" value={draft.endsAt} onChange={(e) => set('endsAt', e.target.value)} className={control} data-testid="input-cal-ends" /></label>
-    <label><span className={fieldLabel}>Network</span><select value={draft.network} onChange={(e) => set('network', e.target.value)} className={control} data-testid="select-cal-network"><option value="">Select network</option>{networkOptions.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-    <label><span className={fieldLabel}>Airdrop type</span><select value={draft.airdropType} onChange={(e) => set('airdropType', e.target.value as Draft['airdropType'])} className={control} data-testid="select-cal-type"><option value="">Select type</option><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select></label>
+    <label><span className={fieldLabel}>Project name</span><input value={draft.projectName} onChange={(e) => set('projectName', e.target.value)} aria-invalid={!!fieldError('projectName')} aria-describedby={fieldError('projectName') ? fieldId('projectName') : undefined} className={control} data-testid="input-cal-project-name" />{fieldError('projectName') && <AdminFieldError id={fieldId('projectName')}>{fieldError('projectName')!}</AdminFieldError>}</label>
+    <label><span className={fieldLabel}>Campaign name</span><input value={draft.campaignName} onChange={(e) => set('campaignName', e.target.value)} aria-invalid={!!fieldError('campaignName')} aria-describedby={fieldError('campaignName') ? fieldId('campaignName') : undefined} className={control} data-testid="input-cal-campaign-name" />{fieldError('campaignName') && <AdminFieldError id={fieldId('campaignName')}>{fieldError('campaignName')!}</AdminFieldError>}</label>
+    <label className="sm:col-span-2"><span className={fieldLabel}>Website (https)</span><input value={draft.website} onChange={(e) => set('website', e.target.value)} aria-invalid={!!fieldError('website')} aria-describedby={fieldError('website') ? fieldId('website') : undefined} className={control} data-testid="input-cal-website" />{fieldError('website') && <AdminFieldError id={fieldId('website')}>{fieldError('website')!}</AdminFieldError>}</label>
+    <label className="sm:col-span-2 lg:col-span-4"><span className={fieldLabel}>Short info ({draft.shortDescription.length}/300)</span><textarea value={draft.shortDescription} maxLength={300} rows={2} onChange={(e) => set('shortDescription', e.target.value)} aria-invalid={!!fieldError('shortDescription')} aria-describedby={fieldError('shortDescription') ? fieldId('shortDescription') : undefined} className={control} data-testid="input-cal-description" />{fieldError('shortDescription') && <AdminFieldError id={fieldId('shortDescription')}>{fieldError('shortDescription')!}</AdminFieldError>}</label>
+    <label><span className={fieldLabel}>Starts (UTC)</span><input type="datetime-local" value={draft.startsAt} onChange={(e) => set('startsAt', e.target.value)} aria-invalid={!!fieldError('startsAt')} aria-describedby={fieldError('startsAt') ? fieldId('startsAt') : undefined} className={control} data-testid="input-cal-starts" />{fieldError('startsAt') && <AdminFieldError id={fieldId('startsAt')}>{fieldError('startsAt')!}</AdminFieldError>}</label>
+    <label><span className={fieldLabel}>Ends (UTC)</span><input type="datetime-local" value={draft.endsAt} onChange={(e) => set('endsAt', e.target.value)} aria-invalid={!!fieldError('endsAt')} aria-describedby={fieldError('endsAt') ? fieldId('endsAt') : undefined} className={control} data-testid="input-cal-ends" />{fieldError('endsAt') && <AdminFieldError id={fieldId('endsAt')}>{fieldError('endsAt')!}</AdminFieldError>}</label>
+    <label><span className={fieldLabel}>Network</span><select value={draft.network} onChange={(e) => set('network', e.target.value)} aria-invalid={!!fieldError('network')} aria-describedby={fieldError('network') ? fieldId('network') : undefined} className={control} data-testid="select-cal-network"><option value="">Select network</option>{networkOptions.map((n) => <option key={n} value={n}>{n}</option>)}</select>{fieldError('network') && <AdminFieldError id={fieldId('network')}>{fieldError('network')!}</AdminFieldError>}</label>
+    <label><span className={fieldLabel}>Airdrop type</span><select value={draft.airdropType} onChange={(e) => set('airdropType', e.target.value as Draft['airdropType'])} aria-invalid={!!fieldError('airdropType')} aria-describedby={fieldError('airdropType') ? fieldId('airdropType') : undefined} className={control} data-testid="select-cal-type"><option value="">Select type</option><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select>{fieldError('airdropType') && <AdminFieldError id={fieldId('airdropType')}>{fieldError('airdropType')!}</AdminFieldError>}</label>
     <label><span className={fieldLabel}>Live status</span><select value={draft.statusOverride ?? 'automatic'} onChange={(e) => set('statusOverride', e.target.value === 'automatic' ? null : e.target.value as 'inactive' | 'complete')} className={control} data-testid="select-cal-status"><option value="automatic">Automatic (dates decide upcoming / running)</option><option value="inactive">Inactive</option><option value="complete">Completed</option></select></label>
-    <label><span className={fieldLabel}>Claim status (Admin schedule)</span><select value={draft.claimStatus} onChange={(e) => set('claimStatus', e.target.value as ClaimStatusKey)} className={control} data-testid="select-cal-claim"><option value="not_started">Claim Not Started</option><option value="live">Claim Live</option><option value="closed">Claim Closed</option></select></label>
-    <label className="sm:col-span-2"><span className={fieldLabel}>Claim URL (https, optional)</span><input value={draft.claimUrl} onChange={(e) => set('claimUrl', e.target.value)} placeholder="https://" className={control} data-testid="input-cal-claim-url" /></label>
+    <label><span className={fieldLabel}>Claim status (Admin schedule)</span><select value={draft.claimStatus} onChange={(e) => set('claimStatus', e.target.value as ClaimStatusKey)} aria-invalid={!!fieldError('claimStatus')} aria-describedby={fieldError('claimStatus') ? fieldId('claimStatus') : undefined} className={control} data-testid="select-cal-claim"><option value="not_started">Claim Not Started</option><option value="live">Claim Live</option><option value="closed">Claim Closed</option></select>{fieldError('claimStatus') && <AdminFieldError id={fieldId('claimStatus')}>{fieldError('claimStatus')!}</AdminFieldError>}</label>
+    <label className="sm:col-span-2"><span className={fieldLabel}>Claim URL (https, optional)</span><input value={draft.claimUrl} onChange={(e) => set('claimUrl', e.target.value)} placeholder="https://" aria-invalid={!!fieldError('claimUrl')} aria-describedby={fieldError('claimUrl') ? fieldId('claimUrl') : undefined} className={control} data-testid="input-cal-claim-url" />{fieldError('claimUrl') && <AdminFieldError id={fieldId('claimUrl')}>{fieldError('claimUrl')!}</AdminFieldError>}</label>
     <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-2 lg:col-span-4"><input type="checkbox" checked={draft.calendarEnabled} onChange={(e) => set('calendarEnabled', e.target.checked)} data-testid="checkbox-cal-enabled" />Show on the public calendar</label>
     {errors.length > 0 && <ul role="alert" className="list-disc space-y-0.5 rounded-lg border border-destructive/25 bg-destructive/[.04] py-2 pl-6 pr-3 text-[11px] text-destructive sm:col-span-2 lg:col-span-4" data-testid="list-cal-validation">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
     <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
@@ -166,6 +181,13 @@ export default function AdminCalendarPanel() {
       <div><p className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[.15em] text-primary"><CalendarDays className="h-3.5 w-3.5" />Existing approved campaigns only</p><h3 className="font-display mt-1 text-xl font-bold">Airdrop Calendar</h3><p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">Enroll, edit, deactivate or remove approved campaign records from the public calendar. Dates decide upcoming and running; Admin can set inactive or completed. Claim status is an Admin-configured schedule, not on-chain verification.</p></div>
       <span className="font-mono text-[10px] text-muted-foreground">{list.data ? `${total} campaigns` : '—'}</span>
     </div>
+     <div className="px-5 pt-4 sm:px-6">
+       <AdminGuidance
+         purpose="Manage which existing approved campaigns are enrolled in the public calendar and review their displayed dates and claim state."
+         scope="Enrollment, calendar metadata, and removal affect the public calendar row; removal preserves the project, campaign, and financial history."
+         confirm="Use Edit and Save changes for full metadata edits. Enrollment and status controls save immediately; removal requires the displayed confirmation."
+       />
+     </div>
     <div className="border-b border-border/70 p-4 sm:px-5"><label className="relative block"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><input type="search" aria-label="Search calendar campaigns" value={searchDraft} onChange={(e) => onSearch(e.target.value)} placeholder="Search project, company or campaign" className={`${control} pl-9`} data-testid="input-admin-calendar-search" /></label></div>
     <div className="space-y-2 p-4 empty:hidden sm:px-5">
       {status && <p role="status" className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold text-primary" data-testid="text-calendar-admin-status">{status}</p>}

@@ -28,9 +28,11 @@ export function normalizeCampaignTasks(
   const usedIds = new Set<string>();
 
   return submittedTasks.map((task) => {
-    const previous = task.id ? existingById.get(task.id) : undefined;
-    const canKeepId = previous && !usedIds.has(previous.id) && taskMatches(task, previous);
-    const id = canKeepId ? previous.id : randomUUID();
+    let previous = task.id ? existingById.get(task.id) : undefined;
+    if (!previous || usedIds.has(previous.id)) {
+      previous = existingTasks.find((candidate) => !usedIds.has(candidate.id) && taskMatches(task, candidate));
+    }
+    const id = previous ? previous.id : randomUUID();
     usedIds.add(id);
     return {
       id,
@@ -41,6 +43,31 @@ export function normalizeCampaignTasks(
       rewardAmount: task.rewardAmount,
       required: task.required,
     };
+  });
+}
+
+export function hasDuplicateCampaignTaskIds(tasks: readonly CampaignTaskSubmission[]): boolean {
+  const ids = tasks.flatMap((task) => task.id ? [task.id] : []);
+  return new Set(ids).size !== ids.length;
+}
+
+export function campaignTaskChangesAffectParticipation(
+  existingTasks: readonly CampaignTaskConfig[],
+  submittedTasks: readonly CampaignTaskSubmission[],
+): boolean {
+  return campaignTaskIdsWithProtectedChanges(existingTasks, submittedTasks).length > 0;
+}
+
+export function campaignTaskIdsWithProtectedChanges(
+  existingTasks: readonly CampaignTaskConfig[],
+  submittedTasks: readonly CampaignTaskSubmission[],
+): string[] {
+  const submittedById = new Map(
+    submittedTasks.flatMap((task) => task.id ? [[task.id, task] as const] : []),
+  );
+  return existingTasks.flatMap((task) => {
+    const updated = submittedById.get(task.id);
+    return !updated || updated.rewardAmount !== task.rewardAmount ? [task.id] : [];
   });
 }
 

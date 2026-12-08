@@ -13,6 +13,7 @@ import type { ListAdminNewsletterSubscribersParams } from '@workspace/api-client
 import { useQueryClient } from '@tanstack/react-query';
 import { safeErrorDetails } from '@/lib/error-feedback';
 import QueryErrorNotice from '@/components/query-error-notice';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 const PAGE_SIZE = 20;
 const date = (value: string | null) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -85,6 +86,13 @@ export default function AdminNewsletterPanel() {
         {!showUnsubscribes && <button type="button" onClick={() => void exportCsv()} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-bold hover:bg-secondary" data-testid="button-export-newsletter"><Download className="h-3.5 w-3.5" />Export CSV</button>}
       </div>
     </header>
+     <div className="px-5 pt-4 sm:px-6">
+       <AdminGuidance
+         purpose="Review confirmed newsletter subscribers and unsubscribe history, update subscriber status, or prepare a protected CSV export."
+         scope="Subscriber records and marketing eligibility; unsubscribed addresses remain suppressed unless they submit and confirm new consent."
+         confirm="Use the view and filters to find records. Status changes and removals take effect only after the API confirms them; Export CSV downloads the matching protected records."
+       />
+     </div>
     <div className="grid gap-3 border-b border-border/70 p-4 sm:grid-cols-[1fr_200px_auto] sm:p-5">
       <label className="relative"><span className="sr-only">Search newsletter email addresses</span><Search aria-hidden="true" className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search email address" className="min-h-10 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="input-newsletter-search" /></label>
       {!showUnsubscribes && <label><span className="sr-only">Filter newsletter subscribers</span><select value={status} onChange={(event) => { setStatus(event.target.value as ListAdminNewsletterSubscribersParams['status']); setPage(1); }} className="min-h-10 w-full rounded-lg border border-input bg-background px-3 text-xs" data-testid="select-newsletter-status"><option value="all">All statuses</option><option value="active">Active</option><option value="pending">Pending confirmation</option><option value="deactivated">Deactivated</option><option value="unsubscribed">Unsubscribed</option></select></label>}

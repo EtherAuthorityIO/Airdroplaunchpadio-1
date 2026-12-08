@@ -16,15 +16,9 @@ import Home from '@/pages/launchpad-home';
 import LoginPage from '@/pages/login';
 const UserEmailPanel = lazy(() => import('@/components/user-email-panel'));
 import UserPanelHeaderActions from '@/components/user-panel-header-actions';
-const AdminEmailPanel = lazy(() => import('@/components/admin-email-panel'));
+const AdminPanelNavigation = lazy(() => import('@/components/admin-panel-navigation'));
 const ProjectDeskPanel = lazy(() => import('@/components/project-desk-panel'));
-const AdminProjectDeskPanel = lazy(() => import('@/components/admin-project-desk-panel'));
-const OfficialCampaignAdmin = lazy(() => import('@/components/official-campaign-admin'));
 const OfficialInformationPage = lazy(() => import('@/pages/official-information'));
-const AdminBlockchainPanel = lazy(() => import('@/components/admin-blockchain-panel'));
-const AdminCommunityActivityPanel = lazy(() => import('@/components/admin-community-activity-panel'));
-const AdminOperationsPanel = lazy(() => import('@/components/admin-operations-panel'));
-const AdminDiscoveryPanel = lazy(() => import('@/components/admin-discovery-panel'));
 import CommunityActivityStream from '@/components/community-activity-stream';
 const CommunityPopupEmbed = lazy(() => import('@/components/community-popup-embed'));
 const SupportPage = lazy(() => import('@/pages/support'));
@@ -416,7 +410,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
   };
 
   return (
-    <main className="min-h-[100dvh] bg-background px-5 py-10 sm:px-8">
+    <main className={`min-h-[100dvh] bg-background px-5 py-10 sm:px-8 ${panel === 'admin' ? 'admin-workspace' : ''}`}>
       <section className={`mx-auto rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-8 ${panel !== 'user' ? 'max-w-7xl' : 'max-w-6xl'}`} data-testid={`section-panel-${panel}`}>
         <Link href="/" className="inline-block py-3" aria-label="Airdrop Launchpad home"><BrandLogo /></Link>
         <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
@@ -444,7 +438,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
         {panel === 'user' && <RunningNewsBar />}
         {panel === 'user' && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2"><Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex text-xs font-bold text-primary hover:underline">Airdrop Calendar</Link><Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex text-xs font-bold text-primary hover:underline">Official information</Link></div>}
         {panel === 'user' && <><DeferredAirdropCalendar id="panel-calendar" /><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
-        {panel === 'admin' && <><AdminOperationsPanel /><AdminDiscoveryPanel /><OfficialCampaignAdmin /><AdminProjectDeskPanel /><AdminBlockchainPanel /><AdminCommunityActivityPanel /><AdminEmailPanel /></>}
+        {panel === 'admin' && <AdminPanelNavigation />}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
         <Link href="/" data-testid="link-return-to-launchpad" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
           Return to Airdrop Launchpad

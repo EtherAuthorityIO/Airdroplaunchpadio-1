@@ -181,6 +181,7 @@ import type {
   ProjectAssetUploadInput,
   ProjectAssetUploadResponse,
   ProjectCampaignList,
+  ProjectCampaignPatch,
   ProjectCampaignRecord,
   ProjectCampaignSubmission,
   ProjectControlsInput,
@@ -10527,7 +10528,7 @@ export const getAdminUpdateProjectCampaignUrl = (campaignId: string,) => {
  * @summary Edit any campaign configuration as Admin
  */
 export const adminUpdateProjectCampaign = async (campaignId: string,
-    projectCampaignSubmission: ProjectCampaignSubmission, options?: Parameters<typeof customFetch>[1]): Promise<ProjectCampaignRecord> => {
+    projectCampaignPatch: ProjectCampaignPatch, options?: Parameters<typeof customFetch>[1]): Promise<ProjectCampaignRecord> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -10548,7 +10549,7 @@ return customFetch<ProjectCampaignRecord>(getAdminUpdateProjectCampaignUrl(campa
     ...options,
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(projectCampaignSubmission)
+    body: JSON.stringify(projectCampaignPatch)
   }
 );}
 
@@ -10586,9 +10587,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type AdminUpdateProjectCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdateProjectCampaign>>>
-    export type AdminUpdateProjectCampaignMutationBody = BodyType<ProjectCampaignSubmission>
+    export type AdminUpdateProjectCampaignMutationBody = BodyType<ProjectCampaignPatch>
     export type AdminUpdateProjectCampaignMutationError = ErrorType<ApiError>
-    export type AdminUpdateProjectCampaignMutationVariables = {campaignId: string;data: BodyType<ProjectCampaignSubmission>}
+    export type AdminUpdateProjectCampaignMutationVariables = {campaignId: string;data: BodyType<ProjectCampaignPatch>}
 
     /**
  * @summary Edit any campaign configuration as Admin

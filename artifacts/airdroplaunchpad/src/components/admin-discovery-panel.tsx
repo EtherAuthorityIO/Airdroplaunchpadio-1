@@ -11,6 +11,7 @@ import {
 } from '@workspace/api-client-react';
 import type { AdminDiscoverySettingsInput, AdminDiscoveryOrderItem } from '@workspace/api-client-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 const box = 'rounded-2xl border border-card-border bg-card';
 const input = 'min-h-9 rounded-lg border border-input bg-background px-3 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -25,7 +26,9 @@ const addressFormatByFamily = {
   near: 'near_account',
 } as const;
 
-export default function AdminDiscoveryPanel() {
+export type AdminDiscoveryView = 'overview' | 'settings' | 'ranking' | 'project-controls' | 'campaign-controls';
+
+export default function AdminDiscoveryPanel({ view }: { view?: AdminDiscoveryView } = {}) {
   const client = useQueryClient();
   const settings = useGetAdminDiscoverySettings({ query: { queryKey: getGetAdminDiscoverySettingsQueryKey() } });
   const analytics = useGetAdminDiscoveryAnalytics({ query: { queryKey: getGetAdminDiscoveryAnalyticsQueryKey() } });
@@ -39,6 +42,7 @@ export default function AdminDiscoveryPanel() {
   const [campaignLabels, setCampaignLabels] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const show = (section: AdminDiscoveryView) => view === undefined || view === section;
   useEffect(() => {
     if (settings.data && !draft) setDraft({
       categories: [...settings.data.categories],
@@ -129,13 +133,19 @@ export default function AdminDiscoveryPanel() {
     <header className="overflow-hidden rounded-2xl bg-[#173f45] text-[#f3f4e8]">
       <div className="grid-field grid gap-4 p-6 sm:grid-cols-[1fr_auto] sm:items-end sm:p-8"><div><p className="font-mono text-[9px] uppercase tracking-[.18em] text-[#b5d7c8]">Airdrop Launchpad / public discovery</p><h2 className="font-display mt-2 text-3xl font-bold">Discovery control</h2><p className="mt-2 max-w-2xl text-xs leading-5 text-[#d1e1d9]">Manage the discovery vocabulary, ranking, visibility, campaign stages and network metadata that power public listings.</p></div><span className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-[10px]"><ShieldCheck className="h-4 w-4" />Admin controls are authoritative</span></div>
     </header>
+     <AdminGuidance
+       purpose={view === 'settings' ? 'Configure discovery sections, labels, sorting modes, ranking weights, and additional network metadata.' : view === 'ranking' ? 'Inspect project order and pin state used by the public discovery ranking.' : view === 'project-controls' ? 'Review each project’s public visibility, featured and verified flags, and Admin labels.' : view === 'campaign-controls' ? 'Review campaign discovery type, stage, visibility, order, and labels.' : view === 'overview' ? 'Review current public discovery inventory and its server-reported counts.' : 'Manage public discovery metrics, settings, ranking, and project or campaign controls.'}
+       scope="Discovery settings and controls affect public discovery listings; ranking order is saved separately from the ranking algorithm."
+       confirm={view === 'settings' || view === 'ranking' ? 'Edit the displayed draft and use its Save action; success is confirmed after the API update.' : view === 'project-controls' || view === 'campaign-controls' ? 'Use the relevant control or Save action; the affected project or campaign is updated after the API confirms it.' : view === 'overview' ? 'This view is read-only; retry its query if the metrics fail to load.' : 'Use each settings or ranking Save action; project and campaign controls confirm successful API changes.'}
+       className="mb-5"
+     />
     {message && <div role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-xs text-primary" data-testid="status-admin-discovery-save">{message}<button type="button" className="float-right underline" onClick={() => setMessage('')} data-testid="button-dismiss-discovery-message">Dismiss</button></div>}
     {error && <div role="alert" className="rounded-lg border border-destructive/25 bg-destructive/5 px-4 py-3 text-xs text-destructive" data-testid="alert-admin-discovery">{error}<button type="button" className="ml-2 underline" onClick={() => setError('')} data-testid="button-dismiss-discovery-error">Dismiss</button></div>}
-    <section className={`${box} overflow-hidden`} data-testid="admin-discovery-analytics">
+     {show('overview') && <section className={`${box} overflow-hidden`} data-testid="admin-discovery-analytics">
       <div className="border-b border-border/70 p-5"><p className="font-mono text-[9px] uppercase tracking-wider text-primary">Actual service metrics</p><h3 className="font-display mt-1 text-xl font-bold">Discovery overview</h3></div>
       {analytics.isLoading ? <div className="grid gap-3 p-5 sm:grid-cols-3 lg:grid-cols-5">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="skeleton h-20 rounded-lg" />)}</div> : analytics.isError ? <div role="alert" className="p-5 text-xs text-destructive">Analytics not available. <button type="button" onClick={() => void analytics.refetch()} className="underline" data-testid="button-retry-discovery-analytics">Retry</button></div> : analytics.data && <div className="grid grid-cols-2 gap-px bg-border/70 sm:grid-cols-3 lg:grid-cols-5">{[['Published projects', analytics.data.listedProjects], ['Pending approvals', analytics.data.pendingApprovals], ['Upcoming', analytics.data.upcomingAirdrops], ['Running', analytics.data.runningAirdrops], ['Inactive', analytics.data.inactiveAirdrops], ['Complete', analytics.data.completeAirdrops], ['Testnet', analytics.data.testnetAirdrops], ['Mainnet', analytics.data.mainnetAirdrops], ['Featured', analytics.data.featuredProjects], ['Claim activity', analytics.data.claimActivity]].map(([name, value]) => <div key={String(name)} className="bg-card px-4 py-3"><p className="text-[9px] text-muted-foreground">{name}</p><p className="mt-1 font-mono text-xl font-semibold" data-testid={`metric-discovery-${name}`}>{value}</p></div>)}</div>}
-    </section>
-    <section className={`${box} p-5 sm:p-6`} data-testid="admin-discovery-settings">
+     </section>}
+     {show('settings') && <section className={`${box} p-5 sm:p-6`} data-testid="admin-discovery-settings">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-wider text-primary">Taxonomy and ranking</p><h3 className="font-display mt-1 text-xl font-bold">Discovery settings</h3><p className="mt-1 text-[10px] text-muted-foreground">Public sections use the campaign status order: Upcoming Airdrop, Running Airdrop, Inactive Airdrop, Complete Airdrop.</p></div>{settings.isError && <button type="button" onClick={() => void settings.refetch()} className="text-xs font-semibold text-primary underline" data-testid="button-retry-admin-settings">Retry settings</button>}</div>
       {settings.isLoading || !draft ? <div role="status" className="mt-5 space-y-3"><div className="skeleton h-24 rounded-xl" /><div className="skeleton h-24 rounded-xl" /></div> : <>
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
@@ -160,20 +170,20 @@ export default function AdminDiscoveryPanel() {
         </section>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><p className={`text-[10px] ${sectionOrdersValid ? 'text-muted-foreground' : 'text-destructive'}`} data-testid="text-discovery-section-order-status">{sectionOrdersValid ? 'Section order is unique.' : 'Each discovery section needs a unique order number.'}</p><button type="button" onClick={() => draft && saveSettings.mutate({ data: draft })} disabled={saveSettings.isPending || weightsTotal !== 100 || !sectionOrdersValid} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid="button-save-discovery-settings">{saveSettings.isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save discovery settings</button></div>
       </>}
-    </section>
-    <section className={`${box} overflow-hidden`} data-testid="admin-discovery-ranking">
+     </section>}
+     {show('ranking') && <section className={`${box} overflow-hidden`} data-testid="admin-discovery-ranking">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 p-5"><div><p className="font-mono text-[9px] uppercase tracking-wider text-primary">Project order and pinning</p><h3 className="font-display mt-1 text-xl font-bold">Public ranking</h3></div>{order.isError && <button type="button" className="text-xs text-primary underline" onClick={() => void order.refetch()} data-testid="button-retry-discovery-order">Retry</button>}</div>
       {order.isLoading ? <div className="space-y-2 p-5"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : order.isError ? <p role="alert" className="p-5 text-xs text-destructive">Ranking order could not load.</p> : <>
         <div className="flex flex-wrap gap-2 p-4"><label className="text-[10px] font-semibold">Ranking mode<select value={currentMode} onChange={(e) => setMode(e.target.value as typeof currentMode)} className={`${input} ml-2`} data-testid="select-admin-project-ranking"><option value="automatic">Automatic</option><option value="manual">Manual</option><option value="hybrid">Hybrid</option></select></label></div>
         {!currentOrder.length ? <p className="p-6 text-center text-xs text-muted-foreground">No approved projects are currently available for ranking.</p> : <div className="grid gap-3 p-4 sm:grid-cols-2">{currentOrder.map((item, index) => <article key={item.projectId} className="rounded-xl border border-border bg-background/60 p-4" data-testid={`admin-discovery-project-${item.projectId}`}><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[9px] text-muted-foreground">Position {index + 1}{item.isPinned ? ' · pinned' : ''}</p><h4 className="mt-1 text-sm font-bold">{item.projectName}</h4><p className="mt-1 text-[10px] text-muted-foreground">{item.category ?? 'Category unclassified'} · {item.participants} participants · {item.likes} likes</p></div><div className="flex gap-1"><button type="button" onClick={() => move(index, -1)} disabled={!index} aria-label={`Move ${item.projectName} up`} className="grid h-8 w-8 place-items-center rounded-md border border-border disabled:opacity-30" data-testid={`button-project-up-${item.projectId}`}><ArrowUp className="h-3.5 w-3.5" /></button><button type="button" onClick={() => move(index, 1)} disabled={index === currentOrder.length - 1} aria-label={`Move ${item.projectName} down`} className="grid h-8 w-8 place-items-center rounded-md border border-border disabled:opacity-30" data-testid={`button-project-down-${item.projectId}`}><ArrowDown className="h-3.5 w-3.5" /></button></div></div><label className="mt-3 flex items-center gap-2 text-[10px]"><input type="checkbox" checked={item.isPinned} onChange={(e) => setOrdered(currentOrder.map((record, i) => i === index ? { ...record, isPinned: e.target.checked } : record))} data-testid={`toggle-project-pin-${item.projectId}`} />Pin to discovery</label></article>)}</div>}
         <div className="flex justify-end border-t border-border/70 p-4"><button type="button" onClick={saveRanking} disabled={saveOrder.isPending || !order.data} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid="button-save-discovery-order">{saveOrder.isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Save ranking and pins</button></div>
       </>}
-    </section>
-    <section className={`${box} overflow-hidden`} data-testid="admin-project-discovery-controls">
+     </section>}
+     {show('project-controls') && <section className={`${box} overflow-hidden`} data-testid="admin-project-discovery-controls">
       <div className="border-b border-border/70 p-5"><p className="font-mono text-[9px] uppercase tracking-wider text-primary">Publication controls</p><h3 className="font-display mt-1 text-xl font-bold">Project visibility and labels</h3></div>
       {projects.isLoading ? <div className="space-y-2 p-5"><div className="skeleton h-20 rounded-lg" /><div className="skeleton h-20 rounded-lg" /></div> : projects.isError ? <p role="alert" className="p-5 text-xs text-destructive">Project controls could not load. <button type="button" onClick={() => void projects.refetch()} className="underline" data-testid="button-retry-admin-projects">Retry</button></p> : !projects.data?.items.length ? <p className="p-6 text-center text-xs text-muted-foreground">No project records available.</p> : <div className="grid gap-3 p-4 sm:grid-cols-2">{projects.data.items.map((project) => <article key={project.id} className="rounded-xl border border-border p-4" data-testid={`admin-project-discovery-settings-${project.id}`}><div className="flex items-start justify-between gap-3"><div><h4 className="text-sm font-bold">{project.name}</h4><p className="mt-1 text-[10px] text-muted-foreground">{project.status} · {project.category ?? 'No category'}</p></div><span className={`rounded-full px-2 py-1 font-mono text-[9px] ${project.isPubliclyVisible ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{project.isPubliclyVisible ? 'Public' : 'Hidden'}</span></div><div className="mt-3 flex flex-wrap gap-2">{(['isPubliclyVisible','isFeatured','isVerified'] as const).map((field) => <button key={field} type="button" disabled={projectSettings.isPending} onClick={() => updateProject(project, field)} className={`rounded-lg border px-2.5 py-2 text-[9px] font-semibold ${project[field] ? 'border-primary/20 bg-primary/5 text-primary' : 'border-border text-muted-foreground'}`} data-testid={`button-${field}-${project.id}`}>{field === 'isPubliclyVisible' ? project[field] ? 'Hide project' : 'Publish project' : `${project[field] ? 'Remove' : 'Set'} ${field === 'isFeatured' ? 'featured' : 'verified'}`}</button>)}</div><label className="mt-3 block text-[10px] font-semibold text-muted-foreground">Admin labels<input defaultValue={project.adminLabels.join(', ')} onBlur={(e) => { const next = e.target.value.split(',').map((value) => value.trim()).filter(Boolean).slice(0, 20); projectSettings.mutate({ projectId: project.id, data: { isPubliclyVisible: project.isPubliclyVisible, isFeatured: project.isFeatured, isVerified: project.isVerified, adminLabels: next } }); }} className={`${input} mt-1 w-full`} data-testid={`input-project-labels-${project.id}`} /></label></article>)}</div>}
-    </section>
-     <section className={`${box} overflow-hidden`} data-testid="admin-campaign-discovery-controls">
+     </section>}
+      {show('campaign-controls') && <section className={`${box} overflow-hidden`} data-testid="admin-campaign-discovery-controls">
        <div className="border-b border-border/70 p-5"><p className="font-mono text-[9px] uppercase tracking-wider text-primary">Campaign stage and network type</p><h3 className="font-display mt-1 text-xl font-bold">Campaign discovery controls</h3><p className="mt-1 text-[10px] text-muted-foreground">Old campaigns stay unclassified until an Admin explicitly sets Testnet or Mainnet. Positions start at 1, so 1 is first, 2 is second, and so on.</p></div>
        {campaigns.isLoading ? <div className="space-y-2 p-5"><div className="skeleton h-20 rounded-lg" /></div>
          : campaigns.isError ? <p role="alert" className="p-5 text-xs text-destructive">Campaign controls could not load. <button type="button" onClick={() => void campaigns.refetch()} className="underline" data-testid="button-retry-admin-campaigns">Retry</button></p>
@@ -199,6 +209,6 @@ export default function AdminDiscoveryPanel() {
                  </div>
                </article>
              ))}</div>}
-     </section>
+      </section>}
   </div>;
 }

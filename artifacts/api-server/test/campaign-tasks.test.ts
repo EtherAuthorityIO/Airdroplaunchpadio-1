@@ -4,6 +4,9 @@ import { randomUUID } from "node:crypto";
 import type { CampaignTaskCompletion, CampaignTaskConfig } from "@workspace/db";
 import {
   buildUserTaskProgress,
+  campaignTaskChangesAffectParticipation,
+  campaignTaskIdsWithProtectedChanges,
+  hasDuplicateCampaignTaskIds,
   normalizeCampaignTasks,
   publishedCampaignTasks,
   sumTokenAmounts,
@@ -26,7 +29,7 @@ test("task reward sums keep exact 18-decimal precision and large whole values", 
   assert.throws(() => sumTokenAmounts(["1.0000000000000000001"]), /18 decimal places/);
 });
 
-test("unchanged campaign tasks keep their IDs while edits and cross-campaign IDs get new IDs", () => {
+test("edited campaign tasks keep their existing IDs while untrusted cross-campaign IDs are replaced", () => {
   const [original] = normalizeCampaignTasks([taskInput]);
   assert.match(original.id, /^[0-9a-f-]{36}$/i);
 
@@ -34,10 +37,13 @@ test("unchanged campaign tasks keep their IDs while edits and cross-campaign IDs
   assert.equal(unchanged.id, original.id);
 
   const [edited] = normalizeCampaignTasks([{ ...taskInput, id: original.id, url: "https://t.me/changed" }], [original]);
-  assert.notEqual(edited.id, original.id);
+  assert.equal(edited.id, original.id);
 
   const [untrusted] = normalizeCampaignTasks([{ ...taskInput, id: original.id }], []);
   assert.notEqual(untrusted.id, original.id);
+
+  const [sameWithoutId] = normalizeCampaignTasks([taskInput], [original]);
+  assert.equal(sameWithoutId.id, original.id);
 });
 
 test("duplicate submitted task IDs cannot duplicate the same completion identity", () => {
@@ -47,6 +53,30 @@ test("duplicate submitted task IDs cannot duplicate the same completion identity
     { ...taskInput, id: original.id },
   ], [original]);
   assert.notEqual(result[0].id, result[1].id);
+  assert.equal(hasDuplicateCampaignTaskIds([
+    { ...taskInput, id: original.id },
+    { ...taskInput, id: original.id },
+  ]), true);
+  assert.equal(hasDuplicateCampaignTaskIds([
+    { ...taskInput, id: original.id },
+    taskInput,
+  ]), false);
+});
+
+test("task edits preserve participation unless they remove a task or change its reward", () => {
+  const [original] = normalizeCampaignTasks([taskInput]);
+  assert.equal(campaignTaskChangesAffectParticipation([original], [
+    { ...taskInput, id: original.id, name: "Join the project channel" },
+  ]), false);
+  assert.equal(campaignTaskChangesAffectParticipation([original], [
+    { ...taskInput, id: original.id, rewardAmount: "0.25" },
+  ]), true);
+  assert.equal(campaignTaskChangesAffectParticipation([original], []), true);
+  assert.equal(campaignTaskChangesAffectParticipation([original], [
+    { ...taskInput, id: original.id },
+    { ...taskInput, name: "Read campaign rules" },
+  ]), false);
+  assert.deepEqual(campaignTaskIdsWithProtectedChanges([original], []), [original.id]);
 });
 
 test("published task snapshots require stable UUIDs and valid reward amounts", () => {

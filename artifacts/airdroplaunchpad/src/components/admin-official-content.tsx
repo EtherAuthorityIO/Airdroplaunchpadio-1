@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, FileImage, Plus, ShieldC
 import { getGetPublicOfficialSocialAccountsQueryKey, getListAdminOfficialSocialAccountsQueryKey, getListPublicFaqsQueryKey, getListAdminFaqsQueryKey, useListAdminOfficialSocialAccounts, useCreateAdminOfficialSocialAccount, useUpdateAdminOfficialSocialAccount, useDeleteAdminOfficialSocialAccount, useReorderAdminOfficialSocialAccounts, useRequestAdminOfficialSocialIconUpload, useListAdminFaqs, useCreateAdminFaq, useUpdateAdminFaq, useDeleteAdminFaq, useReorderAdminFaqs } from '@workspace/api-client-react';
 import type { OfficialSocialAccount, OfficialSocialAccountInput, PublicFaq, PublicFaqInput } from '@workspace/api-client-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminFieldError, AdminGuidance } from '@/components/admin-guidance';
 
 type AdminTab = 'accounts' | 'faqs';
 type SocialDraft = { platform: string; accountName: string; url: string; iconKey: string; iconPath: string; active: boolean; sortOrder: string; iconMode: 'catalog' | 'upload'; file: File | null };
@@ -36,6 +37,7 @@ export default function AdminOfficialContent() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const accountsQuery = useListAdminOfficialSocialAccounts({ query: { queryKey: getListAdminOfficialSocialAccountsQueryKey() } });
   const faqQuery = useListAdminFaqs({ query: { queryKey: getListAdminFaqsQueryKey() } });
   const createAccount = useCreateAdminOfficialSocialAccount();
@@ -72,8 +74,13 @@ export default function AdminOfficialContent() {
     event.preventDefault();
     clearFeedback();
     const { platform, accountName, url, iconKey, iconPath, active, sortOrder, file, iconMode } = socialDraft;
-    if (!statusUrl(url)) { setStatus('Enter a valid HTTPS account URL.'); return; }
-    if (!platform.trim() || !accountName.trim()) { setStatus('Platform and account display name are required.'); return; }
+    const nextErrors = {
+      ...(!platform.trim() ? { platform: 'Enter a platform or service name.' } : platform.trim().length > 60 ? { platform: 'Keep the platform name to 60 characters or fewer.' } : {}),
+      ...(!accountName.trim() ? { accountName: 'Enter the public account display name.' } : accountName.trim().length > 120 ? { accountName: 'Keep the account name to 120 characters or fewer.' } : {}),
+      ...(!statusUrl(url) ? { url: 'Enter a valid HTTPS account URL.' } : {}),
+    };
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) { setStatus('Review the highlighted account fields before saving.'); return; }
     let uploadedPath = iconMode === 'upload' ? iconPath.trim() : '';
     try {
       if (file) {
@@ -109,7 +116,13 @@ export default function AdminOfficialContent() {
       question: faqDraft.question.trim(), answer: faqDraft.answer.trim(), category: faqDraft.category.trim(),
       active: faqDraft.active, sortOrder: Math.max(0, Number(faqDraft.sortOrder) || 0),
     };
-    if (!input.question || !input.answer || !input.category) { setStatus('Question, answer and category are required.'); return; }
+    const nextErrors = {
+      ...(!input.question ? { faqQuestion: 'Enter a visitor question.' } : input.question.length > 300 ? { faqQuestion: 'Keep the question to 300 characters or fewer.' } : {}),
+      ...(!input.answer ? { faqAnswer: 'Enter the answer visitors should see.' } : input.answer.length > 6000 ? { faqAnswer: 'Keep the answer to 6,000 characters or fewer.' } : {}),
+      ...(!input.category ? { faqCategory: 'Enter a category.' } : input.category.length > 80 ? { faqCategory: 'Keep the category to 80 characters or fewer.' } : {}),
+    };
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) { setStatus('Review the highlighted FAQ fields before saving.'); return; }
     try {
       if (faqEdit) await updateFaq.mutateAsync({ faqId: faqEdit.id, data: { ...input, expectedVersion: faqEdit.version } });
       else await createFaq.mutateAsync({ data: input });
@@ -173,6 +186,11 @@ export default function AdminOfficialContent() {
         <span className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 font-mono text-[10px] text-[#d1e1d9]"><ShieldCheck className="h-4 w-4" />Version-checked updates</span>
       </div>
     </header>
+     <AdminGuidance
+       purpose="Maintain verified official destinations and public FAQ answers as separate content collections."
+       scope="Active official accounts and FAQs are published on their public surfaces; order controls are shared with the corresponding public lists."
+       confirm="Create or edit a record, choose whether it is active, and save. Publish status, ordering, and deletion actions report success only after their API updates complete."
+     />
     <nav aria-label="Official content management" className="flex gap-2 border-b border-border/80 pb-3">
       {([['accounts', 'Official accounts'], ['faqs', 'FAQs']] as [AdminTab, string][]).map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setTab(key); clearFeedback(); }} className={`min-h-10 rounded-lg px-4 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === key ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-muted-foreground hover:bg-secondary'}`} data-testid={`button-official-content-tab-${key}`}>{label}</button>)}
     </nav>
@@ -207,10 +225,10 @@ export default function AdminOfficialContent() {
         <div className="mb-5 flex items-start justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">{socialEdit ? 'Edit record' : 'New record'}</p><h3 id="social-editor-title" className="font-display mt-1 text-xl font-bold">{socialEdit ? 'Update account' : 'Add official account'}</h3></div>{socialEdit && <span className="rounded-full bg-muted px-2.5 py-1 font-mono text-[9px]">v{socialEdit.version}</span>}</div>
         <form onSubmit={submitSocial} className="space-y-4" data-testid="form-official-account">
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1.5 text-xs font-semibold">Platform / service<input required maxLength={60} value={socialDraft.platform} onChange={(e) => setSocialDraft({ ...socialDraft, platform: e.target.value })} className={inputClass} placeholder="Use the service name" data-testid="input-account-platform" /></label>
-            <label className="space-y-1.5 text-xs font-semibold">Display name<input required maxLength={120} value={socialDraft.accountName} onChange={(e) => setSocialDraft({ ...socialDraft, accountName: e.target.value })} className={inputClass} placeholder="Public account name" data-testid="input-account-name" /></label>
+           <label className="space-y-1.5 text-xs font-semibold">Platform / service<input required maxLength={60} value={socialDraft.platform} onInvalid={() => setFieldErrors((current) => ({ ...current, platform: 'Enter a platform or service name.' }))} onChange={(e) => { setSocialDraft({ ...socialDraft, platform: e.target.value }); setFieldErrors((current) => ({ ...current, platform: '' })); }} aria-invalid={!!fieldErrors.platform} aria-describedby={fieldErrors.platform ? 'account-platform-error' : undefined} className={inputClass} placeholder="Use the service name" data-testid="input-account-platform" />{fieldErrors.platform && <AdminFieldError id="account-platform-error">{fieldErrors.platform}</AdminFieldError>}</label>
+             <label className="space-y-1.5 text-xs font-semibold">Display name<input required maxLength={120} value={socialDraft.accountName} onInvalid={() => setFieldErrors((current) => ({ ...current, accountName: 'Enter the public account display name.' }))} onChange={(e) => { setSocialDraft({ ...socialDraft, accountName: e.target.value }); setFieldErrors((current) => ({ ...current, accountName: '' })); }} aria-invalid={!!fieldErrors.accountName} aria-describedby={fieldErrors.accountName ? 'account-name-error' : undefined} className={inputClass} placeholder="Public account name" data-testid="input-account-name" />{fieldErrors.accountName && <AdminFieldError id="account-name-error">{fieldErrors.accountName}</AdminFieldError>}</label>
           </div>
-          <label className="block space-y-1.5 text-xs font-semibold">Official account URL<input required type="url" maxLength={2048} value={socialDraft.url} onChange={(e) => setSocialDraft({ ...socialDraft, url: e.target.value })} className={inputClass} placeholder="Paste a verified account URL" data-testid="input-account-url" /></label>
+           <label className="block space-y-1.5 text-xs font-semibold">Official account URL<input required type="url" maxLength={2048} value={socialDraft.url} onInvalid={() => setFieldErrors((current) => ({ ...current, url: 'Enter a valid HTTPS account URL.' }))} onChange={(e) => { setSocialDraft({ ...socialDraft, url: e.target.value }); setFieldErrors((current) => ({ ...current, url: '' })); }} aria-invalid={!!fieldErrors.url} aria-describedby={fieldErrors.url ? 'account-url-error' : undefined} className={inputClass} placeholder="Paste a verified account URL" data-testid="input-account-url" />{fieldErrors.url && <AdminFieldError id="account-url-error">{fieldErrors.url}</AdminFieldError>}</label>
           <fieldset className="space-y-2"><legend className="text-xs font-semibold">Account icon</legend>
             <div className="flex flex-wrap gap-2"><label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold"><input type="radio" name="iconMode" value="catalog" checked={socialDraft.iconMode === 'catalog'} onChange={() => setSocialDraft({ ...socialDraft, iconMode: 'catalog', file: null })} data-testid="radio-account-catalog-icon" />Catalog icon</label><label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold"><input type="radio" name="iconMode" value="upload" checked={socialDraft.iconMode === 'upload'} onChange={() => setSocialDraft({ ...socialDraft, iconMode: 'upload' })} data-testid="radio-account-upload-icon" />Upload image</label></div>
             {socialDraft.iconMode === 'catalog' ? <label className="block space-y-1.5 text-xs font-semibold">Choose an icon<select value={socialDraft.iconKey} onChange={(e) => setSocialDraft({ ...socialDraft, iconKey: e.target.value })} className={inputClass} data-testid="select-account-icon">{ICON_CHOICES.map((key) => <option key={key} value={key}>{readable(key)}</option>)}</select></label>
@@ -239,9 +257,9 @@ export default function AdminOfficialContent() {
       <section className="rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-6" aria-labelledby="faq-editor-title">
         <div className="mb-5 flex items-start justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">{faqEdit ? 'Edit record' : 'New record'}</p><h3 id="faq-editor-title" className="font-display mt-1 text-xl font-bold">{faqEdit ? 'Update FAQ' : 'Add an answer'}</h3></div>{faqEdit && <span className="rounded-full bg-muted px-2.5 py-1 font-mono text-[9px]">v{faqEdit.version}</span>}</div>
         <form onSubmit={saveFaq} className="space-y-4" data-testid="form-admin-faq">
-          <label className="block space-y-1.5 text-xs font-semibold">Question<input required maxLength={300} value={faqDraft.question} onChange={(e) => setFaqDraft({ ...faqDraft, question: e.target.value })} className={inputClass} placeholder="Write the visitor's question" data-testid="input-faq-question" /></label>
-          <label className="block space-y-1.5 text-xs font-semibold">Answer<textarea required maxLength={6000} rows={7} value={faqDraft.answer} onChange={(e) => setFaqDraft({ ...faqDraft, answer: e.target.value })} className={inputClass} placeholder="Enter the published answer" data-testid="input-faq-answer" /></label>
-          <div className="grid gap-4 sm:grid-cols-[1fr_auto]"><label className="space-y-1.5 text-xs font-semibold">Category<input required maxLength={80} value={faqDraft.category} onChange={(e) => setFaqDraft({ ...faqDraft, category: e.target.value })} list="faq-category-options" className={inputClass} placeholder="Create or choose a category" data-testid="input-faq-category" /><datalist id="faq-category-options">{[...new Set(faqs.map((item) => item.category))].map((category) => <option key={category} value={category} />)}</datalist></label><label className="space-y-1.5 text-xs font-semibold">Display order<input type="number" min="0" step="1" value={faqDraft.sortOrder} onChange={(e) => setFaqDraft({ ...faqDraft, sortOrder: e.target.value })} className={inputClass} data-testid="input-faq-sort-order" /></label></div>
+           <label className="block space-y-1.5 text-xs font-semibold">Question<input required maxLength={300} value={faqDraft.question} onInvalid={() => setFieldErrors((current) => ({ ...current, faqQuestion: 'Enter a visitor question.' }))} onChange={(e) => { setFaqDraft({ ...faqDraft, question: e.target.value }); setFieldErrors((current) => ({ ...current, faqQuestion: '' })); }} aria-invalid={!!fieldErrors.faqQuestion} aria-describedby={fieldErrors.faqQuestion ? 'faq-question-error' : undefined} className={inputClass} placeholder="Write the visitor's question" data-testid="input-faq-question" />{fieldErrors.faqQuestion && <AdminFieldError id="faq-question-error">{fieldErrors.faqQuestion}</AdminFieldError>}</label>
+           <label className="block space-y-1.5 text-xs font-semibold">Answer<textarea required maxLength={6000} rows={7} value={faqDraft.answer} onInvalid={() => setFieldErrors((current) => ({ ...current, faqAnswer: 'Enter the answer visitors should see.' }))} onChange={(e) => { setFaqDraft({ ...faqDraft, answer: e.target.value }); setFieldErrors((current) => ({ ...current, faqAnswer: '' })); }} aria-invalid={!!fieldErrors.faqAnswer} aria-describedby={fieldErrors.faqAnswer ? 'faq-answer-error' : undefined} className={inputClass} placeholder="Enter the published answer" data-testid="input-faq-answer" />{fieldErrors.faqAnswer && <AdminFieldError id="faq-answer-error">{fieldErrors.faqAnswer}</AdminFieldError>}</label>
+           <div className="grid gap-4 sm:grid-cols-[1fr_auto]"><label className="space-y-1.5 text-xs font-semibold">Category<input required maxLength={80} value={faqDraft.category} onInvalid={() => setFieldErrors((current) => ({ ...current, faqCategory: 'Enter a category.' }))} onChange={(e) => { setFaqDraft({ ...faqDraft, category: e.target.value }); setFieldErrors((current) => ({ ...current, faqCategory: '' })); }} aria-invalid={!!fieldErrors.faqCategory} aria-describedby={fieldErrors.faqCategory ? 'faq-category-error' : undefined} list="faq-category-options" className={inputClass} placeholder="Create or choose a category" data-testid="input-faq-category" />{fieldErrors.faqCategory && <AdminFieldError id="faq-category-error">{fieldErrors.faqCategory}</AdminFieldError>}<datalist id="faq-category-options">{[...new Set(faqs.map((item) => item.category))].map((category) => <option key={category} value={category} />)}</datalist></label><label className="space-y-1.5 text-xs font-semibold">Display order<input type="number" min="0" step="1" value={faqDraft.sortOrder} onChange={(e) => setFaqDraft({ ...faqDraft, sortOrder: e.target.value })} className={inputClass} data-testid="input-faq-sort-order" /></label></div>
           <label className="inline-flex min-h-10 items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={faqDraft.active} onChange={(e) => setFaqDraft({ ...faqDraft, active: e.target.checked })} data-testid="checkbox-faq-active" />Publish answer</label>
           <div className="rounded-xl border border-border/80 bg-background/65 p-4" data-testid="preview-faq"><p className="font-mono text-[9px] uppercase tracking-[.15em] text-muted-foreground">Visitor preview · {faqDraft.category || 'Category'}</p><p className="mt-3 text-sm font-bold">{faqDraft.question || 'Your question will appear here'}</p><p className="mt-2 whitespace-pre-line text-xs leading-6 text-muted-foreground">{faqDraft.answer || 'Your answer will appear here.'}</p><span className={`mt-3 inline-flex rounded-full px-2 py-1 font-mono text-[9px] uppercase ${faqDraft.active ? 'bg-emerald-50 text-emerald-900' : 'bg-muted text-muted-foreground'}`}>{faqDraft.active ? 'Published when saved' : 'Hidden when saved'}</span></div>
           <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy} className={primaryClass} data-testid="button-save-faq">{busy ? 'Saving…' : faqEdit ? 'Save FAQ' : 'Create FAQ'}</button>{(faqEdit || faqDraft.question || faqDraft.answer || faqDraft.category) && <button type="button" onClick={cancelFaq} className={buttonClass} data-testid="button-cancel-faq-edit"><X className="h-3.5 w-3.5" />Cancel</button>}</div>

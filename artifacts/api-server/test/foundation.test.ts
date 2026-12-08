@@ -10,6 +10,7 @@ import { renderApiDocumentation, type ApiDocument } from "../src/lib/api-documen
 import { errorHandler, notFound } from "../src/middlewares/errors";
 import express from "express";
 import { FOUNDATION_SCHEMA_VERSION } from "@workspace/db";
+import { isValidFooterEmail, isValidFooterSocialUrl, isValidTelegramSupportUrl } from "../src/lib/footer-settings";
 
 const testEnvironment = {
   APP_ENV: "development", NODE_ENV: "test", PORT: "8080",
@@ -246,7 +247,13 @@ test("same-host browser requests are allowed in development when no explicit ori
 test("public footer returns only configured links and keeps support actions available", async () => {
   const response = await request(app).get("/api/site/footer-settings").expect(200);
   assert.ok(Array.isArray(response.body.socialLinks));
-  assert.equal(response.body.telegramSupportUrl, null);
+  assert.ok(response.body.telegramSupportUrl === null || isValidTelegramSupportUrl(response.body.telegramSupportUrl));
+  assert.ok(response.body.telegramChannelUrl === null || isValidTelegramSupportUrl(response.body.telegramChannelUrl));
+  assert.ok(response.body.telegramGroupUrl === null || isValidTelegramSupportUrl(response.body.telegramGroupUrl));
+  assert.ok(response.body.supportEmail === null || isValidFooterEmail(response.body.supportEmail));
+  for (const link of response.body.socialLinks) {
+    assert.equal(isValidFooterSocialUrl(link.platform, link.url), true);
+  }
   assert.equal(typeof response.body.footerText, "string");
 });
 test("public community activity returns real records with validated popup controls", async () => {

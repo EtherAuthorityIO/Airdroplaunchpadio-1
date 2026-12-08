@@ -13,3 +13,4 @@
 - [Community rating eligibility](community-rating-policy.md) — registered users may rate without participation, claims or wallets; one editable rating per user/project.
 - [Airdrop Launchpad tagline](airdrop-launchpad-tagline.md) — use the official punchline, “By the Crypto Community, For the Crypto Community.”
 - [Community E-Voting governance](community-e-voting-governance.md) — create one linked draft from each project listing; keep Admin final authority, rewards distinct from funding, and BSC Testnet as the first release gate.
+- [Campaign timestamp concurrency](campaign-timestamp-concurrency.md) — PostgreSQL timestamps retain microseconds that JavaScript Dates lose; preserve optimistic checks at millisecond precision.

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
+import type { ProjectCampaignInput, ProjectCampaignPatch, ProjectCampaignRecord } from '@workspace/api-client-react';
 import { CampaignConfigurationForm, ProjectListingForm } from '../src/components/project-desk-panel';
 
 const networkNames = vi.hoisted(() => [
@@ -35,14 +36,34 @@ const initial = {
   airdropType: 'mainnet' as const,
   referralRewardAmount: '250',
   tasks: [
-    { id: 'task-one', type: 'telegram_channel' as const, name: 'Join Telegram', instructions: 'Join the channel.', url: 'https://t.me/example', rewardAmount: '0.1', required: true },
-    { id: 'task-two', type: 'daily_tapping' as const, name: 'Daily tap', instructions: 'Tap once each day.', url: null, rewardAmount: '0.200000000000000001', required: false },
+    { id: '11111111-1111-4111-8111-111111111111', type: 'telegram_channel' as const, name: 'Join Telegram', instructions: 'Join the channel.', url: 'https://t.me/example', rewardAmount: '0.1', required: true },
+    { id: '22222222-2222-4222-8222-222222222222', type: 'daily_tapping' as const, name: 'Daily tap', instructions: 'Tap once each day.', url: null, rewardAmount: '0.200000000000000001', required: false },
   ],
   referralRewardDetails: 'No referral rewards are offered.',
   tokenDistributionDetails: 'Rewards follow campaign distribution terms.',
   gasPayer: 'project_owner' as const,
   campaignContractAddress: null,
 };
+
+function asCampaignRecord(campaign: ProjectCampaignInput, tasks = campaign.tasks): ProjectCampaignRecord {
+  return {
+    ...campaign,
+    tasks,
+    id: '33333333-3333-4333-8333-333333333333',
+    projectId: '44444444-4444-4444-8444-444444444444',
+    tokenSymbol: 'ALC',
+    status: 'review_pending',
+    isEnabled: true,
+    isLocked: false,
+    statusOverride: null,
+    isPinned: false,
+    displayOrder: 0,
+    adminLabels: [],
+    reviewReason: null,
+    createdAt: '2030-01-01T00:00:00.000Z',
+    updatedAt: '2030-01-01T00:00:00.000Z',
+  } as ProjectCampaignRecord;
+}
 
 test('campaign setup automatically sums task rewards at full token precision', () => {
   render(<CampaignConfigurationForm initial={initial} tokenSymbol="ALC" onSubmit={vi.fn()} />);
@@ -89,6 +110,112 @@ test('campaign setup stores no invented contract address when none is attached',
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
     campaignContractAddress: null,
   }));
+});
+
+test('new campaign creation still submits the complete required configuration', () => {
+  const onSubmit = vi.fn();
+  render(<CampaignConfigurationForm onSubmit={onSubmit} />);
+  fireEvent.change(screen.getByLabelText('Campaign name'), { target: { value: 'New launch campaign' } });
+  fireEvent.change(screen.getByTestId('select-campaign-network'), { target: { value: 'Ethereum' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Airdrop type' }), { target: { value: 'mainnet' } });
+  fireEvent.change(screen.getByLabelText('Campaign description'), {
+    target: { value: 'Complete the listed actions to qualify for the new campaign rewards.' },
+  });
+  fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '2030-01-01T00:00' } });
+  fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2030-02-01T00:00' } });
+  fireEvent.click(screen.getByTestId('button-add-campaign-task'));
+  fireEvent.change(screen.getByLabelText('Task 1 name'), { target: { value: 'Join Telegram' } });
+  fireEvent.change(screen.getByLabelText('Task 1 instructions'), { target: { value: 'Join the official channel and read the campaign details.' } });
+  fireEvent.change(screen.getByLabelText('Task 1 reward'), { target: { value: '12.5' } });
+  fireEvent.change(screen.getByLabelText('Referral allocation per qualified participant'), { target: { value: '5' } });
+  fireEvent.change(screen.getByLabelText('Token distribution details'), {
+    target: { value: 'Tokens are distributed after the campaign closes.' },
+  });
+  fireEvent.change(screen.getByLabelText('Gas payer'), { target: { value: 'user' } });
+  fireEvent.submit(screen.getByTestId('form-campaign'));
+
+  expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+    name: 'New launch campaign',
+    network: 'Ethereum',
+    airdropType: 'mainnet',
+    tasks: [expect.objectContaining({ name: 'Join Telegram', rewardAmount: '12.5' })],
+    referralRewardAmount: '5',
+    tokenDistributionDetails: 'Tokens are distributed after the campaign closes.',
+    gasPayer: 'user',
+  }));
+});
+
+test('Admin can save only changed campaign information when a legacy airdrop type is missing', async () => {
+  const legacy = { ...initial, airdropType: null };
+  const onSectionSave = vi.fn(async (patch: ProjectCampaignPatch) => asCampaignRecord(legacy, patch.tasks ?? legacy.tasks));
+  render(<CampaignConfigurationForm initial={legacy} sectionedEdit onSectionSave={onSectionSave} onSubmit={vi.fn()} />);
+
+  fireEvent.change(screen.getByLabelText('Campaign name'), { target: { value: 'Updated launch campaign' } });
+  fireEvent.click(screen.getByTestId('button-save-campaign-information'));
+
+  await waitFor(() => expect(onSectionSave).toHaveBeenCalledTimes(1));
+  expect(onSectionSave).toHaveBeenCalledWith({ name: 'Updated launch campaign' });
+});
+
+test('Admin can edit and add tasks without resending campaign information or reward settings', async () => {
+  const legacy = { ...initial, airdropType: null };
+  const onSectionSave = vi.fn(async (patch: ProjectCampaignPatch) => {
+    const tasks = (patch.tasks ?? legacy.tasks).map((task, index) => ({
+      ...task,
+      id: task.id ?? `55555555-5555-4555-8555-${String(index + 1).padStart(12, '0')}`,
+    }));
+    return asCampaignRecord(legacy, tasks);
+  });
+  render(<CampaignConfigurationForm initial={legacy} sectionedEdit onSectionSave={onSectionSave} onSubmit={vi.fn()} />);
+
+  fireEvent.change(screen.getByLabelText('Task 1 instructions'), { target: { value: 'Join the channel and read the pinned campaign instructions.' } });
+  fireEvent.click(screen.getByTestId('button-add-campaign-task'));
+  fireEvent.change(screen.getByLabelText('Task 3 name'), { target: { value: 'Visit project site' } });
+  fireEvent.change(screen.getByLabelText('Task 3 instructions'), { target: { value: 'Visit the project website and review its overview.' } });
+  fireEvent.change(screen.getByLabelText('Task 3 reward'), { target: { value: '3.5' } });
+  fireEvent.click(screen.getByTestId('button-save-campaign-tasks'));
+
+  await waitFor(() => expect(onSectionSave).toHaveBeenCalledTimes(1));
+  const patch = onSectionSave.mock.calls[0]?.[0];
+  expect(Object.keys(patch)).toEqual(['tasks']);
+  expect(patch.tasks).toHaveLength(3);
+  expect(patch.tasks?.[0]).toEqual(expect.objectContaining({
+    id: initial.tasks[0]?.id,
+    name: 'Join Telegram',
+    instructions: 'Join the channel and read the pinned campaign instructions.',
+  }));
+  expect(patch.tasks?.[1]?.id).toBe(initial.tasks[1]?.id);
+  expect(patch.tasks?.[2]).toEqual(expect.objectContaining({ name: 'Visit project site', rewardAmount: '3.5' }));
+  expect(patch.tasks?.[2]).not.toHaveProperty('id');
+});
+
+test('Admin can save reward settings without resending task or campaign information', async () => {
+  const onSectionSave = vi.fn(async (patch: ProjectCampaignPatch) => asCampaignRecord(initial));
+  render(<CampaignConfigurationForm initial={initial} sectionedEdit onSectionSave={onSectionSave} onSubmit={vi.fn()} />);
+
+  fireEvent.change(screen.getByLabelText('Referral allocation per qualified participant'), { target: { value: '400' } });
+  fireEvent.click(screen.getByTestId('button-save-campaign-rewards'));
+
+  await waitFor(() => expect(onSectionSave).toHaveBeenCalledTimes(1));
+  expect(onSectionSave).toHaveBeenCalledWith({ referralRewardAmount: '400' });
+});
+
+test('Admin task deletion requires confirmation and saves the remaining task IDs', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const onSectionSave = vi.fn(async (patch: ProjectCampaignPatch) => asCampaignRecord(initial, patch.tasks ?? initial.tasks));
+  render(<CampaignConfigurationForm initial={initial} sectionedEdit onSectionSave={onSectionSave} onSubmit={vi.fn()} />);
+
+  fireEvent.click(screen.getByTestId('button-remove-campaign-task-0'));
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('Task 1 name')).toHaveValue('Daily tap');
+  expect(screen.queryByLabelText('Task 2 name')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByTestId('button-save-campaign-tasks'));
+
+  await waitFor(() => expect(onSectionSave).toHaveBeenCalledTimes(1));
+  expect(onSectionSave).toHaveBeenCalledWith({
+    tasks: [expect.objectContaining({ id: initial.tasks[1]?.id, name: 'Daily tap' })],
+  });
+  confirm.mockRestore();
 });
 
 test('missing airdrop type explains the required choice and saves after selecting it', () => {

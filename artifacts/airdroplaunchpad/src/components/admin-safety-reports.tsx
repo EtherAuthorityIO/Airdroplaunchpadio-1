@@ -8,6 +8,7 @@ import {
 } from '@workspace/api-client-react';
 import type { SafetyReportStatus } from '@workspace/api-client-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminGuidance } from '@/components/admin-guidance';
 
 const statuses: SafetyReportStatus[] = ['submitted', 'under_review', 'resolved', 'rejected'];
 const field = 'blog-input';
@@ -117,7 +118,12 @@ export default function AdminSafetyReports() {
 
   return <section className="mt-6 space-y-5" data-testid="section-admin-safety-reports">
     <header className="overflow-hidden rounded-2xl bg-[#173f45] text-[#f3f4e8]"><div className="grid-field relative flex flex-wrap items-end justify-between gap-5 p-6 sm:p-8"><div><p className="font-mono text-[10px] uppercase tracking-[.18em] text-[#b2d3c9]">Airdrop Launchpad / private review</p><h2 className="font-display mt-2 text-3xl font-bold">Safety reports</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#d1e1d9]">Review reports and private evidence. Submitted URLs are displayed as text only and are never opened automatically.</p></div><span className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 font-mono text-[10px] text-[#d1e1d9]"><ShieldAlert className="h-4 w-4" />Admin-only queue</span></div></header>
-    {feedback && <div role={error ? 'alert' : 'status'} aria-live="polite" className={`rounded-xl border p-4 ${error ? 'border-destructive/25 bg-destructive/[.04]' : 'border-primary/20 bg-primary/[.04]'}`} data-testid="status-admin-safety-reports"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-semibold">{feedback}</p>{error && <button type="button" onClick={() => void copyError()} className={button}><Copy className="h-3.5 w-3.5" />{copied ? 'Copied' : 'Copy details'}</button>}</div>{error && <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-background p-3 font-mono text-[11px] leading-5">{error}</pre>}</div>}
+     <AdminGuidance
+       purpose="Triage private safety reports, inspect attached evidence, record internal notes, and update review status."
+       scope="Report statuses and notes are internal review data; deleting a report also removes its private evidence."
+       confirm="Select a report, make a status or note update, and wait for the confirmed result. Permanent deletion requires entering the exact reference shown."
+     />
+     {feedback && <div role={error ? 'alert' : 'status'} aria-live="polite" className={`rounded-xl border p-4 ${error ? 'border-destructive/25 bg-destructive/[.04]' : 'border-primary/20 bg-primary/[.04]'}`} data-testid="status-admin-safety-reports"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-semibold">{feedback}</p>{error && <button type="button" onClick={() => void copyError()} className={button}><Copy className="h-3.5 w-3.5" />{copied ? 'Copied' : 'Copy details'}</button>}</div>{error && <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-background p-3 font-mono text-[11px] leading-5">{error}</pre>}</div>}
     <div className="grid gap-5 xl:grid-cols-[minmax(320px,.8fr)_minmax(0,1.2fr)]">
       <section className="overflow-hidden rounded-2xl border border-card-border bg-card shadow-sm" aria-labelledby="safety-report-queue-title">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/70 p-5"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Review queue</p><h3 id="safety-report-queue-title" className="font-display mt-1 text-xl font-bold">Reports</h3><p className="mt-1 text-xs text-muted-foreground">{queue.data ? `${queue.data.total} report${queue.data.total === 1 ? '' : 's'}` : 'Private submissions'}</p></div><button type="button" onClick={() => void queue.refetch()} disabled={queue.isFetching} aria-label="Refresh report queue" className="blog-btn !min-h-9 !px-2"><RefreshCw className={`h-4 w-4 ${queue.isFetching ? 'animate-spin' : ''}`} /></button></div>

@@ -1898,6 +1898,73 @@ export type ProjectCampaignSubmission = ProjectCampaignInput & ({
   tasks?: CampaignTaskInput[];
 }), 'airdropType'>>;
 
+/**
+ * @nullable
+ */
+export type ProjectCampaignPatchAirdropType = typeof ProjectCampaignPatchAirdropType[keyof typeof ProjectCampaignPatchAirdropType] | null;
+
+
+export const ProjectCampaignPatchAirdropType = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
+export type ProjectCampaignPatchGasPayer = typeof ProjectCampaignPatchGasPayer[keyof typeof ProjectCampaignPatchGasPayer];
+
+
+export const ProjectCampaignPatchGasPayer = {
+  project_owner: 'project_owner',
+  user: 'user',
+} as const;
+
+export interface ProjectCampaignPatch {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name?: string;
+  /**
+     * @minLength 20
+     * @maxLength 10000
+     */
+  description?: string;
+  startsAt?: string;
+  endsAt?: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  network?: string;
+  /** @nullable */
+  airdropType?: ProjectCampaignPatchAirdropType;
+  /**
+     * @maxLength 256
+     * @nullable
+     */
+  campaignContractAddress?: string | null;
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  tasks?: CampaignTaskInput[];
+  /**
+     * @maxLength 40
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  referralRewardAmount?: string;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  referralRewardDetails?: string | null;
+  /**
+     * @minLength 10
+     * @maxLength 5000
+     */
+  tokenDistributionDetails?: string;
+  gasPayer?: ProjectCampaignPatchGasPayer;
+}
+
 export type ProjectAssetUploadInputAssetKind = typeof ProjectAssetUploadInputAssetKind[keyof typeof ProjectAssetUploadInputAssetKind];
 
 

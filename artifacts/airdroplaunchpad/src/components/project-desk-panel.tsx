@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowUpRight, Check, FileCheck2, FolderKanban, ImagePlus, LoaderCircle, Plus, ShieldCheck, UploadCloud } from 'lucide-react';
 import {
@@ -7,7 +7,7 @@ import {
   useGetBlockchainNetworks, useGetDiscoveryConfig, useGetMyProjectAnalytics, useRequestProjectAssetUploadUrl, useRequestProjectOwnerAccess, useSubmitProjectCampaignForReview, useSubmitProjectForReview,
   useUpdateMyProject, useUpdateProjectCampaign,
 } from '@workspace/api-client-react';
-import type { ProjectCampaignInput, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
+import type { ProjectCampaignInput, ProjectCampaignPatch, ProjectCampaignRecord, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
 import { isValidTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@/lib/token-amount';
 import FormErrorNotice from '@/components/form-error-notice';
 import { focusFormError } from '@/lib/form-validation';
@@ -198,8 +198,9 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   </form>;
 }
 
-export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', busy, fixedCampaignName, onSubmit }: { initial?: ProjectCampaignInput | null; tokenSymbol?: string; busy?: boolean; fixedCampaignName?: string; onSubmit: (data: ProjectCampaignSubmission) => void }) {
+export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', busy, fixedCampaignName, sectionedEdit = false, onSectionSave, onSubmit }: { initial?: ProjectCampaignInput | null; tokenSymbol?: string; busy?: boolean; fixedCampaignName?: string; sectionedEdit?: boolean; onSectionSave?: (data: ProjectCampaignPatch) => Promise<ProjectCampaignRecord | null>; onSubmit: (data: ProjectCampaignSubmission) => void }) {
   const networkCatalog = useGetBlockchainNetworks();
+  const formRef = useRef<HTMLFormElement>(null);
   const [selectedNetwork, setSelectedNetwork] = useState(initial?.network ?? '');
   const [airdropType, setAirdropType] = useState(initial?.airdropType ?? '');
   const typeRequiredMessage = 'Choose Testnet or Mainnet in Airdrop type before saving the campaign.';
@@ -214,8 +215,180 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
     () => rewardsComplete ? sumTokenAmounts(tasks.map((task) => task.rewardAmount.trim())) : null,
     [rewardsComplete, tasks],
   );
+  const showSectionError = (selector: string, message: string) => {
+    setError(message);
+    if (formRef.current) focusFormError(formRef.current, selector, message);
+  };
+  const saveSection = async (section: 'information' | 'tasks' | 'rewards') => {
+    const form = formRef.current;
+    if (!form || !onSectionSave) return;
+    const formData = new FormData(form);
+    const read = (name: string) => String(formData.get(name) ?? '');
+    const patch: ProjectCampaignPatch = {};
+
+    if (section === 'information') {
+      const name = read('name').trim();
+      if (name !== (initial?.name ?? '')) {
+        if (name.length < 2 || name.length > 120) {
+          showSectionError('input[name="name"]', 'Campaign name must be between 2 and 120 characters.');
+          return;
+        }
+        patch.name = name;
+      }
+
+      const description = read('description').trim();
+      if (description !== (initial?.description ?? '')) {
+        if (description.length < 20 || description.length > 10000) {
+          showSectionError('textarea[name="description"]', 'Campaign description must be between 20 and 10,000 characters.');
+          return;
+        }
+        patch.description = description;
+      }
+
+      const dateToIso = (value: string) => {
+        if (!value) return null;
+        const date = new Date(value);
+        return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+      };
+      const startsAt = dateToIso(read('startsAt'));
+      const endsAt = dateToIso(read('endsAt'));
+      const originalStart = initial?.startsAt ? new Date(initial.startsAt).toISOString() : null;
+      const originalEnd = initial?.endsAt ? new Date(initial.endsAt).toISOString() : null;
+      const startChanged = startsAt !== originalStart;
+      const endChanged = endsAt !== originalEnd;
+      if (startChanged || endChanged) {
+        if (!startsAt || !endsAt || new Date(endsAt).getTime() <= new Date(startsAt).getTime()) {
+          showSectionError('input[name="endsAt"]', 'Choose valid start and end times. The end must be later than the start.');
+          return;
+        }
+        if (startChanged) patch.startsAt = startsAt;
+        if (endChanged) patch.endsAt = endsAt;
+      }
+
+      const network = read('network').trim();
+      if (network !== (initial?.network ?? '')) {
+        if (!networkCatalog.data?.items.some((item) => item.name === network)) {
+          showSectionError('select[name="network"]', 'Choose one of the supported blockchain networks.');
+          return;
+        }
+        patch.network = network;
+      }
+
+      if (airdropType !== (initial?.airdropType ?? '')) {
+        if (airdropType !== 'testnet' && airdropType !== 'mainnet') {
+          showSectionError('select[name="airdropType"]', typeRequiredMessage);
+          return;
+        }
+        patch.airdropType = airdropType;
+      }
+
+      const contractAddress = read('campaignContractAddress').trim() || null;
+      const originalContractAddress = initial?.campaignContractAddress?.trim() || null;
+      if (contractAddress !== originalContractAddress) patch.campaignContractAddress = contractAddress;
+    } else if (section === 'tasks') {
+      if (tasks.length < 1 || tasks.length > 50) {
+        showSectionError('[data-testid="button-add-campaign-task"]', 'A campaign must contain between 1 and 50 tasks.');
+        return;
+      }
+      for (const [index, task] of tasks.entries()) {
+        const name = task.name.trim();
+        const instructions = task.instructions.trim();
+        if (name.length < 2 || name.length > 120) {
+          showSectionError(`[aria-label="Task ${index + 1} name"]`, `Task ${index + 1} name must be between 2 and 120 characters.`);
+          return;
+        }
+        if (!instructions || instructions.length > 5000) {
+          showSectionError(`[aria-label="Task ${index + 1} instructions"]`, `Task ${index + 1} instructions must contain 1 to 5,000 characters.`);
+          return;
+        }
+        if (!isValidTokenAmount(task.rewardAmount.trim())) {
+          showSectionError(`[data-testid="input-task-reward-${index}"]`, `Task ${index + 1} reward must be a non-negative amount with up to 18 decimal places.`);
+          return;
+        }
+        if (task.url?.trim()) {
+          try {
+            new URL(task.url.trim());
+          } catch {
+            showSectionError(`[aria-label="Task ${index + 1} link"]`, `Task ${index + 1} link must be a complete URL.`);
+            return;
+          }
+        }
+      }
+      const submittedTasks = tasks.map((task) => ({
+        ...(task.id ? { id: task.id } : {}),
+        type: task.type,
+        name: task.name.trim(),
+        instructions: task.instructions.trim(),
+        url: task.url?.trim() || null,
+        rewardAmount: task.rewardAmount.trim(),
+        required: task.required,
+      }));
+      const originalTasks = (initial?.tasks ?? []).map((task) => ({
+        ...(task.id ? { id: task.id } : {}),
+        type: task.type,
+        name: task.name,
+        instructions: task.instructions,
+        url: task.url ?? null,
+        rewardAmount: task.rewardAmount,
+        required: task.required,
+      }));
+      if (JSON.stringify(submittedTasks) === JSON.stringify(originalTasks)) {
+        setError('No task changes to save.');
+        return;
+      }
+      patch.tasks = submittedTasks;
+    } else {
+      const amount = referralRewardAmount.trim();
+      if (amount !== (initial?.referralRewardAmount ?? '0')) {
+        if (!isValidTokenAmount(amount)) {
+          showSectionError('input[name="referralRewardAmount"]', 'Referral allocation must be a non-negative amount with up to 18 decimal places.');
+          return;
+        }
+        patch.referralRewardAmount = amount;
+      }
+
+      const referralDetails = read('referralRewardDetails').trim() || null;
+      if (referralDetails !== (initial?.referralRewardDetails ?? null)) patch.referralRewardDetails = referralDetails;
+
+      const distributionDetails = read('tokenDistributionDetails').trim();
+      if (distributionDetails !== (initial?.tokenDistributionDetails ?? '')) {
+        if (distributionDetails.length < 10 || distributionDetails.length > 5000) {
+          showSectionError('textarea[name="tokenDistributionDetails"]', 'Token distribution details must be between 10 and 5,000 characters.');
+          return;
+        }
+        patch.tokenDistributionDetails = distributionDetails;
+      }
+
+      const gasPayer = read('gasPayer');
+      if (gasPayer !== (initial?.gasPayer ?? '')) {
+        if (gasPayer !== 'project_owner' && gasPayer !== 'user') {
+          showSectionError('select[name="gasPayer"]', 'Choose who is responsible for campaign gas.');
+          return;
+        }
+        patch.gasPayer = gasPayer;
+      }
+    }
+
+    if (Object.keys(patch).length === 0) {
+      setError(`No ${section === 'information' ? 'campaign information' : 'reward'} changes to save.`);
+      return;
+    }
+
+    setError('');
+    try {
+      const saved = await onSectionSave(patch);
+      if (!saved) {
+        setError('The server did not confirm this save. Review the Admin message and retry.');
+        return;
+      }
+      if (patch.tasks) setTasks(saved.tasks);
+    } catch {
+      setError('This section could not be saved. Review the Admin message and retry.');
+    }
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (sectionedEdit) return;
     const form = new FormData(event.currentTarget);
     if (airdropType !== 'testnet' && airdropType !== 'mainnet') {
       setError(typeRequiredMessage);
@@ -288,7 +461,24 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       gasPayer: String(form.get('gasPayer') ?? '') as ProjectCampaignSubmission['gasPayer'],
     });
   };
-  return <form onSubmit={submit} onInput={() => setError('')} onChange={() => setError('')} className="space-y-5" data-testid="form-campaign">
+  const saveSectionButton = (section: 'information' | 'tasks' | 'rewards', label: string) => sectionedEdit && <button type="button" onClick={() => void saveSection(section)} disabled={busy} aria-busy={busy} data-testid={`button-save-campaign-${section}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving section…' : label}</button>;
+  const removeTask = (index: number) => {
+    if (sectionedEdit) {
+      if (tasks.length <= 1) {
+        setError('A campaign must keep at least one task. Add another task before removing this one.');
+        return;
+      }
+      const taskName = tasks[index]?.name.trim() || `Task ${index + 1}`;
+      if (!window.confirm(`Remove “${taskName}” from this campaign? Existing participation and claim records are not deleted. Tasks with recorded participation cannot be removed.`)) return;
+    }
+    setTasks((items) => items.filter((_, i) => i !== index));
+  };
+  const campaignContractSection = <section className="rounded-xl border border-border/80 bg-background/50 p-4" data-testid="section-campaign-contract">
+    <div className="mb-3"><h3 className="text-sm font-bold">Campaign smart contract</h3><p className="mt-1 text-[11px] text-muted-foreground">Attach the campaign contract address after deployment. Leave blank until a real address is supplied; this configuration does not submit or verify transactions.</p></div>
+    <label className={labelStyle}>Campaign contract address <span className="font-normal">(optional)</span><input name="campaignContractAddress" type="text" maxLength={256} defaultValue={initial?.campaignContractAddress ?? ''} placeholder="Not attached yet" data-testid="input-campaign-contract-address" className={control} /></label>
+  </section>;
+  return <form ref={formRef} onSubmit={submit} onInput={() => setError('')} onChange={() => setError('')} className="space-y-5" data-testid="form-campaign">
+    {sectionedEdit && <p className="rounded-lg border border-primary/15 bg-primary/[.035] px-3 py-2.5 text-xs leading-5 text-muted-foreground">Save campaign information, participation tasks, and reward settings separately. Each save changes only that section; Admin review rules remain in effect.</p>}
     <div className="grid gap-4 sm:grid-cols-2">
       <label className={labelStyle}>Campaign name<input name="name" required minLength={2} maxLength={120} readOnly={Boolean(fixedCampaignName)} defaultValue={fixedCampaignName ?? initial?.name ?? ''} className={control} /></label>
       <label className={labelStyle}>Network<select name="network" required value={selectedNetwork} onChange={(event) => setSelectedNetwork(event.target.value)} data-testid="select-campaign-network" className={control}><option value="" disabled>Select a supported network</option>{initial?.network && !networkCatalog.data?.items.some((network) => network.name === initial.network) && <option value={initial.network} disabled>{initial.network} — select a supported network</option>}{networkCatalog.data?.items.map((network) => <option value={network.name} key={network.id}>{network.name}</option>)}</select>{networkCatalog.isError && <span role="alert" className="mt-1 block text-[11px] text-destructive">Network options could not load. <button type="button" onClick={() => networkCatalog.refetch()} className="underline">Retry</button></span>}</label>
@@ -297,6 +487,8 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       <label className={labelStyle}>Starts<input name="startsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.startsAt)} className={control} /></label>
       <label className={labelStyle}>Ends<input name="endsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.endsAt)} className={control} /></label>
     </div>
+    {sectionedEdit && campaignContractSection}
+    {sectionedEdit && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4"><p className="text-[11px] leading-5 text-muted-foreground">Only changed campaign information is sent. Unchanged fields, including older optional values, remain intact.</p>{saveSectionButton('information', 'Save campaign information')}</div>}
     <section className="rounded-xl border border-border/80 p-4">
        <div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-bold">Participation tasks</h3><p className="text-[11px] text-muted-foreground">Each task includes instructions, reward, and whether it is required.</p></div><button type="button" data-testid="button-add-campaign-task" onClick={() => setTasks((items) => items.length < 50 ? [...items, { type: 'other', name: '', instructions: '', url: null, rewardAmount: '', required: true }] : items)} disabled={tasks.length >= 50} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-40"><Plus className="h-3.5 w-3.5" />Add task</button></div>
       {tasks.length === 0 && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">No tasks yet. Add a task to define how participants qualify.</p>}
@@ -305,7 +497,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
           <select aria-label={`Task ${index + 1} type`} className={control} value={task.type} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, type: e.target.value as typeof task.type } : item))}>{['telegram_channel','telegram_group','x','instagram','facebook','medium','youtube','daily_tapping','discord','tiktok','website_visit','other'].map((type) => <option key={type} value={type}>{type.replaceAll('_', ' ')}</option>)}</select>
           <input aria-label={`Task ${index + 1} name`} className={control} placeholder="Task name" value={task.name} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} required />
           <input aria-label={`Task ${index + 1} reward`} data-testid={`input-task-reward-${index}`} className={control} inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" placeholder="Token reward" value={task.rewardAmount} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, rewardAmount: e.target.value } : item))} required />
-          <button type="button" aria-label={`Remove task ${index + 1}`} onClick={() => setTasks((items) => items.filter((_, i) => i !== index))} className="rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-secondary">Remove</button>
+          <button type="button" aria-label={`Remove task ${index + 1}`} data-testid={`button-remove-campaign-task-${index}`} onClick={() => removeTask(index)} className="rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-secondary">Remove</button>
         </div>
         <div className="mt-2 grid gap-2 sm:grid-cols-2"><textarea aria-label={`Task ${index + 1} instructions`} className={`${control} min-h-16`} placeholder="Instructions" value={task.instructions} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, instructions: e.target.value } : item))} required /><div className="space-y-2"><input aria-label={`Task ${index + 1} link`} className={control} type="url" placeholder="Task link (optional)" value={task.url ?? ''} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, url: e.target.value || null } : item))} /><label className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><input type="checkbox" checked={task.required} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, required: e.target.checked } : item))} />Required to qualify</label></div></div>
       </div>)}</div>
@@ -313,6 +505,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
         <span className="text-xs font-semibold">Total task rewards</span>
         <span className="font-mono text-sm font-bold text-primary" aria-live="polite">{totalTaskReward === null ? 'Enter valid rewards' : `${totalTaskReward} ${tokenSymbol}`}</span>
       </div>
+      {sectionedEdit && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="text-[11px] leading-5 text-muted-foreground">Existing task IDs are retained so participation stays linked to its original task.</p>{saveSectionButton('tasks', 'Save task changes')}</div>}
     </section>
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-3">
@@ -338,12 +531,10 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       <label className={labelStyle}>Token distribution details<textarea name="tokenDistributionDetails" required minLength={10} maxLength={5000} defaultValue={initial?.tokenDistributionDetails ?? ''} className={`${control} min-h-20`} placeholder="Allocation, vesting, and delivery schedule" /></label>
        <label className={labelStyle}>Gas payer<select name="gasPayer" required defaultValue={initial?.gasPayer ?? ''} className={control}><option value="" disabled>Select gas payer</option><option value="project_owner">Project owner</option><option value="user">Participant</option></select></label>
     </div>
-    <section className="rounded-xl border border-border/80 bg-background/50 p-4" data-testid="section-campaign-contract">
-      <div className="mb-3"><h3 className="text-sm font-bold">Campaign smart contract</h3><p className="mt-1 text-[11px] text-muted-foreground">Attach the campaign contract address after deployment. Leave blank until a real address is supplied; this configuration does not submit or verify transactions.</p></div>
-      <label className={labelStyle}>Campaign contract address <span className="font-normal">(optional)</span><input name="campaignContractAddress" type="text" maxLength={256} defaultValue={initial?.campaignContractAddress ?? ''} placeholder="Not attached yet" data-testid="input-campaign-contract-address" className={control} /></label>
-    </section>
+    {!sectionedEdit && campaignContractSection}
+    {sectionedEdit && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="text-[11px] leading-5 text-muted-foreground">Task rewards are managed with the task list. Referral allocation and token distribution are saved separately.</p>{saveSectionButton('rewards', 'Save reward settings')}</div>}
      {error && <FormErrorNotice message={error} testId="alert-campaign-form" />}
-    <button type="submit" disabled={busy || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-campaign" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving campaign…' : 'Save campaign configuration'}</button>
+    {!sectionedEdit && <button type="submit" disabled={busy || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-campaign" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving campaign…' : 'Save campaign configuration'}</button>}
   </form>;
 }
 

@@ -13,6 +13,7 @@ import type { RunningNewsItem } from '@workspace/api-client-react';
 import { ArrowDown, ArrowUp, Check, Copy, LoaderCircle, Megaphone, Pencil, Plus, Trash2, X } from 'lucide-react';
 import QueryErrorNotice from '@/components/query-error-notice';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { AdminFieldError, AdminGuidance } from '@/components/admin-guidance';
 
 const card = 'rounded-2xl border border-card-border bg-card shadow-sm';
 const control = 'w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -33,6 +34,7 @@ export default function AdminRunningNewsPanel() {
   const [orderDraft, setOrderDraft] = useState<string[] | null>(null);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ title?: string; url?: string }>({});
   const pending = create.isPending || update.isPending;
   const serverItems = news.data?.items ?? [];
   const draftIds = orderDraft ?? serverItems.map((item) => item.id);
@@ -68,6 +70,7 @@ export default function AdminRunningNewsPanel() {
     const cleanTitle = title.trim();
     const cleanUrl = url.trim();
     if (!cleanTitle) {
+      setFieldErrors((current) => ({ ...current, title: 'Enter a headline before saving.' }));
       setFeedback('Enter a headline before saving.');
       return;
     }
@@ -76,6 +79,7 @@ export default function AdminRunningNewsPanel() {
         const parsed = new URL(cleanUrl);
         if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('Unsupported URL');
       } catch {
+        setFieldErrors((current) => ({ ...current, url: 'Enter a valid HTTPS destination without embedded credentials, or leave it empty.' }));
         setFeedback('Enter a valid HTTPS link without embedded credentials, or leave the link field empty.');
         return;
       }
@@ -152,13 +156,22 @@ export default function AdminRunningNewsPanel() {
       <div className="flex items-start gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><Megaphone className="h-5 w-5" aria-hidden="true" /></span><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">User Panel announcement strip</p><h2 className="font-display mt-1 text-xl font-bold">Running News Bar</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">Manage the headlines shown under the User Panel header. Only active items are published; changes refresh the public ticker automatically.</p></div></div>
       {news.data && <span className="rounded-full bg-muted px-3 py-1.5 font-mono text-[10px]" data-testid="text-running-news-count">{news.data.items.length} {news.data.items.length === 1 ? 'item' : 'items'} · {news.data.items.filter((item) => item.isActive).length} active</span>}
     </header>
-    <form onSubmit={save} className="space-y-3 border-b border-border/70 p-5 sm:p-6" data-testid="form-running-news">
+     <div className="px-5 pt-4 sm:px-6">
+       <AdminGuidance
+         purpose="Publish concise headlines below the User Panel header and optionally link each headline to its destination."
+         scope="Only active items appear in the public running-news ticker; order applies to the full list, including inactive headlines."
+         confirm="Save an item, use its active control to publish or hide it, and use Save full order after reordering."
+       />
+     </div>
+     <form onSubmit={save} className="space-y-3 border-b border-border/70 p-5 sm:p-6" data-testid="form-running-news">
       <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-bold">{editing ? 'Edit headline' : 'Add a headline'}</h3>{editing && <button type="button" onClick={resetForm} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="button-cancel-running-news-edit"><X className="h-3.5 w-3.5" />Cancel</button>}</div>
       <label className="block text-xs font-semibold text-muted-foreground">Headline
-        <input required minLength={1} maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} className={`${control} mt-1.5`} placeholder="A short update for users" data-testid="input-running-news-title" />
+         <input required minLength={1} maxLength={180} value={title} onInvalid={() => setFieldErrors((current) => ({ ...current, title: 'Enter a headline before saving.' }))} onChange={(event) => { setTitle(event.target.value); setFieldErrors((current) => ({ ...current, title: undefined })); }} aria-invalid={!!fieldErrors.title} aria-describedby={fieldErrors.title ? 'running-news-title-error' : undefined} className={`${control} mt-1.5`} placeholder="A short update for users" data-testid="input-running-news-title" />
+         {fieldErrors.title && <AdminFieldError id="running-news-title-error">{fieldErrors.title}</AdminFieldError>}
       </label>
       <label className="block text-xs font-semibold text-muted-foreground">Destination link <span className="font-normal">(optional)</span>
-        <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} className={`${control} mt-1.5`} placeholder="https://example.org/campaign" data-testid="input-running-news-url" />
+         <input type="url" value={url} onInvalid={() => setFieldErrors((current) => ({ ...current, url: 'Enter a valid URL, or leave the optional destination empty.' }))} onChange={(event) => { setUrl(event.target.value); setFieldErrors((current) => ({ ...current, url: undefined })); }} aria-invalid={!!fieldErrors.url} aria-describedby={fieldErrors.url ? 'running-news-url-error' : undefined} className={`${control} mt-1.5`} placeholder="https://example.org/campaign" data-testid="input-running-news-url" />
+         {fieldErrors.url && <AdminFieldError id="running-news-url-error">{fieldErrors.url}</AdminFieldError>}
       </label>
       <label className="flex min-h-10 items-center gap-2 text-xs font-semibold text-foreground"><input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} className="h-4 w-4 accent-primary" data-testid="checkbox-running-news-active" />Show this item to users</label>
        <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-[10px] text-muted-foreground">{title.length}/180 headline characters · {url ? 'HTTPS links open in a new tab' : 'No link; headline stays non-clickable'}</p><button type="submit" disabled={pending} aria-busy={pending} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="button-save-running-news">{pending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : editing ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{pending ? 'Saving…' : editing ? 'Save changes' : 'Add headline'}</button></div>
