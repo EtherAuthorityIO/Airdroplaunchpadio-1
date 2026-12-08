@@ -152,6 +152,24 @@ const recentActivityExpr = sql<number>`(
 
 type DiscoveryParams = ReturnType<typeof ListDiscoveryCampaignsQueryParams.parse>;
 
+const discoveryDateFilterKeys = ["startFrom", "startTo", "endFrom", "endTo"] as const;
+const discoveryArrayFilterKeys = ["airdropTypes", "networks", "categories"] as const;
+
+function normalizeDiscoveryQueryParameters(query: Record<string, unknown>): Record<string, unknown> {
+  const normalized = { ...query };
+  for (const key of discoveryArrayFilterKeys) {
+    const value = normalized[key];
+    if (typeof value === "string") normalized[key] = [value];
+  }
+  for (const key of discoveryDateFilterKeys) {
+    const value = normalized[key];
+    if (typeof value !== "string") continue;
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) normalized[key] = date;
+  }
+  return normalized;
+}
+
 function escapeSearch(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
@@ -647,7 +665,8 @@ router.get("/discover/config", async (_req, res): Promise<void> => {
 });
 
 router.get("/discover/campaigns", async (req, res): Promise<void> => {
-  const parsed = ListDiscoveryCampaignsQueryParams.safeParse(req.query);
+  // HTTP query values are strings; normalize singleton arrays and date-time filters before validation.
+  const parsed = ListDiscoveryCampaignsQueryParams.safeParse(normalizeDiscoveryQueryParameters(req.query));
   if (!parsed.success) throw new HttpError(400, "INVALID_DISCOVERY_FILTERS", "One or more search filters are invalid. Review the filters and try again.");
   const settings = await readDiscoverySettings();
   const section = sectionForQuery(parsed.data, settings);

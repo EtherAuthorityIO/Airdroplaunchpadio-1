@@ -73,6 +73,7 @@ export function campaignRecord(campaign: ProjectCampaign) {
     status: campaign.status as "draft" | "review_pending" | "approved" | "rejected",
     isEnabled: campaign.isEnabled,
     isLocked: campaign.isLocked,
+    hasPublishedSnapshot: Boolean(campaign.publishedSnapshot),
     statusOverride: campaign.statusOverride,
     isPinned: campaign.isPinned,
     displayOrder: campaign.displayOrder,

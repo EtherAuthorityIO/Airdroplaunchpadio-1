@@ -6,7 +6,7 @@
 - [Community activity integrity](community-activity-integrity.md) — real events take priority; idle historical/demo popups need explicit labels and must never create analytics or financial success.
 - [Calendar source policy](calendar-source-policy.md) — reuse existing approved campaigns; calendar removal preserves campaign history and Admin edits must not publish unrelated owner drafts.
 - [Platform analytics integrity](platform-analytics-integrity.md) — browser IDs are not verified people; attempts are not payments; missing traffic history is unknown, not zero.
-- [Generated API quirks](api-validation-quirks.md) — numeric enums need normalization; path/query validators and inline bodies can collide in generated exports.
+- [Generated API quirks](api-validation-quirks.md) — normalize HTTP query dates and singleton arrays; generated validators also have enum and export-name quirks.
 - [Blog delivery constraints](blog-delivery-constraints.md) — preserve initial HTML for crawlers and keep private previews outside public access and analytics.
 - [Browser push delivery](browser-push-delivery-policy.md) — acceptance is not OS delivery; avoid uncertain retries and silent signing-key replacement; use the ESM SDK correctly.
 - [Safety report access](safety-report-access-policy.md) — the Stay Safe guide is public; submitting reports and uploading evidence requires sign-in.

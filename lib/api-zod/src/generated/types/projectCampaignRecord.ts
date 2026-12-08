@@ -13,6 +13,7 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
   status: 'draft' | 'review_pending' | 'approved' | 'rejected';
   isEnabled: boolean;
   isLocked: boolean;
+  hasPublishedSnapshot: boolean;
   /** @nullable */
   statusOverride: 'inactive' | 'complete' | null;
   isPinned: boolean;

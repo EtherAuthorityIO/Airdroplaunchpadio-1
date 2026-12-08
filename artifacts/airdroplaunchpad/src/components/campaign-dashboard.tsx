@@ -23,6 +23,7 @@ import WalletManagementPanel from '@/components/wallet-management-panel';
 import CampaignClaimPanel from '@/components/campaign-claim-panel';
 import { safeErrorDetails } from '@/lib/error-feedback';
 import { LiveCountdown } from '@/components/live-countdown';
+import { PublishedProjectsSection } from '@/components/published-projects';
 
 type CampaignStatus = 'active' | 'upcoming' | 'completed' | 'paused';
 type CampaignProject = Pick<PublicProject, 'id' | 'name' | 'logoPath' | 'website' | 'socialLinks'>;
@@ -500,5 +501,6 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
            {filtered.length ? <div className="grid gap-3 sm:grid-cols-2">{filtered.map((entry) => <CampaignCard key={entry.campaign.id} entry={entry} now={now} />)}</div> : <div className="rounded-xl border border-dashed border-border bg-card px-5 py-10 text-center" data-testid="empty-filtered-campaigns"><p className="text-sm font-semibold">No campaigns match this view</p><p className="mt-1 text-xs text-muted-foreground">Try another network or search term.</p><button type="button" onClick={() => { setSearch(''); setNetwork('all'); }} data-testid="button-clear-campaign-filters" className="mt-3 text-xs font-semibold text-primary underline-offset-4 hover:underline">Clear filters</button></div>}
         </div>
       </>}
+      <PublishedProjectsSection items={projectsQuery.data?.items} isLoading={projectsQuery.isLoading} isError={projectsQuery.isError} onRetry={() => void projectsQuery.refetch()} testId="user-published-projects" />
   </section>;
 }

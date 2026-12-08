@@ -6,12 +6,13 @@ import type { ExpressRequestWithAuth } from "@clerk/express";
 import pino from "pino";
 import pinoHttp from "pino-http";
 import request from "supertest";
-import { eq } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import {
   adminActivity,
   appUsers,
   campaignTaskCompletions,
   db,
+  inAppNotifications,
   pool,
   projectCampaigns,
   projects,
@@ -32,6 +33,9 @@ import { campaignRecord, isCompleteProject, projectAssetPath, projectRecord } fr
 import { isValidProjectImageMetadata } from "../src/lib/project-asset-storage";
 import { publicCampaign } from "../src/routes/project-desk/official-campaign";
 import adminProjectDeskRouter from "../src/routes/project-desk/admin";
+import ownerProjectDeskRouter from "../src/routes/project-desk/owner";
+import publicProjectDeskRouter from "../src/routes/project-desk/public";
+import discoveryProjectDeskRouter from "../src/routes/project-desk/discovery";
 import { errorHandler } from "../src/middlewares/errors";
 
 after(async () => { await pool.end(); });
@@ -369,6 +373,285 @@ test("Admin campaign edits save sections independently, retain task IDs and prot
   }
 });
 
+test("published projects and campaign review controls stay consistent from Admin to public APIs", async () => {
+  const adminId = `visibility_admin_${randomUUID()}`;
+  const ownerId = `visibility_owner_${randomUUID()}`;
+  const projectId = randomUUID();
+  const app = express();
+  app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
+  app.use(express.json());
+  app.use(authForTests());
+  app.use("/api", ownerProjectDeskRouter);
+  app.use("/api", adminProjectDeskRouter);
+  app.use("/api", publicProjectDeskRouter);
+  app.use("/api", discoveryProjectDeskRouter);
+  app.use(errorHandler);
+
+  const adminHeader = { "x-test-user-id": adminId };
+  const ownerHeader = { "x-test-user-id": ownerId };
+  const projectSnapshot = {
+    name: "Visibility Fixture Project",
+    description: "A real published project profile for publication workflow tests.",
+    companyName: "Visibility Test Company",
+    category: "Infrastructure",
+    logoPath: null,
+    bannerPath: null,
+    projectImages: [],
+    tokenName: "Visibility Token",
+    tokenSymbol: "VST",
+    tokenDetails: "Test token details.",
+    tokenContractAddress: "0x1234567890abcdef",
+    network: "Ethereum",
+    smartContractDetails: "Test contract details.",
+    website: "https://example.test",
+    documentationUrl: null,
+    socialLinks: [],
+    additionalInformation: null,
+  };
+
+  try {
+    await db.insert(appUsers).values([
+      { clerkUserId: adminId, role: "admin" },
+      { clerkUserId: ownerId, role: "project_owner", emailVerifiedAt: new Date() },
+    ]);
+    await db.insert(projects).values({
+      id: projectId,
+      ownerUserId: ownerId,
+      ...projectSnapshot,
+      status: "approved",
+      isEnabled: true,
+      isPubliclyVisible: true,
+      version: 1,
+      approvedVersion: 1,
+      publishedSnapshot: projectSnapshot,
+    });
+
+    await db.execute(sql`
+      UPDATE projects
+      SET updated_at = TIMESTAMPTZ '2040-01-01 00:00:00.123456+00'
+      WHERE id = ${projectId}
+    `);
+
+    const initialProjects = await request(app).get("/api/projects").expect(200);
+    assert.ok(initialProjects.body.items.some((item: { id: string; campaigns: unknown[] }) => item.id === projectId && item.campaigns.length === 0));
+    const initialDetail = await request(app).get(`/api/projects/${projectId}`).expect(200);
+    assert.equal(initialDetail.body.project.id, projectId);
+    assert.deepEqual(initialDetail.body.campaigns, []);
+
+    const disabledProject = await request(app)
+      .patch(`/api/admin/project-desk/projects/${projectId}/controls`)
+      .set(adminHeader)
+      .send({ isEnabled: false })
+      .expect(200);
+    assert.equal(disabledProject.body.isEnabled, false);
+    const hiddenProjectList = await request(app).get("/api/projects").expect(200);
+    assert.ok(!hiddenProjectList.body.items.some((item: { id: string }) => item.id === projectId));
+    await request(app).get(`/api/projects/${projectId}`).expect(404);
+    const reenabledProject = await request(app)
+      .patch(`/api/admin/project-desk/projects/${projectId}/controls`)
+      .set(adminHeader)
+      .send({ isEnabled: true })
+      .expect(200);
+    assert.equal(reenabledProject.body.isEnabled, true);
+
+    const createdCampaign = await request(app)
+      .post(`/api/project-desk/projects/${projectId}/campaigns`)
+      .set(ownerHeader)
+      .send({
+        name: "Eligibility Fixture Campaign",
+        description: "A campaign used to verify review, publishing, and enablement.",
+        startsAt: "2041-01-01T00:00:00.000Z",
+        endsAt: "2041-02-01T00:00:00.000Z",
+        network: "Ethereum",
+        airdropType: "mainnet",
+        campaignContractAddress: null,
+        tasks: [{
+          type: "other",
+          name: "Follow project",
+          instructions: "Follow the official project account.",
+          url: "https://example.test/social",
+          rewardAmount: "1.5",
+          required: true,
+        }],
+        referralRewardAmount: "0",
+        referralRewardDetails: null,
+        tokenDistributionDetails: "The project owner distributes rewards after review.",
+        gasPayer: "project_owner",
+      })
+      .expect(201);
+    const campaignId = createdCampaign.body.id as string;
+    assert.equal(createdCampaign.body.status, "draft");
+    assert.equal(createdCampaign.body.hasPublishedSnapshot, false);
+
+    await db.execute(sql`
+      UPDATE project_campaigns
+      SET updated_at = TIMESTAMPTZ '2040-01-01 00:00:00.123456+00'
+      WHERE id = ${campaignId}
+    `);
+
+    const blockedEnable = await request(app)
+      .patch(`/api/admin/project-desk/campaigns/${campaignId}/controls`)
+      .set(adminHeader)
+      .send({ isEnabled: true })
+      .expect(409);
+    assert.equal(blockedEnable.body.error.code, "CAMPAIGN_NOT_APPROVED");
+
+    const submittedCampaign = await request(app)
+      .post(`/api/project-desk/campaigns/${campaignId}/submit`)
+      .set(ownerHeader)
+      .expect(200);
+    assert.equal(submittedCampaign.body.status, "review_pending");
+    assert.equal(submittedCampaign.body.hasPublishedSnapshot, false);
+
+    const approvedCampaign = await request(app)
+      .post(`/api/admin/project-desk/campaigns/${campaignId}/review`)
+      .set(adminHeader)
+      .send({ decision: "approve", reason: null })
+      .expect(200);
+    assert.equal(approvedCampaign.body.status, "approved");
+    assert.equal(approvedCampaign.body.hasPublishedSnapshot, true);
+    assert.equal(approvedCampaign.body.isEnabled, true);
+
+    const singleValueFilteredCampaigns = await request(app)
+      .get("/api/discover/campaigns")
+      .query({
+        projectName: "Visibility Fixture Project",
+        networks: "Ethereum",
+        airdropTypes: "mainnet",
+        categories: "Infrastructure",
+        startFrom: "2040-12-01T00:00:00.000Z",
+        startTo: "2041-01-31T00:00:00.000Z",
+        endFrom: "2041-01-15T00:00:00.000Z",
+        endTo: "2041-02-15T00:00:00.000Z",
+      })
+      .expect(200);
+    assert.ok(singleValueFilteredCampaigns.body.items.some((item: { campaign: { id: string } }) => item.campaign.id === campaignId));
+    const repeatedArrayFilteredCampaigns = await request(app)
+      .get("/api/discover/campaigns")
+      .query({
+        networks: ["Ethereum", "Solana"],
+        airdropTypes: ["mainnet", "testnet"],
+        categories: ["Infrastructure", "Gaming"],
+      })
+      .expect(200);
+    assert.ok(repeatedArrayFilteredCampaigns.body.items.some((item: { campaign: { id: string } }) => item.campaign.id === campaignId));
+    const invalidDateFilter = await request(app)
+      .get("/api/discover/campaigns")
+      .query({ startFrom: "not-a-date" })
+      .expect(400);
+    assert.equal(invalidDateFilter.body.error.code, "INVALID_DISCOVERY_FILTERS");
+
+    const statusFixtures = [
+      { name: "Running Fixture Campaign", status: "running", startsAt: new Date(Date.now() - 60_000), endsAt: new Date(Date.now() + 60_000), statusOverride: null },
+      { name: "Inactive Fixture Campaign", status: "inactive", startsAt: new Date(Date.now() - 60_000), endsAt: new Date(Date.now() + 60_000), statusOverride: "inactive" },
+      { name: "Completed Fixture Campaign", status: "complete", startsAt: new Date(Date.now() - 120_000), endsAt: new Date(Date.now() - 60_000), statusOverride: null },
+    ] as const;
+    await db.insert(projectCampaigns).values(statusFixtures.map((fixture) => {
+      const id = randomUUID();
+      const snapshot = {
+        name: fixture.name,
+        description: "A status fixture used to verify public discovery filters.",
+        startsAt: fixture.startsAt.toISOString(),
+        endsAt: fixture.endsAt.toISOString(),
+        network: "Ethereum",
+        airdropType: "mainnet",
+        campaignContractAddress: null,
+        tasks: createdCampaign.body.tasks,
+        referralRewardAmount: "0",
+        referralRewardDetails: null,
+        tokenDistributionDetails: "The project owner distributes rewards after review.",
+        gasPayer: "project_owner",
+      };
+      return {
+        id,
+        projectId,
+        ownerUserId: ownerId,
+        name: fixture.name,
+        description: snapshot.description,
+        startsAt: fixture.startsAt,
+        endsAt: fixture.endsAt,
+        network: "Ethereum",
+        airdropType: "mainnet",
+        tokenSymbol: "VST",
+        tasks: createdCampaign.body.tasks,
+        referralRewardAmount: "0",
+        referralRewardDetails: null,
+        tokenDistributionDetails: snapshot.tokenDistributionDetails,
+        gasPayer: "project_owner" as const,
+        status: "approved" as const,
+        isEnabled: true,
+        statusOverride: fixture.statusOverride,
+        publishedSnapshot: snapshot,
+      };
+    }));
+
+    const publishedList = await request(app).get("/api/projects").expect(200);
+    const publishedProject = publishedList.body.items.find((item: { id: string }) => item.id === projectId);
+    assert.equal(publishedProject.campaigns[0].id, campaignId);
+    assert.equal(publishedProject.campaigns[0].name, "Eligibility Fixture Campaign");
+    assert.equal(publishedProject.campaigns[0].tokenSymbol, "VST");
+    const upcoming = await request(app)
+      .get("/api/discover/campaigns")
+      .query({ status: "upcoming", projectName: "Visibility Fixture Project", page: 1, pageSize: 12 })
+      .expect(200);
+    assert.ok(upcoming.body.items.some((item: { campaign: { id: string } }) => item.campaign.id === campaignId));
+    for (const status of ["running", "inactive", "complete"] as const) {
+      const response = await request(app)
+        .get("/api/discover/campaigns")
+        .query({ status, projectName: "Visibility Fixture Project", page: 1, pageSize: 12 })
+        .expect(200);
+      assert.ok(response.body.items.some((item: { campaign: { name: string; discoveryStatus: string } }) => item.campaign.discoveryStatus === status));
+    }
+    const publishedDetail = await request(app).get(`/api/projects/${projectId}`).expect(200);
+    assert.ok(publishedDetail.body.campaigns.some((item: { campaign: { id: string } }) => item.campaign.id === campaignId));
+
+    await request(app)
+      .patch(`/api/admin/project-desk/campaigns/${campaignId}`)
+      .set(adminHeader)
+      .send({ name: "Revised campaign draft" })
+      .expect(200);
+    const pendingRevision = await request(app).get("/api/projects").expect(200);
+    const projectWithRevision = pendingRevision.body.items.find((item: { id: string }) => item.id === projectId);
+    const publiclyRetainedCampaign = projectWithRevision.campaigns.find((item: { id: string }) => item.id === campaignId);
+    assert.equal(publiclyRetainedCampaign.name, "Eligibility Fixture Campaign");
+    assert.equal(publiclyRetainedCampaign.tasks[0].name, "Follow project");
+
+    await request(app)
+      .patch(`/api/admin/project-desk/campaigns/${campaignId}/controls`)
+      .set(adminHeader)
+      .send({ isEnabled: false })
+      .expect(200);
+    const disabledCampaignList = await request(app).get("/api/projects").expect(200);
+    const projectWithDisabledCampaign = disabledCampaignList.body.items.find((item: { id: string }) => item.id === projectId);
+    assert.ok(!projectWithDisabledCampaign.campaigns.some((item: { id: string }) => item.id === campaignId));
+    const noUpcomingCampaign = await request(app)
+      .get("/api/discover/campaigns")
+      .query({ status: "upcoming", projectName: "Visibility Fixture Project", page: 1, pageSize: 12 })
+      .expect(200);
+    assert.ok(!noUpcomingCampaign.body.items.some((item: { campaign: { id: string } }) => item.campaign.id === campaignId));
+
+    await request(app)
+      .patch(`/api/admin/project-desk/campaigns/${campaignId}/controls`)
+      .set(adminHeader)
+      .send({ isEnabled: true })
+      .expect(200);
+    const reopenedCampaignList = await request(app).get("/api/projects").expect(200);
+    const projectWithReopenedCampaign = reopenedCampaignList.body.items.find((item: { id: string }) => item.id === projectId);
+    assert.ok(projectWithReopenedCampaign.campaigns.some((item: { id: string }) => item.id === campaignId));
+  } finally {
+    const campaignRows = await db.select({ id: projectCampaigns.id }).from(projectCampaigns)
+      .where(eq(projectCampaigns.projectId, projectId));
+    const campaignIds = campaignRows.map((campaign) => campaign.id);
+    if (campaignIds.length) {
+      await db.delete(inAppNotifications).where(eq(inAppNotifications.clerkUserId, ownerId));
+      await db.delete(projectCampaigns).where(inArray(projectCampaigns.id, campaignIds));
+    }
+    await db.delete(adminActivity).where(inArray(adminActivity.actorUserId, [adminId, ownerId]));
+    await db.delete(projects).where(eq(projects.id, projectId));
+    await db.delete(appUsers).where(inArray(appUsers.clerkUserId, [adminId, ownerId]));
+  }
+});
+
 test("legacy campaign records remain readable when earlier drafts have no tasks", () => {
   assert.equal(CreateProjectCampaignResponse.safeParse({
     name: "Earlier draft",
@@ -387,6 +670,7 @@ test("legacy campaign records remain readable when earlier drafts have no tasks"
     status: "draft",
     isEnabled: false,
     isLocked: false,
+    hasPublishedSnapshot: false,
     statusOverride: null,
     isPinned: false,
     displayOrder: 0,

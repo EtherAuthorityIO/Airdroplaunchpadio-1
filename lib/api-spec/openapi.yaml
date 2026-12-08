@@ -6678,13 +6678,14 @@ components:
         - $ref: "#/components/schemas/ProjectCampaignInput"
         - type: object
           additionalProperties: false
-          required: [id, projectId, status, isEnabled, isLocked, statusOverride, isPinned, displayOrder, adminLabels, reviewReason, createdAt, updatedAt]
+          required: [id, projectId, status, isEnabled, isLocked, hasPublishedSnapshot, statusOverride, isPinned, displayOrder, adminLabels, reviewReason, createdAt, updatedAt]
           properties:
             id: {type: string, format: uuid}
             projectId: {type: string, format: uuid}
             status: {type: string, enum: [draft, review_pending, approved, rejected]}
             isEnabled: {type: boolean}
             isLocked: {type: boolean}
+            hasPublishedSnapshot: {type: boolean}
             statusOverride: {type: ["string", "null"], enum: [inactive, complete, null]}
             isPinned: {type: boolean}
             displayOrder: {type: integer, minimum: 0, maximum: 1000000}

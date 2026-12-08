@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Check, CircleAlert, FileCheck2, FolderKanban, LoaderCircle, LockKeyhole, RefreshCw, ShieldCheck, UsersRound } from 'lucide-react';
 import {
   getGetProjectOwnerAccessQueryKey, getListAdminProjectCampaignsQueryKey, getListAdminProjectOwnerRequestsQueryKey,
-  getListAdminProjectsQueryKey, getListMyProjectsQueryKey, getListPublicProjectsQueryKey,
+  getListAdminProjectsQueryKey, getListDiscoveryCampaignsQueryKey, getListMyProjectsQueryKey, getListPublicProjectsQueryKey,
   useAdminUpdateProject, useAdminUpdateProjectCampaign, useDecideProjectOwnerRequest, useListAdminProjectCampaigns,
   useListAdminProjectOwnerRequests, useListAdminProjects, useRequestProjectAssetUploadUrl, useReviewProject,
   useReviewProjectCampaign, useUpdateProjectCampaignControls, useUpdateProjectControls,
@@ -51,6 +51,11 @@ export default function AdminProjectDeskPanel() {
     client.invalidateQueries({ queryKey: getListAdminProjectCampaignsQueryKey() }),
     client.invalidateQueries({ queryKey: getListMyProjectsQueryKey() }),
     client.invalidateQueries({ queryKey: getListPublicProjectsQueryKey() }),
+    client.invalidateQueries({ queryKey: getListDiscoveryCampaignsQueryKey() }),
+    client.invalidateQueries({ predicate: (query) => {
+      const route = query.queryKey[0];
+      return typeof route === 'string' && route.startsWith('/api/projects/') && route !== getListPublicProjectsQueryKey()[0];
+    } }),
     client.invalidateQueries({ queryKey: getGetProjectOwnerAccessQueryKey() }),
   ]);
   const decide = async () => {
@@ -139,7 +144,7 @@ export default function AdminProjectDeskPanel() {
   const toggleCampaign = (campaign: ProjectCampaignRecord, field: 'isEnabled' | 'isLocked') => {
     campaignControls.mutate({ campaignId: campaign.id, data: { [field]: !campaign[field] } }, {
       onSuccess: async () => { await refresh(); setFeedback(`Campaign ${field === 'isEnabled' ? (!campaign.isEnabled ? 'enabled' : 'disabled') : (!campaign.isLocked ? 'locked' : 'unlocked')}.`); },
-      onError: () => setFeedback('Campaign control could not be changed.'),
+      onError: (error) => setFeedback(apiErrorMessage(error) ?? 'Campaign control could not be changed. No change was confirmed.'),
     });
   };
 
@@ -188,7 +193,30 @@ export default function AdminProjectDeskPanel() {
           <div className="divide-y divide-border/70">{campaigns.data.items.map((campaign: ProjectCampaignRecord) => <article key={campaign.id} className="p-4 sm:p-5" data-testid={`admin-campaign-${campaign.id}`}>
             <div className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h4 className="text-base font-bold">{campaign.name}</h4><span className={`rounded-full px-2 py-1 font-mono text-[9px] uppercase ${campaign.status === 'approved' ? 'bg-emerald-50 text-emerald-800' : campaign.status === 'review_pending' ? 'bg-amber-50 text-amber-900' : campaign.status === 'rejected' ? 'bg-rose-50 text-rose-800' : 'bg-muted text-muted-foreground'}`}>{campaign.status.replace('_', ' ')}</span><span className="rounded-full bg-secondary px-2 py-1 font-mono text-[9px] uppercase">{campaign.network}</span>{campaign.isLocked && <span className="rounded-full bg-rose-50 px-2 py-1 font-mono text-[9px] uppercase text-rose-800">locked</span>}</div><p className="mt-1 text-xs text-muted-foreground">{dateText(campaign.startsAt)} — {dateText(campaign.endsAt)} · {campaign.tasks.length} tasks · Gas paid by {campaign.gasPayer.replace('_', ' ')}</p><p className="mt-1 break-all text-[10px] text-muted-foreground">Campaign contract: <span className="font-mono text-foreground">{campaign.campaignContractAddress ?? 'Not attached yet'}</span></p><p className="mt-2 line-clamp-2 text-sm leading-5 text-muted-foreground">{campaign.description}</p>{campaign.reviewReason && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-950">Latest review note: {campaign.reviewReason}</p>}</div>
               <div className="flex flex-wrap gap-2"><button onClick={() => setCampaignEditing(campaign)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Edit setup</button>{campaign.status === 'review_pending' && <><button onClick={() => startDecision('campaign', campaign.id, 'approve')} disabled={reviewCampaign.isPending} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">Approve</button><button onClick={() => startDecision('campaign', campaign.id, 'reject')} disabled={reviewCampaign.isPending} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">Reject</button></>}</div></div>
-             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3"><span className="mr-1 inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-wide text-muted-foreground"><LockKeyhole className="h-3 w-3" />Controls</span><button onClick={() => toggleCampaign(campaign, 'isEnabled')} disabled={campaignControls.isPending} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold hover:bg-secondary disabled:opacity-50">{campaignControls.isPending && <LoaderCircle className="h-3 w-3 animate-spin" />}{campaignControls.isPending ? 'Updating…' : campaign.isEnabled ? 'Disable campaign' : 'Enable campaign'}</button><button onClick={() => toggleCampaign(campaign, 'isLocked')} disabled={campaignControls.isPending} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold hover:bg-secondary disabled:opacity-50">{campaignControls.isPending && <LoaderCircle className="h-3 w-3 animate-spin" />}{campaignControls.isPending ? 'Updating…' : campaign.isLocked ? 'Unlock owner edits' : 'Lock owner edits'}</button></div>
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                <span className="mr-1 inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-wide text-muted-foreground"><LockKeyhole className="h-3 w-3" />Controls</span>
+                <button
+                  onClick={() => toggleCampaign(campaign, 'isEnabled')}
+                  disabled={campaignControls.isPending || (!campaign.isEnabled && !campaign.hasPublishedSnapshot)}
+                  title={!campaign.isEnabled && !campaign.hasPublishedSnapshot
+                    ? campaign.status === 'review_pending' ? 'Admin approval is required before enabling this submitted campaign.' : 'Submit this campaign for Admin review and approval before enabling it.'
+                    : undefined}
+                  aria-describedby={!campaign.isEnabled && !campaign.hasPublishedSnapshot ? `campaign-enable-help-${campaign.id}` : undefined}
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {campaignControls.isPending && <LoaderCircle className="h-3 w-3 animate-spin" />}
+                  {campaignControls.isPending ? 'Updating…' : campaign.isEnabled ? 'Disable campaign' : 'Enable campaign'}
+                </button>
+                <button onClick={() => toggleCampaign(campaign, 'isLocked')} disabled={campaignControls.isPending} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold hover:bg-secondary disabled:opacity-50">
+                  {campaignControls.isPending && <LoaderCircle className="h-3 w-3 animate-spin" />}
+                  {campaignControls.isPending ? 'Updating…' : campaign.isLocked ? 'Unlock owner edits' : 'Lock owner edits'}
+                </button>
+                {!campaign.hasPublishedSnapshot && !campaign.isEnabled && <span id={`campaign-enable-help-${campaign.id}`} className="basis-full text-xs text-muted-foreground">
+                  {campaign.status === 'review_pending'
+                    ? 'This submitted campaign must be approved before enabling it.'
+                    : 'Submit this campaign for Admin review and approval before enabling it.'}
+                </span>}
+              </div>
           </article>)}</div>}
     </section>}
 

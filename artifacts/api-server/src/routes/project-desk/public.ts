@@ -86,7 +86,7 @@ router.get("/projects", async (_req, res): Promise<void> => {
           endsAt: snapshot.endsAt,
           network: snapshot.network,
           airdropType: snapshot.airdropType === "testnet" || snapshot.airdropType === "mainnet" ? snapshot.airdropType : null,
-          tokenSymbol: snapshot.tokenSymbol,
+          tokenSymbol: typeof snapshot.tokenSymbol === "string" ? snapshot.tokenSymbol : projectSnapshot.tokenSymbol,
           tasks: snapshot.tasks,
           referralRewardAmount: snapshot.referralRewardAmount ?? "0",
           referralRewardDetails: snapshot.referralRewardDetails ?? null,

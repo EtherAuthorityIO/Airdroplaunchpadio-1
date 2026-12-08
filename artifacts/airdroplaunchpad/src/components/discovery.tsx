@@ -5,14 +5,15 @@ import { useUser } from '@clerk/react';
 import { ArrowUpRight, Check, Heart, Layers3, Search, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { useLocation } from 'wouter';
 import {
-  getGetDiscoveryConfigQueryKey, getGetPublicProjectDetailQueryKey, getListDiscoveryCampaignsQueryKey,
+  getGetDiscoveryConfigQueryKey, getGetPublicProjectDetailQueryKey, getListDiscoveryCampaignsQueryKey, getListPublicProjectsQueryKey,
   getGetOfficialCampaignQueryKey, getGetBlockchainNetworksQueryKey, useGetBlockchainNetworks, useGetDiscoveryConfig, useGetOfficialCampaign, useGetPublicProjectDetail, useListDiscoveryCampaigns, useRecordProjectView,
-  useSetProjectLike,
+  useListPublicProjects, useSetProjectLike,
 } from '@workspace/api-client-react';
 import type { DiscoveryCampaignItem, ListDiscoveryCampaignsParams } from '@workspace/api-client-react';
 import { BrandLogo } from '@/components/brand-mark';
 import { useToast } from '@/hooks/use-toast';
 import { LiveCountdown } from '@/components/live-countdown';
+import { PublishedProjectsSection } from '@/components/published-projects';
 
 const stages = [
   ['upcoming', 'Upcoming Airdrop', 'Opens soon'],
@@ -118,6 +119,7 @@ export function HomeDiscovery() {
   }, []);
   const config = useGetDiscoveryConfig({ query: { enabled: inView, staleTime: 300_000, queryKey: getGetDiscoveryConfigQueryKey() } });
   const official = useGetOfficialCampaign({ query: { enabled: inView, staleTime: 60_000, refetchInterval: inView ? 60_000 : false, queryKey: getGetOfficialCampaignQueryKey() } });
+  const publishedProjects = useListPublicProjects({ query: { enabled: inView, staleTime: 60_000, refetchInterval: inView ? 60_000 : false, queryKey: getListPublicProjectsQueryKey() } });
   return <div ref={discoveryRef} className="space-y-7" data-testid="home-discovery">
     <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-[#edf4ed] p-5 sm:p-7" data-testid="official-campaign-home">
       <div className="absolute -right-10 -top-14 h-52 w-52 rounded-full border border-primary/15"><div className="absolute inset-8 rounded-full border border-primary/15" /></div>
@@ -140,6 +142,7 @@ export function HomeDiscovery() {
         : config.isError || !config.data ? <div role="alert" className="rounded-xl border border-destructive/25 bg-card p-5 text-xs text-destructive">Discovery sections could not load. <button type="button" onClick={() => void config.refetch()} className="underline" data-testid="button-retry-home-discovery">Retry</button></div>
           : <div className="space-y-7">{config.data.sections.filter((section) => section.enabled).map((section) => <HomeDiscoverySection key={section.key} section={section} />)}</div>}
     </section>
+    <PublishedProjectsSection items={publishedProjects.data?.items} isLoading={publishedProjects.isLoading} isError={publishedProjects.isError} onRetry={() => void publishedProjects.refetch()} testId="home-published-projects" />
   </div>;
 }
 
@@ -258,6 +261,7 @@ export function DiscoveryPage() {
     sort,
   }), [search, network, kind, category, company, projectName, token, status, verified, featured, claimLive, activeTasks, tokenRewards, availableRewards, minimumReward, maximumReward, startPreset, endPreset, startFrom, startTo, endFrom, endTo, page, sort]);
   const query = useListDiscoveryCampaigns(params, { query: { queryKey: getListDiscoveryCampaignsQueryKey(params), refetchInterval: 30000 } });
+  const publishedProjects = useListPublicProjects({ query: { queryKey: getListPublicProjectsQueryKey(), staleTime: 60_000, refetchInterval: 60_000 } });
   const campaigns = query.data?.items ?? [];
   const networkOptions = networkList.data?.items ?? [];
   const totalPages = Math.max(1, Math.ceil((query.data?.total ?? 0) / 12));
@@ -320,6 +324,7 @@ export function DiscoveryPage() {
         <span className="text-xs text-muted-foreground" data-testid="text-discovery-pagination">Page {page} of {totalPages}</span>
         <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages || query.isFetching} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-40" data-testid="button-discovery-next">Next</button>
       </nav>}
+      <PublishedProjectsSection items={publishedProjects.data?.items} isLoading={publishedProjects.isLoading} isError={publishedProjects.isError} onRetry={() => void publishedProjects.refetch()} testId="discovery-published-projects" />
     </main>
   </div>;
 }

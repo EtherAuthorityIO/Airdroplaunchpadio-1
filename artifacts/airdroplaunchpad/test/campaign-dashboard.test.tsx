@@ -210,6 +210,23 @@ test('loads approved public campaigns with regular refresh and separates each ti
   expect(screen.queryByTestId('countdown-campaign-completed')).not.toBeInTheDocument();
 });
 
+test('User Dashboard lists approved projects that do not have a public campaign yet', () => {
+  mocks.list.mockReturnValue({
+    data: {
+      items: [
+        ...projects.items,
+        { ...projects.items[0], id: 'project-without-campaign', name: 'Project Without Campaign', campaigns: [] },
+      ],
+    },
+    isLoading: false,
+    isError: false,
+    refetch: mocks.refetch,
+  });
+  render(<CampaignDashboard />);
+  expect(screen.getByTestId('card-published-project-project-without-campaign')).toBeVisible();
+  expect(screen.getByTestId('link-published-project-project-without-campaign')).toHaveAttribute('href', '/project/project-without-campaign');
+});
+
 test('pins the permanent ALC campaign above owner listings and shows its public news', () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2030-01-15T00:00:00.000Z'));

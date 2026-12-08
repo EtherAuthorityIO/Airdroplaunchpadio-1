@@ -18,6 +18,7 @@ vi.mock('@workspace/api-client-react', () => ({
   getGetDiscoveryConfigQueryKey: () => ['discovery-config'],
   getGetOfficialCampaignQueryKey: () => ['official-campaign'],
   getListDiscoveryCampaignsQueryKey: () => ['discovery-campaigns'],
+  getListPublicProjectsQueryKey: () => ['/api/projects'],
   getGetPublicFooterSettingsQueryKey: () => ['footer'],
   getGetPublicPlatformAnalyticsQueryKey: (p?: unknown) => ['analytics', p],
   getListPublicFaqsQueryKey: () => ['public-faqs'],
@@ -27,6 +28,7 @@ vi.mock('@workspace/api-client-react', () => ({
   useGetDiscoveryConfig: () => ({ data: { sections: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetOfficialCampaign: () => ({ data: { name: 'Airdrop Launchpad', campaign: null }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListDiscoveryCampaigns: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useListPublicProjects: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListMyNotifications: () => { throw new Error('public homepage must not load the notification inbox'); },
 }));
 

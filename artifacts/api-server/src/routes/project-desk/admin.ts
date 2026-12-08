@@ -223,7 +223,7 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
       throw new HttpError(409, "PROJECT_IMAGES_INVALID", "Upload valid PNG, JPEG or WebP logo and banner files under 5 MB.");
     }
   }
-  const updatedAt = new Date();
+  const updatedAt = new Date(Math.max(Date.now(), project.updatedAt.getTime() + 1));
   const updated = await db.transaction(async (tx) => {
     const [saved] = await tx.update(projects).set(parsed.data.decision === "approve" ? {
       status: "approved",
@@ -279,12 +279,13 @@ router.patch("/admin/project-desk/projects/:projectId/controls", async (req, res
   if (parsed.data.isEnabled === true && !project.publishedSnapshot) {
     throw new HttpError(409, "PROJECT_NOT_APPROVED", "A project must be approved before it can be enabled.");
   }
+  const updatedAt = new Date(Math.max(Date.now(), project.updatedAt.getTime() + 1));
   const updated = await db.transaction(async (tx) => {
-    const [saved] = await tx.update(projects).set({ ...parsed.data, updatedAt: new Date() })
+    const [saved] = await tx.update(projects).set({ ...parsed.data, updatedAt })
       .where(and(
         eq(projects.id, project.id),
         eq(projects.version, project.version),
-        eq(projects.updatedAt, project.updatedAt),
+        sql`${projects.updatedAt} >= ${project.updatedAt} AND ${projects.updatedAt} < ${new Date(project.updatedAt.getTime() + 1)}`,
       )).returning();
     if (!saved) return null;
     await tx.insert(adminActivity).values({
@@ -423,7 +424,7 @@ router.post("/admin/project-desk/campaigns/:campaignId/review", async (req, res)
   if (parsed.data.decision === "approve" && funding?.completedAt && funding.balanceStatus !== "connected") {
     throw new HttpError(409, "CAMPAIGN_FUNDING_NOT_RESTORED", "This campaign exhausted its funding. A live balance check must confirm enough tokens before Admin can re-enable it.");
   }
-  const updatedAt = new Date();
+  const updatedAt = new Date(Math.max(Date.now(), campaign.updatedAt.getTime() + 1));
   const updated = await db.transaction(async (tx) => {
     let displayOrder = campaign.displayOrder;
     if (parsed.data.decision === "approve" && !campaign.publishedSnapshot) {
@@ -457,7 +458,7 @@ router.post("/admin/project-desk/campaigns/:campaignId/review", async (req, res)
     }).where(and(
       eq(projectCampaigns.id, campaign.id),
       eq(projectCampaigns.status, "review_pending"),
-      eq(projectCampaigns.updatedAt, campaign.updatedAt),
+      sql`${projectCampaigns.updatedAt} >= ${campaign.updatedAt} AND ${projectCampaigns.updatedAt} < ${new Date(campaign.updatedAt.getTime() + 1)}`,
     )).returning();
     if (!saved) return null;
     await tx.insert(inAppNotifications).values({
@@ -501,11 +502,12 @@ router.patch("/admin/project-desk/campaigns/:campaignId/controls", async (req, r
   if (parsed.data.isEnabled === true && funding?.completedAt && funding.balanceStatus !== "connected") {
     throw new HttpError(409, "CAMPAIGN_FUNDING_NOT_RESTORED", "A live balance check must confirm enough tokens before this exhausted campaign can be enabled.");
   }
+  const updatedAt = new Date(Math.max(Date.now(), campaign.updatedAt.getTime() + 1));
   const updated = await db.transaction(async (tx) => {
-    const [saved] = await tx.update(projectCampaigns).set({ ...parsed.data, updatedAt: new Date() })
+    const [saved] = await tx.update(projectCampaigns).set({ ...parsed.data, updatedAt })
       .where(and(
         eq(projectCampaigns.id, campaign.id),
-        eq(projectCampaigns.updatedAt, campaign.updatedAt),
+        sql`${projectCampaigns.updatedAt} >= ${campaign.updatedAt} AND ${projectCampaigns.updatedAt} < ${new Date(campaign.updatedAt.getTime() + 1)}`,
       )).returning();
     if (!saved) return null;
     if (parsed.data.isEnabled === true && funding?.completedAt) {

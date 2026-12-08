@@ -9,6 +9,12 @@ Normalize numeric-enum query values before applying generated validators, and ma
 
 **How to apply:** inspect generated schemas when adding new query types; do not assume all numeric query validators have identical coercion. Do not allow request-validation errors to become generic server errors.
 
+OpenAPI `format: date-time` query fields currently generate `zod.date()` validators without coercion. Normalize valid HTTP date strings to `Date` instances before validation. For exploded array query fields, wrap a single string value in an array; repeated values already arrive as arrays.
+
+**Why:** HTTP query parameters are strings, and a single exploded array value is not represented as an array by Express's query parser. Valid date and singleton-array filters otherwise fail validation.
+
+**How to apply:** normalize only at the route boundary, preserve malformed inputs so validation can reject them, and test both single and repeated values through the HTTP route.
+
 ## Generated export names
 
 Keep generated validators usable when an operation has both path parameters and

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import {
   GetCampaignFundingParams,
   GetCampaignFundingResponse,
@@ -532,25 +532,26 @@ router.patch("/project-desk/campaigns/:campaignId", async (req, res): Promise<vo
       eq(projects.isLocked, false),
     )).limit(1);
   requiredProject(project);
+  const nextUpdatedAt = new Date(Math.max(Date.now(), campaign.updatedAt.getTime() + 1));
   const updateValues = {
     ...await campaignValues(parsed.data, campaign.tasks),
     tokenSymbol: project.tokenSymbol,
     status: campaign.publishedSnapshot ? "review_pending" : "draft",
     reviewReason: null,
     submittedAt: campaign.publishedSnapshot ? new Date() : null,
-    updatedAt: new Date(),
+    updatedAt: nextUpdatedAt,
   };
   const updateWhere = account.role === "super_admin"
     ? and(
       eq(projectCampaigns.id, campaign.id),
-      eq(projectCampaigns.updatedAt, campaign.updatedAt),
+        sql`${projectCampaigns.updatedAt} >= ${campaign.updatedAt} AND ${projectCampaigns.updatedAt} < ${new Date(campaign.updatedAt.getTime() + 1)}`,
       eq(projectCampaigns.status, campaign.status),
     )
     : and(
       eq(projectCampaigns.id, campaign.id),
       eq(projectCampaigns.ownerUserId, account.clerkUserId),
       eq(projectCampaigns.isLocked, false),
-      eq(projectCampaigns.updatedAt, campaign.updatedAt),
+      sql`${projectCampaigns.updatedAt} >= ${campaign.updatedAt} AND ${projectCampaigns.updatedAt} < ${new Date(campaign.updatedAt.getTime() + 1)}`,
       eq(projectCampaigns.status, campaign.status),
     );
   const [updated] = await db.update(projectCampaigns).set(updateValues).where(updateWhere).returning();
@@ -594,24 +595,25 @@ router.post("/project-desk/campaigns/:campaignId/submit", async (req, res): Prom
       eq(projects.isLocked, false),
     )).limit(1);
   requiredProject(project);
+  const nextUpdatedAt = new Date(Math.max(Date.now(), found.updatedAt.getTime() + 1));
   const updated = await db.transaction(async (tx) => {
     const updateWhere = account.role === "super_admin"
       ? and(
         eq(projectCampaigns.id, found.id),
-        eq(projectCampaigns.updatedAt, found.updatedAt),
+        sql`${projectCampaigns.updatedAt} >= ${found.updatedAt} AND ${projectCampaigns.updatedAt} < ${new Date(found.updatedAt.getTime() + 1)}`,
         eq(projectCampaigns.status, found.status),
       )
       : and(
         eq(projectCampaigns.id, found.id),
         eq(projectCampaigns.isLocked, false),
-        eq(projectCampaigns.updatedAt, found.updatedAt),
+        sql`${projectCampaigns.updatedAt} >= ${found.updatedAt} AND ${projectCampaigns.updatedAt} < ${new Date(found.updatedAt.getTime() + 1)}`,
         eq(projectCampaigns.status, found.status),
       );
     const [saved] = await tx.update(projectCampaigns).set({
       status: "review_pending",
       reviewReason: null,
       submittedAt: new Date(),
-      updatedAt: new Date(),
+      updatedAt: nextUpdatedAt,
     }).where(updateWhere).returning();
     if (!saved) return null;
     await tx.insert(adminActivity).values({
