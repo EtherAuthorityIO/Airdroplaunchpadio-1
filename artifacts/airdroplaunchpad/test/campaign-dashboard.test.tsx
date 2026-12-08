@@ -203,7 +203,7 @@ test('loads approved public campaigns with regular refresh and separates each ti
 
   fireEvent.click(screen.getByTestId('tab-campaign-upcoming'));
   expect(screen.getByTestId('card-campaign-upcoming')).toBeVisible();
-  expect(screen.getByTestId('countdown-campaign-upcoming')).toHaveAttribute('aria-label', expect.stringContaining('Starts in'));
+  expect(screen.getByTestId('countdown-campaign-upcoming')).toHaveAttribute('aria-label', expect.stringContaining('Ends in'));
 
   fireEvent.click(screen.getByTestId('tab-campaign-completed'));
   expect(screen.getByTestId('card-campaign-completed')).toBeVisible();
@@ -387,12 +387,12 @@ test('claim status errors show readable details with retry and copy actions', as
   expect(mocks.refetch).toHaveBeenCalled();
 });
 
-test('an upcoming countdown changes from campaign start to campaign end when it opens', () => {
+test('an upcoming campaign countdown targets its end date before and after it opens', () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2030-01-15T23:59:58.000Z'));
   render(<CampaignDashboard />);
   fireEvent.click(screen.getByTestId('tab-campaign-upcoming'));
-  expect(screen.getByTestId('countdown-campaign-upcoming')).toHaveAttribute('aria-label', expect.stringContaining('Starts in'));
+  expect(screen.getByTestId('countdown-campaign-upcoming')).toHaveAttribute('aria-label', expect.stringContaining('Ends in'));
 
   act(() => { vi.advanceTimersByTime(2000); });
   fireEvent.click(screen.getByTestId('tab-campaign-active'));

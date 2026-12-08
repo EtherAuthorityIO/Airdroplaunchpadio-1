@@ -12,6 +12,7 @@ import {
 import type { DiscoveryCampaignItem, ListDiscoveryCampaignsParams } from '@workspace/api-client-react';
 import { BrandLogo } from '@/components/brand-mark';
 import { useToast } from '@/hooks/use-toast';
+import { LiveCountdown } from '@/components/live-countdown';
 
 const stages = [
   ['upcoming', 'Upcoming Airdrop', 'Opens soon'],
@@ -21,16 +22,6 @@ const stages = [
 ] as const;
 const date = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
 const amount = (value: string | null | undefined, symbol: string) => value ? `${value} ${symbol}` : null;
-const countdown = (value: string, now = Date.now()) => {
-  const milliseconds = new Date(value).getTime() - now;
-  if (!Number.isFinite(milliseconds)) return 'Date unavailable';
-  if (milliseconds <= 0) return 'Time reached';
-  const minutes = Math.floor(milliseconds / 60_000);
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  const remainder = minutes % 60;
-  return days ? `${days}d ${hours}h` : hours ? `${hours}h ${remainder}m` : `${Math.max(1, remainder)}m`;
-};
 
 export function BrandHeader() {
   return <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8" data-testid="discovery-header">
@@ -88,9 +79,11 @@ function CampaignTile({ item }: { item: DiscoveryCampaignItem }) {
     </div>
      <h3 className="font-display mt-3 text-lg font-bold leading-tight" data-testid={`text-campaign-title-${campaign.id}`}><Link href={`/project/${project.id}`} className="hover:text-primary">{campaign.name}</Link></h3>
     <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{campaign.description}</p>
-    <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
-       <div className="rounded-lg bg-background/75 px-3 py-2"><p className="font-mono text-[8px] uppercase tracking-wide text-muted-foreground">Potential rewards per participant</p><p className="mt-1 truncate font-mono text-xs font-bold text-primary">{reward ?? 'Not specified'}</p></div>
-       <div className="rounded-lg bg-background/75 px-3 py-2"><p className="font-mono text-[8px] uppercase tracking-wide text-muted-foreground">Campaign window</p><p className="mt-1 truncate text-[10px] font-semibold">{date(campaign.startsAt)} – {date(campaign.endsAt)}</p><p className="mt-1 text-[9px] text-muted-foreground">{campaign.discoveryStatus === 'upcoming' ? `Starts in ${countdown(campaign.startsAt)}` : campaign.discoveryStatus === 'running' ? `Ends in ${countdown(campaign.endsAt)}` : campaign.discoveryStatus}</p></div>
+     <div className="mt-auto space-y-2 pt-4">
+        <div className="rounded-lg bg-background/75 px-3 py-2"><p className="font-mono text-[8px] uppercase tracking-wide text-muted-foreground">Potential rewards per participant</p><p className="mt-1 truncate font-mono text-xs font-bold text-primary">{reward ?? 'Not specified'}</p></div>
+        {['upcoming', 'running'].includes(campaign.discoveryStatus)
+          ? <LiveCountdown endsAt={campaign.endsAt} compact testId={`countdown-discovery-${campaign.id}`} />
+          : <p className="rounded-lg bg-background/75 px-3 py-2 text-[10px] font-semibold capitalize text-muted-foreground">{campaign.discoveryStatus}</p>}
     </div>
      <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
        {[['Participants', item.metrics.participants], ['Tasks done', item.metrics.taskCompletions], ['Claims', item.metrics.successfulClaims]].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-border/70 px-2 py-1.5" data-testid={`metric-${String(label).toLowerCase().replaceAll(' ', '-')}-${campaign.id}`}><p className="font-mono text-[8px] uppercase text-muted-foreground">{label}</p><p className="mt-0.5 text-[10px] font-semibold">{new Intl.NumberFormat().format(Number(value))}</p></div>)}
@@ -130,8 +123,11 @@ export function HomeDiscovery() {
       <div className="absolute -right-10 -top-14 h-52 w-52 rounded-full border border-primary/15"><div className="absolute inset-8 rounded-full border border-primary/15" /></div>
       <p className="font-mono text-[9px] uppercase tracking-[.18em] text-primary">Airdrop Launchpad / official campaign</p>
       <div className="relative mt-3 flex flex-wrap items-end justify-between gap-4">
-        <div><h2 className="font-display text-2xl font-bold">{official.data?.name ?? 'The launch campaign'}</h2><p className="mt-2 max-w-xl text-xs leading-5 text-muted-foreground">{official.data?.campaign?.description ?? 'The official Airdrop Launchpad campaign is kept ahead of owner listings.'}</p>
-          {official.data?.campaign && <div className="mt-3 flex flex-wrap gap-2 text-[10px]"><span className="rounded-full bg-card px-2.5 py-1 font-mono">{official.data.campaign.network}</span><span className="rounded-full bg-card px-2.5 py-1 font-mono">{official.data.campaign.tokenSymbol}</span><span className="rounded-full bg-card px-2.5 py-1 font-mono">{date(official.data.campaign.startsAt)} – {date(official.data.campaign.endsAt)}</span></div>}
+         <div><h2 className="font-display text-2xl font-bold">{official.data?.name ?? 'The launch campaign'}</h2><p className="mt-2 max-w-xl text-xs leading-5 text-muted-foreground">{official.data?.campaign?.description ?? 'The official Airdrop Launchpad campaign is kept ahead of owner listings.'}</p>
+           {official.data?.campaign && <>
+             <div className="mt-3 flex flex-wrap gap-2 text-[10px]"><span className="rounded-full bg-card px-2.5 py-1 font-mono">{official.data.campaign.network}</span><span className="rounded-full bg-card px-2.5 py-1 font-mono">{official.data.campaign.tokenSymbol}</span></div>
+             <LiveCountdown endsAt={official.data.campaign.endsAt} className="mt-3 max-w-sm" testId="countdown-official-discovery" />
+           </>}
           {official.isError && <p role="alert" className="mt-2 text-[10px] text-amber-900" data-testid="alert-official-campaign">Official campaign status could not load. <button type="button" onClick={() => void official.refetch()} className="underline" data-testid="button-retry-official">Retry</button></p>}
         </div>
         {official.data?.campaign && <Link href={`/panel/user/campaign/${official.data.campaign.id}?official=1`} className="rounded-lg border border-primary/20 bg-card px-3.5 py-2.5 text-xs font-semibold text-primary" data-testid="link-official-campaign-details">Official campaign details <ArrowUpRight className="ml-1 inline h-3.5 w-3.5" /></Link>}
@@ -378,7 +374,7 @@ export function PublicProjectPage() {
                  {!detail.campaigns.length ? <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">No public campaign details are currently available.</p> : <div className="space-y-4">{detail.campaigns.map(({ campaign, metrics }) => <article key={campaign.id} className="rounded-2xl border border-border bg-background/60 p-4 sm:p-5" data-testid={`detail-campaign-${campaign.id}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap gap-1.5"><span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[9px] uppercase">{campaign.discoveryStatus}</span>{campaign.airdropType && <span className="rounded-full bg-primary/10 px-2.5 py-1 font-mono text-[9px] uppercase text-primary">{campaign.airdropType}</span>}{campaign.adminLabels.map((label) => <span key={label} className="rounded-full border border-border px-2.5 py-1 font-mono text-[9px]">{label}</span>)}</div><h3 className="font-display mt-2 text-lg font-bold">{campaign.name}</h3></div><span className="rounded-lg bg-primary/10 px-3 py-2 font-mono text-xs font-bold text-primary">{campaign.tokenSymbol}</span></div>
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">{campaign.description}</p>
-                   <div className="mt-4 grid gap-2 sm:grid-cols-3"><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Network</p><p className="mt-1 text-xs font-semibold">{campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Starts</p><p className="mt-1 text-xs font-semibold">{date(campaign.startsAt)}</p>{campaign.discoveryStatus === 'upcoming' && <p className="mt-1 text-[9px] text-muted-foreground">Starts in {countdown(campaign.startsAt)}</p>}</div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Ends</p><p className="mt-1 text-xs font-semibold">{date(campaign.endsAt)}</p>{campaign.discoveryStatus === 'running' && <p className="mt-1 text-[9px] text-muted-foreground">Ends in {countdown(campaign.endsAt)}</p>}</div></div>
+                    <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Network</p><p className="mt-1 text-xs font-semibold">{campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Starts</p><p className="mt-1 text-xs font-semibold">{date(campaign.startsAt)}</p></div><div className="rounded-lg bg-card p-3 sm:col-span-2 lg:col-span-1"><p className="text-[9px] text-muted-foreground">Ends</p><p className="mt-1 text-xs font-semibold">{date(campaign.endsAt)}</p>{['upcoming', 'running'].includes(campaign.discoveryStatus) ? <LiveCountdown endsAt={campaign.endsAt} compact className="mt-2" testId={`countdown-project-detail-${campaign.id}`} /> : <p className="mt-2 text-[10px] font-semibold capitalize text-muted-foreground">{campaign.discoveryStatus === 'complete' ? 'Ended' : campaign.discoveryStatus}</p>}</div></div>
                    <div className="mt-3 grid gap-2 sm:grid-cols-3"><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Potential rewards per participant</p><p className="mt-1 font-mono text-xs font-semibold text-primary">{campaign.totalRewardPerParticipant} {campaign.tokenSymbol}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Task reward allocation</p><p className="mt-1 font-mono text-xs font-semibold">{campaign.taskRewardAllocation} {campaign.tokenSymbol}</p></div><div className="rounded-lg bg-card p-3"><p className="text-[9px] text-muted-foreground">Referral reward allocation</p><p className="mt-1 font-mono text-xs font-semibold">{campaign.referralRewardAllocation} {campaign.tokenSymbol}</p></div></div>
                   <div className="mt-3 flex flex-wrap gap-2">{campaign.claimAvailability === 'available' && <span className="rounded-full bg-primary/10 px-2.5 py-1.5 text-[10px] font-semibold text-primary" data-testid={`claim-live-${campaign.id}`}>Claim availability: available</span>}{campaign.fundingExhausted && <span className="rounded-full bg-muted px-2.5 py-1.5 text-[10px] font-semibold text-muted-foreground" data-testid={`funding-exhausted-${campaign.id}`}>Campaign funding exhausted</span>}{campaign.availableRewards !== null && <span className="rounded-full bg-muted px-2.5 py-1.5 font-mono text-[10px]" data-testid={`available-rewards-${campaign.id}`}>Available rewards: {campaign.availableRewards} {campaign.tokenSymbol}</span>}</div>
                   <div className="mt-5"><h4 className="text-xs font-bold">Tasks and rewards</h4>{campaign.tasks.length ? <div className="mt-2 grid gap-2 sm:grid-cols-2">{campaign.tasks.map((task) => <div key={task.id} className="rounded-lg border border-border/70 bg-card p-3" data-testid={`detail-task-${task.id}`}><div className="flex justify-between gap-2"><p className="text-xs font-semibold">{task.name}</p><span className="shrink-0 font-mono text-[10px] text-primary">{task.rewardAmount} {campaign.tokenSymbol}</span></div><p className="mt-1 text-[10px] leading-4 text-muted-foreground">{task.instructions}</p>{task.url && <a href={task.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-[10px] font-semibold text-primary underline" data-testid={`link-task-${task.id}`}>Open official task</a>}</div>)}</div> : <p className="mt-2 text-xs text-muted-foreground">No tasks configured.</p>}</div>

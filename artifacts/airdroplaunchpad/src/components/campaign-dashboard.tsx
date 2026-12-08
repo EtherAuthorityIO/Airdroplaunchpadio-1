@@ -22,6 +22,7 @@ import { isValidTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@
 import WalletManagementPanel from '@/components/wallet-management-panel';
 import CampaignClaimPanel from '@/components/campaign-claim-panel';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { LiveCountdown } from '@/components/live-countdown';
 
 type CampaignStatus = 'active' | 'upcoming' | 'completed' | 'paused';
 type CampaignProject = Pick<PublicProject, 'id' | 'name' | 'logoPath' | 'website' | 'socialLinks'>;
@@ -112,7 +113,7 @@ function OfficialCampaignRow({ data, now }: { data: OfficialCampaignPublicRespon
         <div className="mt-3 flex items-center gap-3"><BrandMark className="h-11 w-11 shrink-0" /><div className="min-w-0"><p className="font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">Permanent launch campaign</p><h3 className="font-display text-xl font-bold leading-tight sm:text-2xl">{data.name}<span className="ml-2 font-mono text-sm text-primary">/{data.tokenSymbol}</span></h3></div></div>
         {entry ? <>
           <p className="mt-3 max-w-3xl text-xs leading-5 text-muted-foreground">{entry.campaign.description}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-muted-foreground"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-primary" />{dateTime(entry.campaign.startsAt).split(',')[0]} – {dateTime(entry.campaign.endsAt).split(',')[0]}</span><span className="font-mono">{entry.campaign.network}</span>{entry.status !== 'completed' && entry.status !== 'paused' && <Countdown campaign={entry.campaign} now={now} compact />}</div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-muted-foreground"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-primary" />{dateTime(entry.campaign.startsAt).split(',')[0]} – {dateTime(entry.campaign.endsAt).split(',')[0]}</span><span className="font-mono">{entry.campaign.network}</span>{entry.status !== 'completed' && entry.status !== 'paused' && <LiveCountdown endsAt={entry.campaign.endsAt} compact testId={`countdown-campaign-${entry.campaign.id}`} />}</div>
         </> : <p className="mt-3 max-w-3xl rounded-lg border border-amber-300/60 bg-amber-50/70 px-3 py-2.5 text-xs leading-5 text-amber-950" data-testid="text-official-setup-required"><strong>Admin setup required.</strong> Campaign dates, network, tasks, and rewards will appear here after configuration.</p>}
         {data.announcements.length > 0 && <section className="mt-4 border-t border-[#d6e4d8] pt-3" aria-label="Official campaign announcements" data-testid="official-announcements">
           <div className="mb-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[.13em] text-[#607a6f]"><Megaphone className="h-3.5 w-3.5" />Announcements</div>
@@ -125,27 +126,6 @@ function OfficialCampaignRow({ data, now }: { data: OfficialCampaignPublicRespon
       </div>
     </div>
   </article>;
-}
-
-function Countdown({ campaign, now, compact = false }: { campaign: ProjectCampaignPublic; now: number; compact?: boolean }) {
-  const start = new Date(campaign.startsAt).getTime();
-  const end = new Date(campaign.endsAt).getTime();
-  if (now >= end) return null;
-  const live = now >= start;
-  const remaining = Math.max(0, (live ? end : start) - now);
-  const days = Math.floor(remaining / 86_400_000);
-  const hours = Math.floor((remaining % 86_400_000) / 3_600_000);
-  const minutes = Math.floor((remaining % 3_600_000) / 60_000);
-  const seconds = Math.floor((remaining % 60_000) / 1000);
-  return (
-    <div role="timer" aria-label={`${live ? 'Ends' : 'Starts'} in ${days} days, ${hours} hours, ${minutes} minutes, ${seconds} seconds`} aria-live="off" className={`inline-flex items-center gap-2 ${compact ? 'text-[11px]' : 'text-xs'}`} data-testid={`countdown-campaign-${campaign.id}`}>
-      <span className={`grid h-7 w-7 place-items-center rounded-lg ${live ? 'bg-[#dff1e9] text-[#176b64]' : 'bg-[#f8edcf] text-[#815900]'}`}><Clock3 className="h-3.5 w-3.5" aria-hidden="true" /></span>
-      <span className="min-w-0">
-        <span className="block font-mono font-semibold tabular-nums text-foreground">{days > 0 ? `${days}d ${hours}h ${minutes}m` : `${hours}h ${minutes}m ${seconds}s`}</span>
-        {!compact && <span className="block text-[10px] text-muted-foreground">{live ? 'time remaining' : 'until it opens'}</span>}
-      </span>
-    </div>
-  );
 }
 
 function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: CampaignEntry; now: number; onClose: () => void; isPage?: boolean }) {
@@ -247,9 +227,9 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
             <div className="rounded-xl border border-border/80 bg-background/70 px-3 py-2.5">
               {status === 'completed'
                 ? <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground"><CheckCircle2 className="h-4 w-4" />Campaign ended</span>
-                : status === 'paused'
+                 : status === 'paused'
                   ? <span className="text-xs font-semibold text-muted-foreground" data-testid="status-official-campaign-paused">Official campaign paused</span>
-                  : <Countdown campaign={campaign} now={now} />}
+                   : <LiveCountdown endsAt={campaign.endsAt} testId={`countdown-campaign-${campaign.id}`} />}
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -395,7 +375,7 @@ function CampaignCard({ entry, now }: { entry: CampaignEntry; now: number }) {
       <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><ProjectMark project={project} /><div className="min-w-0"><p className="truncate font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">{project.name}</p><span className="mt-1 inline-flex rounded-full bg-secondary px-2 py-0.5 font-mono text-[9px] font-semibold text-secondary-foreground">{campaign.network}</span></div></div><span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-wide ${status === 'active' ? 'bg-[#e4f2ec] text-[#176b64]' : status === 'upcoming' ? 'bg-[#fbf1d8] text-[#805d08]' : 'bg-muted text-muted-foreground'}`}>{status}</span></div>
       <h3 className="font-display mt-4 line-clamp-2 text-lg font-bold leading-tight">{campaign.name}</h3>
       <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">{campaign.description}</p>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3"><div className="flex flex-wrap gap-2"><span className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-1 font-mono text-[9px] text-muted-foreground"><CalendarDays className="h-3 w-3" />{dateTime(campaign.startsAt).split(',')[0]}</span><span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-[9px] font-semibold text-primary">{campaign.tokenSymbol}</span></div>{status !== 'completed' ? <Countdown campaign={campaign} now={now} compact /> : <span className="font-mono text-[10px] text-muted-foreground">Ended {dateTime(campaign.endsAt).split(',')[0]}</span>}</div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3"><div className="flex flex-wrap gap-2"><span className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-1 font-mono text-[9px] text-muted-foreground"><CalendarDays className="h-3 w-3" />{dateTime(campaign.startsAt).split(',')[0]}</span><span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-[9px] font-semibold text-primary">{campaign.tokenSymbol}</span></div>{status !== 'completed' ? <LiveCountdown endsAt={campaign.endsAt} compact testId={`countdown-campaign-${campaign.id}`} /> : <span className="font-mono text-[10px] text-muted-foreground">Ended {dateTime(campaign.endsAt).split(',')[0]}</span>}</div>
        <Link href={`/panel/user/campaign/${campaign.id}?projectId=${encodeURIComponent(project.id)}`} aria-label={`View details for ${campaign.name}`} data-testid={`button-view-campaign-${campaign.id}`} className="mt-4 flex min-h-10 w-full items-center justify-between rounded-lg border border-border px-3 text-xs font-semibold transition-colors hover:border-primary/40 hover:bg-primary/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>View campaign details</span><ArrowUpRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></Link>
     </div>
   </article>;
@@ -439,10 +419,22 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
   const [network, setNetwork] = useState('all');
   const goBack = useCallback(() => setLocation('/panel/user'), [setLocation]);
 
+  const campaignBoundaries = useMemo(() => {
+    const campaigns = (projectsQuery.data?.items ?? []).flatMap((project) => project.campaigns);
+    if (officialQuery.data?.campaign) campaigns.push(officialQuery.data.campaign);
+    return campaigns
+      .flatMap((campaign) => [Date.parse(campaign.startsAt), Date.parse(campaign.endsAt)])
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b);
+  }, [projectsQuery.data, officialQuery.data]);
+
   useEffect(() => {
-    const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(interval);
-  }, []);
+    const currentTime = Date.now();
+    const nextBoundary = campaignBoundaries.find((timestamp) => timestamp > currentTime);
+    if (nextBoundary === undefined) return;
+    const timeout = window.setTimeout(() => setNow(Date.now()), Math.min(2_147_483_647, Math.max(0, nextBoundary - currentTime)));
+    return () => window.clearTimeout(timeout);
+  }, [campaignBoundaries, now]);
 
   const entries = useMemo(() => (projectsQuery.data?.items ?? [])
     .flatMap((project) => project.campaigns.map((campaign) => ({ project, campaign, status: classify(campaign, now) })))
