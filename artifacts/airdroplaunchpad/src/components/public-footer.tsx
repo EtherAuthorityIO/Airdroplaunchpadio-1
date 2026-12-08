@@ -79,7 +79,7 @@ export default function PublicFooter() {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border/70 pt-4">
         <p className="leading-5">Campaign details are displayed as configured and reviewed; funding status is not a guarantee of future availability.</p>
         <nav aria-label="Temporary and owner access" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Link href="/panel/admin" data-testid="link-footer-admin-login" aria-label="Temporary Admin Login" className="font-semibold text-muted-foreground underline-offset-4 hover:text-primary hover:underline">Admin Login</Link>
+          <a href="/sign-in?panel=admin" data-testid="link-footer-admin-login" aria-label="Temporary Admin Login" className="font-semibold text-muted-foreground underline-offset-4 hover:text-primary hover:underline">Admin Login</a>
         </nav>
       </div>
     </div>

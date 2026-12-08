@@ -38,7 +38,8 @@ test('footer keeps support links and uses the official account section instead o
   expect(screen.getByTestId('link-footer-project-owner')).toHaveTextContent('Project Owner / Get Listed');
   expect(screen.getByTestId('link-footer-stay-safe')).toHaveTextContent('Stay Safe Guide');
   expect(screen.getByTestId('link-footer-stay-safe')).toHaveAttribute('href', '/stay-safe');
-  expect(screen.getByTestId('link-footer-admin-login')).toHaveAttribute('href', '/panel/admin');
+  expect(screen.getByTestId('link-footer-admin-login')).toHaveAttribute('href', '/sign-in?panel=admin');
+  expect(screen.getByTestId('link-footer-admin-login').tagName).toBe('A');
   expect(screen.queryByTestId('link-footer-social-youtube')).not.toBeInTheDocument();
   expect(screen.queryByTestId('link-footer-social-instagram')).not.toBeInTheDocument();
   expect(screen.queryByTestId('link-footer-telegram-support')).not.toBeInTheDocument();
@@ -52,7 +53,7 @@ test('footer remains reachable with chat and query when public settings fail', (
   expect(screen.getByRole('link', { name: 'Live chat' })).toHaveAttribute('href', '/support?mode=chat');
   expect(screen.getByRole('link', { name: 'Submit a query' })).toHaveAttribute('href', '/support?mode=query');
   expect(screen.getByTestId('link-footer-project-owner')).toHaveAttribute('href', '/panel/project_desk');
-  expect(screen.getByTestId('link-footer-admin-login')).toHaveAttribute('href', '/panel/admin');
+  expect(screen.getByTestId('link-footer-admin-login')).toHaveAttribute('href', '/sign-in?panel=admin');
 });
 
 test('Explore footer links appear in the requested sequence with campaign filters', () => {
@@ -73,7 +74,7 @@ test('Project Owner and temporary Admin links remain visible while footer settin
   query.mockReturnValue({ data: undefined, isLoading: true, isError: false, refetch: vi.fn() });
   render(<PublicFooter />);
   expect(screen.getByTestId('link-footer-project-owner')).toHaveAttribute('href', '/panel/project_desk');
-  expect(screen.getByTestId('link-footer-admin-login')).toHaveAttribute('href', '/panel/admin');
+  expect(screen.getByTestId('link-footer-admin-login')).toHaveAttribute('href', '/sign-in?panel=admin');
 });
 
 test('configured Telegram support links directly to its validated support address', () => {
