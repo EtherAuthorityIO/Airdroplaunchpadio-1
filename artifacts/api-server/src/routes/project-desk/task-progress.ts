@@ -27,11 +27,6 @@ import {
 } from "../../lib/campaign-claims";
 import { getBlockchainNetwork } from "../../lib/blockchain";
 import { walletAddressIdentity } from "../../lib/wallet-address";
-import {
-  accrueReferralRewardsForTaskCompletion,
-  isPositiveReferralRewardAmount,
-} from "../../lib/referral-rewards";
-import { recordCommunityActivity } from "../../lib/community-activity";
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
@@ -162,6 +157,7 @@ router.get("/project-desk/campaigns/:campaignId/claim-status", async (req, res):
       taskName: task.taskName,
       rewardAmount: task.rewardAmount,
       completedAt: task.completedAt?.toISOString() ?? null,
+      actionOpenedAt: task.actionOpenedAt?.toISOString() ?? null,
       status: task.status,
     })),
     completedCount: claimSummary.completedCount,
@@ -211,6 +207,7 @@ router.get("/project-desk/campaigns/:campaignId/task-progress", async (req, res)
     tasks: progress.tasks.map((task) => ({
       taskId: task.taskId,
       completedAt: task.completedAt?.toISOString() ?? null,
+      actionOpenedAt: task.actionOpenedAt?.toISOString() ?? null,
     })),
     completedCount: progress.completedCount,
     earnedReward: progress.earnedReward,
@@ -241,6 +238,7 @@ router.post("/project-desk/campaigns/:campaignId/tasks/:taskId/completion", asyn
       campaignId: campaign.id,
       userClerkId: account.clerkUserId,
       taskId: task.id,
+      verificationStatus: "unverified",
     }).onConflictDoNothing().returning();
     if (!inserted) {
       const [completed] = await tx.select().from(campaignTaskCompletions).where(and(
@@ -248,47 +246,9 @@ router.post("/project-desk/campaigns/:campaignId/tasks/:taskId/completion", asyn
         eq(campaignTaskCompletions.userClerkId, account.clerkUserId),
         eq(campaignTaskCompletions.taskId, task.id),
       )).limit(1);
-      return completed ? { completion: completed, newlyCompleted: false } : null;
+      return completed ? { completion: completed, newlyRecorded: false } : null;
     }
-    const snapshotReferralAmount = (snapshot as Record<string, unknown>).referralRewardAmount;
-    const referralRewardAmount = typeof snapshotReferralAmount === "string"
-      ? snapshotReferralAmount
-      : campaign.referralRewardAmount;
-    const campaignName = typeof snapshot.name === "string" ? snapshot.name : campaign.name;
-    const tokenSymbol = typeof snapshot.tokenSymbol === "string" ? snapshot.tokenSymbol : campaign.tokenSymbol;
-    await recordCommunityActivity(tx, {
-      actorUserId: account.clerkUserId,
-      countryName: account.countryName,
-      countryCode: account.countryCode,
-      eventType: "task_completed",
-      campaignId: campaign.id,
-      campaignName,
-      tokenSymbol,
-      amount: task.rewardAmount,
-    });
-    let referralRewardAccrued = false;
-    if (isPositiveReferralRewardAmount(task.rewardAmount) && isPositiveReferralRewardAmount(referralRewardAmount)) {
-      referralRewardAccrued = await accrueReferralRewardsForTaskCompletion(tx, {
-        campaignId: campaign.id,
-        referredUserId: account.clerkUserId,
-        sourceCompletionId: inserted.id,
-        referralRewardAmount,
-        tokenSymbol,
-      });
-    }
-    if (referralRewardAccrued) {
-      await recordCommunityActivity(tx, {
-        actorUserId: account.clerkUserId,
-        countryName: account.countryName,
-        countryCode: account.countryCode,
-        eventType: "referral_reward_accrued",
-        campaignId: campaign.id,
-        campaignName,
-        tokenSymbol,
-        amount: null,
-      });
-    }
-    return { completion: inserted, newlyCompleted: true };
+    return { completion: inserted, newlyRecorded: true };
   });
   if (!saved) {
     throw new HttpError(500, "CAMPAIGN_TASK_SAVE_FAILED", "Task progress could not be saved. Try again.");
@@ -296,10 +256,9 @@ router.post("/project-desk/campaigns/:campaignId/tasks/:taskId/completion", asyn
   res.json(CompleteCampaignTaskResponse.parse({
     campaignId: campaign.id,
     taskId: task.id,
-    completedAt: saved.completion.completedAt.toISOString(),
-    rewardAmount: task.rewardAmount,
-    tokenSymbol: campaign.tokenSymbol,
-    newlyCompleted: saved.newlyCompleted,
+    recordedAt: saved.completion.completedAt.toISOString(),
+    verificationStatus: saved.completion.verificationStatus,
+    newlyRecorded: saved.newlyRecorded,
   }));
 });
 

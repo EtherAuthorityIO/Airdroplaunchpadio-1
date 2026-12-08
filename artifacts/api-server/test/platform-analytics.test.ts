@@ -76,8 +76,8 @@ test("real analytics deduplicates browsers, respects privacy, aggregates histori
     const [exhausted] = await database.insert(projectCampaigns).values({ ...base, publishedSnapshot: snapshot("2032-03-01", "2032-03-10") }).returning();
     await database.insert(campaignFundingMonitor).values({ campaignId: exhausted!.id, completedAt: new Date("2032-03-02T00:00:00Z") });
     await database.insert(campaignTaskCompletions).values([
-      { campaignId: running!.id, userClerkId: "analytics-user", taskId: randomUUID(), completedAt: new Date("2032-03-01T23:59:59Z") },
-      { campaignId: running!.id, userClerkId: "analytics-user", taskId: randomUUID(), completedAt: new Date("2032-03-02T00:00:00Z") },
+      { campaignId: running!.id, userClerkId: "analytics-user", taskId: randomUUID(), verificationStatus: "verified", completedAt: new Date("2032-03-01T23:59:59Z") },
+      { campaignId: running!.id, userClerkId: "analytics-user", taskId: randomUUID(), verificationStatus: "verified", completedAt: new Date("2032-03-02T00:00:00Z") },
     ]);
     await database.insert(campaignClaimAttempts).values(["awaiting_signature", "failed", "verified"].map((status, i) => ({
       campaignId: running!.id, clerkUserId: "analytics-user", networkId: "ethereum", walletAddress: `test-${i}`, walletIdentity: `test-${i}`,

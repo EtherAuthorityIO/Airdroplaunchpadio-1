@@ -1,0 +1,2 @@
+ALTER TABLE "projects" DROP CONSTRAINT "project_status_valid";--> statement-breakpoint
+ALTER TABLE "projects" ADD CONSTRAINT "project_status_valid" CHECK ("projects"."status" IN ('draft', 'review_pending', 'changes_requested', 'approved', 'rejected'));

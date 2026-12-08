@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   campaignReferralRewards,
+  campaignTaskCompletions,
   referralRelationships,
   type db,
 } from "@workspace/db";
@@ -78,6 +79,17 @@ export async function accrueReferralRewardsForTaskCompletion(
     tokenSymbol: string;
   },
 ): Promise<boolean> {
+  const [completion] = await tx.select({
+    verificationStatus: campaignTaskCompletions.verificationStatus,
+  }).from(campaignTaskCompletions)
+    .where(and(
+      eq(campaignTaskCompletions.id, input.sourceCompletionId),
+      eq(campaignTaskCompletions.campaignId, input.campaignId),
+      eq(campaignTaskCompletions.userClerkId, input.referredUserId),
+    ))
+    .limit(1);
+  if (completion?.verificationStatus !== "verified") return false;
+
   const totalUnits = tokenAmountToUnits(input.referralRewardAmount);
   if (totalUnits === 0n) return false;
 

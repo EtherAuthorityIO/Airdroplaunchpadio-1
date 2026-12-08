@@ -73,7 +73,10 @@ async function monitorCampaign(
   const [completionRows, claimRows, referralRows, previousRows] = await Promise.all([
     db.select({ taskId: campaignTaskCompletions.taskId })
       .from(campaignTaskCompletions)
-      .where(eq(campaignTaskCompletions.campaignId, campaign.id)),
+      .where(and(
+        eq(campaignTaskCompletions.campaignId, campaign.id),
+        eq(campaignTaskCompletions.verificationStatus, "verified"),
+      )),
     db.select({
       rewardAmount: campaignClaimTaskItems.rewardAmount,
       itemStatus: campaignClaimTaskItems.status,
@@ -87,7 +90,11 @@ async function monitorCampaign(
       status: campaignReferralRewards.status,
     })
       .from(campaignReferralRewards)
-      .where(eq(campaignReferralRewards.campaignId, campaign.id)),
+      .innerJoin(campaignTaskCompletions, eq(campaignTaskCompletions.id, campaignReferralRewards.sourceCompletionId))
+      .where(and(
+        eq(campaignReferralRewards.campaignId, campaign.id),
+        eq(campaignTaskCompletions.verificationStatus, "verified"),
+      )),
     db.select().from(campaignFundingMonitor)
       .where(eq(campaignFundingMonitor.campaignId, campaign.id))
       .limit(1),

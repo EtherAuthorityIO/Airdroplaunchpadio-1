@@ -5,6 +5,7 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { ProjectDocument } from './projectDocument';
 import type { ProjectSocialLink } from './projectSocialLink';
 
 export interface DiscoveryProjectSummary {
@@ -20,10 +21,14 @@ export interface DiscoveryProjectSummary {
   /** @nullable */
   bannerPath: string | null;
   projectImages: string[];
+  /** @maxItems 5 */
+  projectDocuments?: ProjectDocument[];
   tokenName: string;
   tokenSymbol: string;
   tokenDetails: string;
-  tokenContractAddress: string;
+  tokenDeployed?: boolean;
+  /** @nullable */
+  tokenContractAddress?: string | null;
   network: string;
   smartContractDetails: string;
   website: string;

@@ -10,9 +10,11 @@ export function projectInputFromRow(project: Project) {
     logoPath: project.logoPath,
     bannerPath: project.bannerPath,
     projectImages: project.projectImages,
+    projectDocuments: project.projectDocuments,
     tokenName: project.tokenName,
     tokenSymbol: project.tokenSymbol,
     tokenDetails: project.tokenDetails,
+    tokenDeployed: project.tokenDeployed,
     tokenContractAddress: project.tokenContractAddress,
     network: project.network,
     smartContractDetails: project.smartContractDetails,
@@ -111,11 +113,11 @@ export function isCompleteProject(project: Project): boolean {
     project.tokenName,
     project.tokenSymbol,
     project.tokenDetails,
-    project.tokenContractAddress,
     project.network,
     project.smartContractDetails,
     project.website,
-  ].every((value) => typeof value === "string" && value.trim().length > 0);
+  ].every((value) => typeof value === "string" && value.trim().length > 0)
+    && (!project.tokenDeployed || Boolean(project.tokenContractAddress?.trim()));
 }
 
 export function projectAssetPath(projectId: string, path: string | null | undefined): boolean {

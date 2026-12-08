@@ -65,6 +65,8 @@ vi.mock('@clerk/react', () => ({
 
 const campaign = (id: string, startsAt: string, endsAt: string) => ({
   id,
+  status: id === 'completed' ? 'completed' : id === 'upcoming' ? 'upcoming' : 'active',
+  discoveryStatus: id === 'completed' ? 'complete' : id === 'upcoming' || id === 'inactive' ? id : 'running',
   name: `Campaign ${id}`,
   description: 'Complete the approved campaign requirements to earn rewards.',
   startsAt,
@@ -96,6 +98,7 @@ const projects = {
     campaigns: [
       campaign('active', '2030-01-10T00:00:00.000Z', '2030-01-20T00:00:00.000Z'),
       campaign('upcoming', '2030-01-16T00:00:00.000Z', '2030-01-25T00:00:00.000Z'),
+      campaign('inactive', '2030-01-10T00:00:00.000Z', '2030-01-25T00:00:00.000Z'),
       campaign('completed', '2030-01-01T00:00:00.000Z', '2030-01-14T00:00:00.000Z'),
     ],
   }],
@@ -128,7 +131,7 @@ beforeEach(() => {
   mocks.progress.mockReturnValue({
     data: {
       campaignId: 'active',
-      tasks: [{ taskId: 'active-task-1', completedAt: '2030-01-15T00:00:00.000Z' }],
+      tasks: [{ taskId: 'active-task-1', completedAt: '2030-01-15T00:00:00.000Z', actionOpenedAt: null }],
       completedCount: 1,
       earnedReward: '12',
       tokenSymbol: 'ALC',
@@ -150,6 +153,7 @@ beforeEach(() => {
         taskName: 'Follow project',
         rewardAmount: '12',
         completedAt: '2030-01-15T00:00:00.000Z',
+        actionOpenedAt: null,
         status: 'available',
       }],
       completedCount: 1,
@@ -177,16 +181,15 @@ beforeEach(() => {
     callbacks?.onSuccess?.({
       campaignId: variables.campaignId,
       taskId: variables.taskId,
-      completedAt: '2030-01-15T00:00:00.000Z',
-      rewardAmount: '12',
-      tokenSymbol: 'ALC',
-      newlyCompleted: true,
+      recordedAt: '2030-01-15T00:00:00.000Z',
+      verificationStatus: 'unverified',
+      newlyRecorded: true,
     });
   });
   mocks.completeHook.mockReturnValue({ mutate: mocks.complete, isPending: false });
 });
 
-test('loads approved public campaigns with regular refresh and separates each time window', () => {
+test('loads approved public campaigns with regular refresh and separates all four lifecycle states', () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2030-01-15T00:00:00.000Z'));
   render(<CampaignDashboard />);
@@ -199,6 +202,8 @@ test('loads approved public campaigns with regular refresh and separates each ti
   expect(screen.getByTestId('card-campaign-active')).toBeVisible();
   expect(screen.getByTestId('countdown-campaign-active')).toBeVisible();
   expect(screen.getByRole('tab', { name: /upcoming/i })).toHaveTextContent('1');
+  expect(screen.getByRole('tab', { name: /running/i })).toHaveTextContent('1');
+  expect(screen.getByRole('tab', { name: /inactive/i })).toHaveTextContent('1');
   expect(screen.getByRole('tab', { name: /completed/i })).toHaveTextContent('1');
 
   fireEvent.click(screen.getByTestId('tab-campaign-upcoming'));
@@ -208,6 +213,10 @@ test('loads approved public campaigns with regular refresh and separates each ti
   fireEvent.click(screen.getByTestId('tab-campaign-completed'));
   expect(screen.getByTestId('card-campaign-completed')).toBeVisible();
   expect(screen.queryByTestId('countdown-campaign-completed')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId('tab-campaign-inactive'));
+  expect(screen.getByTestId('card-campaign-inactive')).toBeVisible();
+  expect(screen.getByText('Not currently accepting participation')).toBeVisible();
 });
 
 test('User Dashboard lists approved projects that do not have a public campaign yet', () => {
@@ -292,8 +301,8 @@ test('official campaign detail reuses task and claim panels and blocks progress 
 
   expect(screen.getByTestId('page-campaign-detail-official-campaign')).toBeVisible();
   expect(screen.getByTestId('task-campaign-official-campaign-0')).toHaveTextContent('12 ALC');
-  expect(screen.getByTestId('status-official-campaign-paused')).toBeVisible();
-  expect(screen.getByTestId('notice-official-campaign-paused')).toHaveTextContent('progress and claims are unavailable');
+  expect(screen.getByTestId('status-official-campaign-inactive')).toBeVisible();
+  expect(screen.getByTestId('notice-official-campaign-inactive')).toHaveTextContent('progress and claims are unavailable');
   expect(screen.queryByTestId('claim-panel-official-campaign')).not.toBeInTheDocument();
   expect(screen.queryByTestId('countdown-campaign-official-campaign')).not.toBeInTheDocument();
 
@@ -321,7 +330,7 @@ test('the campaign countdown disappears after its end time and details show conf
   expect(screen.getByTestId('distribution-details-active')).toHaveTextContent('within 30 days');
   expect(screen.queryByTestId('countdown-campaign-active')).not.toBeInTheDocument();
   expect(screen.getByTestId('button-back-campaign-active')).toHaveAttribute('href', '/panel/user');
-  expect(screen.getByTestId('status-task-active-task-1')).toHaveTextContent('Completed');
+  expect(screen.getByTestId('status-task-active-task-1')).toHaveTextContent('Verified complete');
   expect(screen.getByTestId('task-reward-summary-active')).toHaveTextContent('12 ALC');
   expect(screen.getByTestId('claim-panel-active')).toBeVisible();
   expect(screen.getByTestId('claim-eligible-reward-active')).toHaveTextContent('12 ALC');
@@ -331,9 +340,40 @@ test('the campaign countdown disappears after its end time and details show conf
   expect(screen.getByTestId('link-project-social-project-1-0')).toHaveAttribute('href', 'https://t.me/example');
 });
 
-test('task link clicks persist through the completion mutation and keep project links visible', async () => {
+test('task link clicks are recorded without completing the task or awarding a reward', async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2030-01-15T00:00:00.000Z'));
+  mocks.progress.mockReturnValue({
+    data: {
+      campaignId: 'active',
+      tasks: [{ taskId: 'active-task-1', completedAt: null, actionOpenedAt: '2030-01-15T00:00:00.000Z' }],
+      completedCount: 0,
+      earnedReward: '0',
+      tokenSymbol: 'ALC',
+    },
+    isLoading: false,
+    isError: false,
+    refetch: mocks.refetch,
+  });
+  const claimResult = mocks.claimStatus();
+  mocks.claimStatus.mockReturnValue({
+    ...claimResult,
+    data: {
+      ...claimResult.data,
+      tasks: [{
+        taskId: 'active-task-1',
+        taskName: 'Follow project',
+        rewardAmount: '12',
+        completedAt: null,
+        actionOpenedAt: '2030-01-15T00:00:00.000Z',
+        status: 'unverified',
+      }],
+      completedCount: 0,
+      completedReward: '0',
+      eligibleCount: 0,
+      eligibleReward: '0',
+    },
+  });
   render(<CampaignDashboard campaignId="active" />);
   await act(async () => {
     fireEvent.click(screen.getByTestId('link-task-reference-active-0'));
@@ -344,7 +384,11 @@ test('task link clicks persist through the completion mutation and keep project 
     { campaignId: 'active', taskId: 'active-task-1' },
     expect.objectContaining({ onSuccess: expect.any(Function), onError: expect.any(Function) }),
   );
-  expect(screen.getByTestId('status-task-action-success')).toHaveTextContent('Task action recorded');
+  expect(screen.getByTestId('status-task-action-success')).toHaveTextContent('This click does not complete the task or earn a reward');
+  expect(screen.getByTestId('task-reward-summary-active')).toHaveTextContent('0 ALC');
+  expect(screen.getByTestId('claim-eligible-reward-active')).toHaveTextContent('0 ALC');
+  expect(screen.getByTestId('claim-unverified-tasks-active')).toHaveTextContent('Actions opened, not verified');
+  expect(screen.getByTestId('link-project-social-project-1-0')).toBeVisible();
   expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['/api/project-desk/campaigns/active/task-progress', 'test-user'] });
   expect(screen.getByTestId('link-task-reference-active-0')).toHaveAttribute('href', 'https://example.test/social');
   expect(screen.getByTestId('link-project-social-project-1-0')).toBeVisible();
@@ -413,7 +457,7 @@ test('an upcoming campaign countdown targets its end date before and after it op
   expect(screen.getByTestId('countdown-campaign-upcoming')).toHaveAttribute('aria-label', expect.stringContaining('Ends in'));
 
   act(() => { vi.advanceTimersByTime(2000); });
-  fireEvent.click(screen.getByTestId('tab-campaign-active'));
+  fireEvent.click(screen.getByTestId('tab-campaign-running'));
   expect(screen.getByTestId('countdown-campaign-upcoming')).toHaveAttribute('aria-label', expect.stringContaining('Ends in'));
 });
 

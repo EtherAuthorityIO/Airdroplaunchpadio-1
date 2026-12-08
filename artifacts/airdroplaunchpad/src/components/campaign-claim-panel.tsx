@@ -6,6 +6,7 @@ import { safeErrorDetails } from "@/lib/error-feedback";
 
 const statusLabel = (status: string) => ({
   incomplete: "Not completed",
+  unverified: "Not verified",
   available: "Eligible",
   processing: "Processing",
   claimed: "Claim verified",
@@ -60,8 +61,10 @@ export default function CampaignClaimPanel({ campaignId }: { campaignId: string 
   }
 
   const result = claimStatus.data;
-  const completedTasks = result.tasks.filter((task) => task.status !== "incomplete");
+  const completedTasks = result.tasks.filter((task) => task.status !== "incomplete" && task.status !== "unverified");
+  const unverifiedTasks = result.tasks.filter((task) => task.status === "unverified");
   const hasWallet = Boolean(result.walletAddress);
+  const claimContractMissing = !result.contractConfigured;
 
   return <section className="overflow-hidden rounded-xl border border-card-border bg-card" data-testid={`claim-panel-${campaignId}`}>
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border/80 bg-primary/[.025] p-4 sm:p-5">
@@ -110,6 +113,12 @@ export default function CampaignClaimPanel({ campaignId }: { campaignId: string 
         <p className="max-w-xl text-[10px] leading-4 text-muted-foreground" data-testid={`claim-gas-payer-${campaignId}`}>{result.gasFeeDisplay}</p>
       </div>
 
+      {unverifiedTasks.length > 0 && <div className="rounded-lg border border-amber-300/70 bg-amber-50/70 p-3 text-amber-950" data-testid={`claim-unverified-tasks-${campaignId}`}>
+        <p className="text-xs font-semibold">Actions opened, not verified</p>
+        <p className="mt-1 text-[10px] leading-4">Opening a task link is not proof of completion. These actions do not earn rewards or count toward claims.</p>
+        <ul className="mt-2 list-inside list-disc space-y-1 text-[11px]">{unverifiedTasks.map((task) => <li key={task.taskId}>{task.taskName}</li>)}</ul>
+      </div>}
+
       {completedTasks.length > 0 && <div>
         <p className="mb-2 text-xs font-semibold">Completed reward breakdown</p>
         <div className="divide-y divide-border/70 rounded-lg border border-border/80">
@@ -146,13 +155,15 @@ export default function CampaignClaimPanel({ campaignId }: { campaignId: string 
       <div role="status" className="flex items-start gap-2.5 rounded-lg border border-amber-300/70 bg-amber-50/70 p-3 text-amber-950" data-testid={`claim-blocked-${campaignId}`}>
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
         <div className="min-w-0">
-          <p className="text-xs font-semibold">Claim transaction unavailable</p>
-          <p className="mt-1 text-xs leading-5">{result.blockReason}</p>
+          <p className="text-xs font-semibold">{claimContractMissing ? "Claim starts soon" : "Claim transaction unavailable"}</p>
+          <p className="mt-1 text-xs leading-5">{claimContractMissing
+            ? "Your task and reward eligibility can be tracked here. Token claiming will become available once the official claim contract is activated."
+            : result.blockReason}</p>
           <p className="mt-1 text-[10px] leading-4 text-amber-900">This status check does not consume a claim attempt. No transaction was sent, and no reward is reported as transferred.</p>
         </div>
       </div>
       <button type="button" disabled aria-disabled="true" title={result.blockReason} className="inline-flex min-h-10 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground opacity-50" data-testid={`button-claim-disabled-${campaignId}`}>
-        <Gift className="h-3.5 w-3.5" />Claim unavailable
+        <Gift className="h-3.5 w-3.5" />{claimContractMissing ? "Claim starts soon" : "Claim unavailable"}
       </button>
     </div>
   </section>;

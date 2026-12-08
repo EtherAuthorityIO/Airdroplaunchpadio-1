@@ -135,7 +135,12 @@ router.get("/admin/overview", async (req, res): Promise<void> => {
     db.select({ total: count() }).from(projectCampaigns).where(eq(projectCampaigns.status, "review_pending")),
     db.select({ total: count() }).from(campaignClaimAttempts),
     db.select({ total: count() }).from(campaignClaimAttempts).where(eq(campaignClaimAttempts.status, "verified")),
-    db.select({ total: count() }).from(campaignReferralRewards).where(eq(campaignReferralRewards.status, "accrued")),
+    db.select({ total: count() }).from(campaignReferralRewards)
+      .innerJoin(campaignTaskCompletions, eq(campaignTaskCompletions.id, campaignReferralRewards.sourceCompletionId))
+      .where(and(
+        eq(campaignReferralRewards.status, "accrued"),
+        eq(campaignTaskCompletions.verificationStatus, "verified"),
+      )),
     db.select({ total: count() }).from(supportThreads).where(eq(supportThreads.status, "open")),
     db.select().from(projectCampaigns).where(eq(projectCampaigns.status, "approved")),
     db.select({ campaignId: campaignFundingMonitor.campaignId, completedAt: campaignFundingMonitor.completedAt }).from(campaignFundingMonitor),
@@ -184,7 +189,9 @@ router.get("/admin/reports/campaigns", async (req, res): Promise<void> => {
       campaignId: campaignTaskCompletions.campaignId,
       participants: sql<number>`count(distinct ${campaignTaskCompletions.userClerkId})`,
       taskCompletions: count(),
-    }).from(campaignTaskCompletions).groupBy(campaignTaskCompletions.campaignId),
+    }).from(campaignTaskCompletions)
+      .where(eq(campaignTaskCompletions.verificationStatus, "verified"))
+      .groupBy(campaignTaskCompletions.campaignId),
     db.select({
       campaignId: campaignClaimAttempts.campaignId,
       claimAttempts: count(),
@@ -194,7 +201,9 @@ router.get("/admin/reports/campaigns", async (req, res): Promise<void> => {
       campaignId: campaignReferralRewards.campaignId,
       status: campaignReferralRewards.status,
       rewardAmount: campaignReferralRewards.rewardAmount,
-    }).from(campaignReferralRewards),
+    }).from(campaignReferralRewards)
+      .innerJoin(campaignTaskCompletions, eq(campaignTaskCompletions.id, campaignReferralRewards.sourceCompletionId))
+      .where(eq(campaignTaskCompletions.verificationStatus, "verified")),
     db.select().from(campaignFundingMonitor),
   ]);
   const completionsById = new Map(completionRows.map((row) => [row.campaignId, row]));

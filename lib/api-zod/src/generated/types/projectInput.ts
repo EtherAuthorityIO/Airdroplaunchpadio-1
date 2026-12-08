@@ -5,6 +5,7 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { ProjectDocument } from './projectDocument';
 import type { ProjectSocialLink } from './projectSocialLink';
 
 export interface ProjectInput {
@@ -43,6 +44,8 @@ export interface ProjectInput {
      * @items.maxLength 512
      */
   projectImages?: string[];
+  /** @maxItems 5 */
+  projectDocuments?: ProjectDocument[];
   /**
      * @minLength 1
      * @maxLength 120
@@ -58,11 +61,12 @@ export interface ProjectInput {
      * @maxLength 10000
      */
   tokenDetails: string;
+  tokenDeployed?: boolean;
   /**
-     * @minLength 1
      * @maxLength 256
+     * @nullable
      */
-  tokenContractAddress: string;
+  tokenContractAddress?: string | null;
   /**
      * @minLength 1
      * @maxLength 100

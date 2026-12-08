@@ -93,22 +93,24 @@ test("task progress excludes completions from another user or campaign", () => {
     { ...taskInput, id: firstTaskId },
     { ...taskInput, id: secondTaskId, name: "Watch video", rewardAmount: "7.5" },
   ];
-  const completion = (userClerkId: string, campaignId: string, taskId: string): CampaignTaskCompletion => ({
+  const completion = (userClerkId: string, campaignId: string, taskId: string, verificationStatus: "verified" | "unverified" = "verified"): CampaignTaskCompletion => ({
     id: randomUUID(),
     userClerkId,
     campaignId,
     taskId,
+    verificationStatus,
     completedAt: new Date("2030-01-01T00:00:00.000Z"),
   });
   const result = buildUserTaskProgress("campaign-a", "user-a", tasks, [
     completion("user-a", "campaign-a", firstTaskId),
-    completion("user-b", "campaign-a", secondTaskId),
+    completion("user-a", "campaign-a", secondTaskId, "unverified"),
+    completion("user-b", "campaign-a", secondTaskId, "verified"),
     completion("user-a", "campaign-b", secondTaskId),
   ]);
   assert.deepEqual(result, {
     tasks: [
-      { taskId: firstTaskId, completedAt: new Date("2030-01-01T00:00:00.000Z") },
-      { taskId: secondTaskId, completedAt: null },
+      { taskId: firstTaskId, completedAt: new Date("2030-01-01T00:00:00.000Z"), actionOpenedAt: null },
+      { taskId: secondTaskId, completedAt: null, actionOpenedAt: new Date("2030-01-01T00:00:00.000Z") },
     ],
     completedCount: 1,
     earnedReward: "0.125",

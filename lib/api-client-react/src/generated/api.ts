@@ -9980,8 +9980,8 @@ export const getCompleteCampaignTaskUrl = (campaignId: string,
 }
 
 /**
- * Records the click event only. It does not verify that the user followed, subscribed, or posted on an external platform.
- * @summary Record the signed-in user's click on a task action
+ * Records an unverified action event only. It does not complete the task, award rewards, or verify any external follow, subscription, or post.
+ * @summary Record that the signed-in user opened a task action
  */
 export const completeCampaignTask = async (campaignId: string,
     taskId: string, options?: Parameters<typeof customFetch>[1]): Promise<CampaignTaskCompletionResponse> => {
@@ -10034,7 +10034,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CompleteCampaignTaskMutationVariables = {campaignId: string;taskId: string}
 
     /**
- * @summary Record the signed-in user's click on a task action
+ * @summary Record that the signed-in user opened a task action
  */
 export const useCompleteCampaignTask = <TError = ErrorType<ApiError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeCampaignTask>>, TError,CompleteCampaignTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -13560,6 +13560,115 @@ export function useGetProjectGalleryImage<TData = Awaited<ReturnType<typeof getP
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetProjectGalleryImageQueryOptions(projectId,index,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetProjectDocumentUrl = (projectId: string,
+    index: number,) => {
+
+
+
+
+  return `/api/projects/${projectId}/documents/${index}`
+}
+
+/**
+ * @summary Serve a published project PDF document
+ */
+export const getProjectDocument = async (projectId: string,
+    index: number, options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+
+  return customFetch<unknown>(getGetProjectDocumentUrl(projectId,index),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProjectDocumentQueryKey = (projectId: string,
+    index: number,) => {
+    return [
+    `/api/projects/${projectId}/documents/${index}`
+    ] as const;
+    }
+
+
+export const getGetProjectDocumentQueryOptions = <TData = Awaited<ReturnType<typeof getProjectDocument>>, TError = ErrorType<void>>(projectId: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProjectDocumentQueryKey(projectId,index);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProjectDocument>>> = ({ signal }) => getProjectDocument(projectId,index, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined && index !== null && index !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProjectDocument>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProjectDocumentQueryResult = NonNullable<Awaited<ReturnType<typeof getProjectDocument>>>
+export type GetProjectDocumentQueryError = ErrorType<void>
+
+
+export function useGetProjectDocument<TData = Awaited<ReturnType<typeof getProjectDocument>>, TError = ErrorType<void>>(
+ projectId: string,
+    index: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectDocument>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProjectDocument>>,
+          TError,
+          Awaited<ReturnType<typeof getProjectDocument>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProjectDocument<TData = Awaited<ReturnType<typeof getProjectDocument>>, TError = ErrorType<void>>(
+ projectId: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectDocument>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProjectDocument>>,
+          TError,
+          Awaited<ReturnType<typeof getProjectDocument>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProjectDocument<TData = Awaited<ReturnType<typeof getProjectDocument>>, TError = ErrorType<void>>(
+ projectId: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Serve a published project PDF document
+ */
+
+export function useGetProjectDocument<TData = Awaited<ReturnType<typeof getProjectDocument>>, TError = ErrorType<void>>(
+ projectId: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProjectDocumentQueryOptions(projectId,index,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -17,10 +17,11 @@ import { z } from "zod/v4";
 import { appUsers } from "./auth-user";
 
 export const projectOwnerRequestStatuses = ["pending", "approved", "rejected"] as const;
-export const projectStatuses = ["draft", "review_pending", "approved", "rejected"] as const;
+export const projectStatuses = ["draft", "review_pending", "changes_requested", "approved", "rejected"] as const;
 export const projectCampaignStatuses = ["draft", "review_pending", "approved", "rejected"] as const;
 
 export type ProjectSocialLink = { label: string; url: string };
+export type ProjectDocument = { id: string; fileName: string; objectPath: string; size: number };
 export type ProjectPublicSnapshot = {
   name: string;
   description: string;
@@ -29,10 +30,12 @@ export type ProjectPublicSnapshot = {
   logoPath: string | null;
   bannerPath: string | null;
   projectImages: string[];
+  projectDocuments: ProjectDocument[];
   tokenName: string;
   tokenSymbol: string;
   tokenDetails: string;
-  tokenContractAddress: string;
+  tokenDeployed: boolean;
+  tokenContractAddress: string | null;
   network: string;
   smartContractDetails: string;
   website: string;
@@ -75,10 +78,12 @@ export const projects = pgTable("projects", {
   logoPath: text("logo_path"),
   bannerPath: text("banner_path"),
   projectImages: jsonb("project_images").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  projectDocuments: jsonb("project_documents").$type<ProjectDocument[]>().notNull().default(sql`'[]'::jsonb`),
   tokenName: text("token_name").notNull(),
   tokenSymbol: text("token_symbol").notNull(),
   tokenDetails: text("token_details").notNull(),
-  tokenContractAddress: text("token_contract_address").notNull(),
+  tokenDeployed: boolean("token_deployed").notNull().default(false),
+  tokenContractAddress: text("token_contract_address"),
   network: text("network").notNull(),
   smartContractDetails: text("smart_contract_details").notNull(),
   website: text("website").notNull(),
@@ -104,7 +109,7 @@ export const projects = pgTable("projects", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => [
-  check("project_status_valid", sql`${table.status} IN ('draft', 'review_pending', 'approved', 'rejected')`),
+  check("project_status_valid", sql`${table.status} IN ('draft', 'review_pending', 'changes_requested', 'approved', 'rejected')`),
   check("project_versions_valid", sql`${table.version} > 0 AND ${table.approvedVersion} >= 0 AND ${table.approvedVersion} <= ${table.version}`),
   index("projects_owner_updated_idx").on(table.ownerUserId, table.updatedAt),
   index("projects_public_idx").on(table.isEnabled, table.isLocked, table.status),

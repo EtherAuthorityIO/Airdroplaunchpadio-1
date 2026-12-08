@@ -10,4 +10,6 @@ export interface CampaignTaskProgressItem {
   taskId: string;
   /** @nullable */
   completedAt: Date | null;
+  /** @nullable */
+  actionOpenedAt: Date | null;
 }

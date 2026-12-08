@@ -25,14 +25,15 @@ import { safeErrorDetails } from '@/lib/error-feedback';
 import { LiveCountdown } from '@/components/live-countdown';
 import { PublishedProjectsSection } from '@/components/published-projects';
 
-type CampaignStatus = 'active' | 'upcoming' | 'completed' | 'paused';
+type CampaignStatus = 'upcoming' | 'running' | 'inactive' | 'completed';
 type CampaignProject = Pick<PublicProject, 'id' | 'name' | 'logoPath' | 'website' | 'socialLinks'>;
 type CampaignEntry = { project: CampaignProject; campaign: ProjectCampaignPublic; status: CampaignStatus };
-type TabKey = 'active' | 'upcoming' | 'completed';
+type TabKey = CampaignStatus;
 
 const tabs: { id: TabKey; label: string; icon: typeof CheckCircle2; hint: string }[] = [
-  { id: 'active', label: 'Active', icon: CheckCircle2, hint: 'Open now' },
   { id: 'upcoming', label: 'Upcoming', icon: ArrowUpRight, hint: 'On the horizon' },
+  { id: 'running', label: 'Running', icon: CheckCircle2, hint: 'Open now' },
+  { id: 'inactive', label: 'Inactive', icon: Clock3, hint: 'Not accepting participation' },
   { id: 'completed', label: 'Completed', icon: ArrowDownRight, hint: 'Window closed' },
 ];
 
@@ -53,13 +54,12 @@ function socialIcon(label: string): IconType | null {
 }
 
 function classify(campaign: ProjectCampaignPublic, now: number): CampaignStatus {
-  if (campaign.status === 'completed') return 'completed';
-  if (campaign.status === 'upcoming') return 'upcoming';
   const start = new Date(campaign.startsAt).getTime();
   const end = new Date(campaign.endsAt).getTime();
-  if (now >= end) return 'completed';
-  if (now >= start) return 'active';
-  return 'upcoming';
+  if (campaign.discoveryStatus === 'complete' || campaign.status === 'completed' || now >= end) return 'completed';
+  if (now < start) return 'upcoming';
+  if (campaign.discoveryStatus === 'inactive' || campaign.fundingExhausted) return 'inactive';
+  return 'running';
 }
 
 function officialEntry(data: OfficialCampaignPublicResponse, now: number): CampaignEntry | null {
@@ -71,7 +71,7 @@ function officialEntry(data: OfficialCampaignPublicResponse, now: number): Campa
     website: data.website ?? '',
     socialLinks: data.socialLinks,
   };
-  const status: CampaignStatus = data.status === 'completed' ? 'completed' : !data.isEnabled ? 'paused' : data.status === 'active' ? 'active' : data.status === 'upcoming' ? 'upcoming' : classify(data.campaign, now);
+  const status: CampaignStatus = data.status === 'completed' ? 'completed' : !data.isEnabled || data.status === 'paused' ? 'inactive' : data.status === 'active' ? 'running' : data.status === 'upcoming' ? 'upcoming' : classify(data.campaign, now);
   return { project, campaign: data.campaign, status };
 }
 
@@ -104,8 +104,8 @@ function projectCampaignEntry(
 
 function OfficialCampaignRow({ data, now }: { data: OfficialCampaignPublicResponse; now: number }) {
   const entry = officialEntry(data, now);
-  const status = data.status === 'unconfigured' ? 'setup required' : data.status === 'completed' ? 'completed' : !data.isEnabled ? 'paused' : data.status;
-  const statusStyle = status === 'active' ? 'border border-[#70a992]/35 bg-[#24483f] text-[#b9e2c7]' : status === 'upcoming' ? 'border border-[#c8bd67]/35 bg-[#48452d] text-[#e8dc8d]' : status === 'paused' ? 'border border-[#a7bbb2]/20 bg-[#304345] text-[#d1ddd6]' : status === 'completed' ? 'border border-[#a7bbb2]/20 bg-[#304345] text-[#d1ddd6]' : 'border border-[#d5b36c]/35 bg-[#4b3e2c] text-[#f0d394]';
+  const status = data.status === 'unconfigured' ? 'setup required' : data.status === 'completed' ? 'completed' : !data.isEnabled || data.status === 'paused' ? 'inactive' : data.status === 'active' ? 'running' : data.status;
+  const statusStyle = status === 'running' ? 'border border-[#70a992]/35 bg-[#24483f] text-[#b9e2c7]' : status === 'upcoming' ? 'border border-[#c8bd67]/35 bg-[#48452d] text-[#e8dc8d]' : status === 'inactive' ? 'border border-[#a7bbb2]/20 bg-[#304345] text-[#d1ddd6]' : status === 'completed' ? 'border border-[#a7bbb2]/20 bg-[#304345] text-[#d1ddd6]' : 'border border-[#d5b36c]/35 bg-[#4b3e2c] text-[#f0d394]';
   return <article className="relative overflow-hidden rounded-2xl border border-[#365958] bg-[#17302f] text-[#edf2e9] shadow-[0_16px_38px_-28px_rgba(10,31,31,.8)]" data-testid="row-official-campaign">
     <div className="absolute inset-y-0 left-0 w-1 bg-[#ced14e]" />
     <div className="grid gap-4 p-4 pl-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-5 sm:pl-6">
@@ -114,7 +114,7 @@ function OfficialCampaignRow({ data, now }: { data: OfficialCampaignPublicRespon
         <div className="mt-3 flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#d6e2c9]/70 bg-[#e9eedc]"><BrandMark className="h-9 w-9" /></span><div className="min-w-0"><p className="font-mono text-[9px] uppercase tracking-[.14em] text-[#a8bdb1]">Permanent launch campaign</p><h3 className="font-display text-xl font-bold leading-tight text-[#f2f4e9] sm:text-2xl">{data.name}<span className="ml-2 font-mono text-sm text-[#d6dc70]">/{data.tokenSymbol}</span></h3></div></div>
         {entry ? <>
           <p className="mt-3 max-w-3xl text-xs leading-5 text-[#c4d1c8]">{entry.campaign.description}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-[#b2c4b8]"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-[#d6dc70]" />{dateTime(entry.campaign.startsAt).split(',')[0]} – {dateTime(entry.campaign.endsAt).split(',')[0]}</span><span className="font-mono">{entry.campaign.network}</span>{entry.status !== 'completed' && entry.status !== 'paused' && <LiveCountdown endsAt={entry.campaign.endsAt} compact testId={`countdown-campaign-${entry.campaign.id}`} />}</div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-[#b2c4b8]"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-[#d6dc70]" />{dateTime(entry.campaign.startsAt).split(',')[0]} – {dateTime(entry.campaign.endsAt).split(',')[0]}</span><span className="font-mono">{entry.campaign.network}</span>{entry.status !== 'completed' && entry.status !== 'inactive' && <LiveCountdown endsAt={entry.campaign.endsAt} compact testId={`countdown-campaign-${entry.campaign.id}`} />}</div>
         </> : <p className="mt-3 max-w-3xl rounded-lg border border-[#9c8543]/45 bg-[#403b2b] px-3 py-2.5 text-xs leading-5 text-[#eadba7]" data-testid="text-official-setup-required"><strong>Admin setup required.</strong> Campaign dates, network, tasks, and rewards will appear here after configuration.</p>}
         {data.announcements.length > 0 && <section className="mt-4 border-t border-[#49615a] pt-3" aria-label="Official campaign announcements" data-testid="official-announcements">
           <div className="mb-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[.13em] text-[#c2cf9a]"><Megaphone className="h-3.5 w-3.5" />Announcements</div>
@@ -137,7 +137,7 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
   const queryClient = useQueryClient();
   const progressQueryKey = [...getGetCampaignTaskProgressQueryKey(campaign.id), user?.id ?? 'signed-out'];
   const progress = useGetCampaignTaskProgress(campaign.id, {
-    query: { enabled: isPage && Boolean(user?.id) && !campaign.fundingExhausted && status !== 'paused', queryKey: progressQueryKey },
+    query: { enabled: isPage && Boolean(user?.id) && !campaign.fundingExhausted && status !== 'inactive', queryKey: progressQueryKey },
   });
   const completeTask = useCompleteCampaignTask();
   const [taskFeedback, setTaskFeedback] = useState<{ kind: 'success' | 'error'; text: string; taskId?: string } | null>(null);
@@ -154,9 +154,11 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
         setTaskFeedback({
           kind: 'success',
           taskId,
-          text: result.newlyCompleted
-            ? 'Task action recorded. This records the click only; it does not verify an external follow or subscription.'
-            : 'This task was already recorded. Repeated clicks do not add duplicate rewards.',
+          text: result.newlyRecorded
+            ? 'Task action recorded. This click does not complete the task or earn a reward; verification is required.'
+            : result.verificationStatus === 'verified'
+              ? 'This task already has verified completion.'
+              : 'This task action was already recorded. Repeated clicks do not create duplicate records or rewards.',
         });
       },
       onError: (error) => setTaskFeedback({
@@ -228,8 +230,8 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
             <div className="rounded-xl border border-border/80 bg-background/70 px-3 py-2.5">
               {status === 'completed'
                 ? <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground"><CheckCircle2 className="h-4 w-4" />Campaign ended</span>
-                 : status === 'paused'
-                  ? <span className="text-xs font-semibold text-muted-foreground" data-testid="status-official-campaign-paused">Official campaign paused</span>
+                 : status === 'inactive'
+                  ? <span className="text-xs font-semibold text-muted-foreground" data-testid="status-official-campaign-inactive">Official campaign is inactive</span>
                    : <LiveCountdown endsAt={campaign.endsAt} testId={`countdown-campaign-${campaign.id}`} />}
             </div>
           </div>
@@ -243,10 +245,10 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
               <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Campaign configuration</p><h3 id={`tasks-title-${campaign.id}`} className="font-display mt-1 text-lg font-bold">Tasks & rewards</h3></div>
               <span className="font-mono text-[10px] text-muted-foreground">{campaign.tasks.length} configured</span>
             </div>
-            {status === 'paused' && <p role="status" className="mb-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-xs leading-5 text-muted-foreground" data-testid="notice-official-campaign-paused">Admin has paused this campaign. You can review its configured tasks, but progress and claims are unavailable while it is paused.</p>}
+            {status === 'inactive' && <p role="status" className="mb-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-xs leading-5 text-muted-foreground" data-testid="notice-official-campaign-inactive">This campaign is inactive. You can review its configured tasks, but progress and claims are unavailable while it is inactive.</p>}
             {campaign.fundingExhausted && <p role="status" className="mb-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-xs leading-5 text-muted-foreground" data-testid={`notice-campaign-completed-${campaign.id}`}>Campaign funding is exhausted. New task progress and claims are unavailable.</p>}
             {isPage && progress.data && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/15 bg-primary/[.035] px-4 py-3" data-testid={`task-reward-summary-${campaign.id}`}>
-              <div><p className="text-xs font-semibold">Your completed task rewards</p><p className="mt-1 font-mono text-lg font-bold text-primary">{progress.data.earnedReward} {progress.data.tokenSymbol}</p><p className="mt-1 text-[10px] text-muted-foreground">{totalConfiguredRewards} {campaign.tokenSymbol} total task rewards configured</p><p className="mt-1 text-[10px] text-muted-foreground">Task progress is saved by the server. Claim success requires blockchain verification.</p></div>
+              <div><p className="text-xs font-semibold">Your verified task rewards</p><p className="mt-1 font-mono text-lg font-bold text-primary">{progress.data.earnedReward} {progress.data.tokenSymbol}</p><p className="mt-1 text-[10px] text-muted-foreground">{totalConfiguredRewards} {campaign.tokenSymbol} total task rewards configured</p><p className="mt-1 text-[10px] text-muted-foreground">Opening a task link does not count as completion. Rewards require verified task evidence.</p></div>
               <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground">{progress.data.completedCount} / {campaign.tasks.length} complete</span>
             </div>}
             {isPage && progress.isLoading && <p role="status" className="mb-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground" data-testid="status-task-progress-loading">Loading your saved task progress…</p>}
@@ -267,8 +269,9 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
               campaignId={campaign.id}
               tokenSymbol={campaign.tokenSymbol}
               completedAt={progress.data?.tasks.find((item) => item.taskId === task.id)?.completedAt ?? null}
+              actionOpenedAt={progress.data?.tasks.find((item) => item.taskId === task.id)?.actionOpenedAt ?? null}
               showStatus={isPage && Boolean(progress.data)}
-              canRecord={isPage && Boolean(user?.id) && status === 'active'}
+              canRecord={isPage && Boolean(user?.id) && status === 'running'}
               pending={completeTask.isPending}
               onRecord={recordTaskAction}
             />)}</div> : <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">No tasks are configured for this campaign.</p>}
@@ -282,7 +285,7 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
             </div>}
             {isPage && completeTask.isPending && <p role="status" className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground" data-testid="status-task-action-saving"><LoaderCircle className="h-3.5 w-3.5 animate-spin" />Saving task progress…</p>}
           </section>
-          {isPage && !campaign.fundingExhausted && status !== 'paused' && <CampaignClaimPanel campaignId={campaign.id} />}
+          {isPage && !campaign.fundingExhausted && status !== 'inactive' && <CampaignClaimPanel campaignId={campaign.id} />}
           <section aria-labelledby={`project-links-title-${campaign.id}`} className="rounded-xl border border-border/80 bg-background/50 p-4" data-testid={`project-links-${campaign.id}`}>
             <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Official channels</p><h3 id={`project-links-title-${campaign.id}`} className="font-display mt-1 text-base font-bold">Project links</h3></div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -324,6 +327,7 @@ function TaskCard({
   campaignId,
   tokenSymbol,
   completedAt,
+  actionOpenedAt,
   showStatus,
   canRecord,
   pending,
@@ -334,6 +338,7 @@ function TaskCard({
   campaignId: string;
   tokenSymbol: string;
   completedAt: string | null;
+  actionOpenedAt: string | null;
   showStatus: boolean;
   canRecord: boolean;
   pending: boolean;
@@ -346,7 +351,7 @@ function TaskCard({
         <div><h4 className="text-sm font-semibold">{task.name}</h4><p className="mt-0.5 font-mono text-[9px] uppercase tracking-wide text-muted-foreground">{task.type.replaceAll('_', ' ')} · {task.required ? 'Required' : 'Optional'}</p></div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="shrink-0 rounded-md bg-[#e5f2ec] px-2 py-1 font-mono text-[10px] font-semibold text-[#176b64]">{task.rewardAmount} {tokenSymbol}</span>
-          {showStatus && <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${completedAt ? 'bg-[#e5f2ec] text-[#176b64]' : 'bg-muted text-muted-foreground'}`} data-testid={`status-task-${task.id}`}>{completedAt ? 'Completed' : 'Not completed'}</span>}
+          {showStatus && <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${completedAt ? 'bg-[#e5f2ec] text-[#176b64]' : 'bg-muted text-muted-foreground'}`} data-testid={`status-task-${task.id}`}>{completedAt ? 'Verified complete' : actionOpenedAt ? 'Action opened · not verified' : 'Not completed'}</span>}
         </div>
       </div>
       <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-muted-foreground">{task.instructions}</p>
@@ -354,6 +359,7 @@ function TaskCard({
         ? <a href={task.url} target="_blank" rel="noreferrer" onClick={() => { if (canRecord) onRecord(task.id); }} data-testid={`link-task-reference-${campaignId}-${index}`} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline-offset-4 hover:underline">Open task link <ExternalLink className="h-3 w-3" /></a>
         : canRecord && <button type="button" onClick={() => onRecord(task.id)} disabled={pending} data-testid={`button-complete-task-${task.id}`} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50">{pending ? 'Saving…' : 'Record task action'}<CheckCircle2 className="h-3.5 w-3.5" /></button>}
       {completedAt && <p className="mt-1 text-[10px] text-muted-foreground" data-testid={`text-task-completed-at-${task.id}`}>Recorded {dateTime(completedAt)}</p>}
+      {actionOpenedAt && !completedAt && <p className="mt-1 text-[10px] text-muted-foreground" data-testid={`text-task-action-opened-${task.id}`}>Action opened {dateTime(actionOpenedAt)}. This is not completion evidence.</p>}
     </div>
   </article>;
 }
@@ -371,12 +377,12 @@ function InfoBlock({ title, icon: Icon, text, testId }: { title: string; icon: t
 function CampaignCard({ entry, now }: { entry: CampaignEntry; now: number }) {
   const { campaign, project, status } = entry;
   return <article className="group relative overflow-hidden rounded-2xl border border-card-border bg-card transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_16px_34px_-24px_rgba(23,107,100,.35)]" data-testid={`card-campaign-${campaign.id}`}>
-    <div className={`absolute inset-y-0 left-0 w-[3px] ${status === 'active' ? 'bg-[#176b64]' : status === 'upcoming' ? 'bg-[#d3a83c]' : 'bg-[#a9bbb6]'}`} />
+    <div className={`absolute inset-y-0 left-0 w-[3px] ${status === 'running' ? 'bg-[#176b64]' : status === 'upcoming' ? 'bg-[#d3a83c]' : 'bg-[#a9bbb6]'}`} />
     <div className="p-4 pl-5 sm:p-5 sm:pl-6">
-      <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><ProjectMark project={project} /><div className="min-w-0"><p className="truncate font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">{project.name}</p><span className="mt-1 inline-flex rounded-full bg-secondary px-2 py-0.5 font-mono text-[9px] font-semibold text-secondary-foreground">{campaign.network}</span></div></div><span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-wide ${status === 'active' ? 'bg-[#e4f2ec] text-[#176b64]' : status === 'upcoming' ? 'bg-[#fbf1d8] text-[#805d08]' : 'bg-muted text-muted-foreground'}`}>{status}</span></div>
+       <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><ProjectMark project={project} /><div className="min-w-0"><p className="truncate font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">{project.name}</p><span className="mt-1 inline-flex rounded-full bg-secondary px-2 py-0.5 font-mono text-[9px] font-semibold text-secondary-foreground">{campaign.network}</span></div></div><span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-wide ${status === 'running' ? 'bg-[#e4f2ec] text-[#176b64]' : status === 'upcoming' ? 'bg-[#fbf1d8] text-[#805d08]' : 'bg-muted text-muted-foreground'}`}>{status}</span></div>
       <h3 className="font-display mt-4 line-clamp-2 text-lg font-bold leading-tight">{campaign.name}</h3>
       <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">{campaign.description}</p>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3"><div className="flex flex-wrap gap-2"><span className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-1 font-mono text-[9px] text-muted-foreground"><CalendarDays className="h-3 w-3" />{dateTime(campaign.startsAt).split(',')[0]}</span><span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-[9px] font-semibold text-primary">{campaign.tokenSymbol}</span></div>{status !== 'completed' ? <LiveCountdown endsAt={campaign.endsAt} compact testId={`countdown-campaign-${campaign.id}`} /> : <span className="font-mono text-[10px] text-muted-foreground">Ended {dateTime(campaign.endsAt).split(',')[0]}</span>}</div>
+       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3"><div className="flex flex-wrap gap-2"><span className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-1 font-mono text-[9px] text-muted-foreground"><CalendarDays className="h-3 w-3" />{dateTime(campaign.startsAt).split(',')[0]}</span><span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-[9px] font-semibold text-primary">{campaign.tokenSymbol}</span></div>{status === 'running' || status === 'upcoming' ? <LiveCountdown endsAt={campaign.endsAt} compact testId={`countdown-campaign-${campaign.id}`} /> : status === 'completed' ? <span className="font-mono text-[10px] text-muted-foreground">Ended {dateTime(campaign.endsAt).split(',')[0]}</span> : <span className="font-mono text-[10px] text-muted-foreground">Not currently accepting participation</span>}</div>
        <Link href={`/panel/user/campaign/${campaign.id}?projectId=${encodeURIComponent(project.id)}`} aria-label={`View details for ${campaign.name}`} data-testid={`button-view-campaign-${campaign.id}`} className="mt-4 flex min-h-10 w-full items-center justify-between rounded-lg border border-border px-3 text-xs font-semibold transition-colors hover:border-primary/40 hover:bg-primary/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>View campaign details</span><ArrowUpRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></Link>
     </div>
   </article>;
@@ -415,7 +421,7 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
   });
   const [, setLocation] = useLocation();
   const [now, setNow] = useState(() => Date.now());
-  const [selectedTab, setSelectedTab] = useState<TabKey>('active');
+  const [selectedTab, setSelectedTab] = useState<TabKey>('running');
   const [search, setSearch] = useState('');
   const [network, setNetwork] = useState('all');
   const goBack = useCallback(() => setLocation('/panel/user'), [setLocation]);
@@ -442,7 +448,7 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
     .sort((a, b) => a.campaign.displayOrder - b.campaign.displayOrder), [projectsQuery.data, now]);
   const official = officialQuery.data ? officialEntry(officialQuery.data, now) : null;
   const networks = useMemo(() => Array.from(new Set(entries.map(({ campaign }) => campaign.network).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [entries]);
-  const counts = useMemo(() => entries.reduce((result, entry) => { if (entry.status !== 'paused') result[entry.status] += 1; return result; }, { active: 0, upcoming: 0, completed: 0 }), [entries]);
+  const counts = useMemo(() => entries.reduce((result, entry) => { result[entry.status] += 1; return result; }, { upcoming: 0, running: 0, inactive: 0, completed: 0 }), [entries]);
   const filtered = useMemo(() => entries.filter(({ campaign, project, status }) => {
     const matchesTab = status === selectedTab;
     const query = search.trim().toLocaleLowerCase();
@@ -489,7 +495,7 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
       projectsQuery.isError ? <div role="alert" className="rounded-2xl border border-destructive/25 bg-card p-6"><div className="flex items-start gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-destructive/10 text-destructive"><AlertTriangle className="h-4 w-4" /></span><div><h3 className="text-sm font-bold">Campaign directory unavailable</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Approved listings could not be loaded. Try again in a moment.</p><button type="button" onClick={() => projectsQuery.refetch()} data-testid="button-retry-campaigns" className="mt-3 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Retry directory</button></div></div></div> :
       entries.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-12 text-center" data-testid="empty-campaign-directory"><span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-secondary text-primary"><Filter className="h-5 w-5" /></span><h3 className="font-display mt-4 text-lg font-bold">No owner campaigns yet</h3><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted-foreground">Approved live owner listings will appear below the official campaign.</p></div> :
       <>
-        <div className="grid grid-cols-3 gap-2 sm:gap-3" role="tablist" aria-label="Campaign status">
+         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" role="tablist" aria-label="Campaign status">
           {tabs.map(({ id, label, icon: Icon, hint }) => <button type="button" role="tab" aria-selected={selectedTab === id} aria-controls="campaign-results" onClick={() => setSelectedTab(id)} key={id} data-testid={`tab-campaign-${id}`} className={`rounded-xl border p-3 text-left transition-colors sm:flex sm:items-center sm:justify-between sm:px-4 ${selectedTab === id ? 'border-primary/35 bg-primary/[.055]' : 'border-border/80 bg-card hover:bg-secondary/40'}`}><span className="flex items-center gap-2"><span className={`grid h-7 w-7 place-items-center rounded-lg ${selectedTab === id ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}><Icon className="h-3.5 w-3.5" /></span><span><span className="block text-xs font-bold">{label}</span><span className="hidden text-[9px] text-muted-foreground sm:block">{hint}</span></span></span><span className="mt-2 block font-mono text-[10px] text-muted-foreground sm:mt-0">{counts[id]} <span className="hidden sm:inline">campaigns</span></span></button>)}
         </div>
         <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-card p-3 sm:flex-row sm:items-center">

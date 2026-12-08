@@ -1,0 +1,2 @@
+ALTER TABLE "campaign_task_completions" ADD COLUMN "verification_status" text DEFAULT 'unverified' NOT NULL;--> statement-breakpoint
+ALTER TABLE "campaign_task_completions" ADD CONSTRAINT "campaign_task_completion_verification_status_valid" CHECK ("campaign_task_completions"."verification_status" IN ('unverified', 'verified'));

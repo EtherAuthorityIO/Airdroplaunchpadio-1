@@ -113,11 +113,13 @@ const participantsExpr = sql<number>`(
   SELECT COUNT(DISTINCT completion.user_clerk_id)
   FROM campaign_task_completions completion
   WHERE completion.campaign_id = ${projectCampaigns.id}
+    AND completion.verification_status = 'verified'
 )`;
 const taskCompletionsExpr = sql<number>`(
   SELECT COUNT(*)
   FROM campaign_task_completions completion
   WHERE completion.campaign_id = ${projectCampaigns.id}
+    AND completion.verification_status = 'verified'
 )`;
 const successfulClaimsExpr = sql<number>`(
   SELECT COUNT(*)
@@ -138,6 +140,7 @@ const visitorsExpr = sql<number>`(
 const recentActivityExpr = sql<number>`(
   SELECT COUNT(*) FROM campaign_task_completions completion
   WHERE completion.campaign_id = ${projectCampaigns.id}
+    AND completion.verification_status = 'verified'
     AND completion.completed_at >= now() - interval '7 days'
 ) + (
   SELECT COUNT(*) FROM campaign_claim_attempts claim
@@ -460,10 +463,14 @@ function publicProjectSummary(
     logoPath: snapshot.logoPath ?? null,
     bannerPath: includeDetails ? snapshot.bannerPath ?? null : null,
     projectImages: includeDetails ? snapshot.projectImages ?? [] : [],
+    projectDocuments: includeDetails
+      ? (snapshot.projectDocuments ?? []).map(({ id, fileName, size }) => ({ id, fileName, size }))
+      : [],
     tokenName: snapshot.tokenName,
     tokenSymbol: snapshot.tokenSymbol,
     tokenDetails: includeDetails ? snapshot.tokenDetails : '',
-    tokenContractAddress: includeDetails ? snapshot.tokenContractAddress : '',
+    tokenDeployed: snapshot.tokenDeployed ?? Boolean(snapshot.tokenContractAddress?.trim()),
+    tokenContractAddress: includeDetails ? snapshot.tokenContractAddress ?? null : null,
     network: snapshot.network,
     smartContractDetails: includeDetails ? snapshot.smartContractDetails : '',
     website: includeDetails ? snapshot.website : '',
@@ -605,9 +612,11 @@ async function getProjectAnalytics(projectId: string) {
       )),
     db.select({ rewardAmount: campaignReferralRewards.rewardAmount })
       .from(campaignReferralRewards)
+      .innerJoin(campaignTaskCompletions, eq(campaignTaskCompletions.id, campaignReferralRewards.sourceCompletionId))
       .where(and(
         inArray(campaignReferralRewards.campaignId, campaignIds),
         eq(campaignReferralRewards.status, "accrued"),
+        eq(campaignTaskCompletions.verificationStatus, "verified"),
       )),
     db.select({ rewardAmount: campaignClaimAttempts.rewardAmount })
       .from(campaignClaimAttempts)
@@ -626,6 +635,7 @@ async function getProjectAnalytics(projectId: string) {
       .innerJoin(projectCampaigns, eq(projectCampaigns.id, campaignTaskCompletions.campaignId))
       .where(and(
         eq(projectCampaigns.projectId, projectId),
+        eq(campaignTaskCompletions.verificationStatus, "verified"),
         gte(campaignTaskCompletions.completedAt, recentSince),
       )),
     db.select({ value: count() })
@@ -952,7 +962,7 @@ async function projectAnalyticsRows() {
       value: sql<number>`COUNT(DISTINCT ${campaignTaskCompletions.userClerkId})`,
     }).from(projectCampaigns)
       .innerJoin(campaignTaskCompletions, eq(campaignTaskCompletions.campaignId, projectCampaigns.id))
-      .where(inArray(projectCampaigns.projectId, ids))
+      .where(and(inArray(projectCampaigns.projectId, ids), eq(campaignTaskCompletions.verificationStatus, "verified")))
       .groupBy(projectCampaigns.projectId),
     db.select({ projectId: projectViews.projectId, value: count() }).from(projectViews)
       .where(inArray(projectViews.projectId, ids)).groupBy(projectViews.projectId),
@@ -963,7 +973,7 @@ async function projectAnalyticsRows() {
       value: count(),
     }).from(projectCampaigns)
       .innerJoin(campaignTaskCompletions, eq(campaignTaskCompletions.campaignId, projectCampaigns.id))
-      .where(inArray(projectCampaigns.projectId, ids))
+      .where(and(inArray(projectCampaigns.projectId, ids), eq(campaignTaskCompletions.verificationStatus, "verified")))
       .groupBy(projectCampaigns.projectId),
     db.select({
       projectId: projectCampaigns.projectId,

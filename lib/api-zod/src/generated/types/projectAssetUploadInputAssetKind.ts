@@ -13,4 +13,5 @@ export const ProjectAssetUploadInputAssetKind = {
   logo: 'logo',
   banner: 'banner',
   gallery: 'gallery',
+  document: 'document',
 } as const;

@@ -268,6 +268,19 @@ test('invalid project social links focus the URL field and show a copyable messa
   fireEvent.change(screen.getByLabelText('Social link 1 label'), { target: { value: 'X' } });
   const socialUrl = screen.getByLabelText('Social link 1 URL');
   fireEvent.change(socialUrl, { target: { value: 'not-a-complete-url' } });
+  fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Meridian Protocol' } });
+  fireEvent.change(screen.getByLabelText('Project description'), { target: { value: 'A project description with enough detail to pass the wizard.' } });
+  fireEvent.click(screen.getByTestId('button-project-step-continue'));
+  fireEvent.click(screen.getByTestId('button-project-step-continue'));
+  fireEvent.change(screen.getByLabelText('Token name'), { target: { value: 'Meridian Token' } });
+  fireEvent.change(screen.getByLabelText('Token symbol'), { target: { value: 'MRD' } });
+  fireEvent.change(screen.getByTestId('select-project-network'), { target: { value: 'Ethereum' } });
+  fireEvent.change(screen.getByLabelText('Token details'), { target: { value: 'Token details for this project.' } });
+  fireEvent.change(screen.getByLabelText('Smart-contract details'), { target: { value: 'Contract details for this project.' } });
+  fireEvent.click(screen.getByTestId('button-project-step-continue'));
+  fireEvent.click(screen.getByTestId('button-project-step-continue'));
+  fireEvent.change(screen.getByLabelText('Official website'), { target: { value: 'https://meridian.example' } });
+  fireEvent.click(screen.getByTestId('button-project-step-continue'));
   fireEvent.submit(screen.getByTestId('form-project-listing'));
 
   expect(socialUrl).toHaveFocus();

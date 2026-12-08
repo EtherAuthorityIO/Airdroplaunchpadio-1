@@ -51,7 +51,8 @@ export async function readPlatformAnalytics(database: typeof db, input: { days?:
         WHERE email_verified_at IS NOT NULL AND created_at >= ${start.toISOString()}::timestamptz AND created_at < ${endExclusive.toISOString()}::timestamptz
         UNION ALL
         SELECT completed_at AT TIME ZONE 'UTC', 'task', user_clerk_id, false FROM campaign_task_completions
-        WHERE completed_at >= ${start.toISOString()}::timestamptz AND completed_at < ${endExclusive.toISOString()}::timestamptz
+        WHERE verification_status = 'verified'
+          AND completed_at >= ${start.toISOString()}::timestamptz AND completed_at < ${endExclusive.toISOString()}::timestamptz
         UNION ALL
         SELECT created_at AT TIME ZONE 'UTC', 'claim', clerk_user_id, false FROM campaign_claim_attempts
         WHERE created_at >= ${start.toISOString()}::timestamptz AND created_at < ${endExclusive.toISOString()}::timestamptz
@@ -73,7 +74,7 @@ export async function readPlatformAnalytics(database: typeof db, input: { days?:
     const totals = await tx.execute(sql`SELECT
       (SELECT count(*) FROM analytics_visitors) AS visitors,
       (SELECT count(*) FROM app_users WHERE email_verified_at IS NOT NULL) AS "registeredUsers",
-      (SELECT count(*) FROM campaign_task_completions) AS "taskCompletions",
+      (SELECT count(*) FROM campaign_task_completions WHERE verification_status = 'verified') AS "taskCompletions",
       (SELECT count(*) FROM campaign_claim_attempts) AS "claimActivities",
       (SELECT count(*) FROM campaign_claim_attempts WHERE status = 'verified' AND verified_at IS NOT NULL AND transaction_hash IS NOT NULL) AS "verifiedClaims"`);
     const pauses = await tx.execute(sql`SELECT started_at, ended_at FROM analytics_tracking_pauses ORDER BY started_at`);

@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { getAuth } from "@clerk/express";
 import {
   GetProjectAssetParams,
+  GetProjectDocumentParams,
   GetProjectGalleryImageParams,
   ListPublicProjectsResponse,
 } from "@workspace/api-zod";
@@ -104,6 +105,8 @@ router.get("/projects", async (_req, res): Promise<void> => {
         companyName: projectSnapshot.companyName ?? null,
         category: projectSnapshot.category ?? null,
         projectImages: projectSnapshot.projectImages ?? [],
+        projectDocuments: (projectSnapshot.projectDocuments ?? []).map(({ id, fileName, size }) => ({ id, fileName, size })),
+        tokenDeployed: projectSnapshot.tokenDeployed ?? Boolean(projectSnapshot.tokenContractAddress?.trim()),
         documentationUrl: projectSnapshot.documentationUrl ?? null,
         isFeatured: project.isFeatured,
         isVerified: project.isVerified,
@@ -176,6 +179,29 @@ router.get("/projects/:projectId/gallery/:index", async (req, res): Promise<void
     }
   }
   if (!objectPath) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");
+  const signedUrl = await createProjectAssetReadUrl(objectPath, project.id);
+  res.setHeader("Cache-Control", isPublic ? "public, max-age=300" : "private, no-store");
+  res.redirect(302, signedUrl);
+});
+
+router.get("/projects/:projectId/documents/:index", async (req, res): Promise<void> => {
+  const params = GetProjectDocumentParams.safeParse(req.params);
+  if (!params.success) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project PDF not found.");
+  const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
+  if (!project) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project PDF not found.");
+  const publishedDocuments = project.publishedSnapshot?.projectDocuments ?? [];
+  let objectPath: string | null = null;
+  let isPublic = false;
+  if (isPublicProject(project) && publishedDocuments[params.data.index]) {
+    objectPath = publishedDocuments[params.data.index].objectPath;
+    isPublic = true;
+  } else if (getAuth(req).userId) {
+    const account = await requireAccount(req);
+    if (account.clerkUserId === project.ownerUserId || account.role === "admin" || account.role === "super_admin") {
+      objectPath = project.projectDocuments[params.data.index]?.objectPath ?? null;
+    }
+  }
+  if (!objectPath) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project PDF not found.");
   const signedUrl = await createProjectAssetReadUrl(objectPath, project.id);
   res.setHeader("Cache-Control", isPublic ? "public, max-age=300" : "private, no-store");
   res.redirect(302, signedUrl);

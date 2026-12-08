@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Router } from 'wouter';
 import { PublicProjectPage } from '../src/components/discovery';
@@ -22,20 +22,9 @@ beforeEach(() => {
   mocks.detail.mockReturnValue({ data: undefined, isLoading: true, isError: false, refetch: vi.fn() });
 });
 
-test('project detail API stays disabled until the user requests campaign details', () => {
+test('project details load automatically when the dedicated route opens', () => {
   render(<Router><PublicProjectPage /></Router>);
-  expect(screen.getByRole('heading', { name: 'Project and campaign details' })).toBeInTheDocument();
-  expect(screen.getByTestId('button-load-project-details')).toBeInTheDocument();
-  expect(mocks.detail).toHaveBeenCalledWith('project-123', expect.objectContaining({ query: expect.objectContaining({ enabled: false }) }));
-  expect(screen.queryByTestId('status-project-detail-loading')).not.toBeInTheDocument();
-
-  fireEvent.click(screen.getByTestId('button-load-project-details'));
-  expect(mocks.detail).toHaveBeenLastCalledWith('project-123', expect.objectContaining({ query: expect.objectContaining({ enabled: true }) }));
+  expect(mocks.detail).toHaveBeenCalledWith('project-123', expect.objectContaining({ query: expect.objectContaining({ enabled: true }) }));
   expect(screen.getByTestId('status-project-detail-loading')).toBeInTheDocument();
-
-  fireEvent.click(screen.getByTestId('button-collapse-project-details'));
-  expect(screen.getByTestId('button-load-project-details')).toBeInTheDocument();
-  expect(mocks.detail).toHaveBeenLastCalledWith('project-123', expect.objectContaining({ query: expect.objectContaining({ enabled: false }) }));
-  fireEvent.click(screen.getByTestId('button-load-project-details'));
-  expect(mocks.detail).toHaveBeenLastCalledWith('project-123', expect.objectContaining({ query: expect.objectContaining({ enabled: true }) }));
+  expect(screen.getByTestId('link-project-back')).toHaveAttribute('href', '/discover');
 });

@@ -11,7 +11,7 @@ import type { ProjectCampaignInput, ProjectCampaignPatch, ProjectCampaignRecord,
 import { isValidTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@/lib/token-amount';
 import FormErrorNotice from '@/components/form-error-notice';
 import { focusFormError } from '@/lib/form-validation';
-import { uploadSignedImage } from '@/lib/upload';
+import { uploadSignedImage, uploadSignedProjectDocument } from '@/lib/upload';
 import { resizeProjectImage } from '@/lib/project-image';
 import { CampaignFundingPanel } from '@/components/campaign-funding-panel';
 import SupportInbox from '@/components/support-inbox';
@@ -40,13 +40,17 @@ function LocalImagePreview({ file, kind }: { file: File | null; kind: 'logo' | '
 type ListingFormProps = {
   initial?: ProjectRecord | null;
   busy?: boolean;
-  onSubmit: (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[] }) => Promise<void> | void;
+  onSubmit: (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[]; documents: File[] }) => Promise<void> | void;
 };
 
 export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingFormProps) {
   const networkCatalog = useGetBlockchainNetworks();
   const discoveryConfig = useGetDiscoveryConfig({ query: { queryKey: getGetDiscoveryConfigQueryKey() } });
+  const formRef = useRef<HTMLFormElement>(null);
+  const [activeStep, setActiveStep] = useState(0);
+  const [reviewSummary, setReviewSummary] = useState({ name: '', company: '', category: '', website: '', network: '', documents: 0 });
   const [selectedNetwork, setSelectedNetwork] = useState(initial?.network ?? '');
+  const [tokenDeployed, setTokenDeployed] = useState(initial?.tokenDeployed ?? Boolean(initial?.tokenContractAddress?.trim()));
   const [socialLinks, setSocialLinks] = useState<ProjectSocialLink[]>(initial?.socialLinks ?? []);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
@@ -54,15 +58,75 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   const [bannerPath, setBannerPath] = useState(initial?.bannerPath ?? '');
   const [galleryPaths, setGalleryPaths] = useState<string[]>(initial?.projectImages ?? []);
   const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
+  const [projectDocuments, setProjectDocuments] = useState<NonNullable<ProjectInput['projectDocuments']>>(initial?.projectDocuments ?? []);
+  const [documentFiles, setDocumentFiles] = useState<File[]>([]);
   const [processingImages, setProcessingImages] = useState(0);
   const [error, setError] = useState('');
+  const steps = ['Project details', 'Branding', 'Token & contract', 'Documents', 'Official links', 'Review & submit'];
+  const prepareReview = () => {
+    const form = formRef.current;
+    if (!form) return;
+    const values = new FormData(form);
+    setReviewSummary({
+      name: String(values.get('name') ?? '').trim(),
+      company: String(values.get('companyName') ?? '').trim(),
+      category: String(values.get('category') ?? '').trim(),
+      website: String(values.get('website') ?? '').trim(),
+      network: String(values.get('network') ?? '').trim(),
+      documents: projectDocuments.length + documentFiles.length,
+    });
+  };
+  const continueStep = () => {
+    const currentSection = formRef.current?.querySelector<HTMLElement>(`[data-project-step="${activeStep}"]`);
+    if (activeStep === 4) {
+      const invalidSocialIndex = socialLinks.findIndex((link) => link.label.trim() && !/^https?:\/\//i.test(link.url));
+      if (invalidSocialIndex >= 0 && formRef.current) {
+        const message = 'Social links need a complete https:// or http:// address.';
+        setError(message);
+        focusFormError(formRef.current, `[aria-label="Social link ${invalidSocialIndex + 1} URL"]`, message);
+        return;
+      }
+    }
+    const invalid = currentSection?.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(':invalid');
+    if (invalid) {
+      setError(invalid.validationMessage || 'Complete this field before continuing.');
+      invalid.focus();
+      return;
+    }
+    setError('');
+    if (activeStep === 4) prepareReview();
+    setActiveStep((step) => Math.min(step + 1, steps.length - 1));
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (activeStep < steps.length - 1) {
+      continueStep();
+      return;
+    }
+    const formElement = event.currentTarget;
+    const invalidSocialIndex = socialLinks.findIndex((link) => link.label.trim() && !/^https?:\/\//i.test(link.url));
+    if (invalidSocialIndex >= 0) {
+      const message = 'Social links need a complete https:// or http:// address.';
+      setError(message);
+      setActiveStep(4);
+      requestAnimationFrame(() => focusFormError(formElement, `[aria-label="Social link ${invalidSocialIndex + 1} URL"]`, message));
+      return;
+    }
+    const invalid = Array.from(formElement.elements).find((element): element is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement => (
+      element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement
+    ) && !element.checkValidity());
+    if (invalid) {
+      const section = invalid.closest<HTMLElement>('[data-project-step]');
+      setActiveStep(Number(section?.dataset.projectStep ?? 0));
+      setError(invalid.validationMessage || 'Complete the required project information.');
+      requestAnimationFrame(() => invalid.focus());
+      return;
+    }
     if (processingImages) {
       setError('Please wait for image preparation to finish before saving.');
       return;
     }
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formElement);
     const data: ProjectInput = {
       name: String(form.get('name') ?? '').trim(),
       description: String(form.get('description') ?? '').trim(),
@@ -71,10 +135,12 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       logoPath: logoPath || null,
       bannerPath: bannerPath || null,
       projectImages: galleryPaths,
+      projectDocuments,
       tokenName: String(form.get('tokenName') ?? '').trim(),
       tokenSymbol: String(form.get('tokenSymbol') ?? '').trim(),
       tokenDetails: String(form.get('tokenDetails') ?? '').trim(),
-      tokenContractAddress: String(form.get('tokenContractAddress') ?? '').trim(),
+      tokenDeployed,
+      tokenContractAddress: String(form.get('tokenContractAddress') ?? '').trim() || null,
       network: String(form.get('network') ?? '').trim(),
       smartContractDetails: String(form.get('smartContractDetails') ?? '').trim(),
       website: String(form.get('website') ?? '').trim(),
@@ -82,21 +148,15 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       socialLinks: socialLinks.filter((link) => link.label.trim() && link.url.trim()),
       additionalInformation: String(form.get('additionalInformation') ?? '').trim() || null,
     };
-    const invalidSocialIndex = data.socialLinks.findIndex((link) => !/^https?:\/\//i.test(link.url));
-    if (invalidSocialIndex >= 0) {
-      const message = 'Social links need a complete https:// or http:// address.';
-      setError(message);
-      focusFormError(event.currentTarget, `[aria-label="Social link ${invalidSocialIndex + 1} URL"]`, message);
-      return;
-    }
     if (!networkCatalog.data?.items.some((network) => network.name === data.network)) {
       const message = 'Choose one of the supported blockchain networks.';
       setError(message);
-      focusFormError(event.currentTarget, 'select[name="network"]', message);
+      setActiveStep(2);
+      requestAnimationFrame(() => focusFormError(formElement, 'select[name="network"]', message));
       return;
     }
     setError('');
-    void onSubmit(data, { logo: logoFile, banner: bannerFile, gallery: galleryFiles });
+    void onSubmit(data, { logo: logoFile, banner: bannerFile, gallery: galleryFiles, documents: documentFiles });
   };
   const uploadField = (kind: 'logo' | 'banner', current: string, file: File | null, setFile: (file: File | null) => void, setPath: (value: string) => void) => (
     <label className={`${labelStyle} rounded-xl border border-dashed border-border bg-background/60 p-3.5`}>
@@ -139,14 +199,24 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   const field = (key: keyof ProjectInput, title: string, required = false, type = 'text', placeholder = '') => (
     <label className={labelStyle}>{title}<input name={key} type={type} required={required} defaultValue={String(initial?.[key] ?? '')} placeholder={placeholder} className={control} /></label>
   );
-  return <form onSubmit={submit} onInput={() => setError('')} onChange={() => setError('')} className="space-y-6" data-testid="form-project-listing">
-    <div className="grid gap-4 sm:grid-cols-2">
-      {field('name', 'Project name', true, 'text', 'e.g. Meridian Protocol')}
-      {field('website', 'Official website', true, 'url', 'https://')}
-      {field('companyName', 'Project company', false, 'text', 'Company or team name')}
-      <label className={labelStyle}>Category<select name="category" defaultValue={initial?.category ?? ''} className={control} data-testid="select-project-category"><option value="">Not classified</option>{(discoveryConfig.data?.categories ?? []).map((category) => <option key={category} value={category}>{category}</option>)}</select>{discoveryConfig.isError && <span role="alert" className="mt-1 block text-[10px] text-destructive">Category options could not load. <button type="button" onClick={() => void discoveryConfig.refetch()} className="underline" data-testid="button-retry-project-categories">Retry</button></span>}</label>
-      {field('documentationUrl', 'Project documentation', false, 'url', 'https://')}
-      <label className={`${labelStyle} sm:col-span-2`}>Project description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} placeholder="What is the project building, and why does it matter?" className={`${control} min-h-28 resize-y`} /></label>
+  return <form ref={formRef} noValidate onSubmit={submit} onInput={() => setError('')} onChange={() => setError('')} className="space-y-6" data-testid="form-project-listing">
+    <nav aria-label="Project listing steps" className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="project-listing-stepper">
+      {steps.map((step, index) => <button key={step} type="button" aria-current={activeStep === index ? 'step' : undefined} aria-label={`Step ${index + 1}: ${step}`} onClick={() => { if (index < activeStep) { setError(''); setActiveStep(index); } }} disabled={index > activeStep || busy} className={`min-h-12 rounded-lg border px-3 text-left text-[11px] font-semibold transition disabled:cursor-not-allowed ${activeStep === index ? 'border-primary bg-primary text-primary-foreground' : index < activeStep ? 'border-primary/25 bg-primary/5 text-primary' : 'border-border bg-background text-muted-foreground'}`} data-testid={`button-project-step-${index}`}>{index < activeStep ? <Check className="mr-1 inline h-3.5 w-3.5" /> : <span className="mr-1 font-mono">{index + 1}.</span>}{step}</button>)}
+    </nav>
+
+    <section data-project-step="0" hidden={activeStep !== 0} className="space-y-4">
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 1 of 6</p><h3 className="mt-1 text-base font-bold">Project details</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Give reviewers the project identity and a clear description. Required fields are marked in the form.</p></div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {field('name', 'Project name', true, 'text', 'e.g. Meridian Protocol')}
+        {field('companyName', 'Project company', false, 'text', 'Company or team name')}
+        <label className={labelStyle}>Category<select name="category" defaultValue={initial?.category ?? ''} className={control} data-testid="select-project-category"><option value="">Not classified</option>{(discoveryConfig.data?.categories ?? []).map((category) => <option key={category} value={category}>{category}</option>)}</select>{discoveryConfig.isError && <span role="alert" className="mt-1 block text-[10px] text-destructive">Category options could not load. <button type="button" onClick={() => void discoveryConfig.refetch()} className="underline" data-testid="button-retry-project-categories">Retry</button></span>}</label>
+        <label className={`${labelStyle} sm:col-span-2`}>Project description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} placeholder="What is the project building, and why does it matter?" className={`${control} min-h-28 resize-y`} /></label>
+      </div>
+    </section>
+
+    <section data-project-step="1" hidden={activeStep !== 1} className="space-y-4">
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 2 of 6</p><h3 className="mt-1 text-base font-bold">Branding and images</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Upload the project logo, banner, and optional gallery. Existing images stay attached unless you remove them.</p></div>
+      <div className="grid gap-4 sm:grid-cols-2">
       {uploadField('logo', logoPath, logoFile, setLogoFile, setLogoPath)}
       {uploadField('banner', bannerPath, bannerFile, setBannerFile, setBannerPath)}
       <label className={`${labelStyle} rounded-xl border border-dashed border-border bg-background/60 p-3.5 sm:col-span-2`}>
@@ -176,25 +246,72 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
         <span className="mt-2 flex flex-wrap gap-2">{galleryPaths.map((path, index) => <span key={`${path}-${index}`} className="inline-flex items-center gap-2 rounded-md bg-secondary px-2 py-1 font-mono text-[9px] text-secondary-foreground">{path.split('/').at(-1)}<button type="button" aria-label={`Remove gallery image ${index + 1}`} onClick={() => setGalleryPaths((paths) => paths.filter((_, i) => i !== index))} data-testid={`button-remove-gallery-existing-${index}`}>×</button></span>)}{galleryFiles.map((file, index) => <span key={`${file.name}-${index}`} className="inline-flex items-center gap-2 rounded-md bg-primary/10 px-2 py-1 font-mono text-[9px] text-primary"><LocalImagePreview file={file} kind="gallery" />{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setGalleryFiles((files) => files.filter((_, i) => i !== index))} data-testid={`button-remove-gallery-new-${index}`}>×</button></span>)}</span>
         {processingImages > 0 && <span role="status" className="mt-2 block text-[10px] font-normal text-primary">Preparing selected images…</span>}
       </label>
-    </div>
-    <section className="rounded-xl border border-border/80 bg-background/50 p-4 sm:p-5">
+      </div>
+    </section>
+
+    <section data-project-step="2" hidden={activeStep !== 2} className="space-y-4">
+    <div className="rounded-xl border border-border/80 bg-background/50 p-4 sm:p-5">
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 3 of 6</p><h3 className="mt-1 text-base font-bold">Token and contract</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">These details identify the token and network. Admin reviews them before publication. A contract address is required only after the token is deployed.</p></div>
       <div className="mb-4 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary"><ShieldCheck className="h-4 w-4" /></span><div><h3 className="text-sm font-bold">Token & contract</h3><p className="text-[11px] text-muted-foreground">Details are reviewed before they appear publicly.</p></div></div>
+      <label className="mb-4 flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3 text-xs font-semibold"><input type="checkbox" checked={tokenDeployed} onChange={(event) => setTokenDeployed(event.target.checked)} data-testid="checkbox-token-deployed" className="mt-0.5 h-4 w-4 accent-primary" /><span>Token is deployed<p className="mt-1 font-normal leading-5 text-muted-foreground">Enable this only when the token contract is deployed on the selected network.</p></span></label>
       <div className="grid gap-4 sm:grid-cols-2">
         {field('tokenName', 'Token name', true)}
         {field('tokenSymbol', 'Token symbol', true)}
-        {field('tokenContractAddress', 'Contract address', true)}
+        {field('tokenContractAddress', 'Contract address', tokenDeployed)}
         <label className={labelStyle}>Network<select name="network" required value={selectedNetwork} onChange={(event) => setSelectedNetwork(event.target.value)} data-testid="select-project-network" className={control}><option value="" disabled>Select a supported network</option>{initial?.network && !networkCatalog.data?.items.some((network) => network.name === initial.network) && <option value={initial.network} disabled>{initial.network} — select a supported network</option>}{networkCatalog.data?.items.map((network) => <option value={network.name} key={network.id}>{network.name}</option>)}</select>{networkCatalog.isError && <span role="alert" className="mt-1 block text-[11px] text-destructive">Network options could not load. <button type="button" onClick={() => networkCatalog.refetch()} className="underline">Retry</button></span>}</label>
         <label className={`${labelStyle} sm:col-span-2`}>Token details<textarea name="tokenDetails" required minLength={10} maxLength={10000} defaultValue={initial?.tokenDetails ?? ''} className={`${control} min-h-20`} placeholder="Utility, supply, and other token information" /></label>
         <label className={`${labelStyle} sm:col-span-2`}>Smart-contract details<textarea name="smartContractDetails" required minLength={10} maxLength={10000} defaultValue={initial?.smartContractDetails ?? ''} className={`${control} min-h-20`} placeholder="Audit status, verification, and relevant contract notes" /></label>
       </div>
+    </div>
     </section>
-    <section>
+
+    <section data-project-step="3" hidden={activeStep !== 3} className="space-y-4">
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 4 of 6</p><h3 className="mt-1 text-base font-bold">Project documents</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Attach up to five PDF documents, such as a whitepaper or audit report. Each file must be no larger than 20 MB. Only documents included in an approved listing are public.</p></div>
+      <label className={`${labelStyle} rounded-xl border border-dashed border-border bg-background/60 p-4`}>
+        <span className="flex items-center gap-2 text-foreground"><FileCheck2 className="h-4 w-4 text-primary" />Upload PDF documents <span className="font-normal text-muted-foreground">· up to 5 files · 20 MB each</span></span>
+        <input type="file" multiple accept="application/pdf,.pdf" data-testid="input-project-documents" className="mt-3 block w-full text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-secondary-foreground" onChange={(event) => {
+          const selected = Array.from(event.target.files ?? []);
+          const input = event.currentTarget;
+          if (selected.some((file) => file.type !== 'application/pdf' || file.size <= 0 || file.size > 20_971_520) || selected.length + projectDocuments.length + documentFiles.length > 5) {
+            setError('Choose PDF files no larger than 20 MB each, with no more than five project documents.');
+            input.value = '';
+            return;
+          }
+          setDocumentFiles((files) => [...files, ...selected]);
+          setError('');
+          input.value = '';
+        }} />
+        <span className="mt-3 flex flex-wrap gap-2">
+          {projectDocuments.map((document, index) => <span key={document.id} className="inline-flex items-center gap-2 rounded-md bg-secondary px-2 py-1.5 text-[10px] text-secondary-foreground"><FileCheck2 className="h-3.5 w-3.5 shrink-0" />{document.fileName}<button type="button" aria-label={`Remove ${document.fileName}`} onClick={() => setProjectDocuments((items) => items.filter((_, i) => i !== index))} data-testid={`button-remove-project-document-${index}`}>×</button></span>)}
+          {documentFiles.map((file, index) => <span key={`${file.name}-${index}`} className="inline-flex items-center gap-2 rounded-md bg-primary/10 px-2 py-1.5 text-[10px] text-primary"><FileCheck2 className="h-3.5 w-3.5 shrink-0" />{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setDocumentFiles((items) => items.filter((_, i) => i !== index))} data-testid={`button-remove-new-project-document-${index}`}>×</button></span>)}
+        </span>
+      </label>
+    </section>
+
+    <section data-project-step="4" hidden={activeStep !== 4} className="space-y-4">
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 5 of 6</p><h3 className="mt-1 text-base font-bold">Official links</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Use public project-owned destinations. These links appear on the approved public listing.</p></div>
+      <div className="grid gap-4 sm:grid-cols-2">{field('website', 'Official website', true, 'url', 'https://')}{field('documentationUrl', 'Project documentation', false, 'url', 'https://')}</div>
       <div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-bold">Social channels</h3><p className="text-[11px] text-muted-foreground">Add official, publicly accessible links.</p></div><button type="button" data-testid="button-add-social-link" onClick={() => setSocialLinks((items) => items.length < 20 ? [...items, { label: '', url: '' }] : items)} disabled={socialLinks.length >= 20} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-40"><Plus className="h-3.5 w-3.5" />Add link</button></div>
       {socialLinks.length > 0 ? <div className="space-y-2">{socialLinks.map((link, index) => <div key={index} className="grid gap-2 sm:grid-cols-[.6fr_1.4fr_auto]"><input aria-label={`Social link ${index + 1} label`} className={control} placeholder="X, Telegram…" value={link.label} onChange={(e) => setSocialLinks((items) => items.map((item, i) => i === index ? { ...item, label: e.target.value } : item))} /><input aria-label={`Social link ${index + 1} URL`} className={control} type="url" placeholder="https://" value={link.url} onChange={(e) => setSocialLinks((items) => items.map((item, i) => i === index ? { ...item, url: e.target.value } : item))} /><button type="button" aria-label={`Remove social link ${index + 1}`} onClick={() => setSocialLinks((items) => items.filter((_, i) => i !== index))} className="rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-secondary">Remove</button></div>)}</div> : <p className="rounded-lg bg-muted/60 px-3 py-3 text-xs text-muted-foreground">No social channels added.</p>}
+       <label className={labelStyle}>Additional information <span className="font-normal">(optional)</span><textarea name="additionalInformation" maxLength={5000} defaultValue={initial?.additionalInformation ?? ''} className={`${control} min-h-20`} placeholder="Anything else reviewers should know" /></label>
     </section>
-    <label className={labelStyle}>Additional information <span className="font-normal">(optional)</span><textarea name="additionalInformation" maxLength={5000} defaultValue={initial?.additionalInformation ?? ''} className={`${control} min-h-20`} placeholder="Anything else reviewers should know" /></label>
+
+    <section data-project-step="5" hidden={activeStep !== 5} className="space-y-4">
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 6 of 6</p><h3 className="mt-1 text-base font-bold">Review and submit</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Review the key details before saving. Saving does not publish the listing; Admin review is still required.</p></div>
+      <div className="grid gap-3 rounded-xl border border-border bg-background/60 p-4 sm:grid-cols-2">
+        {[['Project', reviewSummary.name || 'Not entered'], ['Company', reviewSummary.company || 'Not provided'], ['Category', reviewSummary.category || 'Not classified'], ['Website', reviewSummary.website || 'Not entered'], ['Network', reviewSummary.network || 'Not selected'], ['Images', `${Number(Boolean(logoPath || logoFile)) + Number(Boolean(bannerPath || bannerFile)) + galleryPaths.length + galleryFiles.length} attached`], ['PDF documents', `${reviewSummary.documents} attached`]].map(([label, value]) => <div key={label}><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 break-all text-xs font-semibold">{value}</p></div>)}
+      </div>
+      <p className="rounded-lg border border-primary/15 bg-primary/[.035] px-3 py-2.5 text-xs leading-5 text-muted-foreground">Any edit to an approved listing returns for review. The currently approved version remains public until the revised listing is approved.</p>
+    </section>
+
     {error && <FormErrorNotice message={error} testId="alert-project-form" />}
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="max-w-lg text-[11px] leading-5 text-muted-foreground">Any edit to an approved listing returns for review. The currently approved version remains public until the revised listing is approved.</p><button type="submit" disabled={busy || processingImages > 0 || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy || processingImages > 0 ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{processingImages > 0 ? 'Preparing images…' : busy ? 'Saving listing…' : 'Save listing'}</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+      <button type="button" onClick={() => { setError(''); setActiveStep((step) => Math.max(0, step - 1)); }} disabled={activeStep === 0 || busy} className="min-h-10 rounded-lg border border-border px-4 text-sm font-semibold disabled:opacity-40" data-testid="button-project-step-back">Back</button>
+      <p className="text-xs font-semibold text-muted-foreground">Step {activeStep + 1} of {steps.length}</p>
+      {activeStep < steps.length - 1
+        ? <button type="button" onClick={continueStep} disabled={busy || processingImages > 0} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50" data-testid="button-project-step-continue">{processingImages > 0 ? 'Preparing images…' : 'Continue'}<ArrowUpRight className="h-4 w-4" /></button>
+        : <button type="submit" disabled={busy || processingImages > 0 || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy || processingImages > 0 ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{processingImages > 0 ? 'Preparing images…' : busy ? 'Saving listing…' : 'Save listing'}</button>}
+    </div>
   </form>;
 }
 
@@ -564,7 +681,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
     client.invalidateQueries({ queryKey: getGetProjectOwnerAccessQueryKey() }),
     ...(projectId ? [client.invalidateQueries({ queryKey: getGetMyProjectQueryKey(projectId) }), client.invalidateQueries({ queryKey: getListMyProjectCampaignsQueryKey(projectId) })] : []),
   ]);
-  const submitOwnerProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[] }) => {
+  const submitOwnerProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[]; documents: File[] }) => {
     const isNewProject = !activeProject;
     let savedProject: ProjectRecord | null = null;
     try {
@@ -588,7 +705,19 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
         galleryPaths.push(signed.objectPath);
       }
       if (files.gallery.length) finalPayload = { ...finalPayload, projectImages: galleryPaths };
-      if (finalPayload.logoPath !== data.logoPath || finalPayload.bannerPath !== data.bannerPath) {
+      const uploadedDocuments: NonNullable<ProjectInput['projectDocuments']> = [];
+      for (const file of files.documents) {
+        const signed = await uploadUrl.mutateAsync({ projectId: saved.id, data: { assetKind: 'document', fileName: file.name, size: file.size, contentType: 'application/pdf' } });
+        await uploadSignedProjectDocument(signed.uploadURL, file);
+        uploadedDocuments.push({ id: crypto.randomUUID(), fileName: file.name, objectPath: signed.objectPath, size: file.size });
+      }
+      if (uploadedDocuments.length) finalPayload = { ...finalPayload, projectDocuments: [...(finalPayload.projectDocuments ?? []), ...uploadedDocuments] };
+      if (
+        finalPayload.logoPath !== data.logoPath
+        || finalPayload.bannerPath !== data.bannerPath
+        || finalPayload.projectImages !== data.projectImages
+        || finalPayload.projectDocuments !== data.projectDocuments
+      ) {
         saved = await updateProject.mutateAsync({ projectId: saved.id, data: finalPayload });
       }
       savedProject = saved;
@@ -655,17 +784,18 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
     <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5"><div><p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Owner workspace / verified listings</p><h2 className="font-display mt-1 text-2xl font-bold">Project Desk</h2><p className="mt-1 text-sm text-muted-foreground">Prepare your public profile and campaign configuration for review.</p></div><button type="button" onClick={() => { setActiveProject(null); resetEditor('project'); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" />New project listing</button></header>
     {projects.isLoading ? <div role="status" className={`${panel} grid gap-3 p-5 sm:grid-cols-2`}><div className="skeleton h-28 rounded-xl" /><div className="skeleton h-28 rounded-xl" /></div> : projects.isError ? <div role="alert" className={`${panel} p-6 text-sm text-destructive`}>Your project listings could not load. <button onClick={() => projects.refetch()} className="font-semibold underline">Retry</button></div> : projectItems.length === 0 && !activeProject && !editor ? <div className={`${panel} grid justify-items-center px-5 py-12 text-center`}><span className="grid h-12 w-12 place-items-center rounded-2xl bg-secondary text-primary"><FolderKanban className="h-5 w-5" /></span><h3 className="font-display mt-4 text-xl font-bold">Start with your project profile</h3><p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">Add verified project and token details, then submit the listing for Admin review.</p><button type="button" onClick={() => { setActiveProject(null); resetEditor('project'); }} className="mt-5 inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-secondary"><Plus className="h-4 w-4" />Create first listing</button></div> :
       <div className="grid gap-5 lg:grid-cols-[minmax(240px,.72fr)_minmax(0,1.28fr)]">
-        <section className={`${panel} overflow-hidden`}><div className="border-b border-border/70 px-4 py-4"><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Your listings</p><p className="mt-1 text-sm font-semibold">{projectItems.length} {projectItems.length === 1 ? 'project' : 'projects'}</p></div><div className="divide-y divide-border/70">{projectItems.map((project) => <button key={project.id} onClick={() => { setActiveProject(project); setEditor(null); setActiveCampaignId(null); }} aria-pressed={activeProject?.id === project.id} className={`w-full p-4 text-left transition-colors hover:bg-secondary/50 ${activeProject?.id === project.id ? 'bg-primary/5' : ''}`}><div className="flex items-start justify-between gap-2"><span className="truncate text-sm font-semibold">{project.name}</span><span className={`shrink-0 rounded-full px-2 py-1 font-mono text-[9px] uppercase ${project.status === 'approved' ? 'bg-emerald-50 text-emerald-800' : project.status === 'rejected' ? 'bg-rose-50 text-rose-800' : project.status === 'review_pending' ? 'bg-amber-50 text-amber-900' : 'bg-muted text-muted-foreground'}`}>{project.status.replace('_', ' ')}</span></div><p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{project.network} · {project.tokenSymbol}</p>{project.reviewReason && <p className="mt-2 line-clamp-2 text-[11px] text-rose-800">Review note: {project.reviewReason}</p>}</button>)}</div></section>
+        <section className={`${panel} overflow-hidden`}><div className="border-b border-border/70 px-4 py-4"><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Your listings</p><p className="mt-1 text-sm font-semibold">{projectItems.length} {projectItems.length === 1 ? 'project' : 'projects'}</p></div><div className="divide-y divide-border/70">{projectItems.map((project) => <button key={project.id} onClick={() => { setActiveProject(project); setEditor(null); setActiveCampaignId(null); }} aria-pressed={activeProject?.id === project.id} className={`w-full p-4 text-left transition-colors hover:bg-secondary/50 ${activeProject?.id === project.id ? 'bg-primary/5' : ''}`}><div className="flex items-start justify-between gap-2"><span className="truncate text-sm font-semibold">{project.name}</span><span className={`shrink-0 rounded-full px-2 py-1 font-mono text-[9px] uppercase ${project.status === 'approved' ? 'bg-emerald-50 text-emerald-800' : project.status === 'rejected' ? 'bg-rose-50 text-rose-800' : project.status === 'review_pending' || project.status === 'changes_requested' ? 'bg-amber-50 text-amber-900' : 'bg-muted text-muted-foreground'}`}>{project.status.replace('_', ' ')}</span></div><p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{project.network} · {project.tokenSymbol}</p>{project.reviewReason && <p className="mt-2 line-clamp-2 text-[11px] text-amber-900">Review note: {project.reviewReason}</p>}</button>)}</div></section>
         <div className={`${panel} min-w-0 p-4 sm:p-6`}>
           {!activeProject && !editor && <div className="grid min-h-64 place-items-center text-center"><div><FolderKanban className="mx-auto h-8 w-8 text-primary/60" /><p className="mt-3 text-sm font-semibold">Choose a listing to manage</p><p className="mt-1 text-xs text-muted-foreground">Your review status and campaign controls will appear here.</p></div></div>}
            {editor === 'project' && <><div className="mb-5 flex items-center justify-between"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeProject ? 'Edit listing' : 'New draft'}</p><h3 className="font-display mt-1 text-xl font-bold">{activeProject?.name ?? 'Project details'}</h3></div><button onClick={() => setEditor(null)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Cancel</button></div><ProjectListingForm key={activeProject?.id ?? 'new-project'} initial={activeProject} busy={isSavingProject} onSubmit={submitOwnerProject} /></>}
            {activeProject && !editor && <><div className="flex flex-wrap items-start justify-between gap-4"><div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl bg-secondary font-display text-lg font-bold text-primary">{activeProject.logoPath ? <img className="h-full w-full object-cover" src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${activeProject.id}/assets/logo`} alt="" /> : activeProject.name.slice(0, 1).toUpperCase()}</span><div><p className="font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground">Project / {activeProject.network}</p><h3 className="font-display text-xl font-bold">{activeProject.name}</h3><p className="text-xs text-muted-foreground">{activeProject.tokenName} ({activeProject.tokenSymbol})</p></div></div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-secondary px-3 py-1.5 font-mono text-[10px] uppercase">{activeProject.status.replace('_', ' ')}</span>{activeProject.isLocked && <span data-testid={`status-project-locked-${activeProject.id}`} className="rounded-full bg-rose-50 px-3 py-1.5 font-mono text-[10px] uppercase text-rose-800">Locked by Admin</span>}</div></div>
             {activeProject.reviewReason && <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Admin review note: {activeProject.reviewReason}</p>}
+             {activeProject.status === 'changes_requested' && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Update and save the requested changes before you submit this listing for review again.</p>}
             <p className="mt-4 text-sm leading-6 text-muted-foreground">{activeProject.description}</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-lg bg-background/70 p-3"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Listing version</p><p className="mt-1 text-sm font-semibold">{activeProject.version} <span className="font-normal text-muted-foreground">· approved {activeProject.approvedVersion}</span></p></div><div className="rounded-lg bg-background/70 p-3"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Submitted</p><p className="mt-1 text-sm font-semibold">{dateText(activeProject.submittedAt)}</p></div></div>
             <section className="mt-4 rounded-xl border border-border/70 bg-background/50 p-4" data-testid={`owner-project-analytics-${activeProject.id}`}><div className="flex flex-wrap items-end justify-between gap-2"><div><p className="font-mono text-[9px] uppercase tracking-wider text-primary">Owner analytics</p><h4 className="mt-1 text-sm font-bold">Project performance</h4></div>{analytics.data && <span className="text-[9px] text-muted-foreground">Updated {dateText(analytics.data.generatedAt)}</span>}</div>
               {analytics.isLoading ? <div role="status" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : analytics.isError ? <p role="alert" className="mt-3 text-xs text-destructive" data-testid="alert-owner-analytics">Analytics could not load. <button type="button" onClick={() => void analytics.refetch()} className="underline" data-testid="button-retry-owner-analytics">Retry</button></p> : analytics.data && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{[['Participants', analytics.data.participants], ['Unique visitors', analytics.data.uniqueVisitors], ['Likes', analytics.data.likes], ['Task completions', analytics.data.taskCompletions], ['Successful claims', analytics.data.successfulClaims], ['Rewards claimed', analytics.data.totalRewardsClaimed], ['Remaining balance', analytics.data.remainingRewardBalance], ['7-day activity', analytics.data.engagementLastSevenDays]].map(([title, value]) => <div key={String(title)} className="rounded-lg bg-card px-3 py-2"><p className="text-[9px] text-muted-foreground">{title}</p><p className="mt-1 font-mono text-xs font-semibold">{value === null ? 'Not reported' : value}</p></div>)}</div>}
             </section>
-             <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => setEditor('project')} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">Edit listing</button>{activeProject.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this project listing to Admin for review?')) submitReview.mutate({ projectId: activeProject.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Listing submitted for Admin review.'); }, onError: () => setFeedback('Could not submit this listing. Save complete project details and try again.') }); }} disabled={submitReview.isPending || activeProject.isLocked} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{submitReview.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <FileCheck2 className="h-3.5 w-3.5" />}{submitReview.isPending ? 'Submitting…' : 'Submit for review'}</button>}</div>
+              <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => setEditor('project')} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">Edit listing</button>{activeProject.status !== 'review_pending' && activeProject.status !== 'changes_requested' && <button onClick={() => { if (window.confirm('Submit this project listing to Admin for review?')) submitReview.mutate({ projectId: activeProject.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Listing submitted for Admin review.'); }, onError: () => setFeedback('Could not submit this listing. Save complete project details and try again.') }); }} disabled={submitReview.isPending || activeProject.isLocked} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{submitReview.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <FileCheck2 className="h-3.5 w-3.5" />}{submitReview.isPending ? 'Submitting…' : 'Submit for review'}</button>}</div>
              <div className="mt-7 border-t border-border/70 pt-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Campaigns</p><h4 className="mt-1 text-base font-bold">Campaign configurations</h4></div><button onClick={() => { setActiveCampaignId(null); setEditor('campaign'); }} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-3.5 w-3.5" />Add campaign</button></div>
             {campaignList.isLoading ? <div role="status" className="mt-4 space-y-2"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : campaignList.isError ? <p className="mt-4 text-xs text-destructive">Campaigns could not load. <button onClick={() => campaignList.refetch()} className="underline">Retry</button></p> : campaignList.data?.items.length ? <div className="mt-3 divide-y divide-border/70 rounded-lg border border-border/70">{campaignList.data.items.map((campaign) => <div key={campaign.id} className="p-3">
               <div className="flex flex-wrap items-center justify-between gap-3">

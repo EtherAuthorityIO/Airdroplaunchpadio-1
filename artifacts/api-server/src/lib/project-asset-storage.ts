@@ -4,12 +4,20 @@ import { HttpError } from "../middlewares/errors";
 const SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
 const VALID_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const MAX_PROJECT_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_PROJECT_PDF_BYTES = 20 * 1024 * 1024;
 
 export function isValidProjectImageMetadata(contentType: string | null | undefined, size: number): boolean {
   return VALID_IMAGE_TYPES.has(contentType?.split(";")[0]?.trim().toLowerCase() ?? "")
     && Number.isFinite(size)
     && size > 0
     && size <= MAX_PROJECT_IMAGE_BYTES;
+}
+
+export function isValidProjectPdfMetadata(contentType: string | null | undefined, size: number): boolean {
+  return contentType?.split(";")[0]?.trim().toLowerCase() === "application/pdf"
+    && Number.isFinite(size)
+    && size > 0
+    && size <= MAX_PROJECT_PDF_BYTES;
 }
 
 function parseObjectPath(fullPath: string): { bucketName: string; objectName: string } {
@@ -107,18 +115,18 @@ export async function verifyProjectAssetPdf(
   try {
     head = await fetch(headUrl, { method: "HEAD", signal: AbortSignal.timeout(15_000) });
   } catch {
-    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded roadmap could not be verified. Please retry.");
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded project PDF could not be verified. Please retry.");
   }
   if (head.status === 404) {
-    throw new HttpError(400, "ROADMAP_UPLOAD_MISSING", "The PDF upload has not reached storage yet. Please retry the upload.");
+    throw new HttpError(400, "PROJECT_DOCUMENT_UPLOAD_MISSING", "The PDF upload has not reached storage yet. Please retry the upload.");
   }
   if (!head.ok) {
-    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded roadmap could not be verified. Please retry.");
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded project PDF could not be verified. Please retry.");
   }
   const contentType = head.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   const actualSize = Number(head.headers.get("content-length") ?? head.headers.get("x-goog-stored-content-length"));
-  if (contentType !== "application/pdf" || actualSize !== expectedSize || actualSize <= 0 || actualSize > 20 * 1024 * 1024) {
-    throw new HttpError(400, "INVALID_ROADMAP_PDF", "The uploaded file must be a PDF no larger than 20 MB.");
+  if (!isValidProjectPdfMetadata(contentType, actualSize) || actualSize !== expectedSize) {
+    throw new HttpError(400, "INVALID_PROJECT_PDF", "The uploaded file must be a PDF no larger than 20 MB.");
   }
 
   const readUrl = await signObjectUrl(bucketName, objectParts.join("/"), "GET", 60);
@@ -129,10 +137,10 @@ export async function verifyProjectAssetPdf(
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
-    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded roadmap could not be verified. Please retry.");
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded project PDF could not be verified. Please retry.");
   }
   if (!response.ok || !response.body) {
-    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded roadmap could not be verified. Please retry.");
+    throw new HttpError(503, "OBJECT_STORAGE_UNAVAILABLE", "The uploaded project PDF could not be verified. Please retry.");
   }
   const reader = response.body.getReader();
   const prefix = new Uint8Array(5);
@@ -149,7 +157,7 @@ export async function verifyProjectAssetPdf(
     await reader.cancel().catch(() => undefined);
   }
   if (offset !== 5 || new TextDecoder().decode(prefix) !== "%PDF-") {
-    throw new HttpError(400, "INVALID_ROADMAP_PDF", "The uploaded file does not have a valid PDF signature.");
+    throw new HttpError(400, "INVALID_PROJECT_PDF", "The uploaded file does not have a valid PDF signature.");
   }
 }
 

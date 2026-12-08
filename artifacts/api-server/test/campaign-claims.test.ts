@@ -8,12 +8,13 @@ import {
   summarizeClaimAttempts,
 } from "../src/lib/campaign-claims";
 
-function completion(taskId: string): CampaignTaskCompletion {
+function completion(taskId: string, verificationStatus: "verified" | "unverified" = "verified"): CampaignTaskCompletion {
   return {
     id: randomUUID(),
     campaignId: "campaign-a",
     userClerkId: "user-a",
     taskId,
+    verificationStatus,
     completedAt: new Date("2030-01-01T00:00:00.000Z"),
   };
 }
@@ -54,6 +55,27 @@ test("partial claims keep unclaimed completed tasks eligible with exact token su
   assert.equal(result.tasks.find((task) => task.taskId === tasks[0].id)?.status, "claimed");
   assert.equal(result.tasks.find((task) => task.taskId === tasks[1].id)?.status, "available");
   assert.equal(result.tasks.find((task) => task.taskId === tasks[2].id)?.status, "available");
+});
+
+test("an opened task link is not completion evidence and earns no claimable reward", () => {
+  const task: CampaignTaskConfig = {
+    id: randomUUID(),
+    type: "telegram_channel",
+    name: "Join Telegram",
+    instructions: "Join the project channel.",
+    url: "https://t.me/example",
+    rewardAmount: "12",
+    required: true,
+  };
+  const opened = completion(task.id, "unverified");
+  const result = buildCampaignClaimSummary([task], [opened], []);
+  assert.equal(result.completedCount, 0);
+  assert.equal(result.completedReward, "0");
+  assert.equal(result.eligibleCount, 0);
+  assert.equal(result.eligibleReward, "0");
+  assert.equal(result.tasks[0].status, "unverified");
+  assert.equal(result.tasks[0].completedAt, null);
+  assert.equal(result.tasks[0].actionOpenedAt?.toISOString(), "2030-01-01T00:00:00.000Z");
 });
 
 test("in-flight tasks are reserved and cannot appear as eligible again", () => {

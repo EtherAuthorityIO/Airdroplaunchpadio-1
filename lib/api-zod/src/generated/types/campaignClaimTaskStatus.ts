@@ -11,6 +11,7 @@ export type CampaignClaimTaskStatus = typeof CampaignClaimTaskStatus[keyof typeo
 
 export const CampaignClaimTaskStatus = {
   incomplete: 'incomplete',
+  unverified: 'unverified',
   available: 'available',
   processing: 'processing',
   claimed: 'claimed',

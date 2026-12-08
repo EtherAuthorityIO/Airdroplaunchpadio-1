@@ -2,6 +2,7 @@ import { and, count, desc, eq, sql } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import {
   campaignReferralRewards,
+  campaignTaskCompletions,
   db,
   projectCampaigns,
   referralLinks,
@@ -67,9 +68,11 @@ router.get("/account/referrals", async (req, res): Promise<void> => {
   const rewardFilter = and(
     eq(campaignReferralRewards.beneficiaryUserId, account.clerkUserId),
     eq(campaignReferralRewards.status, "accrued"),
+    eq(campaignTaskCompletions.verificationStatus, "verified"),
   );
   const [rewardCount] = await db.select({ total: count() })
     .from(campaignReferralRewards)
+    .innerJoin(campaignTaskCompletions, eq(campaignTaskCompletions.id, campaignReferralRewards.sourceCompletionId))
     .where(rewardFilter);
   const rewardRows = await db.select({
     id: campaignReferralRewards.id,
@@ -82,6 +85,7 @@ router.get("/account/referrals", async (req, res): Promise<void> => {
     status: campaignReferralRewards.status,
     createdAt: campaignReferralRewards.createdAt,
   }).from(campaignReferralRewards)
+    .innerJoin(campaignTaskCompletions, eq(campaignTaskCompletions.id, campaignReferralRewards.sourceCompletionId))
     .innerJoin(projectCampaigns, eq(projectCampaigns.id, campaignReferralRewards.campaignId))
     .innerJoin(referralLinks, eq(referralLinks.ownerUserId, campaignReferralRewards.referredUserId))
     .where(rewardFilter)
@@ -92,6 +96,7 @@ router.get("/account/referrals", async (req, res): Promise<void> => {
     tokenSymbol: campaignReferralRewards.tokenSymbol,
     accruedAmount: sql<string>`COALESCE(SUM(${campaignReferralRewards.rewardAmount}), 0)::text`,
   }).from(campaignReferralRewards)
+    .innerJoin(campaignTaskCompletions, eq(campaignTaskCompletions.id, campaignReferralRewards.sourceCompletionId))
     .where(rewardFilter)
     .groupBy(campaignReferralRewards.tokenSymbol);
 

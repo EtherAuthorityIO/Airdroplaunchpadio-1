@@ -9,7 +9,7 @@ import type { ProjectInput } from './projectInput';
 
 export type ProjectRecord = ProjectInput & ({
   id: string;
-  status: 'draft' | 'review_pending' | 'approved' | 'rejected';
+  status: 'draft' | 'review_pending' | 'changes_requested' | 'approved' | 'rejected';
   isEnabled: boolean;
   isLocked: boolean;
   isPubliclyVisible: boolean;

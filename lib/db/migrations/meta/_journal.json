@@ -260,6 +260,34 @@
       "when": 1796532454065,
       "tag": "0036_overconfident_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796755727139,
+      "tag": "0037_remarkable_miracleman",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796756888444,
+      "tag": "0038_flippant_the_hood",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796757587139,
+      "tag": "0039_flashy_human_robot",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796758250330,
+      "tag": "0040_cool_wendell_rand",
+      "breakpoints": true
     }
   ]
 }

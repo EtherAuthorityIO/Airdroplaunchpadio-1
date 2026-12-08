@@ -14,5 +14,7 @@ export interface CampaignClaimTask {
   rewardAmount: string;
   /** @nullable */
   completedAt: Date | null;
+  /** @nullable */
+  actionOpenedAt: Date | null;
   status: CampaignClaimTaskStatus;
 }

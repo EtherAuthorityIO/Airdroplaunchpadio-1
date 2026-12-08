@@ -99,3 +99,38 @@ test('Admin blocks enabling unpublished drafts but permits campaigns with an app
   expect(screen.getByRole('button', { name: 'Enable campaign' })).toBeEnabled();
   expect(screen.queryByText('This submitted campaign must be approved before enabling it.')).not.toBeInTheDocument();
 });
+
+test('Admin can request project corrections with a required note instead of rejecting the listing', async () => {
+  const project = {
+    id: 'project-1',
+    name: 'Meridian Protocol',
+    description: 'A project submitted for Admin review.',
+    network: 'Ethereum',
+    tokenName: 'Meridian Token',
+    tokenSymbol: 'MRD',
+    status: 'review_pending',
+    isEnabled: false,
+    isLocked: false,
+    reviewReason: null,
+    version: 2,
+    approvedVersion: 1,
+    projectDocuments: [],
+  };
+  mocks.projects.mockReturnValue({ data: { items: [project] }, isLoading: false, isError: false, refetch: vi.fn() });
+  mocks.mutateAsync.mockResolvedValue({});
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  render(<AdminProjectDeskPanel />);
+
+  fireEvent.click(screen.getByRole('button', { name: /Project listings/i }));
+  fireEvent.click(screen.getByRole('button', { name: 'Request changes' }));
+  expect(screen.getByRole('heading', { name: 'Request corrections' })).toBeVisible();
+  expect(screen.getByText('A review note is required for this decision.')).toBeVisible();
+  fireEvent.change(screen.getByLabelText(/Review note/i), { target: { value: 'Add a link to the audit report.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm changes requested' }));
+
+  expect(mocks.mutateAsync).toHaveBeenCalledWith({
+    projectId: 'project-1',
+    data: { decision: 'request_changes', reason: 'Add a link to the audit report.' },
+  });
+  confirm.mockRestore();
+});

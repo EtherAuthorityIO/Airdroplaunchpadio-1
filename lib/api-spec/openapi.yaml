@@ -2781,7 +2781,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Progress and earned task rewards from the approved campaign snapshot
+          description: Verified task progress and reward eligibility; opened actions remain unverified
           content:
             application/json:
               schema:
@@ -2802,8 +2802,8 @@ paths:
     post:
       operationId: completeCampaignTask
       tags: [projectDesk]
-      summary: Record the signed-in user's click on a task action
-      description: Records the click event only. It does not verify that the user followed, subscribed, or posted on an external platform.
+      summary: Record that the signed-in user opened a task action
+      description: Records an unverified action event only. It does not complete the task, award rewards, or verify any external follow, subscription, or post.
       security:
         - ClerkSession: []
       parameters:
@@ -2821,7 +2821,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Task progress saved; repeat clicks return the existing completion
+          description: The action-opened event is saved; repeat clicks return the existing event without completing the task
           content:
             application/json:
               schema:
@@ -4085,6 +4085,25 @@ paths:
           description: Redirect to a short-lived signed project image URL
         "404":
           description: Project or published image not found
+  /projects/{projectId}/documents/{index}:
+    get:
+      operationId: getProjectDocument
+      tags: [projectDesk]
+      summary: Serve a published project PDF document
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: index
+          in: path
+          required: true
+          schema: {type: integer, minimum: 0, maximum: 4}
+      responses:
+        "302":
+          description: Redirect to a short-lived signed PDF URL
+        "404":
+          description: Project or published PDF document not found
   /admin/overview:
     get:
       operationId: getAdminOverview
@@ -6180,10 +6199,19 @@ components:
       properties:
         label: {type: string, minLength: 1, maxLength: 60}
         url: {type: string, format: uri, maxLength: 2048}
+    ProjectDocument:
+      type: object
+      additionalProperties: false
+      required: [id, fileName, size]
+      properties:
+        id: {type: string, format: uuid}
+        fileName: {type: string, minLength: 1, maxLength: 255}
+        objectPath: {type: string, minLength: 1, maxLength: 512}
+        size: {type: integer, minimum: 1, maximum: 20971520}
     ProjectInput:
       type: object
       additionalProperties: false
-      required: [name, description, tokenName, tokenSymbol, tokenDetails, tokenContractAddress, network, smartContractDetails, website, socialLinks]
+      required: [name, description, tokenName, tokenSymbol, tokenDetails, network, smartContractDetails, website, socialLinks]
       properties:
         name: {type: string, minLength: 2, maxLength: 120}
         description: {type: string, minLength: 20, maxLength: 10000}
@@ -6195,10 +6223,15 @@ components:
           type: array
           maxItems: 8
           items: {type: string, maxLength: 512}
+        projectDocuments:
+          type: array
+          maxItems: 5
+          items: {$ref: "#/components/schemas/ProjectDocument"}
         tokenName: {type: string, minLength: 1, maxLength: 120}
         tokenSymbol: {type: string, minLength: 1, maxLength: 24}
         tokenDetails: {type: string, minLength: 10, maxLength: 10000}
-        tokenContractAddress: {type: string, minLength: 1, maxLength: 256}
+        tokenDeployed: {type: boolean}
+        tokenContractAddress: {type: ["string", "null"], maxLength: 256}
         network: {type: string, minLength: 1, maxLength: 100}
         smartContractDetails: {type: string, minLength: 10, maxLength: 10000}
         website: {type: string, format: uri, maxLength: 2048}
@@ -6217,7 +6250,7 @@ components:
           required: [id, status, isEnabled, isLocked, isPubliclyVisible, isFeatured, isVerified, adminLabels, reviewReason, version, approvedVersion, submittedAt, reviewedAt, createdAt, updatedAt]
           properties:
             id: {type: string, format: uuid}
-            status: {type: string, enum: [draft, review_pending, approved, rejected]}
+            status: {type: string, enum: [draft, review_pending, changes_requested, approved, rejected]}
             isEnabled: {type: boolean}
             isLocked: {type: boolean}
             isPubliclyVisible: {type: boolean}
@@ -6327,7 +6360,7 @@ components:
     DiscoveryProjectSummary:
       type: object
       additionalProperties: false
-      required: [id, name, description, companyName, category, logoPath, bannerPath, projectImages, tokenName, tokenSymbol, tokenDetails, tokenContractAddress, network, smartContractDetails, website, documentationUrl, socialLinks, isFeatured, isVerified, adminLabels, likedByViewer, likeCount, listedAt, updatedAt]
+      required: [id, name, description, companyName, category, logoPath, bannerPath, projectImages, tokenName, tokenSymbol, tokenDetails, network, smartContractDetails, website, documentationUrl, socialLinks, isFeatured, isVerified, adminLabels, likedByViewer, likeCount, listedAt, updatedAt]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -6339,10 +6372,15 @@ components:
         projectImages:
           type: array
           items: {type: string}
+        projectDocuments:
+          type: array
+          maxItems: 5
+          items: {$ref: "#/components/schemas/ProjectDocument"}
         tokenName: {type: string}
         tokenSymbol: {type: string}
         tokenDetails: {type: string}
-        tokenContractAddress: {type: string}
+        tokenDeployed: {type: boolean}
+        tokenContractAddress: {type: ["string", "null"]}
         network: {type: string}
         smartContractDetails: {type: string}
         website: {type: string}
@@ -6507,15 +6545,16 @@ components:
     CampaignClaimTask:
       type: object
       additionalProperties: false
-      required: [taskId, taskName, rewardAmount, completedAt, status]
+      required: [taskId, taskName, rewardAmount, completedAt, actionOpenedAt, status]
       properties:
         taskId: {type: string, format: uuid}
         taskName: {type: string}
         rewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
         completedAt: {type: ["string", "null"], format: date-time}
+        actionOpenedAt: {type: ["string", "null"], format: date-time}
         status:
           type: string
-          enum: [incomplete, available, processing, claimed]
+          enum: [incomplete, unverified, available, processing, claimed]
     CampaignClaimStatusResponse:
       type: object
       additionalProperties: false
@@ -6569,10 +6608,11 @@ components:
     CampaignTaskProgressItem:
       type: object
       additionalProperties: false
-      required: [taskId, completedAt]
+      required: [taskId, completedAt, actionOpenedAt]
       properties:
         taskId: {type: string, format: uuid}
         completedAt: {type: ["string", "null"], format: date-time}
+        actionOpenedAt: {type: ["string", "null"], format: date-time}
     CampaignTaskProgressResponse:
       type: object
       additionalProperties: false
@@ -6588,14 +6628,15 @@ components:
     CampaignTaskCompletionResponse:
       type: object
       additionalProperties: false
-      required: [campaignId, taskId, completedAt, rewardAmount, tokenSymbol, newlyCompleted]
+      required: [campaignId, taskId, recordedAt, verificationStatus, newlyRecorded]
       properties:
         campaignId: {type: string, format: uuid}
         taskId: {type: string, format: uuid}
-        completedAt: {type: string, format: date-time}
-        rewardAmount: {type: string, pattern: "^[0-9]+(\\.[0-9]{1,18})?$"}
-        tokenSymbol: {type: string}
-        newlyCompleted: {type: boolean}
+        recordedAt: {type: string, format: date-time}
+        verificationStatus:
+          type: string
+          enum: [unverified, verified]
+        newlyRecorded: {type: boolean}
     ProjectCampaignInput:
       type: object
       additionalProperties: false
@@ -6660,12 +6701,12 @@ components:
       properties:
         assetKind:
           type: string
-          enum: [logo, banner, gallery]
+          enum: [logo, banner, gallery, document]
         fileName: {type: string, minLength: 1, maxLength: 255}
-        size: {type: integer, minimum: 1, maximum: 5242880}
+        size: {type: integer, minimum: 1, maximum: 20971520}
         contentType:
           type: string
-          enum: [image/jpeg, image/png, image/webp]
+          enum: [image/jpeg, image/png, image/webp, application/pdf]
     ProjectAssetUploadResponse:
       type: object
       additionalProperties: false
@@ -6957,7 +6998,7 @@ components:
       additionalProperties: false
       required: [decision]
       properties:
-        decision: {type: string, enum: [approve, reject]}
+        decision: {type: string, enum: [approve, reject, request_changes]}
         reason: {type: ["string", "null"], maxLength: 2000}
     ProjectControlsInput:
       type: object

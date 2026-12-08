@@ -121,9 +121,15 @@ export function buildUserTaskProgress(
   tasks: readonly CampaignTaskConfig[],
   completions: readonly CampaignTaskCompletion[],
 ) {
+  const relevantRecords = completions.filter((completion) => completion.campaignId === campaignId && completion.userClerkId === userClerkId);
   const completionByTask = new Map(
-    completions
-      .filter((completion) => completion.campaignId === campaignId && completion.userClerkId === userClerkId)
+    relevantRecords
+      .filter((completion) => completion.verificationStatus === "verified")
+      .map((completion) => [completion.taskId, completion.completedAt]),
+  );
+  const actionOpenedByTask = new Map(
+    relevantRecords
+      .filter((completion) => completion.verificationStatus === "unverified")
       .map((completion) => [completion.taskId, completion.completedAt]),
   );
   const completedTasks = tasks.filter((task) => completionByTask.has(task.id));
@@ -131,6 +137,7 @@ export function buildUserTaskProgress(
     tasks: tasks.map((task) => ({
       taskId: task.id,
       completedAt: completionByTask.get(task.id) ?? null,
+      actionOpenedAt: actionOpenedByTask.get(task.id) ?? null,
     })),
     completedCount: completedTasks.length,
     earnedReward: sumTokenAmounts(completedTasks.map((task) => task.rewardAmount)),

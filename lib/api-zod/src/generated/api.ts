@@ -3625,6 +3625,14 @@ export const listMyProjectsResponseItemsItemOneProjectImagesItemMax = 512;
 
 export const listMyProjectsResponseItemsItemOneProjectImagesMax = 8;
 
+export const listMyProjectsResponseItemsItemOneProjectDocumentsItemFileNameMax = 255;
+
+export const listMyProjectsResponseItemsItemOneProjectDocumentsItemObjectPathMax = 512;
+
+export const listMyProjectsResponseItemsItemOneProjectDocumentsItemSizeMax = 20971520;
+
+export const listMyProjectsResponseItemsItemOneProjectDocumentsMax = 5;
+
 export const listMyProjectsResponseItemsItemOneTokenNameMax = 120;
 
 export const listMyProjectsResponseItemsItemOneTokenSymbolMax = 24;
@@ -3666,10 +3674,17 @@ export const ListMyProjectsResponse = zod.object({
   "logoPath": zod.string().max(listMyProjectsResponseItemsItemOneLogoPathMax).nullish(),
   "bannerPath": zod.string().max(listMyProjectsResponseItemsItemOneBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(listMyProjectsResponseItemsItemOneProjectImagesItemMax)).max(listMyProjectsResponseItemsItemOneProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(listMyProjectsResponseItemsItemOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(listMyProjectsResponseItemsItemOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(listMyProjectsResponseItemsItemOneProjectDocumentsItemSizeMax)
+})).max(listMyProjectsResponseItemsItemOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(listMyProjectsResponseItemsItemOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(listMyProjectsResponseItemsItemOneTokenSymbolMax),
   "tokenDetails": zod.string().min(listMyProjectsResponseItemsItemOneTokenDetailsMin).max(listMyProjectsResponseItemsItemOneTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(listMyProjectsResponseItemsItemOneTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(listMyProjectsResponseItemsItemOneTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(listMyProjectsResponseItemsItemOneNetworkMax),
   "smartContractDetails": zod.string().min(listMyProjectsResponseItemsItemOneSmartContractDetailsMin).max(listMyProjectsResponseItemsItemOneSmartContractDetailsMax),
   "website": zod.url().max(listMyProjectsResponseItemsItemOneWebsiteMax),
@@ -3681,7 +3696,7 @@ export const ListMyProjectsResponse = zod.object({
   "additionalInformation": zod.string().max(listMyProjectsResponseItemsItemOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
-  "status": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
@@ -3720,6 +3735,14 @@ export const createProjectBodyProjectImagesItemMax = 512;
 
 export const createProjectBodyProjectImagesMax = 8;
 
+export const createProjectBodyProjectDocumentsItemFileNameMax = 255;
+
+export const createProjectBodyProjectDocumentsItemObjectPathMax = 512;
+
+export const createProjectBodyProjectDocumentsItemSizeMax = 20971520;
+
+export const createProjectBodyProjectDocumentsMax = 5;
+
 export const createProjectBodyTokenNameMax = 120;
 
 export const createProjectBodyTokenSymbolMax = 24;
@@ -3756,10 +3779,17 @@ export const CreateProjectBody = zod.object({
   "logoPath": zod.string().max(createProjectBodyLogoPathMax).nullish(),
   "bannerPath": zod.string().max(createProjectBodyBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(createProjectBodyProjectImagesItemMax)).max(createProjectBodyProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(createProjectBodyProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(createProjectBodyProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(createProjectBodyProjectDocumentsItemSizeMax)
+})).max(createProjectBodyProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(createProjectBodyTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(createProjectBodyTokenSymbolMax),
   "tokenDetails": zod.string().min(createProjectBodyTokenDetailsMin).max(createProjectBodyTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(createProjectBodyTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(createProjectBodyTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(createProjectBodyNetworkMax),
   "smartContractDetails": zod.string().min(createProjectBodySmartContractDetailsMin).max(createProjectBodySmartContractDetailsMax),
   "website": zod.url().max(createProjectBodyWebsiteMax),
@@ -3788,6 +3818,14 @@ export const createProjectResponseOneBannerPathMax = 512;
 export const createProjectResponseOneProjectImagesItemMax = 512;
 
 export const createProjectResponseOneProjectImagesMax = 8;
+
+export const createProjectResponseOneProjectDocumentsItemFileNameMax = 255;
+
+export const createProjectResponseOneProjectDocumentsItemObjectPathMax = 512;
+
+export const createProjectResponseOneProjectDocumentsItemSizeMax = 20971520;
+
+export const createProjectResponseOneProjectDocumentsMax = 5;
 
 export const createProjectResponseOneTokenNameMax = 120;
 
@@ -3829,10 +3867,17 @@ export const CreateProjectResponse = zod.object({
   "logoPath": zod.string().max(createProjectResponseOneLogoPathMax).nullish(),
   "bannerPath": zod.string().max(createProjectResponseOneBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(createProjectResponseOneProjectImagesItemMax)).max(createProjectResponseOneProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(createProjectResponseOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(createProjectResponseOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(createProjectResponseOneProjectDocumentsItemSizeMax)
+})).max(createProjectResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(createProjectResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(createProjectResponseOneTokenSymbolMax),
   "tokenDetails": zod.string().min(createProjectResponseOneTokenDetailsMin).max(createProjectResponseOneTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(createProjectResponseOneTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(createProjectResponseOneTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(createProjectResponseOneNetworkMax),
   "smartContractDetails": zod.string().min(createProjectResponseOneSmartContractDetailsMin).max(createProjectResponseOneSmartContractDetailsMax),
   "website": zod.url().max(createProjectResponseOneWebsiteMax),
@@ -3844,7 +3889,7 @@ export const CreateProjectResponse = zod.object({
   "additionalInformation": zod.string().max(createProjectResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
-  "status": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
@@ -3886,6 +3931,14 @@ export const getMyProjectResponseOneProjectImagesItemMax = 512;
 
 export const getMyProjectResponseOneProjectImagesMax = 8;
 
+export const getMyProjectResponseOneProjectDocumentsItemFileNameMax = 255;
+
+export const getMyProjectResponseOneProjectDocumentsItemObjectPathMax = 512;
+
+export const getMyProjectResponseOneProjectDocumentsItemSizeMax = 20971520;
+
+export const getMyProjectResponseOneProjectDocumentsMax = 5;
+
 export const getMyProjectResponseOneTokenNameMax = 120;
 
 export const getMyProjectResponseOneTokenSymbolMax = 24;
@@ -3926,10 +3979,17 @@ export const GetMyProjectResponse = zod.object({
   "logoPath": zod.string().max(getMyProjectResponseOneLogoPathMax).nullish(),
   "bannerPath": zod.string().max(getMyProjectResponseOneBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(getMyProjectResponseOneProjectImagesItemMax)).max(getMyProjectResponseOneProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(getMyProjectResponseOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(getMyProjectResponseOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(getMyProjectResponseOneProjectDocumentsItemSizeMax)
+})).max(getMyProjectResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(getMyProjectResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(getMyProjectResponseOneTokenSymbolMax),
   "tokenDetails": zod.string().min(getMyProjectResponseOneTokenDetailsMin).max(getMyProjectResponseOneTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(getMyProjectResponseOneTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(getMyProjectResponseOneTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(getMyProjectResponseOneNetworkMax),
   "smartContractDetails": zod.string().min(getMyProjectResponseOneSmartContractDetailsMin).max(getMyProjectResponseOneSmartContractDetailsMax),
   "website": zod.url().max(getMyProjectResponseOneWebsiteMax),
@@ -3941,7 +4001,7 @@ export const GetMyProjectResponse = zod.object({
   "additionalInformation": zod.string().max(getMyProjectResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
-  "status": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
@@ -3983,6 +4043,14 @@ export const updateMyProjectBodyProjectImagesItemMax = 512;
 
 export const updateMyProjectBodyProjectImagesMax = 8;
 
+export const updateMyProjectBodyProjectDocumentsItemFileNameMax = 255;
+
+export const updateMyProjectBodyProjectDocumentsItemObjectPathMax = 512;
+
+export const updateMyProjectBodyProjectDocumentsItemSizeMax = 20971520;
+
+export const updateMyProjectBodyProjectDocumentsMax = 5;
+
 export const updateMyProjectBodyTokenNameMax = 120;
 
 export const updateMyProjectBodyTokenSymbolMax = 24;
@@ -4019,10 +4087,17 @@ export const UpdateMyProjectBody = zod.object({
   "logoPath": zod.string().max(updateMyProjectBodyLogoPathMax).nullish(),
   "bannerPath": zod.string().max(updateMyProjectBodyBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(updateMyProjectBodyProjectImagesItemMax)).max(updateMyProjectBodyProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(updateMyProjectBodyProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(updateMyProjectBodyProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(updateMyProjectBodyProjectDocumentsItemSizeMax)
+})).max(updateMyProjectBodyProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(updateMyProjectBodyTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(updateMyProjectBodyTokenSymbolMax),
   "tokenDetails": zod.string().min(updateMyProjectBodyTokenDetailsMin).max(updateMyProjectBodyTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(updateMyProjectBodyTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(updateMyProjectBodyTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(updateMyProjectBodyNetworkMax),
   "smartContractDetails": zod.string().min(updateMyProjectBodySmartContractDetailsMin).max(updateMyProjectBodySmartContractDetailsMax),
   "website": zod.url().max(updateMyProjectBodyWebsiteMax),
@@ -4051,6 +4126,14 @@ export const updateMyProjectResponseOneBannerPathMax = 512;
 export const updateMyProjectResponseOneProjectImagesItemMax = 512;
 
 export const updateMyProjectResponseOneProjectImagesMax = 8;
+
+export const updateMyProjectResponseOneProjectDocumentsItemFileNameMax = 255;
+
+export const updateMyProjectResponseOneProjectDocumentsItemObjectPathMax = 512;
+
+export const updateMyProjectResponseOneProjectDocumentsItemSizeMax = 20971520;
+
+export const updateMyProjectResponseOneProjectDocumentsMax = 5;
 
 export const updateMyProjectResponseOneTokenNameMax = 120;
 
@@ -4092,10 +4175,17 @@ export const UpdateMyProjectResponse = zod.object({
   "logoPath": zod.string().max(updateMyProjectResponseOneLogoPathMax).nullish(),
   "bannerPath": zod.string().max(updateMyProjectResponseOneBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(updateMyProjectResponseOneProjectImagesItemMax)).max(updateMyProjectResponseOneProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(updateMyProjectResponseOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(updateMyProjectResponseOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(updateMyProjectResponseOneProjectDocumentsItemSizeMax)
+})).max(updateMyProjectResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(updateMyProjectResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(updateMyProjectResponseOneTokenSymbolMax),
   "tokenDetails": zod.string().min(updateMyProjectResponseOneTokenDetailsMin).max(updateMyProjectResponseOneTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(updateMyProjectResponseOneTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(updateMyProjectResponseOneTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(updateMyProjectResponseOneNetworkMax),
   "smartContractDetails": zod.string().min(updateMyProjectResponseOneSmartContractDetailsMin).max(updateMyProjectResponseOneSmartContractDetailsMax),
   "website": zod.url().max(updateMyProjectResponseOneWebsiteMax),
@@ -4107,7 +4197,7 @@ export const UpdateMyProjectResponse = zod.object({
   "additionalInformation": zod.string().max(updateMyProjectResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
-  "status": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
@@ -4149,6 +4239,14 @@ export const submitProjectForReviewResponseOneProjectImagesItemMax = 512;
 
 export const submitProjectForReviewResponseOneProjectImagesMax = 8;
 
+export const submitProjectForReviewResponseOneProjectDocumentsItemFileNameMax = 255;
+
+export const submitProjectForReviewResponseOneProjectDocumentsItemObjectPathMax = 512;
+
+export const submitProjectForReviewResponseOneProjectDocumentsItemSizeMax = 20971520;
+
+export const submitProjectForReviewResponseOneProjectDocumentsMax = 5;
+
 export const submitProjectForReviewResponseOneTokenNameMax = 120;
 
 export const submitProjectForReviewResponseOneTokenSymbolMax = 24;
@@ -4189,10 +4287,17 @@ export const SubmitProjectForReviewResponse = zod.object({
   "logoPath": zod.string().max(submitProjectForReviewResponseOneLogoPathMax).nullish(),
   "bannerPath": zod.string().max(submitProjectForReviewResponseOneBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(submitProjectForReviewResponseOneProjectImagesItemMax)).max(submitProjectForReviewResponseOneProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(submitProjectForReviewResponseOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(submitProjectForReviewResponseOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(submitProjectForReviewResponseOneProjectDocumentsItemSizeMax)
+})).max(submitProjectForReviewResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(submitProjectForReviewResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(submitProjectForReviewResponseOneTokenSymbolMax),
   "tokenDetails": zod.string().min(submitProjectForReviewResponseOneTokenDetailsMin).max(submitProjectForReviewResponseOneTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(submitProjectForReviewResponseOneTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(submitProjectForReviewResponseOneTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(submitProjectForReviewResponseOneNetworkMax),
   "smartContractDetails": zod.string().min(submitProjectForReviewResponseOneSmartContractDetailsMin).max(submitProjectForReviewResponseOneSmartContractDetailsMax),
   "website": zod.url().max(submitProjectForReviewResponseOneWebsiteMax),
@@ -4204,7 +4309,7 @@ export const SubmitProjectForReviewResponse = zod.object({
   "additionalInformation": zod.string().max(submitProjectForReviewResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
-  "status": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
@@ -4539,15 +4644,15 @@ export const RequestProjectAssetUploadUrlParams = zod.object({
 
 export const requestProjectAssetUploadUrlBodyFileNameMax = 255;
 
-export const requestProjectAssetUploadUrlBodySizeMax = 5242880;
+export const requestProjectAssetUploadUrlBodySizeMax = 20971520;
 
 
 
 export const RequestProjectAssetUploadUrlBody = zod.object({
-  "assetKind": zod.enum(['logo', 'banner', 'gallery']),
+  "assetKind": zod.enum(['logo', 'banner', 'gallery', 'document']),
   "fileName": zod.string().min(1).max(requestProjectAssetUploadUrlBodyFileNameMax),
   "size": zod.int().min(1).max(requestProjectAssetUploadUrlBodySizeMax),
-  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
 })
 
 export const RequestProjectAssetUploadUrlResponse = zod.object({
@@ -4853,7 +4958,8 @@ export const GetCampaignClaimStatusResponse = zod.object({
   "taskName": zod.string(),
   "rewardAmount": zod.string().regex(getCampaignClaimStatusResponseTasksItemRewardAmountRegExp),
   "completedAt": zod.coerce.date().nullable(),
-  "status": zod.enum(['incomplete', 'available', 'processing', 'claimed'])
+  "actionOpenedAt": zod.coerce.date().nullable(),
+  "status": zod.enum(['incomplete', 'unverified', 'available', 'processing', 'claimed'])
 })),
   "completedCount": zod.int().min(getCampaignClaimStatusResponseCompletedCountMin),
   "completedReward": zod.string().regex(getCampaignClaimStatusResponseCompletedRewardRegExp),
@@ -4898,7 +5004,8 @@ export const GetCampaignTaskProgressResponse = zod.object({
   "campaignId": zod.uuid(),
   "tasks": zod.array(zod.object({
   "taskId": zod.uuid(),
-  "completedAt": zod.coerce.date().nullable()
+  "completedAt": zod.coerce.date().nullable(),
+  "actionOpenedAt": zod.coerce.date().nullable()
 })),
   "completedCount": zod.int().min(getCampaignTaskProgressResponseCompletedCountMin),
   "earnedReward": zod.string().regex(getCampaignTaskProgressResponseEarnedRewardRegExp),
@@ -4907,24 +5014,20 @@ export const GetCampaignTaskProgressResponse = zod.object({
 
 
 /**
- * Records the click event only. It does not verify that the user followed, subscribed, or posted on an external platform.
- * @summary Record the signed-in user's click on a task action
+ * Records an unverified action event only. It does not complete the task, award rewards, or verify any external follow, subscription, or post.
+ * @summary Record that the signed-in user opened a task action
  */
 export const CompleteCampaignTaskParams = zod.object({
   "campaignId": zod.uuid(),
   "taskId": zod.uuid()
 })
 
-export const completeCampaignTaskResponseRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
-
-
 export const CompleteCampaignTaskResponse = zod.object({
   "campaignId": zod.uuid(),
   "taskId": zod.uuid(),
-  "completedAt": zod.coerce.date(),
-  "rewardAmount": zod.string().regex(completeCampaignTaskResponseRewardAmountRegExp),
-  "tokenSymbol": zod.string(),
-  "newlyCompleted": zod.boolean()
+  "recordedAt": zod.coerce.date(),
+  "verificationStatus": zod.enum(['unverified', 'verified']),
+  "newlyRecorded": zod.boolean()
 })
 
 
@@ -4948,6 +5051,14 @@ export const listAdminProjectsResponseItemsItemOneBannerPathMax = 512;
 export const listAdminProjectsResponseItemsItemOneProjectImagesItemMax = 512;
 
 export const listAdminProjectsResponseItemsItemOneProjectImagesMax = 8;
+
+export const listAdminProjectsResponseItemsItemOneProjectDocumentsItemFileNameMax = 255;
+
+export const listAdminProjectsResponseItemsItemOneProjectDocumentsItemObjectPathMax = 512;
+
+export const listAdminProjectsResponseItemsItemOneProjectDocumentsItemSizeMax = 20971520;
+
+export const listAdminProjectsResponseItemsItemOneProjectDocumentsMax = 5;
 
 export const listAdminProjectsResponseItemsItemOneTokenNameMax = 120;
 
@@ -4990,10 +5101,17 @@ export const ListAdminProjectsResponse = zod.object({
   "logoPath": zod.string().max(listAdminProjectsResponseItemsItemOneLogoPathMax).nullish(),
   "bannerPath": zod.string().max(listAdminProjectsResponseItemsItemOneBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(listAdminProjectsResponseItemsItemOneProjectImagesItemMax)).max(listAdminProjectsResponseItemsItemOneProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(listAdminProjectsResponseItemsItemOneProjectDocumentsItemSizeMax)
+})).max(listAdminProjectsResponseItemsItemOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneTokenSymbolMax),
   "tokenDetails": zod.string().min(listAdminProjectsResponseItemsItemOneTokenDetailsMin).max(listAdminProjectsResponseItemsItemOneTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(listAdminProjectsResponseItemsItemOneTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneNetworkMax),
   "smartContractDetails": zod.string().min(listAdminProjectsResponseItemsItemOneSmartContractDetailsMin).max(listAdminProjectsResponseItemsItemOneSmartContractDetailsMax),
   "website": zod.url().max(listAdminProjectsResponseItemsItemOneWebsiteMax),
@@ -5005,7 +5123,7 @@ export const ListAdminProjectsResponse = zod.object({
   "additionalInformation": zod.string().max(listAdminProjectsResponseItemsItemOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
-  "status": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
@@ -5048,6 +5166,14 @@ export const adminUpdateProjectBodyProjectImagesItemMax = 512;
 
 export const adminUpdateProjectBodyProjectImagesMax = 8;
 
+export const adminUpdateProjectBodyProjectDocumentsItemFileNameMax = 255;
+
+export const adminUpdateProjectBodyProjectDocumentsItemObjectPathMax = 512;
+
+export const adminUpdateProjectBodyProjectDocumentsItemSizeMax = 20971520;
+
+export const adminUpdateProjectBodyProjectDocumentsMax = 5;
+
 export const adminUpdateProjectBodyTokenNameMax = 120;
 
 export const adminUpdateProjectBodyTokenSymbolMax = 24;
@@ -5084,10 +5210,17 @@ export const AdminUpdateProjectBody = zod.object({
   "logoPath": zod.string().max(adminUpdateProjectBodyLogoPathMax).nullish(),
   "bannerPath": zod.string().max(adminUpdateProjectBodyBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(adminUpdateProjectBodyProjectImagesItemMax)).max(adminUpdateProjectBodyProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(adminUpdateProjectBodyProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(adminUpdateProjectBodyProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(adminUpdateProjectBodyProjectDocumentsItemSizeMax)
+})).max(adminUpdateProjectBodyProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(adminUpdateProjectBodyTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(adminUpdateProjectBodyTokenSymbolMax),
   "tokenDetails": zod.string().min(adminUpdateProjectBodyTokenDetailsMin).max(adminUpdateProjectBodyTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(adminUpdateProjectBodyTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(adminUpdateProjectBodyTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(adminUpdateProjectBodyNetworkMax),
   "smartContractDetails": zod.string().min(adminUpdateProjectBodySmartContractDetailsMin).max(adminUpdateProjectBodySmartContractDetailsMax),
   "website": zod.url().max(adminUpdateProjectBodyWebsiteMax),
@@ -5116,6 +5249,14 @@ export const adminUpdateProjectResponseOneBannerPathMax = 512;
 export const adminUpdateProjectResponseOneProjectImagesItemMax = 512;
 
 export const adminUpdateProjectResponseOneProjectImagesMax = 8;
+
+export const adminUpdateProjectResponseOneProjectDocumentsItemFileNameMax = 255;
+
+export const adminUpdateProjectResponseOneProjectDocumentsItemObjectPathMax = 512;
+
+export const adminUpdateProjectResponseOneProjectDocumentsItemSizeMax = 20971520;
+
+export const adminUpdateProjectResponseOneProjectDocumentsMax = 5;
 
 export const adminUpdateProjectResponseOneTokenNameMax = 120;
 
@@ -5157,10 +5298,17 @@ export const AdminUpdateProjectResponse = zod.object({
   "logoPath": zod.string().max(adminUpdateProjectResponseOneLogoPathMax).nullish(),
   "bannerPath": zod.string().max(adminUpdateProjectResponseOneBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(adminUpdateProjectResponseOneProjectImagesItemMax)).max(adminUpdateProjectResponseOneProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(adminUpdateProjectResponseOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(adminUpdateProjectResponseOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(adminUpdateProjectResponseOneProjectDocumentsItemSizeMax)
+})).max(adminUpdateProjectResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(adminUpdateProjectResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(adminUpdateProjectResponseOneTokenSymbolMax),
   "tokenDetails": zod.string().min(adminUpdateProjectResponseOneTokenDetailsMin).max(adminUpdateProjectResponseOneTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(adminUpdateProjectResponseOneTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(adminUpdateProjectResponseOneTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(adminUpdateProjectResponseOneNetworkMax),
   "smartContractDetails": zod.string().min(adminUpdateProjectResponseOneSmartContractDetailsMin).max(adminUpdateProjectResponseOneSmartContractDetailsMax),
   "website": zod.url().max(adminUpdateProjectResponseOneWebsiteMax),
@@ -5172,7 +5320,7 @@ export const AdminUpdateProjectResponse = zod.object({
   "additionalInformation": zod.string().max(adminUpdateProjectResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
-  "status": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
@@ -5201,7 +5349,7 @@ export const reviewProjectBodyReasonMax = 2000;
 
 
 export const ReviewProjectBody = zod.object({
-  "decision": zod.enum(['approve', 'reject']),
+  "decision": zod.enum(['approve', 'reject', 'request_changes']),
   "reason": zod.string().max(reviewProjectBodyReasonMax).nullish()
 })
 
@@ -5222,6 +5370,14 @@ export const reviewProjectResponseOneBannerPathMax = 512;
 export const reviewProjectResponseOneProjectImagesItemMax = 512;
 
 export const reviewProjectResponseOneProjectImagesMax = 8;
+
+export const reviewProjectResponseOneProjectDocumentsItemFileNameMax = 255;
+
+export const reviewProjectResponseOneProjectDocumentsItemObjectPathMax = 512;
+
+export const reviewProjectResponseOneProjectDocumentsItemSizeMax = 20971520;
+
+export const reviewProjectResponseOneProjectDocumentsMax = 5;
 
 export const reviewProjectResponseOneTokenNameMax = 120;
 
@@ -5263,10 +5419,17 @@ export const ReviewProjectResponse = zod.object({
   "logoPath": zod.string().max(reviewProjectResponseOneLogoPathMax).nullish(),
   "bannerPath": zod.string().max(reviewProjectResponseOneBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(reviewProjectResponseOneProjectImagesItemMax)).max(reviewProjectResponseOneProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(reviewProjectResponseOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(reviewProjectResponseOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(reviewProjectResponseOneProjectDocumentsItemSizeMax)
+})).max(reviewProjectResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(reviewProjectResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(reviewProjectResponseOneTokenSymbolMax),
   "tokenDetails": zod.string().min(reviewProjectResponseOneTokenDetailsMin).max(reviewProjectResponseOneTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(reviewProjectResponseOneTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(reviewProjectResponseOneTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(reviewProjectResponseOneNetworkMax),
   "smartContractDetails": zod.string().min(reviewProjectResponseOneSmartContractDetailsMin).max(reviewProjectResponseOneSmartContractDetailsMax),
   "website": zod.url().max(reviewProjectResponseOneWebsiteMax),
@@ -5278,7 +5441,7 @@ export const ReviewProjectResponse = zod.object({
   "additionalInformation": zod.string().max(reviewProjectResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
-  "status": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
@@ -5325,6 +5488,14 @@ export const updateProjectControlsResponseOneProjectImagesItemMax = 512;
 
 export const updateProjectControlsResponseOneProjectImagesMax = 8;
 
+export const updateProjectControlsResponseOneProjectDocumentsItemFileNameMax = 255;
+
+export const updateProjectControlsResponseOneProjectDocumentsItemObjectPathMax = 512;
+
+export const updateProjectControlsResponseOneProjectDocumentsItemSizeMax = 20971520;
+
+export const updateProjectControlsResponseOneProjectDocumentsMax = 5;
+
 export const updateProjectControlsResponseOneTokenNameMax = 120;
 
 export const updateProjectControlsResponseOneTokenSymbolMax = 24;
@@ -5365,10 +5536,17 @@ export const UpdateProjectControlsResponse = zod.object({
   "logoPath": zod.string().max(updateProjectControlsResponseOneLogoPathMax).nullish(),
   "bannerPath": zod.string().max(updateProjectControlsResponseOneBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(updateProjectControlsResponseOneProjectImagesItemMax)).max(updateProjectControlsResponseOneProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(updateProjectControlsResponseOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(updateProjectControlsResponseOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(updateProjectControlsResponseOneProjectDocumentsItemSizeMax)
+})).max(updateProjectControlsResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(updateProjectControlsResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(updateProjectControlsResponseOneTokenSymbolMax),
   "tokenDetails": zod.string().min(updateProjectControlsResponseOneTokenDetailsMin).max(updateProjectControlsResponseOneTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(updateProjectControlsResponseOneTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(updateProjectControlsResponseOneTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(updateProjectControlsResponseOneNetworkMax),
   "smartContractDetails": zod.string().min(updateProjectControlsResponseOneSmartContractDetailsMin).max(updateProjectControlsResponseOneSmartContractDetailsMax),
   "website": zod.url().max(updateProjectControlsResponseOneWebsiteMax),
@@ -5380,7 +5558,7 @@ export const UpdateProjectControlsResponse = zod.object({
   "additionalInformation": zod.string().max(updateProjectControlsResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
-  "status": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
@@ -5636,7 +5814,7 @@ export const reviewProjectCampaignBodyReasonMax = 2000;
 
 
 export const ReviewProjectCampaignBody = zod.object({
-  "decision": zod.enum(['approve', 'reject']),
+  "decision": zod.enum(['approve', 'reject', 'request_changes']),
   "reason": zod.string().max(reviewProjectCampaignBodyReasonMax).nullish()
 })
 
@@ -6869,6 +7047,14 @@ export const listPublicProjectsResponseItemsItemOneProjectImagesItemMax = 512;
 
 export const listPublicProjectsResponseItemsItemOneProjectImagesMax = 8;
 
+export const listPublicProjectsResponseItemsItemOneProjectDocumentsItemFileNameMax = 255;
+
+export const listPublicProjectsResponseItemsItemOneProjectDocumentsItemObjectPathMax = 512;
+
+export const listPublicProjectsResponseItemsItemOneProjectDocumentsItemSizeMax = 20971520;
+
+export const listPublicProjectsResponseItemsItemOneProjectDocumentsMax = 5;
+
 export const listPublicProjectsResponseItemsItemOneTokenNameMax = 120;
 
 export const listPublicProjectsResponseItemsItemOneTokenSymbolMax = 24;
@@ -6914,10 +7100,17 @@ export const ListPublicProjectsResponse = zod.object({
   "logoPath": zod.string().max(listPublicProjectsResponseItemsItemOneLogoPathMax).nullish(),
   "bannerPath": zod.string().max(listPublicProjectsResponseItemsItemOneBannerPathMax).nullish(),
   "projectImages": zod.array(zod.string().max(listPublicProjectsResponseItemsItemOneProjectImagesItemMax)).max(listPublicProjectsResponseItemsItemOneProjectImagesMax).optional(),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(listPublicProjectsResponseItemsItemOneProjectDocumentsItemSizeMax)
+})).max(listPublicProjectsResponseItemsItemOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneTokenSymbolMax),
   "tokenDetails": zod.string().min(listPublicProjectsResponseItemsItemOneTokenDetailsMin).max(listPublicProjectsResponseItemsItemOneTokenDetailsMax),
-  "tokenContractAddress": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneTokenContractAddressMax),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().max(listPublicProjectsResponseItemsItemOneTokenContractAddressMax).nullish(),
   "network": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneNetworkMax),
   "smartContractDetails": zod.string().min(listPublicProjectsResponseItemsItemOneSmartContractDetailsMin).max(listPublicProjectsResponseItemsItemOneSmartContractDetailsMax),
   "website": zod.url().max(listPublicProjectsResponseItemsItemOneWebsiteMax),
@@ -7066,6 +7259,14 @@ export const ListDiscoveryCampaignsQueryParams = zod.object({
   "pageSize": zod.coerce.number().int().min(1).max(listDiscoveryCampaignsQueryPageSizeMax).default(listDiscoveryCampaignsQueryPageSizeDefault)
 })
 
+export const listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsItemFileNameMax = 255;
+
+export const listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsItemObjectPathMax = 512;
+
+export const listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsItemSizeMax = 20971520;
+
+export const listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsMax = 5;
+
 export const listDiscoveryCampaignsResponseItemsItemProjectSocialLinksItemLabelMax = 60;
 
 export const listDiscoveryCampaignsResponseItemsItemProjectSocialLinksItemUrlMax = 2048;
@@ -7107,10 +7308,17 @@ export const ListDiscoveryCampaignsResponse = zod.object({
   "logoPath": zod.string().nullable(),
   "bannerPath": zod.string().nullable(),
   "projectImages": zod.array(zod.string()),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsItemSizeMax)
+})).max(listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsMax).optional(),
   "tokenName": zod.string(),
   "tokenSymbol": zod.string(),
   "tokenDetails": zod.string(),
-  "tokenContractAddress": zod.string(),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().nullish(),
   "network": zod.string(),
   "smartContractDetails": zod.string(),
   "website": zod.string(),
@@ -7183,11 +7391,27 @@ export const GetPublicProjectDetailParams = zod.object({
   "projectId": zod.uuid()
 })
 
+export const getPublicProjectDetailResponseProjectProjectDocumentsItemFileNameMax = 255;
+
+export const getPublicProjectDetailResponseProjectProjectDocumentsItemObjectPathMax = 512;
+
+export const getPublicProjectDetailResponseProjectProjectDocumentsItemSizeMax = 20971520;
+
+export const getPublicProjectDetailResponseProjectProjectDocumentsMax = 5;
+
 export const getPublicProjectDetailResponseProjectSocialLinksItemLabelMax = 60;
 
 export const getPublicProjectDetailResponseProjectSocialLinksItemUrlMax = 2048;
 
 export const getPublicProjectDetailResponseProjectLikeCountMin = 0;
+
+export const getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemFileNameMax = 255;
+
+export const getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemObjectPathMax = 512;
+
+export const getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemSizeMax = 20971520;
+
+export const getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsMax = 5;
 
 export const getPublicProjectDetailResponseCampaignsItemProjectSocialLinksItemLabelMax = 60;
 
@@ -7236,10 +7460,17 @@ export const GetPublicProjectDetailResponse = zod.object({
   "logoPath": zod.string().nullable(),
   "bannerPath": zod.string().nullable(),
   "projectImages": zod.array(zod.string()),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(getPublicProjectDetailResponseProjectProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(getPublicProjectDetailResponseProjectProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(getPublicProjectDetailResponseProjectProjectDocumentsItemSizeMax)
+})).max(getPublicProjectDetailResponseProjectProjectDocumentsMax).optional(),
   "tokenName": zod.string(),
   "tokenSymbol": zod.string(),
   "tokenDetails": zod.string(),
-  "tokenContractAddress": zod.string(),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().nullish(),
   "network": zod.string(),
   "smartContractDetails": zod.string(),
   "website": zod.string(),
@@ -7266,10 +7497,17 @@ export const GetPublicProjectDetailResponse = zod.object({
   "logoPath": zod.string().nullable(),
   "bannerPath": zod.string().nullable(),
   "projectImages": zod.array(zod.string()),
+  "projectDocuments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fileName": zod.string().min(1).max(getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemSizeMax)
+})).max(getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsMax).optional(),
   "tokenName": zod.string(),
   "tokenSymbol": zod.string(),
   "tokenDetails": zod.string(),
-  "tokenContractAddress": zod.string(),
+  "tokenDeployed": zod.boolean().optional(),
+  "tokenContractAddress": zod.string().nullish(),
   "network": zod.string(),
   "smartContractDetails": zod.string(),
   "website": zod.string(),
@@ -7411,6 +7649,22 @@ export const GetProjectGalleryImageParams = zod.object({
 })
 
 export const GetProjectGalleryImageResponse = zod.void()
+
+
+/**
+ * @summary Serve a published project PDF document
+ */
+export const getProjectDocumentPathIndexMin = 0;
+export const getProjectDocumentPathIndexMax = 4;
+
+
+
+export const GetProjectDocumentParams = zod.object({
+  "projectId": zod.uuid(),
+  "index": zod.coerce.number().int().min(getProjectDocumentPathIndexMin).max(getProjectDocumentPathIndexMax)
+})
+
+export const GetProjectDocumentResponse = zod.void()
 
 
 /**

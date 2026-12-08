@@ -1068,6 +1068,25 @@ export interface ProjectSocialLink {
   url: string;
 }
 
+export interface ProjectDocument {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  fileName: string;
+  /**
+     * @minLength 1
+     * @maxLength 512
+     */
+  objectPath?: string;
+  /**
+     * @minimum 1
+     * @maximum 20971520
+     */
+  size: number;
+}
+
 export interface ProjectInput {
   /**
      * @minLength 2
@@ -1104,6 +1123,8 @@ export interface ProjectInput {
      * @items.maxLength 512
      */
   projectImages?: string[];
+  /** @maxItems 5 */
+  projectDocuments?: ProjectDocument[];
   /**
      * @minLength 1
      * @maxLength 120
@@ -1119,11 +1140,12 @@ export interface ProjectInput {
      * @maxLength 10000
      */
   tokenDetails: string;
+  tokenDeployed?: boolean;
   /**
-     * @minLength 1
      * @maxLength 256
+     * @nullable
      */
-  tokenContractAddress: string;
+  tokenContractAddress?: string | null;
   /**
      * @minLength 1
      * @maxLength 100
@@ -1152,7 +1174,7 @@ export interface ProjectInput {
 
 export type ProjectRecord = ProjectInput & ({
   id: string;
-  status: 'draft' | 'review_pending' | 'approved' | 'rejected';
+  status: 'draft' | 'review_pending' | 'changes_requested' | 'approved' | 'rejected';
   isEnabled: boolean;
   isLocked: boolean;
   isPubliclyVisible: boolean;
@@ -1439,10 +1461,14 @@ export interface DiscoveryProjectSummary {
   /** @nullable */
   bannerPath: string | null;
   projectImages: string[];
+  /** @maxItems 5 */
+  projectDocuments?: ProjectDocument[];
   tokenName: string;
   tokenSymbol: string;
   tokenDetails: string;
-  tokenContractAddress: string;
+  tokenDeployed?: boolean;
+  /** @nullable */
+  tokenContractAddress?: string | null;
   network: string;
   smartContractDetails: string;
   website: string;
@@ -1679,6 +1705,7 @@ export type CampaignClaimTaskStatus = typeof CampaignClaimTaskStatus[keyof typeo
 
 export const CampaignClaimTaskStatus = {
   incomplete: 'incomplete',
+  unverified: 'unverified',
   available: 'available',
   processing: 'processing',
   claimed: 'claimed',
@@ -1691,6 +1718,8 @@ export interface CampaignClaimTask {
   rewardAmount: string;
   /** @nullable */
   completedAt: string | null;
+  /** @nullable */
+  actionOpenedAt: string | null;
   status: CampaignClaimTaskStatus;
 }
 
@@ -1788,6 +1817,8 @@ export interface CampaignTaskProgressItem {
   taskId: string;
   /** @nullable */
   completedAt: string | null;
+  /** @nullable */
+  actionOpenedAt: string | null;
 }
 
 export interface CampaignTaskProgressResponse {
@@ -1800,14 +1831,20 @@ export interface CampaignTaskProgressResponse {
   tokenSymbol: string;
 }
 
+export type CampaignTaskCompletionResponseVerificationStatus = typeof CampaignTaskCompletionResponseVerificationStatus[keyof typeof CampaignTaskCompletionResponseVerificationStatus];
+
+
+export const CampaignTaskCompletionResponseVerificationStatus = {
+  unverified: 'unverified',
+  verified: 'verified',
+} as const;
+
 export interface CampaignTaskCompletionResponse {
   campaignId: string;
   taskId: string;
-  completedAt: string;
-  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
-  rewardAmount: string;
-  tokenSymbol: string;
-  newlyCompleted: boolean;
+  recordedAt: string;
+  verificationStatus: CampaignTaskCompletionResponseVerificationStatus;
+  newlyRecorded: boolean;
 }
 
 /**
@@ -1972,6 +2009,7 @@ export const ProjectAssetUploadInputAssetKind = {
   logo: 'logo',
   banner: 'banner',
   gallery: 'gallery',
+  document: 'document',
 } as const;
 
 export type ProjectAssetUploadInputContentType = typeof ProjectAssetUploadInputContentType[keyof typeof ProjectAssetUploadInputContentType];
@@ -1981,6 +2019,7 @@ export const ProjectAssetUploadInputContentType = {
   'image/jpeg': 'image/jpeg',
   'image/png': 'image/png',
   'image/webp': 'image/webp',
+  'application/pdf': 'application/pdf',
 } as const;
 
 export interface ProjectAssetUploadInput {
@@ -1992,7 +2031,7 @@ export interface ProjectAssetUploadInput {
   fileName: string;
   /**
      * @minimum 1
-     * @maximum 5242880
+     * @maximum 20971520
      */
   size: number;
   contentType: ProjectAssetUploadInputContentType;
@@ -2359,6 +2398,7 @@ export type ProjectReviewInputDecision = typeof ProjectReviewInputDecision[keyof
 export const ProjectReviewInputDecision = {
   approve: 'approve',
   reject: 'reject',
+  request_changes: 'request_changes',
 } as const;
 
 export interface ProjectReviewInput {
