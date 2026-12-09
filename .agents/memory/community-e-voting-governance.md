@@ -14,6 +14,7 @@ Confirmed project rules for Community E-Voting:
 - BNB Smart Chain is the target. Use Testnet before any separately approved Mainnet deployment.
 - Keep voting unavailable until a verified BSC Testnet contract and its configuration exist. App design approval does not authorize contract deployment, mainnet activation, or movement of funds.
 - Keep E-Voting out of the Admin Project Management navigation until its implementation exists; do not show an empty placeholder as working functionality.
+- Use 10,000 as the default positive-vote target for each campaign.
 
 **Why:** the user approved the application implementation plan but did not authorize live blockchain operations; no verified voting contract is available in this project.
 
@@ -22,3 +23,7 @@ Confirmed project rules for Community E-Voting:
 **Why:** The user selected “Exclude until implemented” after the current project audit found no E-Voting module.
 
 **How to apply:** Keep existing campaign reward, claim, and funding tools available in the consolidated workspace. Add voting navigation only after the voting implementation exists and has been approved.
+
+**Why:** The user confirmed 10,000 as the default positive-vote target.
+
+**How to apply:** Initialize the campaign target to 10,000 positive votes while preserving minimum-participation checks and Admin’s final decision.
