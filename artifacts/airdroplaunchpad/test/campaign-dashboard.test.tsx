@@ -209,14 +209,20 @@ test('loads approved public campaigns with regular refresh and separates all fou
   fireEvent.click(screen.getByTestId('tab-campaign-upcoming'));
   expect(screen.getByTestId('card-campaign-upcoming')).toBeVisible();
   expect(screen.getByTestId('countdown-campaign-upcoming')).toHaveAttribute('aria-label', expect.stringContaining('Ends in'));
+  expect(screen.getByTestId('link-project-details-upcoming')).toHaveAttribute('href', '/project/project-1');
+  expect(screen.getByTestId('button-view-campaign-upcoming')).toHaveAttribute('href', '/panel/user/campaign/upcoming?projectId=project-1');
 
   fireEvent.click(screen.getByTestId('tab-campaign-completed'));
   expect(screen.getByTestId('card-campaign-completed')).toBeVisible();
+  expect(screen.getByTestId('link-project-details-completed')).toHaveAttribute('href', '/project/project-1');
   expect(screen.queryByTestId('countdown-campaign-completed')).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByTestId('tab-campaign-inactive'));
   expect(screen.getByTestId('card-campaign-inactive')).toBeVisible();
+  expect(screen.getByTestId('link-project-details-inactive')).toHaveAttribute('href', '/project/project-1');
   expect(screen.getByText('Not currently accepting participation')).toBeVisible();
+  fireEvent.click(screen.getByTestId('tab-campaign-running'));
+  expect(screen.getByTestId('link-project-details-active')).toHaveAttribute('href', '/project/project-1');
 });
 
 test('User Dashboard lists approved projects that do not have a public campaign yet', () => {

@@ -29,7 +29,7 @@ import { PublishedProjectsSection } from '@/components/published-projects';
 
 type CampaignStatus = 'upcoming' | 'running' | 'inactive' | 'completed';
 type CampaignProject = Pick<PublicProject, 'id' | 'name' | 'logoPath' | 'website' | 'socialLinks'>;
-type CampaignEntry = { project: CampaignProject; campaign: ProjectCampaignPublic; status: CampaignStatus };
+export type CampaignEntry = { project: CampaignProject; campaign: ProjectCampaignPublic; status: CampaignStatus };
 type TabKey = CampaignStatus;
 
 const tabs: { id: TabKey; label: string; icon: typeof CheckCircle2; hint: string }[] = [
@@ -77,7 +77,7 @@ function officialEntry(data: OfficialCampaignPublicResponse, now: number): Campa
   return { project, campaign: data.campaign, status };
 }
 
-function projectCampaignEntry(
+export function projectCampaignEntry(
   project: CampaignProject,
   summary: DiscoveryCampaignSummary,
   now: number,
@@ -174,7 +174,13 @@ function OfficialCampaignRow({ data, now }: { data: OfficialCampaignPublicRespon
   </article>;
 }
 
-function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: CampaignEntry; now: number; onClose: () => void; isPage?: boolean }) {
+export function CampaignDetail({ entry, now, onClose, isPage = false, embeddedTasksOnly = false }: {
+  entry: CampaignEntry;
+  now: number;
+  onClose: () => void;
+  isPage?: boolean;
+  embeddedTasksOnly?: boolean;
+}) {
   const { campaign, project, status } = entry;
   const totalConfiguredRewards = sumTokenAmounts(campaign.tasks.map((task) => task.rewardAmount));
   const { user } = useUser();
@@ -265,15 +271,16 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
 
   return (
     <div className={isPage ? 'w-full' : 'fixed inset-0 z-50 flex items-end justify-center bg-[#132d31]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-5'} onMouseDown={(event) => { if (!isPage && event.target === event.currentTarget) onClose(); }} data-testid={isPage ? `page-campaign-detail-${campaign.id}` : `dialog-campaign-detail-${campaign.id}`}>
-      <section ref={dialogRef} role={isPage ? undefined : 'dialog'} aria-modal={isPage ? undefined : true} aria-labelledby={`detail-title-${campaign.id}`} tabIndex={isPage ? undefined : -1} className={`${isPage ? 'w-full rounded-2xl' : 'max-h-[94dvh] w-full max-w-3xl overflow-y-auto rounded-t-[1.4rem] shadow-[0_26px_90px_-34px_rgba(11,48,47,.48)] sm:rounded-[1.4rem]'} border border-card-border bg-card`}>
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border/80 bg-card/95 px-5 py-4 backdrop-blur sm:px-7">
+      <section ref={dialogRef} role={isPage ? undefined : 'dialog'} aria-modal={isPage ? undefined : true} aria-labelledby={embeddedTasksOnly ? undefined : `detail-title-${campaign.id}`} tabIndex={isPage ? undefined : -1} className={`${embeddedTasksOnly ? 'w-full' : isPage ? 'w-full rounded-2xl border border-card-border bg-card' : 'max-h-[94dvh] w-full max-w-3xl overflow-y-auto rounded-t-[1.4rem] border border-card-border bg-card shadow-[0_26px_90px_-34px_rgba(11,48,47,.48)] sm:rounded-[1.4rem]'}`}>
+        {!embeddedTasksOnly && <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border/80 bg-card/95 px-5 py-4 backdrop-blur sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
             <ProjectMark project={project} size="large" />
             <div className="min-w-0"><p className="truncate font-mono text-[10px] uppercase tracking-[.15em] text-primary">{project.name} / {campaign.network}</p><h2 id={`detail-title-${campaign.id}`} className="font-display mt-1 text-xl font-bold sm:text-2xl">{campaign.name}</h2></div>
           </div>
           {isPage ? <Link href="/panel/user" data-testid={`button-back-campaign-${campaign.id}`} className="shrink-0 rounded-lg border border-border px-3 py-2 text-xs font-semibold transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Back to campaigns</Link> : <button type="button" aria-label="Close campaign details" onClick={onClose} data-testid={`button-close-campaign-${campaign.id}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="h-4 w-4" /></button>}
-        </div>
+        </div>}
         <div className="space-y-6 px-5 py-5 sm:px-7 sm:py-7">
+          {!embeddedTasksOnly && <>
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
             <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{campaign.description}</p>
             <div className="rounded-xl border border-border/80 bg-background/70 px-3 py-2.5">
@@ -288,16 +295,18 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
             <div className="rounded-xl border border-border/80 bg-background/60 p-4"><p className="font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">Campaign window</p><p className="mt-2 flex items-center gap-2 text-xs font-semibold"><CalendarDays className="h-3.5 w-3.5 text-primary" />{dateTime(campaign.startsAt)}</p><p className="mt-1 pl-[22px] text-xs text-muted-foreground">through {dateTime(campaign.endsAt)}</p></div>
             <div className="rounded-xl border border-border/80 bg-background/60 p-4"><p className="font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">Campaign rails</p><div className="mt-2 flex flex-wrap gap-2"><span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px] font-semibold text-secondary-foreground">{campaign.network}</span><span className="rounded-full bg-primary/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-primary">{campaign.tokenSymbol}</span></div><p className="mt-2 text-xs text-muted-foreground">Gas paid by <span className="font-semibold text-foreground">{campaign.gasPayer === 'user' ? 'participant' : 'project owner'}</span></p></div>
           </div>
-          {isPage && !campaign.fundingExhausted && <WalletManagementPanel initialNetworkName={campaign.network} compact />}
+          </>}
+          {isPage && !campaign.fundingExhausted && !embeddedTasksOnly && <WalletManagementPanel initialNetworkName={campaign.network} compact />}
           <section aria-labelledby={`tasks-title-${campaign.id}`}>
             <div className="mb-3 flex items-end justify-between gap-3">
-              <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Campaign configuration</p><h3 id={`tasks-title-${campaign.id}`} className="font-display mt-1 text-lg font-bold">Tasks & rewards</h3></div>
-              <span className="font-mono text-[10px] text-muted-foreground">{campaign.tasks.length} configured</span>
+              <div><p className="font-mono text-[11px] uppercase tracking-[.15em] text-primary">Campaign configuration</p><h3 id={`tasks-title-${campaign.id}`} className="font-display mt-1 text-lg font-bold">Tasks & rewards</h3></div>
+              <span className="font-mono text-xs text-muted-foreground">{campaign.tasks.length} configured</span>
             </div>
+            {isPage && !user?.id && <p className="mb-3 rounded-lg border border-border bg-background/60 p-3 text-xs leading-5 text-muted-foreground">Sign in to save task progress and check reward eligibility. <Link href="/sign-in" className="font-semibold text-primary underline-offset-2 hover:underline">Sign in</Link></p>}
             {status === 'inactive' && <p role="status" className="mb-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-xs leading-5 text-muted-foreground" data-testid="notice-official-campaign-inactive">This campaign is inactive. You can review its configured tasks, but progress and claims are unavailable while it is inactive.</p>}
             {campaign.fundingExhausted && <p role="status" className="mb-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-xs leading-5 text-muted-foreground" data-testid={`notice-campaign-completed-${campaign.id}`}>Campaign funding is exhausted. New task progress and claims are unavailable.</p>}
             {isPage && progress.data && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/15 bg-primary/[.035] px-4 py-3" data-testid={`task-reward-summary-${campaign.id}`}>
-              <div><p className="text-xs font-semibold">Your verified task rewards</p><p className="mt-1 font-mono text-lg font-bold text-primary">{progress.data.earnedReward} {progress.data.tokenSymbol}</p><p className="mt-1 text-[10px] text-muted-foreground">{totalConfiguredRewards} {campaign.tokenSymbol} total task rewards configured</p><p className="mt-1 text-[10px] text-muted-foreground">Opening a task link does not count as completion. Rewards require verified task evidence.</p></div>
+              <div><p className="text-xs font-semibold">Your verified task rewards</p><p className="mt-1 font-mono text-lg font-bold text-primary">{progress.data.earnedReward} {progress.data.tokenSymbol}</p><p className="mt-1 text-[11px] text-muted-foreground">{totalConfiguredRewards} {campaign.tokenSymbol} total task rewards configured</p><p className="mt-1 text-[11px] text-muted-foreground">Opening a task link does not count as completion. Rewards require verified task evidence.</p></div>
               <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground">{progress.data.completedCount} / {campaign.tasks.length} complete</span>
             </div>}
             {isPage && progress.isLoading && <p role="status" className="mb-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground" data-testid="status-task-progress-loading">Loading your saved task progress…</p>}
@@ -311,7 +320,7 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
                 }} data-testid="button-copy-task-progress-error" className="inline-flex items-center gap-1.5 rounded-md border border-destructive/25 px-2.5 py-1.5 font-semibold"><Copy className="h-3 w-3" />{copiedError ? 'Copied' : 'Copy details'}</button>
               </div>
             </div>}
-            {campaign.tasks.length ? <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/80">{campaign.tasks.map((task, index) => <TaskCard
+            {campaign.tasks.length ? <div className="grid gap-3 sm:grid-cols-2">{campaign.tasks.map((task, index) => <TaskCard
               key={task.id}
               task={task}
               index={index}
@@ -320,6 +329,7 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
               completedAt={progress.data?.tasks.find((item) => item.taskId === task.id)?.completedAt ?? null}
               actionOpenedAt={progress.data?.tasks.find((item) => item.taskId === task.id)?.actionOpenedAt ?? null}
               showStatus={isPage && Boolean(progress.data)}
+              statusFallback={isPage && !user?.id ? 'Sign in to view status' : undefined}
               canRecord={isPage && Boolean(user?.id) && status === 'running'}
               pending={completeTask.isPending}
               onRecord={recordTaskAction}
@@ -335,6 +345,8 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
             {isPage && completeTask.isPending && <p role="status" className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground" data-testid="status-task-action-saving"><LoaderCircle className="h-3.5 w-3.5 animate-spin" />Saving task progress…</p>}
           </section>
           {isPage && !campaign.fundingExhausted && status !== 'inactive' && <CampaignClaimPanel campaignId={campaign.id} />}
+          {isPage && !campaign.fundingExhausted && embeddedTasksOnly && <WalletManagementPanel initialNetworkName={campaign.network} compact />}
+          {!embeddedTasksOnly && <>
           <section aria-labelledby={`project-links-title-${campaign.id}`} className="rounded-xl border border-border/80 bg-background/50 p-4" data-testid={`project-links-${campaign.id}`}>
             <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Official channels</p><h3 id={`project-links-title-${campaign.id}`} className="font-display mt-1 text-base font-bold">Project links</h3></div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -364,6 +376,7 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
             <p className="mt-3 text-[10px] leading-5 text-[#607a6f]">The configured amount is the total across five levels, split equally once when this participant first earns an eligible task reward. Missing-level shares remain undistributed. Task rewards are separate; referral amounts shown in accounts are accrued liabilities and have not been paid or transferred.</p>
           </section>
           <p className="flex items-start gap-2 rounded-lg border border-[#d9e7e2] bg-[#f0f6f2] p-3 text-[11px] leading-5 text-[#45615b]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Campaign information shown here is the approved public configuration. Review links and requirements directly before participating.</p>
+          </>}
         </div>
       </section>
     </div>
@@ -378,6 +391,7 @@ function TaskCard({
   completedAt,
   actionOpenedAt,
   showStatus,
+  statusFallback,
   canRecord,
   pending,
   onRecord,
@@ -389,26 +403,42 @@ function TaskCard({
   completedAt: string | null;
   actionOpenedAt: string | null;
   showStatus: boolean;
+  statusFallback?: string;
   canRecord: boolean;
   pending: boolean;
   onRecord: (taskId: string) => void;
 }) {
-  return <article className="flex gap-3 bg-card p-4" data-testid={`task-campaign-${campaignId}-${index}`}>
-    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-secondary text-secondary-foreground"><Gift className="h-4 w-4" /></span>
+  const actionLabels: Record<string, string> = {
+    telegram_channel: 'Open Telegram channel',
+    telegram_group: 'Open Telegram group',
+    x: 'Open X task',
+    instagram: 'Open Instagram task',
+    facebook: 'Open Facebook task',
+    medium: 'Open Medium task',
+    youtube: 'Open YouTube task',
+    daily_tapping: 'Open daily task',
+    discord: 'Open Discord task',
+    tiktok: 'Open TikTok task',
+    website_visit: 'Visit official website',
+    other: 'Open official task',
+  };
+  return <article className="flex gap-3 rounded-xl border border-border/80 bg-background/65 p-4 transition-colors hover:border-primary/30" data-testid={`task-campaign-${campaignId}-${index}`}>
+    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-secondary font-mono text-xs font-bold text-secondary-foreground" aria-label={`Task ${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
     <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div><h4 className="text-sm font-semibold">{task.name}</h4><p className="mt-0.5 font-mono text-[9px] uppercase tracking-wide text-muted-foreground">{task.type.replaceAll('_', ' ')} · {task.required ? 'Required' : 'Optional'}</p></div>
+       <div><h4 className="text-sm font-semibold">{task.name}</h4><p className="mt-0.5 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{task.type.replaceAll('_', ' ')} · {task.required ? 'Required' : 'Optional'}</p></div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="shrink-0 rounded-md bg-[#e5f2ec] px-2 py-1 font-mono text-[10px] font-semibold text-[#176b64]">{task.rewardAmount} {tokenSymbol}</span>
-          {showStatus && <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${completedAt ? 'bg-[#e5f2ec] text-[#176b64]' : 'bg-muted text-muted-foreground'}`} data-testid={`status-task-${task.id}`}>{completedAt ? 'Verified complete' : actionOpenedAt ? 'Action opened · not verified' : 'Not completed'}</span>}
+          <span className="shrink-0 rounded-md bg-[#e5f2ec] px-2 py-1 font-mono text-xs font-semibold text-[#176b64]">{task.rewardAmount} {tokenSymbol}</span>
+          {showStatus ? <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${completedAt ? 'bg-[#e5f2ec] text-[#176b64]' : 'bg-muted text-muted-foreground'}`} data-testid={`status-task-${task.id}`}>{completedAt ? 'Verified complete' : actionOpenedAt ? 'Action opened · not verified' : 'Not started'}</span> : statusFallback && <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">{statusFallback}</span>}
         </div>
       </div>
       <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-muted-foreground">{task.instructions}</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Completion is counted only after server verification. Opening this destination does not complete the task.</p>
       {task.url
-        ? <a href={task.url} target="_blank" rel="noreferrer" onClick={() => { if (canRecord) onRecord(task.id); }} data-testid={`link-task-reference-${campaignId}-${index}`} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline-offset-4 hover:underline">Open task link <ExternalLink className="h-3 w-3" /></a>
-        : canRecord && <button type="button" onClick={() => onRecord(task.id)} disabled={pending} data-testid={`button-complete-task-${task.id}`} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50">{pending ? 'Saving…' : 'Record task action'}<CheckCircle2 className="h-3.5 w-3.5" /></button>}
-      {completedAt && <p className="mt-1 text-[10px] text-muted-foreground" data-testid={`text-task-completed-at-${task.id}`}>Recorded {dateTime(completedAt)}</p>}
-      {actionOpenedAt && !completedAt && <p className="mt-1 text-[10px] text-muted-foreground" data-testid={`text-task-action-opened-${task.id}`}>Action opened {dateTime(actionOpenedAt)}. This is not completion evidence.</p>}
+        ? <a href={task.url} target="_blank" rel="noreferrer" onClick={() => { if (canRecord) onRecord(task.id); }} data-testid={`link-task-reference-${campaignId}-${index}`} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90">{actionLabels[task.type] ?? 'Open official task'} <ExternalLink className="h-3.5 w-3.5" /></a>
+        : canRecord && <button type="button" onClick={() => onRecord(task.id)} disabled={pending} data-testid={`button-complete-task-${task.id}`} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">{pending ? 'Saving action…' : `Record ${actionLabels[task.type] ?? 'task action'}`}<CheckCircle2 className="h-3.5 w-3.5" /></button>}
+      {completedAt && <p className="mt-1 text-xs text-muted-foreground" data-testid={`text-task-completed-at-${task.id}`}>Recorded {dateTime(completedAt)}</p>}
+      {actionOpenedAt && !completedAt && <p className="mt-1 text-xs text-muted-foreground" data-testid={`text-task-action-opened-${task.id}`}>Action opened {dateTime(actionOpenedAt)}. This is not completion evidence.</p>}
     </div>
   </article>;
 }
@@ -432,7 +462,10 @@ function CampaignCard({ entry, now }: { entry: CampaignEntry; now: number }) {
       <h3 className="font-display mt-4 line-clamp-2 text-lg font-bold leading-tight">{campaign.name}</h3>
       <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">{campaign.description}</p>
        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3"><div className="flex flex-wrap gap-2"><span className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-1 font-mono text-[9px] text-muted-foreground"><CalendarDays className="h-3 w-3" />{dateTime(campaign.startsAt).split(',')[0]}</span><span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-[9px] font-semibold text-primary">{campaign.tokenSymbol}</span></div>{status === 'running' || status === 'upcoming' ? <LiveCountdown endsAt={campaign.endsAt} compact testId={`countdown-campaign-${campaign.id}`} /> : status === 'completed' ? <span className="font-mono text-[10px] text-muted-foreground">Ended {dateTime(campaign.endsAt).split(',')[0]}</span> : <span className="font-mono text-[10px] text-muted-foreground">Not currently accepting participation</span>}</div>
-       <Link href={`/panel/user/campaign/${campaign.id}?projectId=${encodeURIComponent(project.id)}`} aria-label={`View details for ${campaign.name}`} data-testid={`button-view-campaign-${campaign.id}`} className="mt-4 flex min-h-10 w-full items-center justify-between rounded-lg border border-border px-3 text-xs font-semibold transition-colors hover:border-primary/40 hover:bg-primary/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>View campaign details</span><ArrowUpRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></Link>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <Link href={`/panel/user/campaign/${campaign.id}?projectId=${encodeURIComponent(project.id)}`} aria-label={`View details for ${campaign.name}`} data-testid={`button-view-campaign-${campaign.id}`} className="flex min-h-10 items-center justify-between rounded-lg border border-border px-3 text-xs font-semibold transition-colors hover:border-primary/40 hover:bg-primary/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>View campaign details</span><ArrowUpRight className="h-4 w-4 text-primary" /></Link>
+          <Link href={`/project/${project.id}`} aria-label={`View project details for ${project.name}`} data-testid={`link-project-details-${campaign.id}`} className="flex min-h-10 items-center justify-between rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>Project details</span><ArrowUpRight className="h-4 w-4" /></Link>
+        </div>
     </div>
   </article>;
 }
