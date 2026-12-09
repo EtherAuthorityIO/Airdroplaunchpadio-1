@@ -121,7 +121,7 @@ router.post("/account/onboarding/telegram/start", async (req, res): Promise<void
     throw new HttpError(
       503,
       "TELEGRAM_BOT_NOT_CONFIGURED",
-      "Telegram verification bot is not fully configured yet. An Admin must configure the official Telegram group, bot username, and server bot token.",
+      "Telegram verification is not ready yet. An Admin must configure the bot credentials, public webhook URL, official group, and bot username.",
     );
   }
 

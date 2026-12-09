@@ -21,16 +21,20 @@ const settings = {
   accountConfirmationRequired: true,
   existingUserPolicy: "grandfathered" as const,
   existingUserCutoffAt: new Date("2026-12-01T00:00:00.000Z"),
+  officialGroupUrl: "https://t.me/airdropLaunchpad",
+  officialGroupChatId: "-1001234567890",
+  botUsername: "LaunchpadVerifyBot",
 };
 
 test("grandfathers accounts registered before the configured cutoff by default", () => {
-  assert.equal(evaluateOnboardingGate({ role: "user", createdAt: new Date("2026-11-30T23:59:59.000Z") }, settings, null), "grandfathered");
-  assert.equal(evaluateOnboardingGate({ role: "user", createdAt: new Date("2026-12-01T00:00:01.000Z") }, settings, null), "required");
+  assert.equal(evaluateOnboardingGate({ role: "user", createdAt: new Date("2026-11-30T23:59:59.000Z") }, settings, null, true), "grandfathered");
+  assert.equal(evaluateOnboardingGate({ role: "user", createdAt: new Date("2026-12-01T00:00:01.000Z") }, settings, null, true), "required");
+  assert.equal(evaluateOnboardingGate({ role: "user", createdAt: new Date("2026-12-01T00:00:01.000Z") }, settings, null, false), "disabled");
 });
 
 test("completed, administrator, and explicitly disabled onboarding gates are respected", () => {
-  assert.equal(evaluateOnboardingGate({ role: "user", createdAt: new Date("2026-12-02T00:00:00.000Z") }, settings, { onboardingCompletedAt: new Date(), grandfatheredAt: null }), "completed");
-  assert.equal(evaluateOnboardingGate({ role: "admin", createdAt: new Date("2026-12-02T00:00:00.000Z") }, settings, null), "grandfathered");
+  assert.equal(evaluateOnboardingGate({ role: "user", createdAt: new Date("2026-12-02T00:00:00.000Z") }, settings, { onboardingCompletedAt: new Date(), grandfatheredAt: null }, false), "completed");
+  assert.equal(evaluateOnboardingGate({ role: "admin", createdAt: new Date("2026-12-02T00:00:00.000Z") }, settings, null, false), "grandfathered");
   assert.equal(evaluateOnboardingGate({ role: "user", createdAt: new Date("2026-12-02T00:00:00.000Z") }, { ...settings, onboardingEnabled: false }, null), "disabled");
   assert.equal(evaluateOnboardingGate({ role: "user", createdAt: new Date("2026-12-02T00:00:00.000Z") }, { ...settings, telegramVerificationRequired: false, accountConfirmationRequired: false }, null), "disabled");
 });

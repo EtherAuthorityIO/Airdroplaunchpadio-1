@@ -15,3 +15,4 @@
 - [Community E-Voting governance](community-e-voting-governance.md) — create one linked draft from each project listing; keep Admin final authority, rewards distinct from funding, and BSC Testnet as the first release gate.
 - [Campaign timestamp concurrency](campaign-timestamp-concurrency.md) — PostgreSQL timestamps retain microseconds that JavaScript Dates lose; preserve optimistic checks at millisecond precision.
 - [Official campaign visibility](official-campaign-visibility.md) — keep the platform-owned campaign separate and first; public configuration is distinct from signed-in progress and claim data.
+- [Telegram live verification claims](telegram-live-verification-policy.md) — never report the Telegram integration as activated until the published app passes real webhook, membership, identity-linking, task, reward, and referral checks.

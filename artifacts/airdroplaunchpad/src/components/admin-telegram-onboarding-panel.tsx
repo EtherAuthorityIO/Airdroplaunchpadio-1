@@ -224,6 +224,12 @@ export default function AdminTelegramOnboardingPanel() {
         </div>
       )}
 
+      {subTab === 'settings' && onboardingEnabled && telegramVerificationRequired && readiness && !readiness.readyForLiveVerification && (
+        <div role="alert" className="rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 text-xs leading-5 text-amber-950" data-testid="alert-onboarding-not-enforced">
+          The User Dashboard will stay open for new users until the bot credentials, public webhook URL, official group, and bot username are ready. This prevents users from being locked out before verification can run.
+        </div>
+      )}
+
       {subTab === 'settings' ? (
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <form onSubmit={handleSaveSettings} className="space-y-5 rounded-2xl border border-card-border bg-card p-5 sm:p-6" data-testid="form-admin-onboarding-settings">

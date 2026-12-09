@@ -82,12 +82,20 @@ test('locks dashboard content and uses the exact configured Telegram group for J
 
   expect(screen.getByTestId('section-mandatory-telegram-onboarding')).toBeVisible();
   expect(screen.queryByTestId('full-dashboard')).not.toBeInTheDocument();
+  expect(screen.getByTestId('button-onboarding-sign-out')).toBeVisible();
   expect(screen.getByTestId('link-onboarding-join-telegram')).toHaveAttribute('href', requiredState.officialGroupUrl);
   await waitFor(() => expect(screen.getByTestId('img-onboarding-group-qr')).toHaveAttribute('src', expect.stringContaining('data:image/svg+xml')));
 
   fireEvent.click(screen.getByTestId('button-enlarge-onboarding-qr'));
   expect(screen.getByTestId('modal-task-qr')).toBeVisible();
   expect(screen.getByTestId('text-task-qr-url')).toHaveTextContent(requiredState.officialGroupUrl);
+});
+
+test('lets a gated user sign out without exposing dashboard navigation', () => {
+  render(<TelegramOnboardingGate><div data-testid="full-dashboard">Private User Dashboard</div></TelegramOnboardingGate>);
+  fireEvent.click(screen.getByTestId('button-onboarding-sign-out'));
+  expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/' });
+  expect(screen.queryByTestId('user-panel-navigation')).not.toBeInTheDocument();
 });
 
 test('starts bot verification and opens the returned deep link without unlocking the dashboard', () => {

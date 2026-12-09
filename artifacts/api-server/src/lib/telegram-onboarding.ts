@@ -139,8 +139,19 @@ export function getTelegramBotReadiness(settings: Pick<TelegramOnboardingSetting
 
 export function evaluateOnboardingGate(
   account: Pick<AppUser, "role" | "createdAt">,
-  settings: Pick<TelegramOnboardingSettings, "onboardingEnabled" | "telegramVerificationRequired" | "accountConfirmationRequired" | "existingUserPolicy" | "existingUserCutoffAt"> | null,
+  settings: Pick<
+    TelegramOnboardingSettings,
+    | "onboardingEnabled"
+    | "telegramVerificationRequired"
+    | "accountConfirmationRequired"
+    | "existingUserPolicy"
+    | "existingUserCutoffAt"
+    | "officialGroupUrl"
+    | "officialGroupChatId"
+    | "botUsername"
+  > | null,
   state: Pick<UserTelegramOnboarding, "onboardingCompletedAt" | "grandfatheredAt"> | null,
+  botReady = settings ? getTelegramBotReadiness(settings).readyForLiveVerification : false,
 ): OnboardingGateStatus {
   if (!settings || !settings.onboardingEnabled
     || (!settings.telegramVerificationRequired && !settings.accountConfirmationRequired)) return "disabled";
@@ -153,6 +164,7 @@ export function evaluateOnboardingGate(
   ) {
     return "grandfathered";
   }
+  if (settings.telegramVerificationRequired && !botReady) return "disabled";
   return "required";
 }
 
