@@ -26,6 +26,7 @@ import officialContentRouter from "./official-content";
 import safetyGuideRouter from "./safety-guide";
 import safetyReportsRouter from "./safety-reports";
 import officialInformationRouter from "./official-information";
+import telegramOnboardingRouter from "./telegram-onboarding";
 
 export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRouter {
   const router: IRouter = Router();
@@ -34,6 +35,7 @@ export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRou
   router.use(authRouter);
   router.use(signupOtpRouter);
   router.use(accountRouter);
+  router.use(telegramOnboardingRouter);
   router.use(notificationsRouter);
   router.use(newsletterRouter);
   router.use(adminEmailRouter);

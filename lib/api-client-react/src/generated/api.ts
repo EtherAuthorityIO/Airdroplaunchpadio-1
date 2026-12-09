@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccountOnboardingConfirmationResult,
+  AccountOnboardingState,
   AccountProfile,
   AccountWalletInput,
   AccountWalletList,
@@ -53,6 +55,11 @@ import type {
   AdminSafetyReport,
   AdminSafetyReportList,
   AdminSafetyReportNote,
+  AdminTelegramOnboardingRecoveryBody,
+  AdminTelegramOnboardingSettingsData,
+  AdminTelegramOnboardingSettingsInput,
+  AdminTelegramOnboardingUserItem,
+  AdminTelegramOnboardingUserList,
   AdminUser,
   AdminUserList,
   AdminUserRoleInput,
@@ -128,6 +135,7 @@ import type {
   GetAdminPlatformAnalyticsParams,
   GetPublicOfficialRoadmapPdfParams,
   GetPublicPlatformAnalyticsParams,
+  HandleTelegramOnboardingWebhook200,
   HealthStatus,
   ListAdminBlogPostsParams,
   ListAdminBrowserPushDeliveriesParams,
@@ -137,6 +145,7 @@ import type {
   ListAdminNewsletterSubscribersParams,
   ListAdminNewsletterUnsubscribesParams,
   ListAdminSafetyReportsParams,
+  ListAdminTelegramOnboardingUsersParams,
   ListAdminUsersParams,
   ListCalendarEvents200,
   ListCalendarEventsParams,
@@ -246,6 +255,8 @@ import type {
   SupportMessage,
   SupportMessageInput,
   SupportMessageList,
+  TelegramVerificationStartResponse,
+  TelegramWebhookUpdate,
   UpdateAdminCommunityActivitySettingsRequest,
   UpdateBrowserPushSettings,
   VerifyWalletAddressChangeOtpInput,
@@ -19123,5 +19134,802 @@ export const useUpdateAdminFooterSettings = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getUpdateAdminFooterSettingsMutationOptions(options), queryClient);
+    }
+
+export const getGetAccountOnboardingStateUrl = () => {
+
+
+
+
+  return `/api/account/onboarding`
+}
+
+/**
+ * @summary Get the signed-in user's mandatory Telegram onboarding state and Admin-configured community details
+ */
+export const getAccountOnboardingState = async ( options?: Parameters<typeof customFetch>[1]): Promise<AccountOnboardingState> => {
+
+  return customFetch<AccountOnboardingState>(getGetAccountOnboardingStateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAccountOnboardingStateQueryKey = () => {
+    return [
+    `/api/account/onboarding`
+    ] as const;
+    }
+
+
+export const getGetAccountOnboardingStateQueryOptions = <TData = Awaited<ReturnType<typeof getAccountOnboardingState>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountOnboardingState>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAccountOnboardingStateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccountOnboardingState>>> = ({ signal }) => getAccountOnboardingState({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAccountOnboardingState>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAccountOnboardingStateQueryResult = NonNullable<Awaited<ReturnType<typeof getAccountOnboardingState>>>
+export type GetAccountOnboardingStateQueryError = ErrorType<unknown>
+
+
+export function useGetAccountOnboardingState<TData = Awaited<ReturnType<typeof getAccountOnboardingState>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountOnboardingState>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccountOnboardingState>>,
+          TError,
+          Awaited<ReturnType<typeof getAccountOnboardingState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAccountOnboardingState<TData = Awaited<ReturnType<typeof getAccountOnboardingState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountOnboardingState>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccountOnboardingState>>,
+          TError,
+          Awaited<ReturnType<typeof getAccountOnboardingState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAccountOnboardingState<TData = Awaited<ReturnType<typeof getAccountOnboardingState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountOnboardingState>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the signed-in user's mandatory Telegram onboarding state and Admin-configured community details
+ */
+
+export function useGetAccountOnboardingState<TData = Awaited<ReturnType<typeof getAccountOnboardingState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountOnboardingState>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAccountOnboardingStateQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartTelegramOnboardingVerificationUrl = () => {
+
+
+
+
+  return `/api/account/onboarding/telegram/start`
+}
+
+/**
+ * @summary Issue a short-lived bot verification link for the signed-in user
+ */
+export const startTelegramOnboardingVerification = async ( options?: Parameters<typeof customFetch>[1]): Promise<TelegramVerificationStartResponse> => {
+
+  return customFetch<TelegramVerificationStartResponse>(getStartTelegramOnboardingVerificationUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartTelegramOnboardingVerificationMutationKey = () => ['startTelegramOnboardingVerification'] as const;
+
+export const getStartTelegramOnboardingVerificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTelegramOnboardingVerification>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startTelegramOnboardingVerification>>, TError,void, TContext> => {
+
+const mutationKey = getStartTelegramOnboardingVerificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startTelegramOnboardingVerification>>, void> = () => {
+
+
+          return  startTelegramOnboardingVerification(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartTelegramOnboardingVerificationMutationResult = NonNullable<Awaited<ReturnType<typeof startTelegramOnboardingVerification>>>
+
+    export type StartTelegramOnboardingVerificationMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Issue a short-lived bot verification link for the signed-in user
+ */
+export const useStartTelegramOnboardingVerification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTelegramOnboardingVerification>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startTelegramOnboardingVerification>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getStartTelegramOnboardingVerificationMutationOptions(options), queryClient);
+    }
+
+export const getCheckTelegramOnboardingVerificationUrl = () => {
+
+
+
+
+  return `/api/account/onboarding/telegram/check`
+}
+
+/**
+ * @summary Refresh the signed-in user's Telegram verification and membership status
+ */
+export const checkTelegramOnboardingVerification = async ( options?: Parameters<typeof customFetch>[1]): Promise<AccountOnboardingState> => {
+
+  return customFetch<AccountOnboardingState>(getCheckTelegramOnboardingVerificationUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCheckTelegramOnboardingVerificationMutationKey = () => ['checkTelegramOnboardingVerification'] as const;
+
+export const getCheckTelegramOnboardingVerificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkTelegramOnboardingVerification>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkTelegramOnboardingVerification>>, TError,void, TContext> => {
+
+const mutationKey = getCheckTelegramOnboardingVerificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkTelegramOnboardingVerification>>, void> = () => {
+
+
+          return  checkTelegramOnboardingVerification(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckTelegramOnboardingVerificationMutationResult = NonNullable<Awaited<ReturnType<typeof checkTelegramOnboardingVerification>>>
+
+    export type CheckTelegramOnboardingVerificationMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Refresh the signed-in user's Telegram verification and membership status
+ */
+export const useCheckTelegramOnboardingVerification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkTelegramOnboardingVerification>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkTelegramOnboardingVerification>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCheckTelegramOnboardingVerificationMutationOptions(options), queryClient);
+    }
+
+export const getConfirmAccountOnboardingUrl = () => {
+
+
+
+
+  return `/api/account/onboarding/confirm`
+}
+
+/**
+ * @summary Confirm verified account identity, activate the stable referral link, and unlock the User Dashboard
+ */
+export const confirmAccountOnboarding = async ( options?: Parameters<typeof customFetch>[1]): Promise<AccountOnboardingConfirmationResult> => {
+
+  return customFetch<AccountOnboardingConfirmationResult>(getConfirmAccountOnboardingUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getConfirmAccountOnboardingMutationKey = () => ['confirmAccountOnboarding'] as const;
+
+export const getConfirmAccountOnboardingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAccountOnboarding>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmAccountOnboarding>>, TError,void, TContext> => {
+
+const mutationKey = getConfirmAccountOnboardingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmAccountOnboarding>>, void> = () => {
+
+
+          return  confirmAccountOnboarding(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmAccountOnboardingMutationResult = NonNullable<Awaited<ReturnType<typeof confirmAccountOnboarding>>>
+
+    export type ConfirmAccountOnboardingMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Confirm verified account identity, activate the stable referral link, and unlock the User Dashboard
+ */
+export const useConfirmAccountOnboarding = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAccountOnboarding>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmAccountOnboarding>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getConfirmAccountOnboardingMutationOptions(options), queryClient);
+    }
+
+export const getHandleTelegramOnboardingWebhookUrl = () => {
+
+
+
+
+  return `/api/telegram/webhook`
+}
+
+/**
+ * @summary Receive signed Telegram Bot API webhook updates for user verification
+ */
+export const handleTelegramOnboardingWebhook = async (telegramWebhookUpdate: TelegramWebhookUpdate, options?: Parameters<typeof customFetch>[1]): Promise<HandleTelegramOnboardingWebhook200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HandleTelegramOnboardingWebhook200>(getHandleTelegramOnboardingWebhookUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(telegramWebhookUpdate)
+  }
+);}
+
+
+
+
+
+export const getHandleTelegramOnboardingWebhookMutationKey = () => ['handleTelegramOnboardingWebhook'] as const;
+
+export const getHandleTelegramOnboardingWebhookMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof handleTelegramOnboardingWebhook>>, TError,HandleTelegramOnboardingWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof handleTelegramOnboardingWebhook>>, TError,HandleTelegramOnboardingWebhookMutationVariables, TContext> => {
+
+const mutationKey = getHandleTelegramOnboardingWebhookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof handleTelegramOnboardingWebhook>>, HandleTelegramOnboardingWebhookMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  handleTelegramOnboardingWebhook(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HandleTelegramOnboardingWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof handleTelegramOnboardingWebhook>>>
+    export type HandleTelegramOnboardingWebhookMutationBody = BodyType<TelegramWebhookUpdate>
+    export type HandleTelegramOnboardingWebhookMutationError = ErrorType<unknown>
+    export type HandleTelegramOnboardingWebhookMutationVariables = {data: BodyType<TelegramWebhookUpdate>}
+
+    /**
+ * @summary Receive signed Telegram Bot API webhook updates for user verification
+ */
+export const useHandleTelegramOnboardingWebhook = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof handleTelegramOnboardingWebhook>>, TError,HandleTelegramOnboardingWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof handleTelegramOnboardingWebhook>>,
+        TError,
+        HandleTelegramOnboardingWebhookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getHandleTelegramOnboardingWebhookMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminTelegramOnboardingSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/telegram-onboarding/settings`
+}
+
+/**
+ * @summary Get Admin Community & Onboarding settings, bot readiness, and summary counts
+ */
+export const getAdminTelegramOnboardingSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminTelegramOnboardingSettingsData> => {
+
+  return customFetch<AdminTelegramOnboardingSettingsData>(getGetAdminTelegramOnboardingSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminTelegramOnboardingSettingsQueryKey = () => {
+    return [
+    `/api/admin/telegram-onboarding/settings`
+    ] as const;
+    }
+
+
+export const getGetAdminTelegramOnboardingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminTelegramOnboardingSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>> = ({ signal }) => getAdminTelegramOnboardingSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminTelegramOnboardingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>>
+export type GetAdminTelegramOnboardingSettingsQueryError = ErrorType<unknown>
+
+
+export function useGetAdminTelegramOnboardingSettings<TData = Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminTelegramOnboardingSettings<TData = Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminTelegramOnboardingSettings<TData = Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Admin Community & Onboarding settings, bot readiness, and summary counts
+ */
+
+export function useGetAdminTelegramOnboardingSettings<TData = Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminTelegramOnboardingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminTelegramOnboardingSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminTelegramOnboardingSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/telegram-onboarding/settings`
+}
+
+/**
+ * @summary Update Admin Community & Onboarding settings
+ */
+export const updateAdminTelegramOnboardingSettings = async (adminTelegramOnboardingSettingsInput: AdminTelegramOnboardingSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminTelegramOnboardingSettingsData> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminTelegramOnboardingSettingsData>(getUpdateAdminTelegramOnboardingSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminTelegramOnboardingSettingsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminTelegramOnboardingSettingsMutationKey = () => ['updateAdminTelegramOnboardingSettings'] as const;
+
+export const getUpdateAdminTelegramOnboardingSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminTelegramOnboardingSettings>>, TError,UpdateAdminTelegramOnboardingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminTelegramOnboardingSettings>>, TError,UpdateAdminTelegramOnboardingSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminTelegramOnboardingSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminTelegramOnboardingSettings>>, UpdateAdminTelegramOnboardingSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminTelegramOnboardingSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminTelegramOnboardingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminTelegramOnboardingSettings>>>
+    export type UpdateAdminTelegramOnboardingSettingsMutationBody = BodyType<AdminTelegramOnboardingSettingsInput>
+    export type UpdateAdminTelegramOnboardingSettingsMutationError = ErrorType<unknown>
+    export type UpdateAdminTelegramOnboardingSettingsMutationVariables = {data: BodyType<AdminTelegramOnboardingSettingsInput>}
+
+    /**
+ * @summary Update Admin Community & Onboarding settings
+ */
+export const useUpdateAdminTelegramOnboardingSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminTelegramOnboardingSettings>>, TError,UpdateAdminTelegramOnboardingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminTelegramOnboardingSettings>>,
+        TError,
+        UpdateAdminTelegramOnboardingSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminTelegramOnboardingSettingsMutationOptions(options), queryClient);
+    }
+
+export const getListAdminTelegramOnboardingUsersUrl = (params?: ListAdminTelegramOnboardingUsersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/telegram-onboarding/users?${stringifiedParams}` : `/api/admin/telegram-onboarding/users`
+}
+
+/**
+ * @summary List user Telegram onboarding and verification statuses with filters
+ */
+export const listAdminTelegramOnboardingUsers = async (params?: ListAdminTelegramOnboardingUsersParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminTelegramOnboardingUserList> => {
+
+  return customFetch<AdminTelegramOnboardingUserList>(getListAdminTelegramOnboardingUsersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminTelegramOnboardingUsersQueryKey = (params?: ListAdminTelegramOnboardingUsersParams,) => {
+    return [
+    `/api/admin/telegram-onboarding/users`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminTelegramOnboardingUsersQueryOptions = <TData = Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError = ErrorType<unknown>>(params?: ListAdminTelegramOnboardingUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminTelegramOnboardingUsersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>> = ({ signal }) => listAdminTelegramOnboardingUsers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminTelegramOnboardingUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>>
+export type ListAdminTelegramOnboardingUsersQueryError = ErrorType<unknown>
+
+
+export function useListAdminTelegramOnboardingUsers<TData = Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListAdminTelegramOnboardingUsersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminTelegramOnboardingUsers<TData = Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError = ErrorType<unknown>>(
+ params?: ListAdminTelegramOnboardingUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminTelegramOnboardingUsers<TData = Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError = ErrorType<unknown>>(
+ params?: ListAdminTelegramOnboardingUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List user Telegram onboarding and verification statuses with filters
+ */
+
+export function useListAdminTelegramOnboardingUsers<TData = Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError = ErrorType<unknown>>(
+ params?: ListAdminTelegramOnboardingUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTelegramOnboardingUsers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminTelegramOnboardingUsersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRecoverAdminTelegramOnboardingUserUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/telegram-onboarding/users/${userId}/recover`
+}
+
+/**
+ * @summary Run an auditable Admin recovery action for a user's Telegram onboarding state
+ */
+export const recoverAdminTelegramOnboardingUser = async (userId: string,
+    adminTelegramOnboardingRecoveryBody: AdminTelegramOnboardingRecoveryBody, options?: Parameters<typeof customFetch>[1]): Promise<AdminTelegramOnboardingUserItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminTelegramOnboardingUserItem>(getRecoverAdminTelegramOnboardingUserUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminTelegramOnboardingRecoveryBody)
+  }
+);}
+
+
+
+
+
+export const getRecoverAdminTelegramOnboardingUserMutationKey = () => ['recoverAdminTelegramOnboardingUser'] as const;
+
+export const getRecoverAdminTelegramOnboardingUserMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recoverAdminTelegramOnboardingUser>>, TError,RecoverAdminTelegramOnboardingUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recoverAdminTelegramOnboardingUser>>, TError,RecoverAdminTelegramOnboardingUserMutationVariables, TContext> => {
+
+const mutationKey = getRecoverAdminTelegramOnboardingUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recoverAdminTelegramOnboardingUser>>, RecoverAdminTelegramOnboardingUserMutationVariables> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  recoverAdminTelegramOnboardingUser(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecoverAdminTelegramOnboardingUserMutationResult = NonNullable<Awaited<ReturnType<typeof recoverAdminTelegramOnboardingUser>>>
+    export type RecoverAdminTelegramOnboardingUserMutationBody = BodyType<AdminTelegramOnboardingRecoveryBody>
+    export type RecoverAdminTelegramOnboardingUserMutationError = ErrorType<unknown>
+    export type RecoverAdminTelegramOnboardingUserMutationVariables = {userId: string;data: BodyType<AdminTelegramOnboardingRecoveryBody>}
+
+    /**
+ * @summary Run an auditable Admin recovery action for a user's Telegram onboarding state
+ */
+export const useRecoverAdminTelegramOnboardingUser = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recoverAdminTelegramOnboardingUser>>, TError,RecoverAdminTelegramOnboardingUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recoverAdminTelegramOnboardingUser>>,
+        TError,
+        RecoverAdminTelegramOnboardingUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecoverAdminTelegramOnboardingUserMutationOptions(options), queryClient);
     }
 

@@ -5530,6 +5530,175 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /account/onboarding:
+    get:
+      operationId: getAccountOnboardingState
+      tags: [account]
+      summary: Get the signed-in user's mandatory Telegram onboarding state and Admin-configured community details
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Current onboarding gate status, official Telegram group details, and verification state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountOnboardingState"
+  /account/onboarding/telegram/start:
+    post:
+      operationId: startTelegramOnboardingVerification
+      tags: [account]
+      summary: Issue a short-lived bot verification link for the signed-in user
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Short-lived Telegram bot deep link and expiry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramVerificationStartResponse"
+  /account/onboarding/telegram/check:
+    post:
+      operationId: checkTelegramOnboardingVerification
+      tags: [account]
+      summary: Refresh the signed-in user's Telegram verification and membership status
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Updated onboarding state after checking Telegram verification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountOnboardingState"
+  /account/onboarding/confirm:
+    post:
+      operationId: confirmAccountOnboarding
+      tags: [account]
+      summary: Confirm verified account identity, activate the stable referral link, and unlock the User Dashboard
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Confirmed onboarding state with activated referral code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountOnboardingConfirmationResult"
+  /telegram/webhook:
+    post:
+      operationId: handleTelegramOnboardingWebhook
+      tags: [account]
+      summary: Receive signed Telegram Bot API webhook updates for user verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TelegramWebhookUpdate"
+      responses:
+        "200":
+          description: Webhook update processed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+  /admin/telegram-onboarding/settings:
+    get:
+      operationId: getAdminTelegramOnboardingSettings
+      tags: [adminEmail]
+      summary: Get Admin Community & Onboarding settings, bot readiness, and summary counts
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Telegram onboarding settings and live readiness without exposing secrets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTelegramOnboardingSettingsData"
+    put:
+      operationId: updateAdminTelegramOnboardingSettings
+      tags: [adminEmail]
+      summary: Update Admin Community & Onboarding settings
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminTelegramOnboardingSettingsInput"
+      responses:
+        "200":
+          description: Updated Telegram onboarding settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTelegramOnboardingSettingsData"
+  /admin/telegram-onboarding/users:
+    get:
+      operationId: listAdminTelegramOnboardingUsers
+      tags: [adminEmail]
+      summary: List user Telegram onboarding and verification statuses with filters
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, unverified, pending, verified, completed, grandfathered, failed]
+            default: all
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        "200":
+          description: Paginated list of user onboarding records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTelegramOnboardingUserList"
+  /admin/telegram-onboarding/users/{userId}/recover:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    post:
+      operationId: recoverAdminTelegramOnboardingUser
+      tags: [adminEmail]
+      summary: Run an auditable Admin recovery action for a user's Telegram onboarding state
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminTelegramOnboardingRecoveryBody"
+      responses:
+        "200":
+          description: Updated user onboarding record after recovery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTelegramOnboardingUserItem"
 components:
   parameters:
     AnalyticsPeriod:
@@ -8813,4 +8982,239 @@ components:
       required: [deleted]
       properties:
         deleted: {type: boolean}
+    TelegramExistingUserPolicy:
+      type: string
+      enum: [grandfathered, require_onboarding]
+    TelegramVerificationStatus:
+      type: string
+      enum: [unverified, pending, verified, failed, revoked]
+    AccountOnboardingGateStatus:
+      type: string
+      enum: [required, completed, grandfathered, disabled]
+    TelegramBotReadiness:
+      type: object
+      additionalProperties: false
+      required: [botTokenConfigured, webhookSecretConfigured, officialGroupConfigured, botUsernameConfigured, readyForLiveVerification]
+      properties:
+        botTokenConfigured: { type: boolean }
+        webhookSecretConfigured: { type: boolean }
+        officialGroupConfigured: { type: boolean }
+        botUsernameConfigured: { type: boolean }
+        readyForLiveVerification: { type: boolean }
+    AccountOnboardingState:
+      type: object
+      additionalProperties: false
+      required:
+        - gateStatus
+        - onboardingRequired
+        - onboardingEnabled
+        - telegramVerificationRequired
+        - accountConfirmationRequired
+        - userId
+        - email
+        - officialGroupTitle
+        - officialGroupUrl
+        - botUsername
+        - welcomeHeadline
+        - welcomeMessage
+        - instructions
+        - telegramVerificationStatus
+        - telegramUserId
+        - telegramUsername
+        - telegramVerifiedAt
+        - telegramMembershipStatus
+        - accountConfirmedAt
+        - referralLinkActivatedAt
+        - onboardingCompletedAt
+        - grandfatheredAt
+        - referralCode
+        - lastFailureReason
+        - officialTelegramTaskVerified
+        - botReadiness
+      properties:
+        gateStatus: { $ref: "#/components/schemas/AccountOnboardingGateStatus" }
+        onboardingRequired: { type: boolean }
+        onboardingEnabled: { type: boolean }
+        telegramVerificationRequired: { type: boolean }
+        accountConfirmationRequired: { type: boolean }
+        userId: { type: string }
+        email: { type: [string, "null"] }
+        officialGroupTitle: { type: string }
+        officialGroupUrl: { type: string }
+        botUsername: { type: string }
+        welcomeHeadline: { type: string }
+        welcomeMessage: { type: string }
+        instructions: { type: string }
+        telegramVerificationStatus: { $ref: "#/components/schemas/TelegramVerificationStatus" }
+        telegramUserId: { type: [string, "null"] }
+        telegramUsername: { type: [string, "null"] }
+        telegramVerifiedAt: { type: [string, "null"], format: date-time }
+        telegramMembershipStatus: { type: [string, "null"] }
+        accountConfirmedAt: { type: [string, "null"], format: date-time }
+        referralLinkActivatedAt: { type: [string, "null"], format: date-time }
+        onboardingCompletedAt: { type: [string, "null"], format: date-time }
+        grandfatheredAt: { type: [string, "null"], format: date-time }
+        referralCode: { type: [string, "null"] }
+        lastFailureReason: { type: [string, "null"] }
+        officialTelegramTaskVerified: { type: boolean }
+        botReadiness: { $ref: "#/components/schemas/TelegramBotReadiness" }
+    TelegramVerificationStartResponse:
+      type: object
+      additionalProperties: false
+      required: [botDeepLink, expiresAt, tokenHint]
+      properties:
+        botDeepLink: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
+        tokenHint: { type: string }
+    TelegramWebhookUpdate:
+      type: object
+      additionalProperties: true
+    AccountOnboardingConfirmationResult:
+      type: object
+      additionalProperties: false
+      required: [state, referralCode]
+      properties:
+        state: { $ref: "#/components/schemas/AccountOnboardingState" }
+        referralCode: { type: string }
+    AdminTelegramOnboardingSummaryCounts:
+      type: object
+      additionalProperties: false
+      required: [totalUsers, completed, grandfathered, verifiedAwaitingConfirmation, pending, unverified, failed]
+      properties:
+        totalUsers: { type: integer }
+        completed: { type: integer }
+        grandfathered: { type: integer }
+        verifiedAwaitingConfirmation: { type: integer }
+        pending: { type: integer }
+        unverified: { type: integer }
+        failed: { type: integer }
+    AdminTelegramOnboardingSettingsData:
+      type: object
+      additionalProperties: false
+      required:
+        - onboardingEnabled
+        - telegramVerificationRequired
+        - accountConfirmationRequired
+        - existingUserPolicy
+        - existingUserCutoffAt
+        - officialGroupTitle
+        - officialGroupUrl
+        - officialGroupChatId
+        - botUsername
+        - welcomeHeadline
+        - welcomeMessage
+        - instructions
+        - updatedAt
+        - botReadiness
+        - summary
+      properties:
+        onboardingEnabled: { type: boolean }
+        telegramVerificationRequired: { type: boolean }
+        accountConfirmationRequired: { type: boolean }
+        existingUserPolicy: { $ref: "#/components/schemas/TelegramExistingUserPolicy" }
+        existingUserCutoffAt: { type: string, format: date-time }
+        officialGroupTitle: { type: string }
+        officialGroupUrl: { type: string }
+        officialGroupChatId: { type: [string, "null"] }
+        botUsername: { type: string }
+        welcomeHeadline: { type: string }
+        welcomeMessage: { type: string }
+        instructions: { type: string }
+        updatedAt: { type: string, format: date-time }
+        botReadiness: { $ref: "#/components/schemas/TelegramBotReadiness" }
+        summary: { $ref: "#/components/schemas/AdminTelegramOnboardingSummaryCounts" }
+    AdminTelegramOnboardingSettingsInput:
+      type: object
+      additionalProperties: false
+      required:
+        - onboardingEnabled
+        - telegramVerificationRequired
+        - accountConfirmationRequired
+        - existingUserPolicy
+        - officialGroupTitle
+        - officialGroupUrl
+        - botUsername
+        - welcomeHeadline
+        - welcomeMessage
+        - instructions
+      properties:
+        onboardingEnabled: { type: boolean }
+        telegramVerificationRequired: { type: boolean }
+        accountConfirmationRequired: { type: boolean }
+        existingUserPolicy: { $ref: "#/components/schemas/TelegramExistingUserPolicy" }
+        officialGroupTitle: { type: string, minLength: 1, maxLength: 120 }
+        officialGroupUrl: { type: string, maxLength: 500 }
+        officialGroupChatId: { type: [string, "null"], maxLength: 120 }
+        botUsername: { type: string, maxLength: 80 }
+        welcomeHeadline: { type: string, minLength: 1, maxLength: 160 }
+        welcomeMessage: { type: string, minLength: 1, maxLength: 1200 }
+        instructions: { type: string, minLength: 1, maxLength: 2000 }
+    TelegramOnboardingAuditEntry:
+      type: object
+      additionalProperties: false
+      required: [id, action, actorUserId, telegramUserId, details, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string }
+        actorUserId: { type: [string, "null"] }
+        telegramUserId: { type: [string, "null"] }
+        details: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+    AdminTelegramOnboardingUserItem:
+      type: object
+      additionalProperties: false
+      required:
+        - clerkUserId
+        - email
+        - role
+        - registeredAt
+        - gateStatus
+        - telegramVerificationStatus
+        - telegramUserId
+        - telegramUsername
+        - telegramVerifiedAt
+        - telegramMembershipStatus
+        - accountConfirmedAt
+        - onboardingCompletedAt
+        - grandfatheredAt
+        - lastFailureReason
+        - recentLogs
+      properties:
+        clerkUserId: { type: string }
+        email: { type: [string, "null"] }
+        role: { type: string }
+        registeredAt: { type: string, format: date-time }
+        gateStatus: { $ref: "#/components/schemas/AccountOnboardingGateStatus" }
+        telegramVerificationStatus: { $ref: "#/components/schemas/TelegramVerificationStatus" }
+        telegramUserId: { type: [string, "null"] }
+        telegramUsername: { type: [string, "null"] }
+        telegramVerifiedAt: { type: [string, "null"], format: date-time }
+        telegramMembershipStatus: { type: [string, "null"] }
+        accountConfirmedAt: { type: [string, "null"], format: date-time }
+        onboardingCompletedAt: { type: [string, "null"], format: date-time }
+        grandfatheredAt: { type: [string, "null"], format: date-time }
+        lastFailureReason: { type: [string, "null"] }
+        recentLogs:
+          type: array
+          items: { $ref: "#/components/schemas/TelegramOnboardingAuditEntry" }
+    AdminTelegramOnboardingUserList:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminTelegramOnboardingUserItem" }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    AdminTelegramOnboardingRecoveryBody:
+      type: object
+      additionalProperties: false
+      required: [action, reason]
+      properties:
+        action:
+          type: string
+          enum: [reset_onboarding, unlink_telegram, grant_grandfather]
+        reason: { type: string, minLength: 5, maxLength: 500 }
 

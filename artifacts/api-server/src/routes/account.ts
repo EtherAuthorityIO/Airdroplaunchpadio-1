@@ -26,6 +26,7 @@ import {
 import { getBlockchainNetwork } from "../lib/blockchain";
 import { isValidWalletAddress, walletAddressIdentity, walletAddressesEqual } from "../lib/wallet-address";
 import { requireAccount } from "../lib/authz";
+import { requireCompletedOnboarding } from "../lib/telegram-onboarding";
 import { HttpError } from "../middlewares/errors";
 import { generateEmailOtp, safeEqualHex } from "../lib/email-address";
 import { sendWalletAddressChangeOtpEmail } from "../lib/email-delivery";
@@ -182,7 +183,7 @@ router.patch("/account/profile", async (req, res): Promise<void> => {
 });
 
 router.get("/account/wallets", async (req, res): Promise<void> => {
-  const user = await requireAccount(req);
+  const user = await requireCompletedOnboarding(req);
   const wallets = await db.select().from(userWallets)
     .where(eq(userWallets.clerkUserId, user.clerkUserId));
   res.json(ListAccountWalletsResponse.parse({
@@ -191,7 +192,7 @@ router.get("/account/wallets", async (req, res): Promise<void> => {
 });
 
 router.put("/account/wallets/:networkId", async (req, res): Promise<void> => {
-  const user = await requireAccount(req);
+  const user = await requireCompletedOnboarding(req);
   const network = requireNetwork(req.params.networkId);
   const parsed = SaveAccountWalletBody.safeParse(req.body);
   if (!parsed.success || !isValidWalletAddress(network.id, parsed.data.address)) {
@@ -230,7 +231,7 @@ router.put("/account/wallets/:networkId", async (req, res): Promise<void> => {
 });
 
 router.post("/account/wallets/:networkId/change-otp", async (req, res): Promise<void> => {
-  const user = await requireAccount(req);
+  const user = await requireCompletedOnboarding(req);
   const network = requireNetwork(req.params.networkId);
   const parsed = RequestWalletAddressChangeOtpBody.safeParse(req.body);
   if (!parsed.success || !isValidWalletAddress(network.id, parsed.data.address)) {
@@ -337,7 +338,7 @@ router.post("/account/wallets/:networkId/change-otp", async (req, res): Promise<
 });
 
 router.post("/account/wallets/:networkId/change-otp/verify", async (req, res): Promise<void> => {
-  const user = await requireAccount(req);
+  const user = await requireCompletedOnboarding(req);
   const network = requireNetwork(req.params.networkId);
   const parsed = VerifyWalletAddressChangeOtpBody.safeParse(req.body);
   if (!parsed.success) {

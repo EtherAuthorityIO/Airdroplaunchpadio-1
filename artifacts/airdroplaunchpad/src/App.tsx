@@ -15,6 +15,7 @@ import NotFound from '@/pages/not-found';
 import Home from '@/pages/launchpad-home';
 import LoginPage from '@/pages/login';
 const UserEmailPanel = lazy(() => import('@/components/user-email-panel'));
+const TelegramOnboardingGate = lazy(() => import('@/components/telegram-onboarding-gate'));
 import UserPanelHeaderActions from '@/components/user-panel-header-actions';
 const AdminPanelNavigation = lazy(() => import('@/components/admin-panel-navigation'));
 const ProjectDeskPanel = lazy(() => import('@/components/project-desk-panel'));
@@ -436,20 +437,24 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
             </button>}
           </div>
         </div>
-        {panel === 'user' && <nav aria-label="Dashboard navigation" className="mt-5 flex flex-wrap items-center gap-2 border-y border-border/70 py-3" data-testid="user-panel-navigation">
-          <Link href="/panel/user" data-testid="link-panel-home" className="inline-flex min-h-9 items-center rounded-lg bg-primary/10 px-3 text-xs font-bold text-primary">Dashboard</Link>
-          {campaignId ? <Link href="/panel/user#official-campaign" data-testid="link-panel-official-campaign" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official campaign</Link> : <a href="#official-campaign" data-testid="link-panel-official-campaign" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official campaign</a>}
-          <Link href="/discover" data-testid="link-panel-projects" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Explore projects</Link>
-          <Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Airdrop calendar</Link>
-          <Link href="/community" data-testid="link-panel-community" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Community</Link>
-          <Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official information</Link>
-        </nav>}
-        {panel === 'user' && <UserEmailPanel campaignId={campaignId} />}
-        {panel === 'user' && !campaignId && <>
-          <DeferredAirdropCalendar id="panel-calendar" />
-          <CommunityActivityStream />
-          <SupportInbox />
-        </>}
+        {panel === 'user' && (
+          <TelegramOnboardingGate>
+            <nav aria-label="Dashboard navigation" className="mt-5 flex flex-wrap items-center gap-2 border-y border-border/70 py-3" data-testid="user-panel-navigation">
+              <Link href="/panel/user" data-testid="link-panel-home" className="inline-flex min-h-9 items-center rounded-lg bg-primary/10 px-3 text-xs font-bold text-primary">Dashboard</Link>
+              {campaignId ? <Link href="/panel/user#official-campaign" data-testid="link-panel-official-campaign" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official campaign</Link> : <a href="#official-campaign" data-testid="link-panel-official-campaign" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official campaign</a>}
+              <Link href="/discover" data-testid="link-panel-projects" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Explore projects</Link>
+              <Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Airdrop calendar</Link>
+              <Link href="/community" data-testid="link-panel-community" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Community</Link>
+              <Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official information</Link>
+            </nav>
+            <UserEmailPanel campaignId={campaignId} />
+            {!campaignId && <>
+              <DeferredAirdropCalendar id="panel-calendar" />
+              <CommunityActivityStream />
+              <SupportInbox />
+            </>}
+          </TelegramOnboardingGate>
+        )}
         {panel === 'admin' && <AdminPanelNavigation />}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
         <Link href="/" data-testid="link-return-to-launchpad" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">

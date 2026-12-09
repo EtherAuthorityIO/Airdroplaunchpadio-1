@@ -18,7 +18,7 @@ import {
   projects,
   userWallets,
 } from "@workspace/db";
-import { requireAccount } from "../../lib/authz";
+import { requireCompletedOnboarding } from "../../lib/telegram-onboarding";
 import { buildUserTaskProgress, publishedCampaignTasks } from "../../lib/campaign-tasks";
 import {
   buildCampaignClaimSummary,
@@ -67,7 +67,7 @@ async function visibleCampaign(campaignId: string) {
 }
 
 router.get("/project-desk/campaigns/:campaignId/claim-status", async (req, res): Promise<void> => {
-  const account = await requireAccount(req);
+  const account = await requireCompletedOnboarding(req);
   const params = GetCampaignClaimStatusParams.safeParse(req.params);
   if (!params.success) {
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "This approved campaign is no longer available.");
@@ -188,7 +188,7 @@ router.get("/project-desk/campaigns/:campaignId/claim-status", async (req, res):
 });
 
 router.get("/project-desk/campaigns/:campaignId/task-progress", async (req, res): Promise<void> => {
-  const account = await requireAccount(req);
+  const account = await requireCompletedOnboarding(req);
   const params = GetCampaignTaskProgressParams.safeParse(req.params);
   if (!params.success) {
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "This approved campaign is no longer available.");
@@ -216,7 +216,7 @@ router.get("/project-desk/campaigns/:campaignId/task-progress", async (req, res)
 });
 
 router.post("/project-desk/campaigns/:campaignId/tasks/:taskId/completion", async (req, res): Promise<void> => {
-  const account = await requireAccount(req);
+  const account = await requireCompletedOnboarding(req);
   const params = CompleteCampaignTaskParams.safeParse(req.params);
   if (!params.success) {
     throw new HttpError(404, "CAMPAIGN_TASK_NOT_FOUND", "This campaign task is no longer available.");

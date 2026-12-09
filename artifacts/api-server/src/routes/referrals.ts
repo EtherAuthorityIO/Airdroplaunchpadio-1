@@ -9,13 +9,13 @@ import {
 } from "@workspace/db";
 import { GetReferralDashboardResponse } from "@workspace/api-zod";
 import { ensureReferralLink } from "../lib/referral-profile";
-import { requireAccount } from "../lib/authz";
+import { requireCompletedOnboarding } from "../lib/telegram-onboarding";
 
 const router: IRouter = Router();
 const REFERRAL_PAGE_SIZE = 50;
 
 router.get("/account/referrals", async (req, res): Promise<void> => {
-  const account = await requireAccount(req);
+  const account = await requireCompletedOnboarding(req);
   const link = await db.transaction((tx) => ensureReferralLink(tx, account.clerkUserId));
 
   const countsResult = await db.execute(sql<{

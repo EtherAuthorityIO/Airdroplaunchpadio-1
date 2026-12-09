@@ -10416,3 +10416,338 @@ export const UpdateAdminFooterSettingsResponse = zod.object({
 })
 
 
+/**
+ * @summary Get the signed-in user's mandatory Telegram onboarding state and Admin-configured community details
+ */
+export const GetAccountOnboardingStateResponse = zod.object({
+  "gateStatus": zod.enum(['required', 'completed', 'grandfathered', 'disabled']),
+  "onboardingRequired": zod.boolean(),
+  "onboardingEnabled": zod.boolean(),
+  "telegramVerificationRequired": zod.boolean(),
+  "accountConfirmationRequired": zod.boolean(),
+  "userId": zod.string(),
+  "email": zod.string().nullable(),
+  "officialGroupTitle": zod.string(),
+  "officialGroupUrl": zod.string(),
+  "botUsername": zod.string(),
+  "welcomeHeadline": zod.string(),
+  "welcomeMessage": zod.string(),
+  "instructions": zod.string(),
+  "telegramVerificationStatus": zod.enum(['unverified', 'pending', 'verified', 'failed', 'revoked']),
+  "telegramUserId": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "telegramVerifiedAt": zod.coerce.date().nullable(),
+  "telegramMembershipStatus": zod.string().nullable(),
+  "accountConfirmedAt": zod.coerce.date().nullable(),
+  "referralLinkActivatedAt": zod.coerce.date().nullable(),
+  "onboardingCompletedAt": zod.coerce.date().nullable(),
+  "grandfatheredAt": zod.coerce.date().nullable(),
+  "referralCode": zod.string().nullable(),
+  "lastFailureReason": zod.string().nullable(),
+  "officialTelegramTaskVerified": zod.boolean(),
+  "botReadiness": zod.object({
+  "botTokenConfigured": zod.boolean(),
+  "webhookSecretConfigured": zod.boolean(),
+  "officialGroupConfigured": zod.boolean(),
+  "botUsernameConfigured": zod.boolean(),
+  "readyForLiveVerification": zod.boolean()
+})
+})
+
+
+/**
+ * @summary Issue a short-lived bot verification link for the signed-in user
+ */
+export const StartTelegramOnboardingVerificationResponse = zod.object({
+  "botDeepLink": zod.url(),
+  "expiresAt": zod.coerce.date(),
+  "tokenHint": zod.string()
+})
+
+
+/**
+ * @summary Refresh the signed-in user's Telegram verification and membership status
+ */
+export const CheckTelegramOnboardingVerificationResponse = zod.object({
+  "gateStatus": zod.enum(['required', 'completed', 'grandfathered', 'disabled']),
+  "onboardingRequired": zod.boolean(),
+  "onboardingEnabled": zod.boolean(),
+  "telegramVerificationRequired": zod.boolean(),
+  "accountConfirmationRequired": zod.boolean(),
+  "userId": zod.string(),
+  "email": zod.string().nullable(),
+  "officialGroupTitle": zod.string(),
+  "officialGroupUrl": zod.string(),
+  "botUsername": zod.string(),
+  "welcomeHeadline": zod.string(),
+  "welcomeMessage": zod.string(),
+  "instructions": zod.string(),
+  "telegramVerificationStatus": zod.enum(['unverified', 'pending', 'verified', 'failed', 'revoked']),
+  "telegramUserId": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "telegramVerifiedAt": zod.coerce.date().nullable(),
+  "telegramMembershipStatus": zod.string().nullable(),
+  "accountConfirmedAt": zod.coerce.date().nullable(),
+  "referralLinkActivatedAt": zod.coerce.date().nullable(),
+  "onboardingCompletedAt": zod.coerce.date().nullable(),
+  "grandfatheredAt": zod.coerce.date().nullable(),
+  "referralCode": zod.string().nullable(),
+  "lastFailureReason": zod.string().nullable(),
+  "officialTelegramTaskVerified": zod.boolean(),
+  "botReadiness": zod.object({
+  "botTokenConfigured": zod.boolean(),
+  "webhookSecretConfigured": zod.boolean(),
+  "officialGroupConfigured": zod.boolean(),
+  "botUsernameConfigured": zod.boolean(),
+  "readyForLiveVerification": zod.boolean()
+})
+})
+
+
+/**
+ * @summary Confirm verified account identity, activate the stable referral link, and unlock the User Dashboard
+ */
+export const ConfirmAccountOnboardingResponse = zod.object({
+  "state": zod.object({
+  "gateStatus": zod.enum(['required', 'completed', 'grandfathered', 'disabled']),
+  "onboardingRequired": zod.boolean(),
+  "onboardingEnabled": zod.boolean(),
+  "telegramVerificationRequired": zod.boolean(),
+  "accountConfirmationRequired": zod.boolean(),
+  "userId": zod.string(),
+  "email": zod.string().nullable(),
+  "officialGroupTitle": zod.string(),
+  "officialGroupUrl": zod.string(),
+  "botUsername": zod.string(),
+  "welcomeHeadline": zod.string(),
+  "welcomeMessage": zod.string(),
+  "instructions": zod.string(),
+  "telegramVerificationStatus": zod.enum(['unverified', 'pending', 'verified', 'failed', 'revoked']),
+  "telegramUserId": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "telegramVerifiedAt": zod.coerce.date().nullable(),
+  "telegramMembershipStatus": zod.string().nullable(),
+  "accountConfirmedAt": zod.coerce.date().nullable(),
+  "referralLinkActivatedAt": zod.coerce.date().nullable(),
+  "onboardingCompletedAt": zod.coerce.date().nullable(),
+  "grandfatheredAt": zod.coerce.date().nullable(),
+  "referralCode": zod.string().nullable(),
+  "lastFailureReason": zod.string().nullable(),
+  "officialTelegramTaskVerified": zod.boolean(),
+  "botReadiness": zod.object({
+  "botTokenConfigured": zod.boolean(),
+  "webhookSecretConfigured": zod.boolean(),
+  "officialGroupConfigured": zod.boolean(),
+  "botUsernameConfigured": zod.boolean(),
+  "readyForLiveVerification": zod.boolean()
+})
+}),
+  "referralCode": zod.string()
+})
+
+
+/**
+ * @summary Receive signed Telegram Bot API webhook updates for user verification
+ */
+export const HandleTelegramOnboardingWebhookBody = zod.record(zod.string(), zod.unknown())
+
+export const HandleTelegramOnboardingWebhookResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Get Admin Community & Onboarding settings, bot readiness, and summary counts
+ */
+export const GetAdminTelegramOnboardingSettingsResponse = zod.object({
+  "onboardingEnabled": zod.boolean(),
+  "telegramVerificationRequired": zod.boolean(),
+  "accountConfirmationRequired": zod.boolean(),
+  "existingUserPolicy": zod.enum(['grandfathered', 'require_onboarding']),
+  "existingUserCutoffAt": zod.coerce.date(),
+  "officialGroupTitle": zod.string(),
+  "officialGroupUrl": zod.string(),
+  "officialGroupChatId": zod.string().nullable(),
+  "botUsername": zod.string(),
+  "welcomeHeadline": zod.string(),
+  "welcomeMessage": zod.string(),
+  "instructions": zod.string(),
+  "updatedAt": zod.coerce.date(),
+  "botReadiness": zod.object({
+  "botTokenConfigured": zod.boolean(),
+  "webhookSecretConfigured": zod.boolean(),
+  "officialGroupConfigured": zod.boolean(),
+  "botUsernameConfigured": zod.boolean(),
+  "readyForLiveVerification": zod.boolean()
+}),
+  "summary": zod.object({
+  "totalUsers": zod.int(),
+  "completed": zod.int(),
+  "grandfathered": zod.int(),
+  "verifiedAwaitingConfirmation": zod.int(),
+  "pending": zod.int(),
+  "unverified": zod.int(),
+  "failed": zod.int()
+})
+})
+
+
+/**
+ * @summary Update Admin Community & Onboarding settings
+ */
+export const updateAdminTelegramOnboardingSettingsBodyOfficialGroupTitleMax = 120;
+
+export const updateAdminTelegramOnboardingSettingsBodyOfficialGroupUrlMax = 500;
+
+export const updateAdminTelegramOnboardingSettingsBodyOfficialGroupChatIdMax = 120;
+
+export const updateAdminTelegramOnboardingSettingsBodyBotUsernameMax = 80;
+
+export const updateAdminTelegramOnboardingSettingsBodyWelcomeHeadlineMax = 160;
+
+export const updateAdminTelegramOnboardingSettingsBodyWelcomeMessageMax = 1200;
+
+export const updateAdminTelegramOnboardingSettingsBodyInstructionsMax = 2000;
+
+
+
+export const UpdateAdminTelegramOnboardingSettingsBody = zod.object({
+  "onboardingEnabled": zod.boolean(),
+  "telegramVerificationRequired": zod.boolean(),
+  "accountConfirmationRequired": zod.boolean(),
+  "existingUserPolicy": zod.enum(['grandfathered', 'require_onboarding']),
+  "officialGroupTitle": zod.string().min(1).max(updateAdminTelegramOnboardingSettingsBodyOfficialGroupTitleMax),
+  "officialGroupUrl": zod.string().max(updateAdminTelegramOnboardingSettingsBodyOfficialGroupUrlMax),
+  "officialGroupChatId": zod.string().max(updateAdminTelegramOnboardingSettingsBodyOfficialGroupChatIdMax).nullish(),
+  "botUsername": zod.string().max(updateAdminTelegramOnboardingSettingsBodyBotUsernameMax),
+  "welcomeHeadline": zod.string().min(1).max(updateAdminTelegramOnboardingSettingsBodyWelcomeHeadlineMax),
+  "welcomeMessage": zod.string().min(1).max(updateAdminTelegramOnboardingSettingsBodyWelcomeMessageMax),
+  "instructions": zod.string().min(1).max(updateAdminTelegramOnboardingSettingsBodyInstructionsMax)
+})
+
+export const UpdateAdminTelegramOnboardingSettingsResponse = zod.object({
+  "onboardingEnabled": zod.boolean(),
+  "telegramVerificationRequired": zod.boolean(),
+  "accountConfirmationRequired": zod.boolean(),
+  "existingUserPolicy": zod.enum(['grandfathered', 'require_onboarding']),
+  "existingUserCutoffAt": zod.coerce.date(),
+  "officialGroupTitle": zod.string(),
+  "officialGroupUrl": zod.string(),
+  "officialGroupChatId": zod.string().nullable(),
+  "botUsername": zod.string(),
+  "welcomeHeadline": zod.string(),
+  "welcomeMessage": zod.string(),
+  "instructions": zod.string(),
+  "updatedAt": zod.coerce.date(),
+  "botReadiness": zod.object({
+  "botTokenConfigured": zod.boolean(),
+  "webhookSecretConfigured": zod.boolean(),
+  "officialGroupConfigured": zod.boolean(),
+  "botUsernameConfigured": zod.boolean(),
+  "readyForLiveVerification": zod.boolean()
+}),
+  "summary": zod.object({
+  "totalUsers": zod.int(),
+  "completed": zod.int(),
+  "grandfathered": zod.int(),
+  "verifiedAwaitingConfirmation": zod.int(),
+  "pending": zod.int(),
+  "unverified": zod.int(),
+  "failed": zod.int()
+})
+})
+
+
+/**
+ * @summary List user Telegram onboarding and verification statuses with filters
+ */
+export const listAdminTelegramOnboardingUsersQueryStatusDefault = `all`;
+export const listAdminTelegramOnboardingUsersQuerySearchMax = 120;
+
+export const listAdminTelegramOnboardingUsersQueryPageDefault = 1;
+
+
+
+export const ListAdminTelegramOnboardingUsersQueryParams = zod.object({
+  "status": zod.enum(['all', 'unverified', 'pending', 'verified', 'completed', 'grandfathered', 'failed']).default(listAdminTelegramOnboardingUsersQueryStatusDefault),
+  "search": zod.coerce.string().max(listAdminTelegramOnboardingUsersQuerySearchMax).optional(),
+  "page": zod.coerce.number().int().min(1).default(listAdminTelegramOnboardingUsersQueryPageDefault)
+})
+
+export const ListAdminTelegramOnboardingUsersResponse = zod.object({
+  "items": zod.array(zod.object({
+  "clerkUserId": zod.string(),
+  "email": zod.string().nullable(),
+  "role": zod.string(),
+  "registeredAt": zod.coerce.date(),
+  "gateStatus": zod.enum(['required', 'completed', 'grandfathered', 'disabled']),
+  "telegramVerificationStatus": zod.enum(['unverified', 'pending', 'verified', 'failed', 'revoked']),
+  "telegramUserId": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "telegramVerifiedAt": zod.coerce.date().nullable(),
+  "telegramMembershipStatus": zod.string().nullable(),
+  "accountConfirmedAt": zod.coerce.date().nullable(),
+  "onboardingCompletedAt": zod.coerce.date().nullable(),
+  "grandfatheredAt": zod.coerce.date().nullable(),
+  "lastFailureReason": zod.string().nullable(),
+  "recentLogs": zod.array(zod.object({
+  "id": zod.uuid(),
+  "action": zod.string(),
+  "actorUserId": zod.string().nullable(),
+  "telegramUserId": zod.string().nullable(),
+  "details": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})),
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
+})
+
+
+/**
+ * @summary Run an auditable Admin recovery action for a user's Telegram onboarding state
+ */
+
+
+
+export const RecoverAdminTelegramOnboardingUserParams = zod.object({
+  "userId": zod.coerce.string().min(1)
+})
+
+export const recoverAdminTelegramOnboardingUserBodyReasonMin = 5;
+export const recoverAdminTelegramOnboardingUserBodyReasonMax = 500;
+
+
+
+export const RecoverAdminTelegramOnboardingUserBody = zod.object({
+  "action": zod.enum(['reset_onboarding', 'unlink_telegram', 'grant_grandfather']),
+  "reason": zod.string().min(recoverAdminTelegramOnboardingUserBodyReasonMin).max(recoverAdminTelegramOnboardingUserBodyReasonMax)
+})
+
+export const RecoverAdminTelegramOnboardingUserResponse = zod.object({
+  "clerkUserId": zod.string(),
+  "email": zod.string().nullable(),
+  "role": zod.string(),
+  "registeredAt": zod.coerce.date(),
+  "gateStatus": zod.enum(['required', 'completed', 'grandfathered', 'disabled']),
+  "telegramVerificationStatus": zod.enum(['unverified', 'pending', 'verified', 'failed', 'revoked']),
+  "telegramUserId": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "telegramVerifiedAt": zod.coerce.date().nullable(),
+  "telegramMembershipStatus": zod.string().nullable(),
+  "accountConfirmedAt": zod.coerce.date().nullable(),
+  "onboardingCompletedAt": zod.coerce.date().nullable(),
+  "grandfatheredAt": zod.coerce.date().nullable(),
+  "lastFailureReason": zod.string().nullable(),
+  "recentLogs": zod.array(zod.object({
+  "id": zod.uuid(),
+  "action": zod.string(),
+  "actorUserId": zod.string().nullable(),
+  "telegramUserId": zod.string().nullable(),
+  "details": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+

@@ -4773,6 +4773,225 @@ export interface DeleteSafetyReportResult {
   deleted: boolean;
 }
 
+export type TelegramExistingUserPolicy = typeof TelegramExistingUserPolicy[keyof typeof TelegramExistingUserPolicy];
+
+
+export const TelegramExistingUserPolicy = {
+  grandfathered: 'grandfathered',
+  require_onboarding: 'require_onboarding',
+} as const;
+
+export type TelegramVerificationStatus = typeof TelegramVerificationStatus[keyof typeof TelegramVerificationStatus];
+
+
+export const TelegramVerificationStatus = {
+  unverified: 'unverified',
+  pending: 'pending',
+  verified: 'verified',
+  failed: 'failed',
+  revoked: 'revoked',
+} as const;
+
+export type AccountOnboardingGateStatus = typeof AccountOnboardingGateStatus[keyof typeof AccountOnboardingGateStatus];
+
+
+export const AccountOnboardingGateStatus = {
+  required: 'required',
+  completed: 'completed',
+  grandfathered: 'grandfathered',
+  disabled: 'disabled',
+} as const;
+
+export interface TelegramBotReadiness {
+  botTokenConfigured: boolean;
+  webhookSecretConfigured: boolean;
+  officialGroupConfigured: boolean;
+  botUsernameConfigured: boolean;
+  readyForLiveVerification: boolean;
+}
+
+export interface AccountOnboardingState {
+  gateStatus: AccountOnboardingGateStatus;
+  onboardingRequired: boolean;
+  onboardingEnabled: boolean;
+  telegramVerificationRequired: boolean;
+  accountConfirmationRequired: boolean;
+  userId: string;
+  /** @nullable */
+  email: string | null;
+  officialGroupTitle: string;
+  officialGroupUrl: string;
+  botUsername: string;
+  welcomeHeadline: string;
+  welcomeMessage: string;
+  instructions: string;
+  telegramVerificationStatus: TelegramVerificationStatus;
+  /** @nullable */
+  telegramUserId: string | null;
+  /** @nullable */
+  telegramUsername: string | null;
+  /** @nullable */
+  telegramVerifiedAt: string | null;
+  /** @nullable */
+  telegramMembershipStatus: string | null;
+  /** @nullable */
+  accountConfirmedAt: string | null;
+  /** @nullable */
+  referralLinkActivatedAt: string | null;
+  /** @nullable */
+  onboardingCompletedAt: string | null;
+  /** @nullable */
+  grandfatheredAt: string | null;
+  /** @nullable */
+  referralCode: string | null;
+  /** @nullable */
+  lastFailureReason: string | null;
+  officialTelegramTaskVerified: boolean;
+  botReadiness: TelegramBotReadiness;
+}
+
+export interface TelegramVerificationStartResponse {
+  botDeepLink: string;
+  expiresAt: string;
+  tokenHint: string;
+}
+
+export interface TelegramWebhookUpdate { [key: string]: unknown }
+
+export interface AccountOnboardingConfirmationResult {
+  state: AccountOnboardingState;
+  referralCode: string;
+}
+
+export interface AdminTelegramOnboardingSummaryCounts {
+  totalUsers: number;
+  completed: number;
+  grandfathered: number;
+  verifiedAwaitingConfirmation: number;
+  pending: number;
+  unverified: number;
+  failed: number;
+}
+
+export interface AdminTelegramOnboardingSettingsData {
+  onboardingEnabled: boolean;
+  telegramVerificationRequired: boolean;
+  accountConfirmationRequired: boolean;
+  existingUserPolicy: TelegramExistingUserPolicy;
+  existingUserCutoffAt: string;
+  officialGroupTitle: string;
+  officialGroupUrl: string;
+  /** @nullable */
+  officialGroupChatId: string | null;
+  botUsername: string;
+  welcomeHeadline: string;
+  welcomeMessage: string;
+  instructions: string;
+  updatedAt: string;
+  botReadiness: TelegramBotReadiness;
+  summary: AdminTelegramOnboardingSummaryCounts;
+}
+
+export interface AdminTelegramOnboardingSettingsInput {
+  onboardingEnabled: boolean;
+  telegramVerificationRequired: boolean;
+  accountConfirmationRequired: boolean;
+  existingUserPolicy: TelegramExistingUserPolicy;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  officialGroupTitle: string;
+  /** @maxLength 500 */
+  officialGroupUrl: string;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  officialGroupChatId?: string | null;
+  /** @maxLength 80 */
+  botUsername: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  welcomeHeadline: string;
+  /**
+     * @minLength 1
+     * @maxLength 1200
+     */
+  welcomeMessage: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  instructions: string;
+}
+
+export interface TelegramOnboardingAuditEntry {
+  id: string;
+  action: string;
+  /** @nullable */
+  actorUserId: string | null;
+  /** @nullable */
+  telegramUserId: string | null;
+  /** @nullable */
+  details: string | null;
+  createdAt: string;
+}
+
+export interface AdminTelegramOnboardingUserItem {
+  clerkUserId: string;
+  /** @nullable */
+  email: string | null;
+  role: string;
+  registeredAt: string;
+  gateStatus: AccountOnboardingGateStatus;
+  telegramVerificationStatus: TelegramVerificationStatus;
+  /** @nullable */
+  telegramUserId: string | null;
+  /** @nullable */
+  telegramUsername: string | null;
+  /** @nullable */
+  telegramVerifiedAt: string | null;
+  /** @nullable */
+  telegramMembershipStatus: string | null;
+  /** @nullable */
+  accountConfirmedAt: string | null;
+  /** @nullable */
+  onboardingCompletedAt: string | null;
+  /** @nullable */
+  grandfatheredAt: string | null;
+  /** @nullable */
+  lastFailureReason: string | null;
+  recentLogs: TelegramOnboardingAuditEntry[];
+}
+
+export interface AdminTelegramOnboardingUserList {
+  items: AdminTelegramOnboardingUserItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type AdminTelegramOnboardingRecoveryBodyAction = typeof AdminTelegramOnboardingRecoveryBodyAction[keyof typeof AdminTelegramOnboardingRecoveryBodyAction];
+
+
+export const AdminTelegramOnboardingRecoveryBodyAction = {
+  reset_onboarding: 'reset_onboarding',
+  unlink_telegram: 'unlink_telegram',
+  grant_grandfather: 'grant_grandfather',
+} as const;
+
+export interface AdminTelegramOnboardingRecoveryBody {
+  action: AdminTelegramOnboardingRecoveryBodyAction;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
+}
+
 export type AnalyticsPeriodParameter = typeof AnalyticsPeriodParameter[keyof typeof AnalyticsPeriodParameter];
 
 
@@ -5371,5 +5590,34 @@ export const ListAdminSafetyReportsStatus = {
   under_review: 'under_review',
   resolved: 'resolved',
   rejected: 'rejected',
+} as const;
+
+export type HandleTelegramOnboardingWebhook200 = {
+  ok: boolean;
+};
+
+export type ListAdminTelegramOnboardingUsersParams = {
+status?: ListAdminTelegramOnboardingUsersStatus;
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListAdminTelegramOnboardingUsersStatus = typeof ListAdminTelegramOnboardingUsersStatus[keyof typeof ListAdminTelegramOnboardingUsersStatus];
+
+
+export const ListAdminTelegramOnboardingUsersStatus = {
+  all: 'all',
+  unverified: 'unverified',
+  pending: 'pending',
+  verified: 'verified',
+  completed: 'completed',
+  grandfathered: 'grandfathered',
+  failed: 'failed',
 } as const;
 

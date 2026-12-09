@@ -9,11 +9,12 @@ const OfficialInformationAdmin = lazy(() => import('@/components/official-inform
 const AdminBlockchainPanel = lazy(() => import('@/components/admin-blockchain-panel'));
 const AdminCommunityActivityPanel = lazy(() => import('@/components/admin-community-activity-panel'));
 const AdminEmailPanel = lazy(() => import('@/components/admin-email-panel'));
+const AdminTelegramOnboardingPanel = lazy(() => import('@/components/admin-telegram-onboarding-panel'));
 
 type AdminMenuId =
   | 'overview' | 'reporting'
   | 'project-overview' | 'project-listing-requests' | 'project-verification' | 'all-projects' | 'project-information' | 'project-campaign-management' | 'project-visibility' | 'public-ranking' | 'project-activity'
-  | 'users' | 'support'
+  | 'users' | 'telegram-onboarding' | 'support'
   | 'official-information' | 'official-content' | 'announcements' | 'running-news' | 'footer' | 'blog'
   | 'email' | 'newsletter' | 'browser-push' | 'community-activity'
   | 'safety-guide' | 'safety-reports'
@@ -54,6 +55,7 @@ const menuGroups: AdminMenuGroup[] = [
     title: 'Accounts & Support',
     items: [
       { id: 'users', label: 'User Accounts & Roles' },
+      { id: 'telegram-onboarding', label: 'Community & Onboarding' },
       { id: 'support', label: 'Support Queue' },
     ],
   },
@@ -159,6 +161,8 @@ function StandaloneAdminSection({ id }: { id: AdminMenuId }): ReactNode {
       return <OfficialInformationAdmin />;
     case 'community-activity':
       return <AdminCommunityActivityPanel />;
+    case 'telegram-onboarding':
+      return <AdminTelegramOnboardingPanel />;
     case 'blockchain':
       return <AdminBlockchainPanel />;
     case 'email':
