@@ -17,12 +17,13 @@ import {
   useListPublicProjects,
 } from '@workspace/api-client-react';
 import type { CampaignTaskPublic, DiscoveryCampaignSummary, OfficialCampaignPublicResponse, ProjectCampaignPublic, PublicProject } from '@workspace/api-client-react';
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Copy, ExternalLink, Filter, Gift, LoaderCircle, Network, Search, ShieldCheck, X, Megaphone } from 'lucide-react';
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Copy, ExternalLink, Filter, Gift, LoaderCircle, Network, QrCode, Search, ShieldCheck, X, Megaphone } from 'lucide-react';
 import { SiDiscord, SiFacebook, SiInstagram, SiMedium, SiTelegram, SiTiktok, SiX, SiYoutube } from 'react-icons/si';
 import type { IconType } from 'react-icons';
 import { isValidTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@/lib/token-amount';
 import WalletManagementPanel from '@/components/wallet-management-panel';
 import CampaignClaimPanel from '@/components/campaign-claim-panel';
+import { TaskQrModal } from '@/components/task-qr-modal';
 import { safeErrorDetails } from '@/lib/error-feedback';
 import { LiveCountdown } from '@/components/live-countdown';
 import { PublishedProjectsSection } from '@/components/published-projects';
@@ -195,6 +196,7 @@ export function CampaignDetail({ entry, now, onClose, isPage = false, embeddedTa
   const [taskFeedback, setTaskFeedback] = useState<{ kind: 'success' | 'error'; text: string; taskId?: string } | null>(null);
   const [copiedError, setCopiedError] = useState(false);
   const [copyErrorFeedback, setCopyErrorFeedback] = useState('');
+  const [activeQrTask, setActiveQrTask] = useState<CampaignTaskPublic | null>(null);
 
   const recordTaskAction = useCallback((taskId: string) => {
     setTaskFeedback(null);
@@ -299,14 +301,14 @@ export function CampaignDetail({ entry, now, onClose, isPage = false, embeddedTa
           {isPage && !campaign.fundingExhausted && !embeddedTasksOnly && <WalletManagementPanel initialNetworkName={campaign.network} compact />}
           <section aria-labelledby={`tasks-title-${campaign.id}`}>
             <div className="mb-3 flex items-end justify-between gap-3">
-              <div><p className="font-mono text-[11px] uppercase tracking-[.15em] text-primary">Campaign configuration</p><h3 id={`tasks-title-${campaign.id}`} className="font-display mt-1 text-lg font-bold">Tasks & rewards</h3></div>
-              <span className="font-mono text-xs text-muted-foreground">{campaign.tasks.length} configured</span>
+              <div><p className="font-mono text-[11px] uppercase tracking-[.15em] text-primary">Campaign configuration</p><h3 id={`tasks-title-${campaign.id}`} className="font-display mt-1 text-lg font-bold">Complete Your Tasks &amp; Earn Rewards!</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Follow the instructions, complete each task, and verify your participation to become eligible for the configured rewards.</p></div>
+              <span className="shrink-0 font-mono text-xs text-muted-foreground">{campaign.tasks.length} configured</span>
             </div>
             {isPage && !user?.id && <p className="mb-3 rounded-lg border border-border bg-background/60 p-3 text-xs leading-5 text-muted-foreground">Sign in to save task progress and check reward eligibility. <Link href="/sign-in" className="font-semibold text-primary underline-offset-2 hover:underline">Sign in</Link></p>}
             {status === 'inactive' && <p role="status" className="mb-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-xs leading-5 text-muted-foreground" data-testid="notice-official-campaign-inactive">This campaign is inactive. You can review its configured tasks, but progress and claims are unavailable while it is inactive.</p>}
             {campaign.fundingExhausted && <p role="status" className="mb-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-xs leading-5 text-muted-foreground" data-testid={`notice-campaign-completed-${campaign.id}`}>Campaign funding is exhausted. New task progress and claims are unavailable.</p>}
             {isPage && progress.data && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/15 bg-primary/[.035] px-4 py-3" data-testid={`task-reward-summary-${campaign.id}`}>
-              <div><p className="text-xs font-semibold">Your verified task rewards</p><p className="mt-1 font-mono text-lg font-bold text-primary">{progress.data.earnedReward} {progress.data.tokenSymbol}</p><p className="mt-1 text-[11px] text-muted-foreground">{totalConfiguredRewards} {campaign.tokenSymbol} total task rewards configured</p><p className="mt-1 text-[11px] text-muted-foreground">Opening a task link does not count as completion. Rewards require verified task evidence.</p></div>
+              <div><p className="text-xs font-semibold">Your verified task rewards</p><p className="mt-1 font-mono text-lg font-bold text-primary">{progress.data.earnedReward} {progress.data.tokenSymbol}</p><p className="mt-1 text-[11px] text-muted-foreground">{totalConfiguredRewards} {campaign.tokenSymbol} total task rewards configured</p><p className="mt-1 text-[11px] text-muted-foreground">Opening a task link or scanning a QR code does not count as completion. Rewards require verified task evidence.</p></div>
               <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground">{progress.data.completedCount} / {campaign.tasks.length} complete</span>
             </div>}
             {isPage && progress.isLoading && <p role="status" className="mb-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground" data-testid="status-task-progress-loading">Loading your saved task progress…</p>}
@@ -333,6 +335,7 @@ export function CampaignDetail({ entry, now, onClose, isPage = false, embeddedTa
               canRecord={isPage && Boolean(user?.id) && status === 'running'}
               pending={completeTask.isPending}
               onRecord={recordTaskAction}
+              onOpenQr={setActiveQrTask}
             />)}</div> : <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">No tasks are configured for this campaign.</p>}
             {taskFeedback && <div role={taskFeedback.kind === 'error' ? 'alert' : 'status'} className={`mt-3 rounded-lg border p-3 text-xs ${taskFeedback.kind === 'error' ? 'border-destructive/30 bg-destructive/5 text-destructive' : 'border-primary/20 bg-primary/[.035] text-primary'}`} data-testid={`status-task-action-${taskFeedback.kind}`}>
               <p>{taskFeedback.text}</p>
@@ -379,6 +382,13 @@ export function CampaignDetail({ entry, now, onClose, isPage = false, embeddedTa
           </>}
         </div>
       </section>
+      <TaskQrModal
+        open={Boolean(activeQrTask?.url)}
+        title={activeQrTask?.name ?? ''}
+        url={activeQrTask?.url ?? ''}
+        rewardText={activeQrTask ? `${activeQrTask.rewardAmount} ${campaign.tokenSymbol}` : undefined}
+        onClose={() => setActiveQrTask(null)}
+      />
     </div>
   );
 }
@@ -395,6 +405,7 @@ function TaskCard({
   canRecord,
   pending,
   onRecord,
+  onOpenQr,
 }: {
   task: CampaignTaskPublic;
   index: number;
@@ -407,6 +418,7 @@ function TaskCard({
   canRecord: boolean;
   pending: boolean;
   onRecord: (taskId: string) => void;
+  onOpenQr: (task: CampaignTaskPublic) => void;
 }) {
   const actionLabels: Record<string, string> = {
     telegram_channel: 'Open Telegram channel',
@@ -433,9 +445,12 @@ function TaskCard({
         </div>
       </div>
       <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-muted-foreground">{task.instructions}</p>
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Completion is counted only after server verification. Opening this destination does not complete the task.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Completion is counted only after server verification. Opening this link or scanning its QR code does not complete the task or grant a reward.</p>
       {task.url
-        ? <a href={task.url} target="_blank" rel="noreferrer" onClick={() => { if (canRecord) onRecord(task.id); }} data-testid={`link-task-reference-${campaignId}-${index}`} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90">{actionLabels[task.type] ?? 'Open official task'} <ExternalLink className="h-3.5 w-3.5" /></a>
+        ? <div className="mt-3 flex flex-wrap items-center gap-2">
+            <a href={task.url} target="_blank" rel="noreferrer" onClick={() => { if (canRecord) onRecord(task.id); }} data-testid={`link-task-reference-${campaignId}-${index}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90">{actionLabels[task.type] ?? 'Open official task'} <ExternalLink className="h-3.5 w-3.5" /></a>
+            <button type="button" onClick={() => onOpenQr(task)} aria-label={`Show QR code for ${task.name}`} title="Scan QR code on another device" data-testid={`button-task-qr-${campaignId}-${index}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><QrCode className="h-4 w-4 text-primary" aria-hidden="true" /><span>QR</span></button>
+          </div>
         : canRecord && <button type="button" onClick={() => onRecord(task.id)} disabled={pending} data-testid={`button-complete-task-${task.id}`} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">{pending ? 'Saving action…' : `Record ${actionLabels[task.type] ?? 'task action'}`}<CheckCircle2 className="h-3.5 w-3.5" /></button>}
       {completedAt && <p className="mt-1 text-xs text-muted-foreground" data-testid={`text-task-completed-at-${task.id}`}>Recorded {dateTime(completedAt)}</p>}
       {actionOpenedAt && !completedAt && <p className="mt-1 text-xs text-muted-foreground" data-testid={`text-task-action-opened-${task.id}`}>Action opened {dateTime(actionOpenedAt)}. This is not completion evidence.</p>}

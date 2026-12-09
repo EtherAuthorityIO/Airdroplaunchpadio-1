@@ -115,7 +115,7 @@ export default function CampaignClaimPanel({ campaignId }: { campaignId: string 
 
       {unverifiedTasks.length > 0 && <div className="rounded-lg border border-amber-300/70 bg-amber-50/70 p-3 text-amber-950" data-testid={`claim-unverified-tasks-${campaignId}`}>
         <p className="text-xs font-semibold">Actions opened, not verified</p>
-        <p className="mt-1 text-[10px] leading-4">Opening a task link is not proof of completion. These actions do not earn rewards or count toward claims.</p>
+        <p className="mt-1 text-[10px] leading-4">Opening a task link or scanning a QR code is not proof of completion. These actions do not earn rewards or count toward claims.</p>
         <ul className="mt-2 list-inside list-disc space-y-1 text-[11px]">{unverifiedTasks.map((task) => <li key={task.taskId}>{task.taskName}</li>)}</ul>
       </div>}
 

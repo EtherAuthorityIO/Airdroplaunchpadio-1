@@ -386,7 +386,7 @@ export function PublicProjectPage() {
             <section className="rounded-2xl border border-primary/20 bg-[#edf4ed] p-5 sm:p-7" data-testid="section-project-tasks">
               <p className="font-mono text-[11px] uppercase tracking-[.18em] text-primary">Campaign actions · verified progress</p>
               <h2 className="font-display mt-2 text-2xl font-bold sm:text-3xl">COMPLETE YOUR TASKS &amp; GET REWARDS!</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Complete the available tasks below, earn eligible project tokens, and track your rewards from your dashboard.</p>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Follow the instructions, complete each task, and verify your participation to become eligible for the configured rewards.</p>
               {!detail.campaigns.length ? <p className="mt-5 rounded-xl border border-dashed border-primary/25 bg-card/70 p-5 text-sm text-muted-foreground" data-testid="empty-project-campaigns">No public campaign details are currently available.</p>
                 : <div className="mt-5 space-y-5">{detail.campaigns.map(({ project: campaignProject, campaign, metrics }) => {
                   const entry = projectCampaignEntry(campaignProject, campaign, Date.now());

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import CampaignDashboard from '../src/components/campaign-dashboard';
 
@@ -522,4 +522,21 @@ test('shows loading and error states with retry', () => {
   expect(screen.getByText('Campaign directory unavailable')).toBeVisible();
   fireEvent.click(screen.getByTestId('button-retry-campaigns'));
   expect(mocks.refetch).toHaveBeenCalledOnce();
+});
+
+test('opens the task QR modal with exact URL and honest verification copy without granting rewards', async () => {
+  render(<CampaignDashboard campaignId="active" />);
+
+  expect(screen.getByRole('heading', { name: 'Complete Your Tasks & Earn Rewards!' })).toBeVisible();
+  expect(screen.getByText(/verify your participation to become eligible/i)).toBeVisible();
+
+  fireEvent.click(screen.getByTestId('button-task-qr-active-0'));
+  expect(screen.getByTestId('modal-task-qr')).toBeVisible();
+  expect(screen.getByTestId('text-task-qr-url')).toHaveTextContent('https://example.test/social');
+  expect(screen.getByTestId('text-task-qr-notice')).toHaveTextContent('does not complete the task or grant a reward');
+  await waitFor(() => expect(screen.getByTestId('img-task-qr')).toHaveAttribute('src', expect.stringContaining('data:image/svg+xml')));
+  expect(mocks.complete).not.toHaveBeenCalled();
+
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.queryByTestId('modal-task-qr')).not.toBeInTheDocument();
 });

@@ -145,3 +145,19 @@ test('preserves the real claim-ready state when the contract is not configured',
   expect(screen.getByTestId('claim-blocked-campaign-abc')).toHaveTextContent('Claim starts soon');
   expect(screen.getByTestId('button-claim-disabled-campaign-abc')).toBeDisabled();
 });
+
+test('opens a scannable QR modal for a task link without recording completion or rewards', async () => {
+  mocks.user = { id: 'member-9', primaryEmailAddress: { verification: { status: 'verified' } } };
+  mocks.detail.mockReturnValue({ data: projectDetail, isLoading: false, isError: false, refetch: vi.fn() });
+  render(<Router><PublicProjectPage /></Router>);
+
+  fireEvent.click(screen.getByTestId('button-task-qr-campaign-abc-0'));
+  expect(screen.getByTestId('modal-task-qr')).toBeVisible();
+  expect(screen.getByTestId('text-task-qr-url')).toHaveTextContent('https://x.com/northstar');
+  expect(screen.getByTestId('text-task-qr-notice')).toHaveTextContent('does not complete the task or grant a reward');
+  await waitFor(() => expect(screen.getByTestId('img-task-qr')).toHaveAttribute('src', expect.stringContaining('data:image/svg+xml')));
+  expect(mocks.complete).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByTestId('button-close-task-qr'));
+  expect(screen.queryByTestId('modal-task-qr')).not.toBeInTheDocument();
+});
