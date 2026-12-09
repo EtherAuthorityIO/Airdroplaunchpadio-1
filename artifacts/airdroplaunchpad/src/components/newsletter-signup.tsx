@@ -37,7 +37,7 @@ export function NewsletterSignup() {
         <input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring" placeholder="you@example.com" data-testid="input-newsletter-email" />
       </label>
       <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-5 text-muted-foreground">
-        <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-1 accent-[#cbd24e]" data-testid="checkbox-newsletter-consent" />
+        <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-1 accent-primary" data-testid="checkbox-newsletter-consent" />
         <span>I agree to receive Airdrop Launchpad newsletter emails. I can unsubscribe at any time.</span>
       </label>
       <button type="submit" disabled={subscription.isPending || !consent} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60" data-testid="button-newsletter-subscribe">

@@ -51,6 +51,13 @@ test('shows a Telegram icon that is inert when no links are configured', () => {
   expect(screen.queryByTestId('menu-header-telegram')).not.toBeInTheDocument();
 });
 
+test('on the public homepage notification fetching waits until the inbox is opened', () => {
+  render(<UserPanelHeaderActions pollWhileClosed={false} />);
+  expect(mocks.inbox.mock.calls[0][0].query).toMatchObject({ enabled: false, refetchInterval: false });
+  fireEvent.click(screen.getByTestId('button-header-notifications'));
+  expect(mocks.inbox.mock.calls.at(-1)?.[0].query).toMatchObject({ enabled: true, refetchInterval: false });
+});
+
 test('shows only the configured Telegram destination', () => {
   mocks.footer.mockReturnValue({
     data: { telegramChannelUrl: null, telegramGroupUrl: 'https://t.me/airdroplaunchpad_chat' },

@@ -27,7 +27,7 @@ import SignupOtpGate from '@/components/signup-otp-gate';
 import SessionRecovery from '@/components/session-recovery';
 import GlobalActionFeedback from '@/components/global-action-feedback';
 import PlatformVisitTracker from '@/components/platform-visit-tracker';
-import RunningNewsBar from '@/components/running-news-bar';
+import UserAccountMenu from '@/components/user-account-menu';
 const DiscoveryRoute = lazy(() => import('@/pages/discovery'));
 const ProjectDetailRoute = lazy(() => import('@/pages/project-detail'));
 const CommunityPage = lazy(() => import('@/pages/community'));
@@ -409,9 +409,9 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
     admin: 'Admin Panel',
   };
 
-  return (
-    <main className={`min-h-[100dvh] bg-background px-5 py-10 sm:px-8 ${panel === 'admin' ? 'admin-workspace' : ''}`}>
-      <section className={`mx-auto rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-8 ${panel !== 'user' ? 'max-w-7xl' : 'max-w-6xl'}`} data-testid={`section-panel-${panel}`}>
+    return (
+      <main className={`min-h-[100dvh] bg-background px-4 py-6 sm:px-7 sm:py-8 ${panel === 'admin' ? 'admin-workspace' : ''}`}>
+      <section className={`mx-auto rounded-[1.4rem] border border-card-border bg-card p-4 shadow-[0_20px_60px_-44px_rgba(34,62,68,.34)] sm:p-7 ${panel !== 'user' ? 'max-w-7xl' : 'max-w-7xl'}`} data-testid={`section-panel-${panel}`}>
         <Link href="/" className="inline-block py-3" aria-label="Airdrop Launchpad home"><BrandLogo /></Link>
         <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -423,7 +423,8 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           </div>
           <div className="flex items-center gap-2">
             {panel === 'user' && <UserPanelHeaderActions />}
-            <button
+            {panel === 'user' && <UserAccountMenu />}
+            {panel !== 'user' && <button
               type="button"
               onClick={() => void handleSignOut()}
               disabled={signOutPending}
@@ -432,12 +433,23 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
             >
               {signOutPending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
               {signOutPending ? 'Signing out…' : 'Sign out'}
-            </button>
+            </button>}
           </div>
         </div>
-        {panel === 'user' && <RunningNewsBar />}
-        {panel === 'user' && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2"><Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex text-xs font-bold text-primary hover:underline">Airdrop Calendar</Link><Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex text-xs font-bold text-primary hover:underline">Official information</Link></div>}
-        {panel === 'user' && <><DeferredAirdropCalendar id="panel-calendar" /><CommunityActivityStream /><UserEmailPanel campaignId={campaignId} /><SupportInbox /></>}
+        {panel === 'user' && <nav aria-label="Dashboard navigation" className="mt-5 flex flex-wrap items-center gap-2 border-y border-border/70 py-3" data-testid="user-panel-navigation">
+          <Link href="/panel/user" data-testid="link-panel-home" className="inline-flex min-h-9 items-center rounded-lg bg-primary/10 px-3 text-xs font-bold text-primary">Dashboard</Link>
+          {campaignId ? <Link href="/panel/user#official-campaign" data-testid="link-panel-official-campaign" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official campaign</Link> : <a href="#official-campaign" data-testid="link-panel-official-campaign" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official campaign</a>}
+          <Link href="/discover" data-testid="link-panel-projects" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Explore projects</Link>
+          <Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Airdrop calendar</Link>
+          <Link href="/community" data-testid="link-panel-community" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Community</Link>
+          <Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official information</Link>
+        </nav>}
+        {panel === 'user' && <UserEmailPanel campaignId={campaignId} />}
+        {panel === 'user' && !campaignId && <>
+          <DeferredAirdropCalendar id="panel-calendar" />
+          <CommunityActivityStream />
+          <SupportInbox />
+        </>}
         {panel === 'admin' && <AdminPanelNavigation />}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
         <Link href="/" data-testid="link-return-to-launchpad" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">

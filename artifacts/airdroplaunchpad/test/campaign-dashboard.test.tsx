@@ -269,7 +269,7 @@ test('pins the permanent ALC campaign above owner listings and shows its public 
   expect(officialRow).toHaveTextContent('/ALC');
   expect(officialRow).toHaveTextContent('Official campaign update');
   expect(officialRow).toHaveAttribute('data-testid', 'row-official-campaign');
-  expect(officialRow).toHaveClass('bg-[#17302f]', 'text-[#edf2e9]');
+  expect(officialRow).toHaveClass('bg-[#223e44]', 'text-[#edf2e9]');
   expect(officialRow.compareDocumentPosition(ownerCampaign) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByTestId('link-official-campaign-detail')).toHaveAttribute('href', '/panel/user/campaign/official-campaign');
 });
@@ -472,6 +472,36 @@ test('search and network controls filter campaign listings and clear filters', (
   expect(screen.getByTestId('empty-filtered-campaigns')).toBeVisible();
   fireEvent.click(screen.getByTestId('button-clear-campaign-filters'));
   expect(screen.getByTestId('card-campaign-upcoming')).toBeVisible();
+});
+
+test('shows verified progress and server-calculated reward eligibility on the official campaign card', () => {
+  const officialCampaign = campaign('active', '2030-01-10T00:00:00.000Z', '2030-01-20T00:00:00.000Z');
+  mocks.official.mockReturnValue({
+    data: {
+      name: 'Airdrop Launchpad',
+      tokenSymbol: 'ALC',
+      campaign: officialCampaign,
+      isEnabled: true,
+      status: 'active',
+      website: null,
+      socialLinks: [],
+      announcements: [],
+    },
+    isLoading: false,
+    isError: false,
+    refetch: mocks.refetch,
+  });
+  render(<CampaignDashboard />);
+
+  expect(screen.getByTestId('official-campaign-verified-progress')).toHaveTextContent('1 of 1 tasks verified');
+  expect(screen.getByTestId('official-campaign-claim-status')).toHaveTextContent('12 ALC eligible');
+  expect(mocks.claimStatus).toHaveBeenCalledWith('active', {
+    query: {
+      enabled: true,
+      queryKey: ['/api/project-desk/campaigns/active/claim-status', 'test-user'],
+      staleTime: 30_000,
+    },
+  });
 });
 
 test('shows loading and error states with retry', () => {

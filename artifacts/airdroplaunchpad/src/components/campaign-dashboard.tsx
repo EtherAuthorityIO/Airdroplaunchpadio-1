@@ -4,11 +4,13 @@ import { Link, useLocation, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@clerk/react';
 import {
+  getGetCampaignClaimStatusQueryKey,
   getGetCampaignTaskProgressQueryKey,
   getGetOfficialCampaignQueryKey,
   getGetPublicProjectDetailQueryKey,
   getListPublicProjectsQueryKey,
   useCompleteCampaignTask,
+  useGetCampaignClaimStatus,
   useGetOfficialCampaign,
   useGetPublicProjectDetail,
   useGetCampaignTaskProgress,
@@ -104,26 +106,69 @@ function projectCampaignEntry(
 
 function OfficialCampaignRow({ data, now }: { data: OfficialCampaignPublicResponse; now: number }) {
   const entry = officialEntry(data, now);
+  const { user } = useUser();
+  const officialCampaignId = entry?.campaign.id ?? '';
+  const claimStatus = useGetCampaignClaimStatus(officialCampaignId, {
+    query: {
+      enabled: Boolean(user?.id && officialCampaignId),
+      queryKey: [...getGetCampaignClaimStatusQueryKey(officialCampaignId), user?.id ?? 'signed-out'],
+      staleTime: 30_000,
+    },
+  });
   const status = data.status === 'unconfigured' ? 'setup required' : data.status === 'completed' ? 'completed' : !data.isEnabled || data.status === 'paused' ? 'inactive' : data.status === 'active' ? 'running' : data.status;
-  const statusStyle = status === 'running' ? 'border border-[#70a992]/35 bg-[#24483f] text-[#b9e2c7]' : status === 'upcoming' ? 'border border-[#c8bd67]/35 bg-[#48452d] text-[#e8dc8d]' : status === 'inactive' ? 'border border-[#a7bbb2]/20 bg-[#304345] text-[#d1ddd6]' : status === 'completed' ? 'border border-[#a7bbb2]/20 bg-[#304345] text-[#d1ddd6]' : 'border border-[#d5b36c]/35 bg-[#4b3e2c] text-[#f0d394]';
-  return <article className="relative overflow-hidden rounded-2xl border border-[#365958] bg-[#17302f] text-[#edf2e9] shadow-[0_16px_38px_-28px_rgba(10,31,31,.8)]" data-testid="row-official-campaign">
-    <div className="absolute inset-y-0 left-0 w-1 bg-[#ced14e]" />
+  const statusStyle = status === 'running' ? 'border border-[#70a992]/35 bg-[#24483f] text-[#b9e2c7]' : status === 'upcoming' ? 'border border-[#bfdcc9]/35 bg-[#2d4948] text-[#d5eadb]' : status === 'inactive' ? 'border border-[#a7bbb2]/20 bg-[#304345] text-[#d1ddd6]' : status === 'completed' ? 'border border-[#a7bbb2]/20 bg-[#304345] text-[#d1ddd6]' : 'border border-[#a7bbb2]/25 bg-[#304345] text-[#d1ddd6]';
+  return <article id="official-campaign" className="relative overflow-hidden rounded-2xl border border-[#5e8278] bg-[#223e44] text-[#edf2e9] shadow-[0_16px_38px_-28px_rgba(10,31,31,.55)]" data-testid="row-official-campaign">
+    <div className="absolute inset-y-0 left-0 w-1 bg-[#bfdcc9]" />
     <div className="grid gap-4 p-4 pl-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-5 sm:pl-6">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-[#ced14e]/25 bg-[#233d39] px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[.12em] text-[#dfe69a]">Official · Airdrop Launchpad</span><span className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${statusStyle}`} data-testid="status-official-campaign">{status}</span></div>
-        <div className="mt-3 flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#d6e2c9]/70 bg-[#e9eedc]"><BrandMark className="h-9 w-9" /></span><div className="min-w-0"><p className="font-mono text-[9px] uppercase tracking-[.14em] text-[#a8bdb1]">Permanent launch campaign</p><h3 className="font-display text-xl font-bold leading-tight text-[#f2f4e9] sm:text-2xl">{data.name}<span className="ml-2 font-mono text-sm text-[#d6dc70]">/{data.tokenSymbol}</span></h3></div></div>
+        <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-[#bfdcc9]/25 bg-[#29464a] px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[.12em] text-[#d5eadb]">Official · Airdrop Launchpad</span><span className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${statusStyle}`} data-testid="status-official-campaign">{status}</span></div>
+        <div className="mt-3 flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#d6e2c9]/70 bg-[#dfeae1]"><BrandMark className="h-9 w-9" /></span><div className="min-w-0"><p className="font-mono text-[9px] uppercase tracking-[.14em] text-[#a8bdb1]">Permanent launch campaign</p><h3 className="font-display text-xl font-bold leading-tight text-[#f2f4e9] sm:text-2xl">{data.name}<span className="ml-2 font-mono text-sm text-[#bfdcc9]">/{data.tokenSymbol}</span></h3></div></div>
         {entry ? <>
           <p className="mt-3 max-w-3xl text-xs leading-5 text-[#c4d1c8]">{entry.campaign.description}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-[#b2c4b8]"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-[#d6dc70]" />{dateTime(entry.campaign.startsAt).split(',')[0]} – {dateTime(entry.campaign.endsAt).split(',')[0]}</span><span className="font-mono">{entry.campaign.network}</span>{entry.status !== 'completed' && entry.status !== 'inactive' && <LiveCountdown endsAt={entry.campaign.endsAt} compact testId={`countdown-campaign-${entry.campaign.id}`} />}</div>
-        </> : <p className="mt-3 max-w-3xl rounded-lg border border-[#9c8543]/45 bg-[#403b2b] px-3 py-2.5 text-xs leading-5 text-[#eadba7]" data-testid="text-official-setup-required"><strong>Admin setup required.</strong> Campaign dates, network, tasks, and rewards will appear here after configuration.</p>}
+         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-[#b2c4b8]"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-[#bfdcc9]" />{dateTime(entry.campaign.startsAt).split(',')[0]} – {dateTime(entry.campaign.endsAt).split(',')[0]}</span><span className="font-mono">{entry.campaign.network}</span>{entry.status !== 'completed' && entry.status !== 'inactive' && <LiveCountdown endsAt={entry.campaign.endsAt} compact testId={`countdown-campaign-${entry.campaign.id}`} />}</div>
+           <div className="mt-3 flex flex-wrap gap-2 text-[10px]" data-testid="official-campaign-configuration-summary">
+             <span className="rounded-lg border border-white/10 bg-white/[.05] px-3 py-2"><span className="font-mono text-[#a8bdb1]">TASKS</span><strong className="ml-2">{entry.campaign.tasks.length} configured</strong></span>
+             <span className="rounded-lg border border-white/10 bg-white/[.05] px-3 py-2"><span className="font-mono text-[#a8bdb1]">TASK REWARDS</span><strong className="ml-2">{sumTokenAmounts(entry.campaign.tasks.map((task) => task.rewardAmount))} {entry.campaign.tokenSymbol}</strong></span>
+           </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2" data-testid="official-campaign-personal-status">
+            <div className="rounded-lg border border-white/10 bg-white/[.05] px-3 py-2.5">
+              <p className="font-mono text-[9px] font-semibold uppercase tracking-wide text-[#a8bdb1]">Verified task progress</p>
+              {claimStatus.isLoading ? <p role="status" className="mt-1 text-xs text-[#d0ded5]">Checking your progress…</p>
+                : claimStatus.data ? <><p className="mt-1 text-sm font-bold text-[#f2f4e9]" data-testid="official-campaign-verified-progress">{claimStatus.data.completedCount} of {entry.campaign.tasks.length} tasks verified</p><p className="mt-1 text-[10px] text-[#a8bdb1]">Only verified completion counts toward rewards.</p></>
+                  : claimStatus.isError ? <p role="status" className="mt-1 text-xs text-[#d0ded5]">Progress could not load. Open the campaign to retry.</p>
+                    : <p className="mt-1 text-xs text-[#d0ded5]">Sign in to view your verified progress.</p>}
+            </div>
+            <div className="rounded-lg border border-white/10 bg-white/[.05] px-3 py-2.5">
+              <p className="font-mono text-[9px] font-semibold uppercase tracking-wide text-[#a8bdb1]">Reward claim status</p>
+              {claimStatus.isLoading ? <p role="status" className="mt-1 text-xs text-[#d0ded5]">Checking eligibility…</p>
+                : claimStatus.data ? <>
+                  <p className="mt-1 text-sm font-bold text-[#f2f4e9]" data-testid="official-campaign-claim-status">
+                    {claimStatus.data.eligibleCount > 0
+                      ? `${claimStatus.data.eligibleReward} ${claimStatus.data.tokenSymbol} eligible`
+                      : claimStatus.data.claimedCount > 0
+                        ? `${claimStatus.data.claimedReward} ${claimStatus.data.tokenSymbol} verified`
+                        : 'No rewards eligible yet'}
+                  </p>
+                  <p className="mt-1 text-[10px] leading-4 text-[#a8bdb1]">
+                    {claimStatus.data.transactionReady
+                      ? 'Claim transaction is ready.'
+                      : claimStatus.data.blockReason}
+                  </p>
+                </> : claimStatus.isError
+                  ? <p role="status" className="mt-1 text-xs text-[#d0ded5]">Claim status could not load. Open the campaign to retry.</p>
+                  : <p className="mt-1 text-xs text-[#d0ded5]">Sign in to view reward eligibility.</p>}
+            </div>
+          </div>
+          <p className="mt-2 text-[10px] leading-5 text-[#a8bdb1]">Participation does not guarantee a reward.</p>
+        </> : <p className="mt-3 max-w-3xl rounded-lg border border-white/10 bg-white/[.05] px-3 py-2.5 text-xs leading-5 text-[#d0ded5]" data-testid="text-official-setup-required"><strong>Admin setup required.</strong> Campaign dates, network, tasks, and rewards will appear here after configuration.</p>}
         {data.announcements.length > 0 && <section className="mt-4 border-t border-[#49615a] pt-3" aria-label="Official campaign announcements" data-testid="official-announcements">
           <div className="mb-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[.13em] text-[#c2cf9a]"><Megaphone className="h-3.5 w-3.5" />Announcements</div>
           <div className="space-y-2">{data.announcements.map((announcement) => <article key={announcement.id} className="rounded-lg border border-[#45605a] bg-[#203b39] px-3 py-2" data-testid={`official-announcement-${announcement.id}`}><h4 className="text-xs font-semibold text-[#f0f2e8]">{announcement.title}</h4><p className="mt-1 whitespace-pre-wrap text-[11px] leading-5 text-[#c0cec5]">{announcement.body}</p></article>)}</div>
         </section>}
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-        <span className="rounded-md border border-[#ced14e]/25 bg-[#263e39] px-2.5 py-1.5 font-mono text-[10px] font-semibold text-[#e2e99b]">{data.tokenSymbol}</span>
-        {entry ? <Link href={`/panel/user/campaign/${entry.campaign.id}`} data-testid="link-official-campaign-detail" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#d8de77] bg-[#ced14e] px-3.5 text-xs font-bold text-[#17302f] transition hover:bg-[#dce16d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5e98d]">View campaign<ArrowUpRight className="h-4 w-4" /></Link> : <span className="rounded-lg border border-[#49615a] bg-[#203b39] px-3 py-2 text-[11px] font-semibold text-[#bdcbc2]">Configuration pending</span>}
+        <span className="rounded-md border border-[#bfdcc9]/25 bg-[#263e39] px-2.5 py-1.5 font-mono text-[10px] font-semibold text-[#d5eadb]">{data.tokenSymbol}</span>
+        {entry ? <Link href={`/panel/user/campaign/${entry.campaign.id}`} data-testid="link-official-campaign-detail" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#bfdcc9] bg-[#bfdcc9] px-3.5 text-xs font-bold text-[#223e44] transition hover:bg-[#a9cfb7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfeae1]">View campaign<ArrowUpRight className="h-4 w-4" /></Link> : <span className="rounded-lg border border-[#49615a] bg-[#203b39] px-3 py-2 text-[11px] font-semibold text-[#bdcbc2]">Configuration pending</span>}
       </div>
     </div>
   </article>;
@@ -136,6 +181,7 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
   const dialogRef = useRef<HTMLElement | null>(null);
   const queryClient = useQueryClient();
   const progressQueryKey = [...getGetCampaignTaskProgressQueryKey(campaign.id), user?.id ?? 'signed-out'];
+  const claimStatusQueryKey = [...getGetCampaignClaimStatusQueryKey(campaign.id), user?.id ?? 'signed-out'];
   const progress = useGetCampaignTaskProgress(campaign.id, {
     query: { enabled: isPage && Boolean(user?.id) && !campaign.fundingExhausted && status !== 'inactive', queryKey: progressQueryKey },
   });
@@ -150,7 +196,10 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
     setCopyErrorFeedback('');
     completeTask.mutate({ campaignId: campaign.id, taskId }, {
       onSuccess: async (result) => {
-        await queryClient.invalidateQueries({ queryKey: progressQueryKey });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: progressQueryKey }),
+          queryClient.invalidateQueries({ queryKey: claimStatusQueryKey }),
+        ]);
         setTaskFeedback({
           kind: 'success',
           taskId,
@@ -167,7 +216,7 @@ function CampaignDetail({ entry, now, onClose, isPage = false }: { entry: Campai
         text: taskErrorText(error),
       }),
     });
-  }, [campaign.id, completeTask, progressQueryKey, queryClient]);
+  }, [campaign.id, claimStatusQueryKey, completeTask, progressQueryKey, queryClient]);
 
   const copyTaskError = async () => {
     if (taskFeedback?.kind !== 'error') return;
@@ -379,7 +428,7 @@ function CampaignCard({ entry, now }: { entry: CampaignEntry; now: number }) {
   return <article className="group relative overflow-hidden rounded-2xl border border-card-border bg-card transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_16px_34px_-24px_rgba(23,107,100,.35)]" data-testid={`card-campaign-${campaign.id}`}>
     <div className={`absolute inset-y-0 left-0 w-[3px] ${status === 'running' ? 'bg-[#176b64]' : status === 'upcoming' ? 'bg-[#d3a83c]' : 'bg-[#a9bbb6]'}`} />
     <div className="p-4 pl-5 sm:p-5 sm:pl-6">
-       <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><ProjectMark project={project} /><div className="min-w-0"><p className="truncate font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">{project.name}</p><span className="mt-1 inline-flex rounded-full bg-secondary px-2 py-0.5 font-mono text-[9px] font-semibold text-secondary-foreground">{campaign.network}</span></div></div><span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-wide ${status === 'running' ? 'bg-[#e4f2ec] text-[#176b64]' : status === 'upcoming' ? 'bg-[#fbf1d8] text-[#805d08]' : 'bg-muted text-muted-foreground'}`}>{status}</span></div>
+       <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><ProjectMark project={project} /><div className="min-w-0"><p className="truncate font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">{project.name}</p><span className="mt-1 inline-flex rounded-full bg-secondary px-2 py-0.5 font-mono text-[9px] font-semibold text-secondary-foreground">{campaign.network}</span></div></div><span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-wide ${status === 'running' ? 'bg-[#e4f2ec] text-[#176b64]' : status === 'upcoming' ? 'bg-[#dfeae1] text-[#223e44]' : 'bg-muted text-muted-foreground'}`}>{status}</span></div>
       <h3 className="font-display mt-4 line-clamp-2 text-lg font-bold leading-tight">{campaign.name}</h3>
       <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">{campaign.description}</p>
        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3"><div className="flex flex-wrap gap-2"><span className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-1 font-mono text-[9px] text-muted-foreground"><CalendarDays className="h-3 w-3" />{dateTime(campaign.startsAt).split(',')[0]}</span><span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-[9px] font-semibold text-primary">{campaign.tokenSymbol}</span></div>{status === 'running' || status === 'upcoming' ? <LiveCountdown endsAt={campaign.endsAt} compact testId={`countdown-campaign-${campaign.id}`} /> : status === 'completed' ? <span className="font-mono text-[10px] text-muted-foreground">Ended {dateTime(campaign.endsAt).split(',')[0]}</span> : <span className="font-mono text-[10px] text-muted-foreground">Not currently accepting participation</span>}</div>
@@ -485,8 +534,8 @@ export default function CampaignDashboard({ campaignId }: { campaignId?: string 
   return <section className="mt-8 space-y-5" data-testid="section-campaign-directory">
     <header className="relative overflow-hidden rounded-2xl bg-[#173f45] px-5 py-6 text-[#f3f4e8] sm:px-7 sm:py-7">
       <div className="pointer-events-none absolute -right-6 -top-16 h-56 w-56 rounded-full border border-[#c5ddc9]/15 sm:right-8"><div className="absolute inset-6 rounded-full border border-[#c5ddc9]/15"><div className="absolute inset-6 rounded-full border border-[#c5ddc9]/15" /></div></div>
-      <div className="relative max-w-2xl"><p className="font-mono text-[9px] uppercase tracking-[.2em] text-[#b5d7c8]">Airdrop Launchpad / approved campaigns</p><h2 className="font-display mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Find your next drop.</h2><p className="mt-2 max-w-xl text-xs leading-5 text-[#d0e1d8] sm:text-sm">Clear campaign windows. Published requirements. No guesswork about what is configured.</p></div>
-      <div className="relative mt-5 flex flex-wrap gap-2 text-[10px] text-[#d6e5dd]"><span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[.06] px-3 py-1.5"><ShieldCheck className="h-3.5 w-3.5 text-[#b7ddc8]" />Admin-approved listings</span><span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[.06] px-3 py-1.5"><Clock3 className="h-3.5 w-3.5 text-[#e5c66a]" />Windows update live</span></div>
+      <div className="relative flex flex-wrap items-end justify-between gap-4"><div className="max-w-2xl"><p className="font-mono text-[9px] uppercase tracking-[.2em] text-[#bfdcc9]">Approved owner projects / discovery</p><h2 className="font-display mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Explore More Airdrop Projects</h2><p className="mt-2 max-w-xl text-xs leading-5 text-[#d0e1d8] sm:text-sm">Browse approved project campaigns by status. The official Airdrop Launchpad campaign is shown separately above.</p></div><Link href="/discover" data-testid="link-user-view-all-projects" className="inline-flex min-h-10 items-center rounded-lg border border-white/20 bg-white/[.06] px-3.5 text-xs font-bold text-white hover:bg-white/10">View All Projects <ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link></div>
+      <div className="relative mt-5 flex flex-wrap gap-2 text-[10px] text-[#d6e5dd]"><span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[.06] px-3 py-1.5"><ShieldCheck className="h-3.5 w-3.5 text-[#bfdcc9]" />Admin-approved listings</span></div>
     </header>
     {officialQuery.isLoading ? <div role="status" aria-label="Loading official campaign" className="skeleton h-40 rounded-2xl" data-testid="official-campaign-loading" /> :
       officialQuery.isError && !officialQuery.data ? <div role="alert" className="rounded-xl border border-destructive/25 bg-card p-4 text-xs text-destructive" data-testid="official-campaign-error">Official campaign details could not load. <button type="button" onClick={() => officialQuery.refetch()} className="font-semibold underline">Retry</button></div> :

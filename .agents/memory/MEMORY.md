@@ -14,3 +14,4 @@
 - [Airdrop Launchpad tagline](airdrop-launchpad-tagline.md) — use the official punchline, “By the Crypto Community, For the Crypto Community.”
 - [Community E-Voting governance](community-e-voting-governance.md) — create one linked draft from each project listing; keep Admin final authority, rewards distinct from funding, and BSC Testnet as the first release gate.
 - [Campaign timestamp concurrency](campaign-timestamp-concurrency.md) — PostgreSQL timestamps retain microseconds that JavaScript Dates lose; preserve optimistic checks at millisecond precision.
+- [Official campaign visibility](official-campaign-visibility.md) — keep the platform-owned campaign separate and first; public configuration is distinct from signed-in progress and claim data.

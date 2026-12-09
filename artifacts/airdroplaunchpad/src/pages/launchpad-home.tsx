@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Activity, ArrowRight, ArrowUpRight, BellRing, CalendarDays, Compass, FileSearch, ListChecks, Menu, Radar, ShieldCheck, X } from 'lucide-react';
 import { Link } from 'wouter';
+import { useUser } from '@clerk/react';
 import { BrandLogo } from '@/components/brand-mark';
 import { HomeDiscovery } from '@/components/discovery';
 import CommunityActivityStream from '@/components/community-activity-stream';
@@ -8,14 +9,18 @@ import DeferredAirdropCalendar from '@/components/deferred-airdrop-calendar';
 import HomeAnalyticsSection, { HomeAnalyticsDetails } from '@/components/home-analytics-section';
 import RunningNewsBar from '@/components/running-news-bar';
 import TelegramLinks from '@/components/telegram-links';
+import UserPanelHeaderActions from '@/components/user-panel-header-actions';
+import UserAccountMenu from '@/components/user-account-menu';
 import PublicFaqSection from '@/components/public-faq-section';
 import type { RangeDays } from '@/components/platform-analytics';
 
 const NAV = [
-  { href: '/discover', label: 'Discover airdrops', id: 'discover' },
-  { href: '/calendar', label: 'Airdrop Calendar', id: 'calendar' },
+  { href: '/', label: 'Home', id: 'home' },
+  { href: '/discover', label: 'Discover', id: 'discover' },
+  { href: '/calendar', label: 'Calendar', id: 'calendar' },
+  { href: '/#official-campaign-home', label: 'Official Campaign', id: 'official-campaign' },
   { href: '/community', label: 'Community', id: 'community' },
-  { href: '/official-info', label: 'Official information', id: 'official-info' },
+  { href: '/official-info', label: 'Official Info', id: 'official-info' },
   { href: '/about', label: 'About', id: 'about' },
   { href: '/stay-safe', label: 'Stay Safe', id: 'stay-safe' },
   { href: '/login?panel=project_desk', label: 'Project Desk', id: 'project-desk' },
@@ -23,30 +28,34 @@ const NAV = [
 
 function HomeHeader() {
   const [open, setOpen] = useState(false);
+  const { user } = useUser();
   return <header className="home-header sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md" data-testid="home-header">
     <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-3 sm:px-8">
       <Link href="/" className="flex shrink-0 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="link-home-brand">
         <BrandLogo />
         <span className="sr-only">Airdrop Launchpad</span>
       </Link>
-      <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
-        {NAV.map((item) => <Link key={item.id} href={item.href} className="nav-link rounded-lg px-3 py-2 text-[13px] font-semibold text-foreground/80 transition-colors hover:text-primary" data-testid={`link-header-${item.id}`}>{item.label}</Link>)}
-        <a href="/blog" className="nav-link rounded-lg px-3 py-2 text-[13px] font-semibold text-foreground/80 transition-colors hover:text-primary" data-testid="link-header-blog">Blog</a>
+      <nav aria-label="Main navigation" className="hidden items-center gap-0.5 2xl:flex">
+        {NAV.map((item) => <Link key={item.id} href={item.href} className="nav-link whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold text-foreground/80 transition-colors hover:text-primary" data-testid={`link-header-${item.id}`}>{item.label}</Link>)}
+        <Link href="/community" className="nav-link whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold text-foreground/80 transition-colors hover:text-primary" data-testid="link-header-blog">Blog / Updates</Link>
       </nav>
       <div className="flex items-center gap-2">
-        <TelegramLinks scope="home-header" />
-        <Link href="/login" className="hidden min-h-10 items-center rounded-lg px-3 text-[13px] font-bold text-foreground hover:bg-secondary sm:inline-flex" data-testid="link-login">Log in</Link>
-        <Link href="/sign-up" className="hidden min-h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-bold text-primary-foreground transition hover:bg-primary/90 sm:inline-flex" data-testid="link-register">Register<ArrowUpRight className="h-3.5 w-3.5" /></Link>
-        <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="home-mobile-nav" aria-label={open ? 'Close menu' : 'Open menu'} className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card lg:hidden" data-testid="button-home-menu">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}</button>
+        {user ? <><UserPanelHeaderActions pollWhileClosed={false} /><UserAccountMenu /></> : <>
+          <TelegramLinks scope="home-header" />
+          <Link href="/login" className="hidden min-h-10 items-center rounded-lg px-3 text-[13px] font-bold text-foreground hover:bg-secondary sm:inline-flex" data-testid="link-login">Log in</Link>
+          <Link href="/sign-up" className="hidden min-h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-bold text-primary-foreground transition hover:bg-primary/90 sm:inline-flex" data-testid="link-register">Register<ArrowUpRight className="h-3.5 w-3.5" /></Link>
+        </>}
+        <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="home-mobile-nav" aria-label={open ? 'Close menu' : 'Open menu'} className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card 2xl:hidden" data-testid="button-home-menu">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}</button>
       </div>
     </div>
-    {open && <nav id="home-mobile-nav" aria-label="Mobile navigation" className="mobile-nav border-t border-border/70 bg-background px-5 pb-4 pt-2 lg:hidden">
+    {open && <nav id="home-mobile-nav" aria-label="Mobile navigation" className="mobile-nav border-t border-border/70 bg-background px-5 pb-4 pt-2 2xl:hidden">
       {NAV.map((item) => <Link key={item.id} href={item.href} onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-between border-b border-border/50 text-sm font-semibold" data-testid={`link-mobile-${item.id}`}>{item.label}<ArrowRight className="h-4 w-4 text-muted-foreground" /></Link>)}
-      <a href="/blog" className="flex min-h-11 items-center justify-between border-b border-border/50 text-sm font-semibold" data-testid="link-mobile-blog">Blog<ArrowRight className="h-4 w-4 text-muted-foreground" /></a>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Link href="/login" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-lg border border-border text-sm font-bold" data-testid="link-mobile-login">Log in</Link>
-        <Link href="/sign-up" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground" data-testid="link-mobile-register">Register</Link>
-      </div>
+      <Link href="/community" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-between border-b border-border/50 text-sm font-semibold" data-testid="link-mobile-blog">Blog / Updates<ArrowRight className="h-4 w-4 text-muted-foreground" /></Link>
+      {user ? <Link href="/panel/user" onClick={() => setOpen(false)} className="mt-3 flex min-h-11 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground" data-testid="link-mobile-user-dashboard">User Dashboard</Link>
+        : <div className="mt-3 grid grid-cols-2 gap-2">
+          <Link href="/login" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-lg border border-border text-sm font-bold" data-testid="link-mobile-login">Log in</Link>
+          <Link href="/sign-up" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground" data-testid="link-mobile-register">Register</Link>
+        </div>}
     </nav>}
   </header>;
 }
@@ -79,16 +88,16 @@ export default function LaunchpadHome() {
         <div className="hero-grid pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-5 pb-10 pt-10 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)] lg:items-center lg:gap-12 lg:pb-14">
           <div className="rise">
-            <p className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[10px] tracking-[.06em] text-[#d9dc7a]"><Radar className="h-3.5 w-3.5 shrink-0" /><span>By the Crypto Community, For the Crypto Community.</span></p>
+            <p className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[10px] tracking-[.06em] text-[#bfdcc9]"><Radar className="h-3.5 w-3.5 shrink-0" /><span>By the crypto community, for the crypto community.</span></p>
             <h1 id="home-hero-title" className="font-display mt-5 max-w-[14ch] text-[2.6rem] font-bold leading-[1.02] tracking-[-.045em] sm:text-6xl xl:text-[4.25rem]">Discover Airdrops. Unlock Opportunities. Stay Ahead.</h1>
             <p className="mt-5 max-w-xl text-[15px] leading-7 text-[#c9dbd5]">Find promising crypto projects, explore airdrop opportunities, and stay informed at every stage.</p>
             <div className="mt-7 flex flex-wrap items-start gap-3">
-              <Link href="/discover" className="cta-primary group inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#CED14E] px-5 text-sm font-bold text-[#17302f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="link-hero-explore">Explore Airdrops<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></Link>
+              <Link href="/discover" className="cta-primary group inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#bfdcc9] px-5 text-sm font-bold text-[#223e44] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="link-hero-explore">Explore Airdrops<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></Link>
               <Link href="/calendar" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 text-sm font-bold transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="link-hero-calendar"><CalendarDays className="h-4 w-4" />View Airdrop Calendar</Link>
               <TelegramLinks variant="button" scope="hero" tone="dark" />
             </div>
             <ul className="mt-8 grid max-w-xl gap-2.5 text-[13px] leading-5 text-[#c9dbd5]">
-              {BENEFITS.map(({ icon: Icon, text }) => <li key={text} className="flex items-start gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[#9fc0bb]/35 bg-white/[.04] text-[#d9dc7a]"><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span><span>{text}</span></li>)}
+              {BENEFITS.map(({ icon: Icon, text }) => <li key={text} className="flex items-start gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[#9fc0bb]/35 bg-white/[.04] text-[#bfdcc9]"><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span><span>{text}</span></li>)}
             </ul>
           </div>
           <div className="rise" style={{ animationDelay: '120ms' }}><HomeAnalyticsSection open={analyticsOpen} onToggle={() => setAnalyticsOpen((value) => !value)} /></div>
@@ -97,6 +106,10 @@ export default function LaunchpadHome() {
       <div data-testid="home-analytics-details-region">
         <HomeAnalyticsDetails open={analyticsOpen} days={days} onDaysChange={setDays} />
       </div>
+
+      <section className="mx-auto max-w-7xl px-5 pt-10 sm:px-8 sm:pt-14" aria-label="Official campaign and approved project discovery" data-testid="home-campaign-discovery">
+        <HomeDiscovery />
+      </section>
 
       <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20" aria-labelledby="how-title" data-testid="section-how-it-works">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,.7fr)_minmax(0,1.3fr)] lg:items-end">
@@ -113,20 +126,13 @@ export default function LaunchpadHome() {
         </ol>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-14 px-5 pb-16 sm:px-8" id="explore">
-        <div>
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div><p className="font-mono text-[10px] uppercase tracking-[.18em] text-primary">Project discovery</p><h2 className="font-display mt-2 text-3xl font-bold">Explore Airdrop Projects</h2></div>
-            <Link href="/discover" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-xs font-bold hover:bg-secondary" data-testid="link-discovery-all">Filter by status, network, testnet or mainnet<ArrowRight className="h-3.5 w-3.5" /></Link>
-          </div>
-          <HomeDiscovery />
-        </div>
+      <div className="mx-auto max-w-7xl space-y-14 px-5 pb-16 pt-14 sm:px-8" id="explore">
         <DeferredAirdropCalendar id="home-calendar" />
         <CommunityActivityStream />
         <section className="join-cta relative overflow-hidden rounded-[1.75rem] bg-[#17302f] p-7 text-[#eef3e4] sm:p-10" data-testid="section-join-telegram">
           <div className="hero-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
           <div className="relative flex flex-wrap items-center justify-between gap-6">
-            <div className="max-w-xl"><p className="font-mono text-[10px] uppercase tracking-[.18em] text-[#d9dc7a]">Community</p><h2 className="font-display mt-2 text-3xl font-bold">Hear about new listings first.</h2><p className="mt-2 text-sm leading-6 text-[#c9dbd5]">Announcements and platform news are posted to our official Telegram. Links are managed by the Airdrop Launchpad team.</p></div>
+            <div className="max-w-xl"><p className="font-mono text-[10px] uppercase tracking-[.18em] text-[#bfdcc9]">Community</p><h2 className="font-display mt-2 text-3xl font-bold">Hear about new listings first.</h2><p className="mt-2 text-sm leading-6 text-[#c9dbd5]">Announcements and platform news are posted to our official Telegram. Links are managed by the Airdrop Launchpad team.</p></div>
             <div className="flex flex-wrap items-start gap-3">
               <TelegramLinks variant="button" scope="cta" tone="dark" />
               <Link href="/login?panel=project_desk" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-5 text-sm font-bold hover:bg-white/10" data-testid="link-project-listing">Apply for Project Desk<ArrowUpRight className="h-4 w-4" /></Link>

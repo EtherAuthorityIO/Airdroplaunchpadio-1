@@ -114,10 +114,10 @@ export default function StaySafePage() {
     <header className="relative overflow-hidden bg-[#17302f] text-[#f3f4e8]">
       <div className="hero-mesh hero-grid absolute inset-0 opacity-70" aria-hidden="true" />
       <div className="relative mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-        <p className="font-mono text-[10px] uppercase tracking-[.18em] text-[#ced14e]">Airdrop Launchpad / security guide</p>
+        <p className="font-mono text-[10px] uppercase tracking-[.18em] text-[#bfdcc9]">Airdrop Launchpad / security guide</p>
         <div className="mt-4 grid gap-7 lg:grid-cols-[1fr_auto] lg:items-end">
           <div><h1 className="font-display max-w-4xl text-4xl font-bold leading-[1.05] sm:text-6xl">{guide?.title ?? 'Stay safe while exploring'}</h1><p className="mt-5 max-w-2xl text-sm leading-7 text-[#d1e1d9]">Practical checks for campaign information, external links, wallets and claims. Stay cautious: no listing or guide can guarantee that an external project is safe.</p></div>
-          <div className="flex w-fit items-center gap-3 rounded-xl border border-white/15 bg-white/[.06] px-4 py-3"><ShieldCheck className="h-5 w-5 text-[#ced14e]" /><span className="text-xs font-semibold">Information, not a guarantee</span></div>
+          <div className="flex w-fit items-center gap-3 rounded-xl border border-white/15 bg-white/[.06] px-4 py-3"><ShieldCheck className="h-5 w-5 text-[#bfdcc9]" /><span className="text-xs font-semibold">Information, not a guarantee</span></div>
         </div>
       </div>
     </header>

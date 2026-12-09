@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Router } from 'wouter';
 import { DiscoveryPage, HomeDiscovery } from '../src/components/discovery';
@@ -75,4 +75,43 @@ test('homepage discovery surfaces approved project-only listings separately from
   render(<Router><HomeDiscovery /></Router>);
   expect(screen.getByTestId('card-published-project-published-project-only')).toBeVisible();
   expect(screen.getByTestId('home-published-projects')).toBeVisible();
+});
+
+test('homepage exposes official campaign tasks publicly and keeps the owner label readable', () => {
+  mocks.official.mockReturnValue({
+    data: {
+      name: 'Airdrop Launchpad',
+      tokenSymbol: 'ALC',
+      campaign: {
+        id: 'official-campaign',
+        name: 'Airdrop Launchpad',
+        description: 'Official campaign details.',
+        startsAt: '2030-01-01T00:00:00.000Z',
+        endsAt: '2030-02-01T00:00:00.000Z',
+        network: 'Ethereum',
+        tokenSymbol: 'ALC',
+        tasks: [{
+          id: 'official-task',
+          name: 'Join the official community',
+          type: 'other',
+          instructions: 'Follow the official project channel.',
+          rewardAmount: '1.25',
+          required: true,
+        }],
+        referralRewardDetails: 'Referral reward details.',
+        tokenDistributionDetails: 'Distribution details.',
+      },
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
+
+  render(<Router><HomeDiscovery /></Router>);
+  const ownerLabel = screen.getByText('Published by project owners');
+  expect(ownerLabel).toHaveClass('text-[11px]', 'font-semibold');
+  expect(screen.getByTestId('official-campaign-summary')).toHaveTextContent('1.25 ALC task rewards');
+  fireEvent.click(screen.getByText('View official campaign tasks and requirements'));
+  expect(screen.getByTestId('official-public-task-official-task')).toHaveTextContent('Join the official community');
+  expect(screen.getByTestId('official-public-task-official-task')).toHaveTextContent('1.25 ALC');
 });

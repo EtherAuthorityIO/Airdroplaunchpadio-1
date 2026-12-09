@@ -106,8 +106,8 @@
   --secondary-foreground: 174 55% 22%;
   --muted: 162 20% 92%;
   --muted-foreground: 186 9.8% 40%;
-  --accent: 38 55% 88%;
-  --accent-foreground: 27 45% 25%;
+  --accent: 145 29% 84%;
+  --accent-foreground: 185 22% 20%;
   --destructive: 354 58% 43%;
 
   --destructive-foreground: 0 0% 100%;
@@ -115,7 +115,7 @@
   --input: 158 17% 78%;
   --ring: 174 65% 27%;
   --chart-1: 174 65% 27%;
-  --chart-2: 37 60% 49%;
+  --chart-2: 145 29% 68%;
   --chart-3: 190 38% 44%;
   --chart-4: 12 48% 55%;
   --chart-5: 148 28% 38%;
@@ -233,8 +233,8 @@
   --secondary-foreground: 156 20% 93%;
   --muted: 183 22% 16%;
   --muted-foreground: 163 13% 67%;
-  --accent: 33 35% 23%;
-  --accent-foreground: 38 55% 86%;
+  --accent: 183 22% 18%;
+  --accent-foreground: 145 29% 84%;
   --destructive: 354 58% 48%;
 
   --destructive-foreground: 0 0% 100%;
@@ -243,7 +243,7 @@
   --input: 183 18% 30%;
   --ring: 166 54% 48%;
   --chart-1: 166 54% 48%;
-  --chart-2: 38 58% 57%;
+  --chart-2: 145 29% 68%;
   --chart-3: 190 42% 58%;
   --chart-4: 12 52% 62%;
   --chart-5: 148 32% 57%;
@@ -491,12 +491,12 @@
   .rise, .pulse-ring, .skeleton::after, .animate-spin { animation: none !important; }
 }
 
-/* ---------- Homepage: harbour-ink hero with chartreuse signal ---------- */
+/* ---------- Airdrop Launchpad: deep pine, clear teal, soft mint ---------- */
 .hero-band { background: linear-gradient(160deg, #17302f 0%, #12282a 48%, #0c1f22 100%); }
 .hero-mesh {
   background:
     radial-gradient(42rem 26rem at 88% 8%, rgba(97,169,189,.24), transparent 65%),
-    radial-gradient(30rem 22rem at 6% 92%, rgba(206,209,78,.13), transparent 70%),
+    radial-gradient(30rem 22rem at 6% 92%, rgba(191,220,201,.14), transparent 70%),
     radial-gradient(24rem 18rem at 52% 40%, rgba(68,152,109,.14), transparent 70%);
 }
 .hero-grid {
@@ -510,11 +510,11 @@
   content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.cta-primary { transition: transform .18s ease, box-shadow .18s ease; box-shadow: 0 10px 30px -14px rgba(206,209,78,.55); }
+.cta-primary { transition: transform .18s ease, box-shadow .18s ease; box-shadow: 0 10px 30px -14px rgba(191,220,201,.45); }
 .cta-primary:hover { transform: translateY(-1px); }
 .cta-primary:active, .chip-press:active { transform: scale(.97); }
 .kpi-tile { transition: transform .2s ease, border-color .2s ease; }
-.kpi-tile:hover { transform: translateY(-2px); border-color: rgba(206,209,78,.35); }
+.kpi-tile:hover { transform: translateY(-2px); border-color: rgba(191,220,201,.55); }
 .metric-cluster { transition: transform .25s cubic-bezier(.2,.7,.2,1); }
 .metric-cluster:hover { transform: translateY(-2px); }
 .step-card { transition: transform .25s cubic-bezier(.2,.7,.2,1), border-color .25s ease, box-shadow .25s ease; }
@@ -538,13 +538,13 @@ textarea.blog-input { min-height: 5.5rem; resize: vertical; line-height: 1.55; }
 .blog-btn-primary:disabled, .blog-btn:disabled { opacity: .45; cursor: not-allowed; }
 .blog-btn { display: inline-flex; min-height: 2.6rem; align-items: center; justify-content: center; gap: .45rem; border-radius: .7rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); padding: 0 .9rem; font-size: .78rem; font-weight: 700; transition: border-color .18s ease, background .18s ease, transform .15s ease; }
 .blog-btn:hover:not(:disabled) { border-color: hsl(var(--primary) / .45); background: hsl(var(--secondary) / .5); }
-.blog-btn-signal { background: #ced14e; color: #17302f; border-color: #ced14e; }
-.blog-btn-signal:hover:not(:disabled) { background: #c2c63f; border-color: #c2c63f; }
+.blog-btn-signal { background: #bfdcc9; color: #223e44; border-color: #bfdcc9; }
+.blog-btn-signal:hover:not(:disabled) { background: #a9cfb7; border-color: #a9cfb7; }
 .blog-btn-primary:focus-visible, .blog-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px hsl(var(--ring) / .35); }
 .blog-panel-in, .blog-callout { animation: rise .22s ease both; }
 .blog-row { transition: background .18s ease, box-shadow .18s ease; }
-.blog-row[data-selected='true'] { background: hsl(var(--primary) / .06); box-shadow: inset 3px 0 0 #ced14e; }
-.blog-dirty-dot { width: .5rem; height: .5rem; border-radius: 999px; background: #ced14e; box-shadow: 0 0 0 3px rgba(206,209,78,.3); }
+.blog-row[data-selected='true'] { background: hsl(var(--primary) / .06); box-shadow: inset 3px 0 0 #367069; }
+.blog-dirty-dot { width: .5rem; height: .5rem; border-radius: 999px; background: #367069; box-shadow: 0 0 0 3px rgba(54,112,105,.2); }
 .blog-editor-surface { outline: none; min-height: 320px; }
 .blog-prose { font-size: 1rem; line-height: 1.75; color: hsl(var(--foreground)); max-width: 72ch; margin: 0 auto; }
 .blog-prose > * + * { margin-top: .9em; }
@@ -553,9 +553,9 @@ textarea.blog-input { min-height: 5.5rem; resize: vertical; line-height: 1.55; }
 .blog-prose a { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 3px; }
 .blog-prose ul { list-style: disc; padding-left: 1.4em; } .blog-prose ol { list-style: decimal; padding-left: 1.4em; }
 .blog-prose li::marker { color: hsl(var(--primary)); }
-.blog-prose blockquote { border-left: 3px solid #ced14e; padding-left: 1rem; font-family: var(--app-font-display); font-size: 1.1em; }
+.blog-prose blockquote { border-left: 3px solid #367069; padding-left: 1rem; font-family: var(--app-font-display); font-size: 1.1em; }
 .blog-prose hr { border: 0; height: 1px; background: hsl(var(--border)); margin: 1.8em 0; }
-.blog-prose hr.ProseMirror-selectednode, .blog-prose figure.ProseMirror-selectednode, .blog-prose .video-embed.ProseMirror-selectednode { outline: 2px solid #ced14e; outline-offset: 4px; border-radius: .75rem; }
+.blog-prose hr.ProseMirror-selectednode, .blog-prose figure.ProseMirror-selectednode, .blog-prose .video-embed.ProseMirror-selectednode { outline: 2px solid #367069; outline-offset: 4px; border-radius: .75rem; }
 .blog-prose figure { margin: 1.5em 0; }
 .blog-prose figure img { border-radius: .8rem; margin: 0 auto; max-width: 100%; height: auto; }
 .blog-prose figcaption { margin-top: .55rem; text-align: center; font-size: .8rem; color: hsl(var(--muted-foreground)); min-height: 1.2em; border-bottom: 1px dashed hsl(var(--border)); }

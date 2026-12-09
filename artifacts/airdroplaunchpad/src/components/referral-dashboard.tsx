@@ -24,17 +24,17 @@ export default function ReferralDashboard() {
     }
   };
 
-  return <section className="overflow-hidden rounded-[1.35rem] border border-[#c8dbd5] bg-[#f8fbf8] shadow-[0_20px_55px_-42px_rgba(21,68,62,.45)]" data-testid="section-referral-dashboard">
+  return <section id="referral-dashboard" className="overflow-hidden rounded-[1.35rem] border border-[#c8dbd5] bg-[#f8fbf8] shadow-[0_20px_55px_-42px_rgba(21,68,62,.45)]" data-testid="section-referral-dashboard">
     <div className="relative overflow-hidden bg-[#173e3b] px-5 py-6 text-[#f3f6e9] sm:px-7 sm:py-7">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-24 h-64 w-64 rounded-full border border-[#b9d588]/20" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-1 top-0 h-44 w-44 rounded-full border border-[#b9d588]/15" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-24 h-64 w-64 rounded-full border border-[#bfdcc9]/20" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-1 top-0 h-44 w-44 rounded-full border border-[#bfdcc9]/15" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[.2em] text-[#bad68c]">Airdrop Panelist · referral network</p>
+          <p className="font-mono text-[10px] uppercase tracking-[.2em] text-[#bfdcc9]">Airdrop Panelist · referral network</p>
           <h2 className="font-display mt-2 text-2xl font-bold tracking-tight sm:text-[28px]">Your network, clearly accounted for.</h2>
           <p className="mt-2 max-w-xl text-xs leading-5 text-[#d2dfd4]">Share one link. See who joined, where they sit in your network, and every reward accrued from eligible campaign activity.</p>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#b9d588]/30 bg-[#b9d588]/10 px-3 py-1.5 font-mono text-[10px] text-[#d9ebb2]"><span className="h-1.5 w-1.5 rounded-full bg-[#b9d588]" />Refreshes every 30 seconds</span>
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#bfdcc9]/30 bg-[#bfdcc9]/10 px-3 py-1.5 font-mono text-[10px] text-[#d5eadb]"><span className="h-1.5 w-1.5 rounded-full bg-[#bfdcc9]" />Refreshes every 30 seconds</span>
       </div>
     </div>
 

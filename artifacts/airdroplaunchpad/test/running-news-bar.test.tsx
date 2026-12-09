@@ -24,6 +24,7 @@ const items = [{
 
 beforeEach(() => {
   mocks.publicNews.mockReset();
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
   mocks.publicNews.mockReturnValue({
     data: { items }, isLoading: false, isError: false, isFetching: false, error: null, refetch: vi.fn(),
   });
@@ -32,12 +33,35 @@ beforeEach(() => {
 test('renders the active campaign headline as a safely opened link in the moving track', () => {
   render(<RunningNewsBar />);
   expect(mocks.publicNews.mock.calls[0][0].query.meta).toEqual({ suppressGlobalError: true });
+  expect(mocks.publicNews.mock.calls[0][0].query).toMatchObject({
+    enabled: true,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+  });
   expect(screen.getByTestId('running-news-track')).toBeInTheDocument();
   expect(screen.getByTestId(`running-news-item-${items[0].id}-copy-0`)).toHaveTextContent(items[0].title);
   const link = screen.getByRole('link', { name: /Latest campaign update/ });
   expect(link).toHaveAttribute('href', items[0].url);
   expect(link).toHaveAttribute('target', '_blank');
   expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+});
+
+test('pauses live-update requests while the browser tab is hidden and resumes them when visible', () => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+  render(<RunningNewsBar />);
+  expect(mocks.publicNews.mock.calls.at(-1)?.[0].query).toMatchObject({
+    enabled: false,
+    refetchInterval: false,
+    refetchIntervalInBackground: false,
+  });
+
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+  fireEvent(document, new Event('visibilitychange'));
+  expect(mocks.publicNews.mock.calls.at(-1)?.[0].query).toMatchObject({
+    enabled: true,
+    refetchInterval: 60_000,
+  });
 });
 
 test('moves the configured default message when there are no active items', () => {

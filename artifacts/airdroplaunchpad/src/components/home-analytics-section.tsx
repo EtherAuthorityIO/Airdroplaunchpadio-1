@@ -24,11 +24,11 @@ export default function HomeAnalyticsSection({ open, onToggle }: { open: boolean
   return <section className="rounded-[1.4rem] border border-white/10 bg-[#0f2629]/80 p-4 text-[#eef3e4] shadow-[0_40px_90px_-50px_rgba(0,0,0,.8)] backdrop-blur sm:p-5" aria-labelledby="home-analytics-title" data-testid="home-analytics-on-demand">
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0">
-        <p className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[.18em] text-[#9fc0bb]"><Activity className="h-3.5 w-3.5 text-[#CED14E]" aria-hidden="true" />Platform transparency</p>
+        <p className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[.18em] text-[#9fc0bb]"><Activity className="h-3.5 w-3.5 text-[#bfdcc9]" aria-hidden="true" />Platform transparency</p>
         <h2 id="home-analytics-title" className="font-display mt-2 text-xl font-bold sm:text-2xl">Platform activity, in brief</h2>
         <p className="mt-2 max-w-md text-xs leading-5 text-[#b9d0cb]">A light snapshot of today’s recorded activity, shown in UTC.</p>
       </div>
-      <button type="button" aria-expanded={open} aria-controls="home-analytics-details" onClick={onToggle} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-[#CED14E] px-3.5 text-xs font-bold text-[#17302f] transition hover:bg-[#d9dc7a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-4" data-testid="button-toggle-home-analytics">
+      <button type="button" aria-expanded={open} aria-controls="home-analytics-details" onClick={onToggle} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-[#bfdcc9] px-3.5 text-xs font-bold text-[#223e44] transition hover:bg-[#a9cfb7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-4" data-testid="button-toggle-home-analytics">
         {open ? 'Hide analytics' : 'View analytics'}<ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
     </div>
@@ -55,7 +55,7 @@ export default function HomeAnalyticsSection({ open, onToggle }: { open: boolean
         <p className="mt-1 font-display text-2xl font-bold tabular-nums">{displayCount(preview.data.campaigns.running)}</p>
       </div>
     </div>}
-    {preview.isError && preview.data && <p role="status" className="mt-3 text-[11px] text-[#d9dc7a]" data-testid="text-home-analytics-preview-stale">Refresh failed; showing the last available preview.</p>}
+    {preview.isError && preview.data && <p role="status" className="mt-3 text-[11px] text-[#bfdcc9]" data-testid="text-home-analytics-preview-stale">Refresh failed; showing the last available preview.</p>}
   </section>;
 }
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useListPublicRunningNews, getListPublicRunningNewsQueryKey } from '@workspace/api-client-react';
 import { Copy, ExternalLink, Radio, RotateCw } from 'lucide-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
@@ -7,11 +7,36 @@ const WELCOME = 'Welcome to Airdrop Launchpad – Discover the Latest Airdrops a
 
 export default function RunningNewsBar() {
   const [copied, setCopied] = useState(false);
+  const [nearViewport, setNearViewport] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [pageVisible, setPageVisible] = useState(() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
+  const sectionRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const element = sectionRef.current;
+    if (!element || typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      setNearViewport(entry.isIntersecting);
+    }, { rootMargin: '240px 0px' });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const updateVisibility = () => setPageVisible(document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', updateVisibility);
+    updateVisibility();
+    return () => document.removeEventListener('visibilitychange', updateVisibility);
+  }, []);
+  const shouldFetch = nearViewport && pageVisible;
   const news = useListPublicRunningNews({
     query: {
       queryKey: getListPublicRunningNewsQueryKey(),
-      staleTime: 30_000,
-      refetchInterval: 60_000,
+      enabled: shouldFetch,
+      staleTime: 60_000,
+      refetchInterval: shouldFetch ? 60_000 : false,
+      refetchIntervalInBackground: false,
+      refetchOnWindowFocus: true,
       meta: { suppressGlobalError: true },
     },
   });
@@ -36,7 +61,7 @@ export default function RunningNewsBar() {
   };
 
   return (
-    <section aria-label="Latest platform updates" className="running-news-shell" data-testid="running-news-bar">
+    <section ref={sectionRef} aria-label="Latest platform updates" className="running-news-shell" data-testid="running-news-bar">
       <div className="running-news-label" aria-hidden="true"><Radio className="h-3.5 w-3.5" /><span>LIVE UPDATES</span></div>
       <div className="running-news-viewport">
         {news.isLoading && !news.data ? (

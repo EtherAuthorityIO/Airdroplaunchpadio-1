@@ -46,7 +46,7 @@ export default function OfficialInformationPage() {
       <section className="relative overflow-hidden rounded-[1.75rem] bg-[#17302f] px-6 py-9 text-[#eef3e4] sm:px-10 sm:py-12" data-testid="official-info-intro">
         <div className="hero-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
         <div className="relative max-w-3xl">
-          <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.19em] text-[#d9dc7a]"><ShieldCheck className="h-4 w-4" /> Airdrop Launchpad / verified source</p>
+          <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.19em] text-[#bfdcc9]"><ShieldCheck className="h-4 w-4" /> Airdrop Launchpad / verified source</p>
           <h1 className="font-display mt-4 text-4xl font-bold leading-[1.04] tracking-[-.04em] sm:text-6xl" data-testid="heading-official-info">Official information.<br /><span className="text-[#9fd0c4]">Nothing assumed.</span></h1>
           <p className="mt-5 max-w-2xl text-sm leading-7 text-[#c9dbd5] sm:text-base">The current official roadmap, token information and airdrop information published by the Airdrop Launchpad team. If a section is not published, it is not shown here.</p>
         </div>

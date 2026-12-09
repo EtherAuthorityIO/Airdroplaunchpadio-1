@@ -16,7 +16,7 @@ function date(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 }
 
-export default function UserPanelHeaderActions() {
+export default function UserPanelHeaderActions({ pollWhileClosed = true }: { pollWhileClosed?: boolean } = {}) {
   const client = useQueryClient();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -24,7 +24,8 @@ export default function UserPanelHeaderActions() {
   const inbox = useListMyNotifications({
     query: {
       queryKey: getListMyNotificationsQueryKey(),
-      refetchInterval: 15000,
+      enabled: notificationsOpen || pollWhileClosed,
+      refetchInterval: pollWhileClosed ? 15000 : false,
       refetchOnWindowFocus: true,
     },
   });

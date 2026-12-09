@@ -4,6 +4,7 @@ import { Bell, Check, CheckCheck, Copy, LoaderCircle, Mail, ShieldCheck } from '
 import { useState } from 'react';
 import CampaignDashboard from '@/components/campaign-dashboard';
 import WalletManagementPanel from '@/components/wallet-management-panel';
+import RunningNewsBar from '@/components/running-news-bar';
 import ReferralDashboard from '@/components/referral-dashboard';
 import { safeErrorDetails } from '@/lib/error-feedback';
 
@@ -59,8 +60,9 @@ export default function UserEmailPanel({ campaignId }: { campaignId?: string } =
   return (
     <div className="mt-8 space-y-6" data-testid="section-user-email">
       <CampaignDashboard />
+      <div className="mt-6"><RunningNewsBar /></div>
       <ReferralDashboard />
-      <section className="overflow-hidden rounded-2xl border border-card-border bg-card">
+      <section id="user-account" className="overflow-hidden rounded-2xl border border-card-border bg-card">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/80 p-5 sm:p-6">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="h-5 w-5" /></span>
@@ -87,7 +89,7 @@ export default function UserEmailPanel({ campaignId }: { campaignId?: string } =
           </div>}
       </section>
 
-      <WalletManagementPanel />
+      <div id="panel-wallet-management"><WalletManagementPanel /></div>
 
       <section id="user-notifications" className="scroll-mt-6 rounded-2xl border border-card-border bg-card" data-testid="section-user-notifications">
         <div className="flex items-center justify-between gap-3 border-b border-border/80 p-5 sm:p-6">

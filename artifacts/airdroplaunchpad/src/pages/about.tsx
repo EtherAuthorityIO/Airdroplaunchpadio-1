@@ -38,16 +38,16 @@ export default function AboutPage() {
           <div className="hero-grid pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="relative mx-auto grid max-w-7xl gap-9 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[1.2fr_.8fr] lg:items-end lg:gap-14">
             <div className="rise">
-              <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.18em] text-[#d9dc7a]"><UsersRound className="h-4 w-4" aria-hidden="true" />A community-driven Web3 platform</p>
+              <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.18em] text-[#bfdcc9]"><UsersRound className="h-4 w-4" aria-hidden="true" />A community-driven Web3 platform</p>
               <h1 id="about-title" className="font-display mt-5 max-w-4xl text-4xl font-bold leading-[1.04] tracking-[-.045em] sm:text-6xl lg:text-7xl" data-testid="heading-about">
                 A clearer way to find your place in Web3.
               </h1>
-              <p className="mt-5 max-w-2xl text-base font-semibold leading-7 text-[#d9dc7a] sm:text-lg" data-testid="text-about-tagline">By the Crypto Community, For the Crypto Community.</p>
+              <p className="mt-5 max-w-2xl text-base font-semibold leading-7 text-[#bfdcc9] sm:text-lg" data-testid="text-about-tagline">By the Crypto Community, For the Crypto Community.</p>
               <p className="mt-4 max-w-2xl text-sm leading-7 text-[#c9dbd5] sm:text-base">
                 Airdrop Launchpad connects crypto users, airdrop participants, blockchain projects, and token communities in one place. We bring campaign discovery, participation, and project information together so the process can be more organized, accessible, and transparent.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <Link href="/discover" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#CED14E] px-5 text-sm font-bold text-[#17302f] transition hover:bg-[#d9dc7a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="link-about-explore">Explore projects<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+                <Link href="/discover" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#bfdcc9] px-5 text-sm font-bold text-[#223e44] transition hover:bg-[#a9cfb7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="link-about-explore">Explore projects<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
                 <Link href="/login?panel=project_desk" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 text-sm font-bold transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="link-about-project-desk">For project owners<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
               </div>
             </div>
@@ -55,7 +55,7 @@ export default function AboutPage() {
               <p className="font-mono text-[10px] uppercase tracking-[.16em] text-[#9fd0c4]">The idea</p>
               <p className="font-display mt-4 text-2xl font-bold leading-tight sm:text-3xl">A shared place to discover, participate, and connect.</p>
               <div className="mt-6 flex items-start gap-3 border-t border-white/15 pt-5 text-sm leading-6 text-[#c9dbd5]">
-                <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-[#d9dc7a]" aria-hidden="true" />
+                <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-[#bfdcc9]" aria-hidden="true" />
                 <span>Campaigns and participation conditions are project-specific. Participation does not guarantee tokens, rewards, or financial returns.</span>
               </div>
             </aside>

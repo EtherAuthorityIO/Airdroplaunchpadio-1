@@ -14,6 +14,7 @@ import { BrandLogo } from '@/components/brand-mark';
 import { useToast } from '@/hooks/use-toast';
 import { LiveCountdown } from '@/components/live-countdown';
 import { PublishedProjectsSection } from '@/components/published-projects';
+import { sumTokenAmounts } from '@/lib/token-amount';
 
 const stages = [
   ['upcoming', 'Upcoming Airdrop', 'Opens soon'],
@@ -120,23 +121,42 @@ export function HomeDiscovery() {
   const config = useGetDiscoveryConfig({ query: { enabled: inView, staleTime: 300_000, queryKey: getGetDiscoveryConfigQueryKey() } });
   const official = useGetOfficialCampaign({ query: { enabled: inView, staleTime: 60_000, refetchInterval: inView ? 60_000 : false, queryKey: getGetOfficialCampaignQueryKey() } });
   const publishedProjects = useListPublicProjects({ query: { enabled: inView, staleTime: 60_000, refetchInterval: inView ? 60_000 : false, queryKey: getListPublicProjectsQueryKey() } });
+  const officialCampaign = official.data?.campaign;
   return <div ref={discoveryRef} className="space-y-7" data-testid="home-discovery">
-    <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-[#edf4ed] p-5 sm:p-7" data-testid="official-campaign-home">
+    <section id="official-campaign-home" className="relative overflow-hidden rounded-2xl border border-primary/20 bg-[#edf4ed] p-5 sm:p-7" data-testid="official-campaign-home">
       <div className="absolute -right-10 -top-14 h-52 w-52 rounded-full border border-primary/15"><div className="absolute inset-8 rounded-full border border-primary/15" /></div>
       <p className="font-mono text-[9px] uppercase tracking-[.18em] text-primary">Airdrop Launchpad / official campaign</p>
       <div className="relative mt-3 flex flex-wrap items-end justify-between gap-4">
          <div><h2 className="font-display text-2xl font-bold">{official.data?.name ?? 'The launch campaign'}</h2><p className="mt-2 max-w-xl text-xs leading-5 text-muted-foreground">{official.data?.campaign?.description ?? 'The official Airdrop Launchpad campaign is kept ahead of owner listings.'}</p>
-           {official.data?.campaign && <>
-             <div className="mt-3 flex flex-wrap gap-2 text-[10px]"><span className="rounded-full bg-card px-2.5 py-1 font-mono">{official.data.campaign.network}</span><span className="rounded-full bg-card px-2.5 py-1 font-mono">{official.data.campaign.tokenSymbol}</span></div>
-             <LiveCountdown endsAt={official.data.campaign.endsAt} className="mt-3 max-w-sm" testId="countdown-official-discovery" />
+            {officialCampaign && <>
+              <div className="mt-3 flex flex-wrap gap-2 text-[10px]"><span className="rounded-full bg-card px-2.5 py-1 font-mono">{officialCampaign.network}</span><span className="rounded-full bg-card px-2.5 py-1 font-mono">{officialCampaign.tokenSymbol}</span></div>
+              <LiveCountdown endsAt={officialCampaign.endsAt} className="mt-3 max-w-sm" testId="countdown-official-discovery" />
+              <div className="mt-4 flex flex-wrap gap-2 text-xs" data-testid="official-campaign-summary">
+                <span className="rounded-lg border border-primary/15 bg-white/70 px-3 py-2"><strong>{officialCampaign.tasks.length}</strong> configured tasks</span>
+                <span className="rounded-lg border border-primary/15 bg-white/70 px-3 py-2"><strong>{sumTokenAmounts(officialCampaign.tasks.map((task) => task.rewardAmount))}</strong> {officialCampaign.tokenSymbol} task rewards</span>
+              </div>
+              <details className="mt-4 rounded-xl border border-primary/15 bg-white/55 p-3" data-testid="official-campaign-public-details">
+                <summary className="cursor-pointer text-xs font-bold text-primary">View official campaign tasks and requirements</summary>
+                <div className="mt-3 space-y-3">
+                  <ul className="space-y-2">
+                    {officialCampaign.tasks.map((task) => <li key={task.id} className="rounded-lg border border-primary/10 bg-white/70 p-3" data-testid={`official-public-task-${task.id}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">{task.name}</h3><span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px] font-semibold">{task.rewardAmount} {officialCampaign.tokenSymbol}</span></div>
+                      <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-muted-foreground">{task.instructions}</p>
+                      <p className="mt-1 text-[10px] font-semibold text-primary">{task.required ? 'Required task' : 'Optional task'}</p>
+                    </li>)}
+                  </ul>
+                  {officialCampaign.referralRewardDetails && <p className="rounded-lg bg-secondary/70 p-3 text-xs leading-5"><strong>Referral rewards:</strong> {officialCampaign.referralRewardDetails}</p>}
+                  {officialCampaign.tokenDistributionDetails && <p className="rounded-lg bg-secondary/70 p-3 text-xs leading-5"><strong>Distribution details:</strong> {officialCampaign.tokenDistributionDetails}</p>}
+                </div>
+              </details>
            </>}
           {official.isError && <p role="alert" className="mt-2 text-[10px] text-amber-900" data-testid="alert-official-campaign">Official campaign status could not load. <button type="button" onClick={() => void official.refetch()} className="underline" data-testid="button-retry-official">Retry</button></p>}
         </div>
-        {official.data?.campaign && <Link href={`/panel/user/campaign/${official.data.campaign.id}?official=1`} className="rounded-lg border border-primary/20 bg-card px-3.5 py-2.5 text-xs font-semibold text-primary" data-testid="link-official-campaign-details">Official campaign details <ArrowUpRight className="ml-1 inline h-3.5 w-3.5" /></Link>}
+         {officialCampaign && <Link href={`/panel/user/campaign/${officialCampaign.id}?official=1`} className="rounded-lg border border-primary/20 bg-card px-3.5 py-2.5 text-xs font-semibold text-primary" data-testid="link-official-campaign-details">Open participation dashboard <ArrowUpRight className="ml-1 inline h-3.5 w-3.5" /></Link>}
       </div>
     </section>
     <section>
-      <div className="mb-4 flex items-end justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.16em] text-primary">Published by project owners</p><h2 className="font-display mt-1 text-2xl font-bold">Campaigns to explore</h2></div><Link href="/discover" className="text-xs font-bold text-primary hover:underline" data-testid="link-view-all-discover">Browse all</Link></div>
+      <div className="mb-4 flex items-end justify-between gap-3"><div><p className="font-mono text-[11px] font-semibold uppercase tracking-[.12em] text-primary">Published by project owners</p><h2 className="font-display mt-1 text-2xl font-bold">Explore More Airdrop Projects</h2></div><Link href="/discover" className="text-xs font-bold text-primary hover:underline" data-testid="link-view-all-discover">View All</Link></div>
       {!inView && !config.data ? <div role="status" className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-5 text-xs text-muted-foreground" data-testid="status-home-discovery-deferred">Campaign lists load as you browse to this section.</div>
         : config.isLoading ? <div role="status" className="grid gap-4 sm:grid-cols-2"><div className="skeleton h-52 rounded-2xl" /><div className="skeleton h-52 rounded-2xl" /></div>
         : config.isError || !config.data ? <div role="alert" className="rounded-xl border border-destructive/25 bg-card p-5 text-xs text-destructive">Discovery sections could not load. <button type="button" onClick={() => void config.refetch()} className="underline" data-testid="button-retry-home-discovery">Retry</button></div>

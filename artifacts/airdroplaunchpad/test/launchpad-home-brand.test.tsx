@@ -10,6 +10,7 @@ vi.mock('@/components/community-activity-stream', () => ({ default: () => null }
 vi.mock('@/components/public-footer', () => ({ default: () => null }));
 vi.mock('@/components/airdrop-calendar', () => ({ default: () => null }));
 vi.mock('@/components/running-news-bar', () => ({ default: () => <div data-testid="running-news-bar" /> }));
+vi.mock('@clerk/react', () => ({ useUser: () => ({ user: null }), useClerk: () => ({ signOut: vi.fn() }) }));
 vi.mock('recharts', async () => {
   const actual = await vi.importActual<typeof import('recharts')>('recharts');
   return { ...actual, ResponsiveContainer: ({ children }: { children: React.ReactElement }) => <div>{children}</div> };
@@ -67,7 +68,9 @@ test('shows Airdrop Launchpad identity, exact hero copy, benefits, CTAs and no b
     'Find available campaign tasks, participation details, and project-specific opportunities.',
     'Discover community activity, project updates, and platform insights.',
   ]) expect(screen.getByText(benefit)).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Explore Airdrop Projects' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Explore More Airdrop Projects' })).toBeInTheDocument();
+  expect(screen.getByTestId('link-header-official-campaign')).toHaveAttribute('href', '/#official-campaign-home');
+  expect(screen.getByTestId('official-campaign-home')).toHaveAttribute('id', 'official-campaign-home');
   expect(screen.getByTestId('link-hero-explore')).toHaveAttribute('href', '/discover');
   expect(screen.getByTestId('link-hero-explore')).toHaveTextContent('Explore Airdrops');
   expect(screen.getByTestId('link-hero-calendar')).toHaveAttribute('href', '/calendar');
