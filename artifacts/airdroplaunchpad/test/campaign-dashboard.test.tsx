@@ -270,12 +270,14 @@ test('pins the permanent ALC campaign above owner listings and shows its public 
   render(<CampaignDashboard />);
 
   const officialRow = screen.getByTestId('row-official-campaign');
+  const exploreHeading = screen.getByRole('heading', { name: 'Explore More Airdrop Projects' });
   const ownerCampaign = screen.getByTestId('card-campaign-active');
   expect(officialRow).toHaveTextContent('Airdrop Launchpad');
   expect(officialRow).toHaveTextContent('/ALC');
   expect(officialRow).toHaveTextContent('Official campaign update');
   expect(officialRow).toHaveAttribute('data-testid', 'row-official-campaign');
   expect(officialRow).toHaveClass('bg-[#223e44]', 'text-[#edf2e9]');
+  expect(officialRow.compareDocumentPosition(exploreHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(officialRow.compareDocumentPosition(ownerCampaign) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByTestId('link-official-campaign-detail')).toHaveAttribute('href', '/panel/user/campaign/official-campaign');
 });
