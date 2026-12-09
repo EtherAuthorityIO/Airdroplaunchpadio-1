@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   CheckTelegramOnboardingVerificationResponse,
   ConfirmAccountOnboardingResponse,
@@ -11,6 +11,7 @@ import {
   RecoverAdminTelegramOnboardingUserBody,
   RecoverAdminTelegramOnboardingUserParams,
   RecoverAdminTelegramOnboardingUserResponse,
+  RegisterTelegramOnboardingWebhookResponse,
   StartTelegramOnboardingVerificationResponse,
   UpdateAdminTelegramOnboardingSettingsBody,
   UpdateAdminTelegramOnboardingSettingsResponse,
@@ -36,6 +37,7 @@ import {
   isValidTelegramGroupUrl,
   normalizeBotUsername,
   processTelegramWebhookUpdate,
+  registerTelegramWebhook,
   requireTelegramOnboardingSettings,
   TELEGRAM_ONBOARDING_SETTINGS_ID,
   TELEGRAM_TOKEN_TTL_MS,
@@ -128,6 +130,7 @@ router.post("/account/onboarding/telegram/start", async (req, res): Promise<void
   const { rawToken, tokenHash, tokenHint } = generateTelegramVerificationToken();
 
   await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`telegram-start:${account.clerkUserId}`}))`);
     const [existing] = await tx.select().from(userTelegramOnboarding)
       .where(eq(userTelegramOnboarding.clerkUserId, account.clerkUserId))
       .for("update")
@@ -195,6 +198,13 @@ router.post("/account/onboarding/telegram/check", async (req, res): Promise<void
   const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
   const chatId = settings.officialGroupChatId?.trim() ?? "";
   if (existing?.telegramUserId && botToken && chatId) {
+    if (
+      existing.telegramMembershipCheckedAt
+      && Date.now() - existing.telegramMembershipCheckedAt.getTime() < 5_000
+    ) {
+      res.json(CheckTelegramOnboardingVerificationResponse.parse(await buildAccountOnboardingState(account)));
+      return;
+    }
     const membership = await checkTelegramGroupMembership(botToken, chatId, existing.telegramUserId);
     const now = new Date();
     if (membership.ok && !membership.isMember && !existing.onboardingCompletedAt) {
@@ -296,6 +306,34 @@ router.post("/telegram/webhook", async (req, res): Promise<void> => {
 router.get("/admin/telegram-onboarding/settings", async (req, res): Promise<void> => {
   await requireAdmin(req);
   res.json(await buildAdminSettingsResponse());
+});
+
+router.post("/admin/telegram-onboarding/webhook/register", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const settings = await requireTelegramOnboardingSettings();
+  const readiness = getTelegramBotReadiness(settings);
+  if (!readiness.readyForLiveVerification) {
+    throw new HttpError(
+      503,
+      "TELEGRAM_BOT_NOT_CONFIGURED",
+      "Configure the bot token, webhook secret, public webhook URL, official group, and bot username before registering the webhook.",
+    );
+  }
+
+  const registration = await registerTelegramWebhook(
+    process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "",
+    process.env.TELEGRAM_WEBHOOK_SECRET?.trim() ?? "",
+    process.env.TELEGRAM_WEBHOOK_URL?.trim() ?? "",
+  );
+  await db.insert(adminActivity).values({
+    actorUserId: admin.clerkUserId,
+    action: "telegram_webhook_registered",
+    targetId: registration.webhookUrl,
+  });
+  res.json(RegisterTelegramOnboardingWebhookResponse.parse({
+    registered: true,
+    webhookUrl: registration.webhookUrl,
+  }));
 });
 
 router.put("/admin/telegram-onboarding/settings", async (req, res): Promise<void> => {
@@ -450,6 +488,12 @@ router.post("/admin/telegram-onboarding/users/:userId/recover", async (req, res)
       .limit(1);
 
     let saved: typeof userTelegramOnboarding.$inferSelect;
+    await tx.update(telegramVerificationTokens)
+      .set({ consumedAt: now })
+      .where(and(
+        eq(telegramVerificationTokens.clerkUserId, targetUser.clerkUserId),
+        isNull(telegramVerificationTokens.consumedAt),
+      ));
     if (action === "reset_onboarding") {
       const [row] = await tx.insert(userTelegramOnboarding).values({
         clerkUserId: targetUser.clerkUserId,
@@ -462,6 +506,7 @@ router.post("/admin/telegram-onboarding/users/:userId/recover", async (req, res)
         telegramMembershipCheckedAt: null,
         telegramMembershipStatus: null,
         accountConfirmedAt: null,
+        referralLinkActivatedAt: null,
         onboardingCompletedAt: null,
         grandfatheredAt: null,
         lastFailureReason: null,
@@ -480,6 +525,7 @@ router.post("/admin/telegram-onboarding/users/:userId/recover", async (req, res)
           telegramMembershipCheckedAt: null,
           telegramMembershipStatus: null,
           accountConfirmedAt: null,
+          referralLinkActivatedAt: null,
           onboardingCompletedAt: null,
           grandfatheredAt: null,
           lastFailureReason: null,
@@ -500,6 +546,9 @@ router.post("/admin/telegram-onboarding/users/:userId/recover", async (req, res)
         telegramVerifiedAt: null,
         telegramMembershipCheckedAt: null,
         telegramMembershipStatus: null,
+        accountConfirmedAt: null,
+        referralLinkActivatedAt: null,
+        onboardingCompletedAt: null,
         lastFailureReason: "Telegram account unlinked by Admin recovery.",
         updatedAt: now,
       }).onConflictDoUpdate({
@@ -513,6 +562,9 @@ router.post("/admin/telegram-onboarding/users/:userId/recover", async (req, res)
           telegramVerifiedAt: null,
           telegramMembershipCheckedAt: null,
           telegramMembershipStatus: null,
+          accountConfirmedAt: null,
+          referralLinkActivatedAt: null,
+          onboardingCompletedAt: null,
           lastFailureReason: "Telegram account unlinked by Admin recovery.",
           updatedAt: now,
         },

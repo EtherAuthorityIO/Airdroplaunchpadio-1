@@ -4805,9 +4805,15 @@ export const AccountOnboardingGateStatus = {
 export interface TelegramBotReadiness {
   botTokenConfigured: boolean;
   webhookSecretConfigured: boolean;
+  webhookUrlConfigured: boolean;
   officialGroupConfigured: boolean;
   botUsernameConfigured: boolean;
   readyForLiveVerification: boolean;
+}
+
+export interface RegisterTelegramOnboardingWebhookResult {
+  registered: boolean;
+  webhookUrl: string;
 }
 
 export interface AccountOnboardingState {

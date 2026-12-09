@@ -10448,6 +10448,7 @@ export const GetAccountOnboardingStateResponse = zod.object({
   "botReadiness": zod.object({
   "botTokenConfigured": zod.boolean(),
   "webhookSecretConfigured": zod.boolean(),
+  "webhookUrlConfigured": zod.boolean(),
   "officialGroupConfigured": zod.boolean(),
   "botUsernameConfigured": zod.boolean(),
   "readyForLiveVerification": zod.boolean()
@@ -10497,6 +10498,7 @@ export const CheckTelegramOnboardingVerificationResponse = zod.object({
   "botReadiness": zod.object({
   "botTokenConfigured": zod.boolean(),
   "webhookSecretConfigured": zod.boolean(),
+  "webhookUrlConfigured": zod.boolean(),
   "officialGroupConfigured": zod.boolean(),
   "botUsernameConfigured": zod.boolean(),
   "readyForLiveVerification": zod.boolean()
@@ -10537,6 +10539,7 @@ export const ConfirmAccountOnboardingResponse = zod.object({
   "botReadiness": zod.object({
   "botTokenConfigured": zod.boolean(),
   "webhookSecretConfigured": zod.boolean(),
+  "webhookUrlConfigured": zod.boolean(),
   "officialGroupConfigured": zod.boolean(),
   "botUsernameConfigured": zod.boolean(),
   "readyForLiveVerification": zod.boolean()
@@ -10576,6 +10579,7 @@ export const GetAdminTelegramOnboardingSettingsResponse = zod.object({
   "botReadiness": zod.object({
   "botTokenConfigured": zod.boolean(),
   "webhookSecretConfigured": zod.boolean(),
+  "webhookUrlConfigured": zod.boolean(),
   "officialGroupConfigured": zod.boolean(),
   "botUsernameConfigured": zod.boolean(),
   "readyForLiveVerification": zod.boolean()
@@ -10642,6 +10646,7 @@ export const UpdateAdminTelegramOnboardingSettingsResponse = zod.object({
   "botReadiness": zod.object({
   "botTokenConfigured": zod.boolean(),
   "webhookSecretConfigured": zod.boolean(),
+  "webhookUrlConfigured": zod.boolean(),
   "officialGroupConfigured": zod.boolean(),
   "botUsernameConfigured": zod.boolean(),
   "readyForLiveVerification": zod.boolean()
@@ -10655,6 +10660,15 @@ export const UpdateAdminTelegramOnboardingSettingsResponse = zod.object({
   "unverified": zod.int(),
   "failed": zod.int()
 })
+})
+
+
+/**
+ * @summary Register the signed Telegram webhook using server-side configuration
+ */
+export const RegisterTelegramOnboardingWebhookResponse = zod.object({
+  "registered": zod.boolean(),
+  "webhookUrl": zod.url()
 })
 
 

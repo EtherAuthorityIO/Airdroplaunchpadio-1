@@ -53,6 +53,44 @@ test("Admin announcements publish, synchronize edits, preserve user reads, and d
         created_at timestamptz NOT NULL DEFAULT now(),
         updated_at timestamptz NOT NULL DEFAULT now()
       );
+      CREATE TABLE telegram_onboarding_settings (
+        id text PRIMARY KEY,
+        onboarding_enabled boolean NOT NULL DEFAULT false,
+        telegram_verification_required boolean NOT NULL DEFAULT true,
+        account_confirmation_required boolean NOT NULL DEFAULT true,
+        existing_user_policy text NOT NULL DEFAULT 'grandfathered',
+        existing_user_cutoff_at timestamptz NOT NULL DEFAULT now(),
+        official_group_title text NOT NULL DEFAULT 'Airdrop Launchpad Official Telegram Group',
+        official_group_url text NOT NULL DEFAULT '',
+        official_group_chat_id text,
+        bot_username text NOT NULL DEFAULT '',
+        welcome_headline text NOT NULL DEFAULT 'Welcome to Airdrop Launchpad!',
+        welcome_message text NOT NULL DEFAULT '',
+        instructions text NOT NULL DEFAULT '',
+        updated_by text,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE user_telegram_onboarding (
+        clerk_user_id text PRIMARY KEY REFERENCES app_users(clerk_user_id) ON DELETE CASCADE,
+        telegram_user_id text,
+        telegram_username text,
+        telegram_first_name text,
+        telegram_last_name text,
+        telegram_verification_status text NOT NULL DEFAULT 'unverified',
+        telegram_verified_at timestamptz,
+        telegram_membership_checked_at timestamptz,
+        telegram_membership_status text,
+        account_confirmed_at timestamptz,
+        referral_link_activated_at timestamptz,
+        onboarding_completed_at timestamptz,
+        grandfathered_at timestamptz,
+        last_failure_reason text,
+        verification_attempts_in_window integer NOT NULL DEFAULT 0,
+        verification_window_started_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
       CREATE TABLE dashboard_announcements (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         created_by text NOT NULL REFERENCES app_users(clerk_user_id) ON DELETE RESTRICT,

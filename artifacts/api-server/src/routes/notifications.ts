@@ -2,13 +2,13 @@ import { Router, type IRouter } from "express";
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { ListMyNotificationsResponse, MarkNotificationReadResponse } from "@workspace/api-zod";
 import { dashboardAnnouncements, db, inAppNotifications } from "@workspace/db";
-import { requireAccount } from "../lib/authz";
+import { requireCompletedOnboarding } from "../lib/telegram-onboarding";
 import { HttpError } from "../middlewares/errors";
 
 export function createNotificationsRouter(database: typeof db = db): IRouter {
   const router: IRouter = Router();
   router.get("/notifications", async (req, res): Promise<void> => {
-    const user = await requireAccount(req, database);
+    const user = await requireCompletedOnboarding(req, database);
     const published = await database.select({
       id: dashboardAnnouncements.id,
       subject: dashboardAnnouncements.subject,
@@ -49,7 +49,7 @@ export function createNotificationsRouter(database: typeof db = db): IRouter {
   });
 
   router.post("/notifications/:notificationId/read", async (req, res): Promise<void> => {
-    const user = await requireAccount(req, database);
+    const user = await requireCompletedOnboarding(req, database);
     const notificationId = req.params.notificationId;
     if (!/^[0-9a-f-]{36}$/i.test(notificationId)) {
       throw new HttpError(404, "NOTIFICATION_NOT_FOUND", "Notification not found.");

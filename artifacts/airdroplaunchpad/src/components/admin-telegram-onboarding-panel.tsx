@@ -6,6 +6,7 @@ import {
   getListAdminTelegramOnboardingUsersQueryKey,
   useGetAdminTelegramOnboardingSettings,
   useListAdminTelegramOnboardingUsers,
+  useRegisterTelegramOnboardingWebhook,
   useRecoverAdminTelegramOnboardingUser,
   useUpdateAdminTelegramOnboardingSettings,
   type AdminTelegramOnboardingRecoveryBodyAction,
@@ -44,6 +45,8 @@ export default function AdminTelegramOnboardingPanel() {
   const [qrNonce, setQrNonce] = useState(0);
   const [saveNotice, setSaveNotice] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [webhookNotice, setWebhookNotice] = useState('');
+  const [webhookError, setWebhookError] = useState('');
 
   const [statusFilter, setStatusFilter] = useState<ListAdminTelegramOnboardingUsersStatus>('all');
   const [searchInput, setSearchInput] = useState('');
@@ -62,6 +65,7 @@ export default function AdminTelegramOnboardingPanel() {
     },
   });
   const recoverUser = useRecoverAdminTelegramOnboardingUser();
+  const registerWebhook = useRegisterTelegramOnboardingWebhook();
 
   useEffect(() => {
     const data = settingsQuery.data;
@@ -151,6 +155,20 @@ export default function AdminTelegramOnboardingPanel() {
       },
       onError: (error) => {
         setRecoveryError(safeErrorDetails(error));
+      },
+    });
+  };
+
+  const handleRegisterWebhook = () => {
+    setWebhookNotice('');
+    setWebhookError('');
+    registerWebhook.mutate(undefined, {
+      onSuccess: async (result) => {
+        setWebhookNotice(`Telegram webhook registered: ${result.webhookUrl}`);
+        await client.invalidateQueries({ queryKey: getGetAdminTelegramOnboardingSettingsQueryKey() });
+      },
+      onError: (error) => {
+        setWebhookError(safeErrorDetails(error));
       },
     });
   };
@@ -370,6 +388,7 @@ export default function AdminTelegramOnboardingPanel() {
                   {[
                     { label: 'TELEGRAM_BOT_TOKEN secret', ok: readiness.botTokenConfigured },
                     { label: 'TELEGRAM_WEBHOOK_SECRET', ok: readiness.webhookSecretConfigured },
+                    { label: 'TELEGRAM_WEBHOOK_URL', ok: readiness.webhookUrlConfigured },
                     { label: 'Official Group URL & Chat ID', ok: readiness.officialGroupConfigured },
                     { label: 'Verification Bot Username', ok: readiness.botUsernameConfigured },
                   ].map((item) => (
@@ -383,6 +402,21 @@ export default function AdminTelegramOnboardingPanel() {
                   ))}
                 </ul>
               )}
+              <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+                Set TELEGRAM_WEBHOOK_URL to the deployed public HTTPS endpoint ending in /api/telegram/webhook. Then register it here; Telegram must be able to reach the deployed app.
+              </p>
+              <button
+                type="button"
+                onClick={handleRegisterWebhook}
+                disabled={registerWebhook.isPending || !readiness?.readyForLiveVerification}
+                data-testid="button-register-telegram-webhook"
+                className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {registerWebhook.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                Register Telegram Webhook
+              </button>
+              {webhookNotice && <p role="status" className="mt-2 break-all text-[11px] text-emerald-700" data-testid="status-telegram-webhook-registered">{webhookNotice}</p>}
+              {webhookError && <p role="alert" className="mt-2 text-[11px] text-destructive" data-testid="alert-telegram-webhook-register">{webhookError}</p>}
             </div>
 
             <div className="rounded-2xl border border-card-border bg-card p-5 text-center" data-testid="card-admin-qr-preview">

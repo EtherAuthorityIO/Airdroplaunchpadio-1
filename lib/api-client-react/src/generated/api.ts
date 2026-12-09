@@ -214,6 +214,7 @@ import type {
   PublicProjectList,
   RecordBrowserPushReceipt200,
   ReferralDashboardResponse,
+  RegisterTelegramOnboardingWebhookResult,
   RequestAdminBlogMediaUpload201,
   RequestAdminBrowserPushMediaUpload200,
   RunningNewsInput,
@@ -19734,6 +19735,80 @@ export const useUpdateAdminTelegramOnboardingSettings = <TError = ErrorType<unkn
         TContext
       > => {
       return useMutation(getUpdateAdminTelegramOnboardingSettingsMutationOptions(options), queryClient);
+    }
+
+export const getRegisterTelegramOnboardingWebhookUrl = () => {
+
+
+
+
+  return `/api/admin/telegram-onboarding/webhook/register`
+}
+
+/**
+ * @summary Register the signed Telegram webhook using server-side configuration
+ */
+export const registerTelegramOnboardingWebhook = async ( options?: Parameters<typeof customFetch>[1]): Promise<RegisterTelegramOnboardingWebhookResult> => {
+
+  return customFetch<RegisterTelegramOnboardingWebhookResult>(getRegisterTelegramOnboardingWebhookUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRegisterTelegramOnboardingWebhookMutationKey = () => ['registerTelegramOnboardingWebhook'] as const;
+
+export const getRegisterTelegramOnboardingWebhookMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerTelegramOnboardingWebhook>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerTelegramOnboardingWebhook>>, TError,void, TContext> => {
+
+const mutationKey = getRegisterTelegramOnboardingWebhookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerTelegramOnboardingWebhook>>, void> = () => {
+
+
+          return  registerTelegramOnboardingWebhook(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterTelegramOnboardingWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof registerTelegramOnboardingWebhook>>>
+
+    export type RegisterTelegramOnboardingWebhookMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Register the signed Telegram webhook using server-side configuration
+ */
+export const useRegisterTelegramOnboardingWebhook = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerTelegramOnboardingWebhook>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerTelegramOnboardingWebhook>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRegisterTelegramOnboardingWebhookMutationOptions(options), queryClient);
     }
 
 export const getListAdminTelegramOnboardingUsersUrl = (params?: ListAdminTelegramOnboardingUsersParams,) => {

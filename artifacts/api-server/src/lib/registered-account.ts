@@ -4,6 +4,8 @@ import {
   appUsers,
   db,
   signupEmailOtpChallenges,
+  telegramOnboardingSettings,
+  userTelegramOnboarding,
   type AppUser,
 } from "@workspace/db";
 import { HttpError } from "../middlewares/errors";
@@ -11,6 +13,7 @@ import { normalizeEmailAddress } from "./email-address";
 import { isConfiguredSuperAdminEmail } from "./super-admin-bootstrap";
 import { attachReferralAttribution, ensureReferralLink } from "./referral-profile";
 import { countryCodeFromName, countryNameFromCode, normalizeCountryCode, recordCommunityActivity } from "./community-activity";
+import { evaluateOnboardingGate } from "./telegram-onboarding";
 
 export interface VerifiedPrimaryEmail {
   email: string;
@@ -68,7 +71,15 @@ export async function syncRegisteredAccount(
           .where(eq(appUsers.clerkUserId, userId))
           .returning();
         if (!updated) throw new HttpError(500, "ACCOUNT_UNAVAILABLE", "Your account could not be opened.");
-        await ensureReferralLink(tx, userId);
+        const [onboardingSettings] = await tx.select().from(telegramOnboardingSettings)
+          .where(eq(telegramOnboardingSettings.id, "primary"))
+          .limit(1);
+        const [onboardingState] = await tx.select().from(userTelegramOnboarding)
+          .where(eq(userTelegramOnboarding.clerkUserId, userId))
+          .limit(1);
+        if (evaluateOnboardingGate(updated, onboardingSettings ?? null, onboardingState ?? null) !== "required") {
+          await ensureReferralLink(tx, userId);
+        }
         return {
           account: updated,
           referralAttribution: referralCode ? "not_applied" : "none",
@@ -106,7 +117,6 @@ export async function syncRegisteredAccount(
         throw new HttpError(409, "EMAIL_ALREADY_REGISTERED", "A verified account already exists for this email.");
       }
 
-      await ensureReferralLink(tx, userId);
       await recordCommunityActivity(tx, {
         actorUserId: userId,
         countryName,

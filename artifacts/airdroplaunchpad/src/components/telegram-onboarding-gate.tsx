@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { useClerk } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetAccountOnboardingStateQueryKey,
@@ -30,6 +31,7 @@ function formatDateTime(value: string | null) {
 
 export default function TelegramOnboardingGate({ children }: { children: ReactNode }) {
   const client = useQueryClient();
+  const { signOut } = useClerk();
   const onboarding = useGetAccountOnboardingState({
     query: {
       queryKey: getGetAccountOnboardingStateQueryKey(),
@@ -46,6 +48,7 @@ export default function TelegramOnboardingGate({ children }: { children: ReactNo
   const [tokenExpiresAt, setTokenExpiresAt] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [signOutPending, setSignOutPending] = useState(false);
 
   const state = onboarding.data;
 
@@ -171,8 +174,30 @@ export default function TelegramOnboardingGate({ children }: { children: ReactNo
     });
   };
 
+  const handleSignOut = async () => {
+    setSignOutPending(true);
+    try {
+      await signOut({ redirectUrl: import.meta.env.BASE_URL || '/' });
+    } catch (error) {
+      setSignOutPending(false);
+      setActionError(safeErrorDetails(error));
+    }
+  };
+
   return (
     <section className="mt-6 space-y-6" data-testid="section-mandatory-telegram-onboarding">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => void handleSignOut()}
+          disabled={signOutPending}
+          data-testid="button-onboarding-sign-out"
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-secondary disabled:opacity-50"
+        >
+          {signOutPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : null}
+          {signOutPending ? 'Signing out…' : 'Sign out'}
+        </button>
+      </div>
       <div className="rounded-2xl border border-primary/25 bg-[#edf4ed] p-5 sm:p-7">
         <p className="font-mono text-[11px] uppercase tracking-[.16em] text-primary">
           Mandatory onboarding · Step {telegramVerified ? '3' : state.telegramVerificationStatus === 'pending' ? '2' : '1'} of 3
@@ -322,7 +347,7 @@ export default function TelegramOnboardingGate({ children }: { children: ReactNo
                 <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/70 bg-amber-50/70 p-3 text-xs text-amber-950" data-testid="alert-bot-not-configured">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
-                    Telegram bot verification is awaiting Admin configuration (official group, bot username, and server bot token). Verification cannot be bypassed.
+                    Telegram bot verification is awaiting Admin configuration (bot credentials, a public webhook URL, the official group, and bot username). Verification cannot be bypassed.
                   </span>
                 </div>
               )}

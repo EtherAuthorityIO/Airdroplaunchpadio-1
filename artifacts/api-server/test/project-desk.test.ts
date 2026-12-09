@@ -18,6 +18,7 @@ import {
   pool,
   projectCampaigns,
   projects,
+  userTelegramOnboarding,
   type Project,
   type ProjectCampaign,
 } from "@workspace/db";
@@ -71,6 +72,10 @@ test("opening a campaign task records an unverified action without rewards or co
 
   try {
     await db.insert(appUsers).values({ clerkUserId: userId, role: "user" });
+    await db.insert(userTelegramOnboarding).values({
+      clerkUserId: userId,
+      grandfatheredAt: new Date(),
+    });
     await db.insert(projects).values({
       id: projectRecordId,
       ownerUserId: userId,

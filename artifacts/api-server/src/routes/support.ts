@@ -23,7 +23,8 @@ import {
   supportMessages,
   supportThreads,
 } from "@workspace/db";
-import { requireAccount, requireAdmin } from "../lib/authz";
+import { requireAdmin } from "../lib/authz";
+import { requireCompletedOnboarding } from "../lib/telegram-onboarding";
 import { canAccessSupportConversation, isSupportAdministrator } from "../lib/support-access";
 import { HttpError } from "../middlewares/errors";
 
@@ -80,7 +81,7 @@ async function notifyAdmins(
 }
 
 router.get("/support/conversations", async (req, res): Promise<void> => {
-  const account = await requireAccount(req);
+  const account = await requireCompletedOnboarding(req);
   const adminMode = isSupportAdministrator(account.role);
   const rows = await db.select({
     thread: supportThreads,
@@ -117,7 +118,7 @@ router.get("/support/conversations", async (req, res): Promise<void> => {
 });
 
 router.post("/support/conversations", async (req, res): Promise<void> => {
-  const account = await requireAccount(req);
+  const account = await requireCompletedOnboarding(req);
   const parsed = CreateSupportConversationBody.safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, "INVALID_SUPPORT_CONVERSATION", "Enter a category, subject, and message.");
   const subject = parsed.data.subject.trim();
@@ -176,7 +177,7 @@ router.post("/support/conversations", async (req, res): Promise<void> => {
 });
 
 router.get("/support/conversations/:conversationId/messages", async (req, res): Promise<void> => {
-  const account = await requireAccount(req);
+  const account = await requireCompletedOnboarding(req);
   const params = ListSupportMessagesParams.safeParse(req.params);
   if (!params.success) throw new HttpError(404, "SUPPORT_CONVERSATION_NOT_FOUND", "Conversation not found.");
   const conversation = await readConversation(params.data.conversationId);
@@ -207,7 +208,7 @@ router.get("/support/conversations/:conversationId/messages", async (req, res): 
 });
 
 router.post("/support/conversations/:conversationId/messages", async (req, res): Promise<void> => {
-  const account = await requireAccount(req);
+  const account = await requireCompletedOnboarding(req);
   const params = PostSupportMessageParams.safeParse(req.params);
   const parsed = PostSupportMessageBody.safeParse(req.body);
   if (!params.success) throw new HttpError(404, "SUPPORT_CONVERSATION_NOT_FOUND", "Conversation not found.");

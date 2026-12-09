@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Request } from "express";
 import {
   appUsers,
@@ -20,6 +20,7 @@ import { HttpError } from "../middlewares/errors";
 import { requireAccount } from "./authz";
 import { publishedCampaignTasks } from "./campaign-tasks";
 import { accrueReferralRewardsForTaskCompletion } from "./referral-rewards";
+import { ensureReferralLink } from "./referral-profile";
 
 export const TELEGRAM_ONBOARDING_SETTINGS_ID = "primary";
 export const TELEGRAM_TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -31,6 +32,7 @@ export type OnboardingGateStatus = "required" | "completed" | "grandfathered" | 
 export interface TelegramBotReadiness {
   botTokenConfigured: boolean;
   webhookSecretConfigured: boolean;
+  webhookUrlConfigured: boolean;
   officialGroupConfigured: boolean;
   botUsernameConfigured: boolean;
   readyForLiveVerification: boolean;
@@ -69,8 +71,25 @@ export function isValidTelegramGroupUrl(value: string): boolean {
   if (!value.trim()) return true;
   try {
     const parsed = new URL(value.trim());
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
-    return parsed.hostname === "t.me" || parsed.hostname === "telegram.me" || parsed.hostname.endsWith(".t.me");
+    if (parsed.protocol !== "https:") return false;
+    return !parsed.username
+      && !parsed.password
+      && (parsed.hostname === "t.me" || parsed.hostname === "telegram.me");
+  } catch {
+    return false;
+  }
+}
+
+export function isValidTelegramWebhookUrl(value: string | undefined): value is string {
+  if (!value?.trim()) return false;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === "https:"
+      && parsed.username === ""
+      && parsed.password === ""
+      && parsed.search === ""
+      && parsed.hash === ""
+      && parsed.pathname.replace(/\/+$/, "") === "/api/telegram/webhook";
   } catch {
     return false;
   }
@@ -86,26 +105,45 @@ export function normalizeTelegramUrlForMatch(value: string | null | undefined): 
   }
 }
 
+export function findMatchingOfficialTelegramGroupTask(
+  tasks: readonly { id: string; type: string; url: string | null | undefined }[],
+  officialGroupUrl: string,
+) {
+  const targetUrlNorm = normalizeTelegramUrlForMatch(officialGroupUrl);
+  if (!targetUrlNorm) return null;
+  return tasks.find((task) => (
+    task.type === "telegram_group"
+    && normalizeTelegramUrlForMatch(task.url) === targetUrlNorm
+  )) ?? null;
+}
+
 export function getTelegramBotReadiness(settings: Pick<TelegramOnboardingSettings, "officialGroupUrl" | "officialGroupChatId" | "botUsername">): TelegramBotReadiness {
   const botTokenConfigured = Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim());
   const webhookSecretConfigured = Boolean(process.env.TELEGRAM_WEBHOOK_SECRET?.trim());
+  const webhookUrlConfigured = isValidTelegramWebhookUrl(process.env.TELEGRAM_WEBHOOK_URL);
   const officialGroupConfigured = Boolean(settings.officialGroupUrl.trim() && settings.officialGroupChatId?.trim());
   const botUsernameConfigured = Boolean(normalizeBotUsername(settings.botUsername));
   return {
     botTokenConfigured,
     webhookSecretConfigured,
+    webhookUrlConfigured,
     officialGroupConfigured,
     botUsernameConfigured,
-    readyForLiveVerification: botTokenConfigured && officialGroupConfigured && botUsernameConfigured,
+    readyForLiveVerification: botTokenConfigured
+      && webhookSecretConfigured
+      && webhookUrlConfigured
+      && officialGroupConfigured
+      && botUsernameConfigured,
   };
 }
 
 export function evaluateOnboardingGate(
   account: Pick<AppUser, "role" | "createdAt">,
-  settings: Pick<TelegramOnboardingSettings, "onboardingEnabled" | "existingUserPolicy" | "existingUserCutoffAt"> | null,
+  settings: Pick<TelegramOnboardingSettings, "onboardingEnabled" | "telegramVerificationRequired" | "accountConfirmationRequired" | "existingUserPolicy" | "existingUserCutoffAt"> | null,
   state: Pick<UserTelegramOnboarding, "onboardingCompletedAt" | "grandfatheredAt"> | null,
 ): OnboardingGateStatus {
-  if (!settings || !settings.onboardingEnabled) return "disabled";
+  if (!settings || !settings.onboardingEnabled
+    || (!settings.telegramVerificationRequired && !settings.accountConfirmationRequired)) return "disabled";
   if (state?.onboardingCompletedAt) return "completed";
   if (state?.grandfatheredAt) return "grandfathered";
   if (account.role === "admin" || account.role === "super_admin") return "grandfathered";
@@ -149,8 +187,7 @@ export async function requireCompletedOnboarding(
   database: typeof db = db,
 ): Promise<AppUser> {
   const account = await requireAccount(req, database);
-  const settings = await getTelegramOnboardingSettings(database);
-  if (!settings || !settings.onboardingEnabled) return account;
+  const settings = await requireTelegramOnboardingSettings(database);
   const [state] = await database.select().from(userTelegramOnboarding)
     .where(eq(userTelegramOnboarding.clerkUserId, account.clerkUserId))
     .limit(1);
@@ -177,6 +214,15 @@ export async function checkTelegramGroupMembership(
   telegramUserId: string,
   fetchImpl: TelegramFetchFn = fetch as unknown as TelegramFetchFn,
 ): Promise<TelegramMembershipCheckResult> {
+  const numericUserId = Number(telegramUserId);
+  if (!Number.isSafeInteger(numericUserId) || numericUserId <= 0) {
+    return {
+      ok: false,
+      isMember: false,
+      status: "error",
+      errorMessage: "Telegram returned an invalid user ID. Start verification again.",
+    };
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
   try {
@@ -185,7 +231,7 @@ export async function checkTelegramGroupMembership(
       {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chat_id: chatId, user_id: Number(telegramUserId) }),
+        body: JSON.stringify({ chat_id: chatId, user_id: numericUserId }),
         signal: controller.signal,
       },
     );
@@ -245,6 +291,64 @@ export async function sendTelegramBotReply(
   }
 }
 
+export async function registerTelegramWebhook(
+  botToken: string,
+  webhookSecret: string,
+  webhookUrl: string,
+  fetchImpl: TelegramFetchFn = fetch as unknown as TelegramFetchFn,
+): Promise<{ webhookUrl: string }> {
+  if (!botToken.trim() || !webhookSecret.trim()) {
+    throw new HttpError(503, "TELEGRAM_WEBHOOK_NOT_CONFIGURED", "Telegram bot credentials are not configured.");
+  }
+  if (!/^[A-Za-z0-9_-]{1,256}$/.test(webhookSecret)) {
+    throw new HttpError(503, "TELEGRAM_WEBHOOK_SECRET_INVALID", "Telegram webhook secret must use only letters, numbers, underscores, or hyphens.");
+  }
+  if (!isValidTelegramWebhookUrl(webhookUrl)) {
+    throw new HttpError(503, "TELEGRAM_WEBHOOK_URL_INVALID", "Set TELEGRAM_WEBHOOK_URL to a public HTTPS URL ending in /api/telegram/webhook.");
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const response = await fetchImpl(
+      `https://api.telegram.org/bot${encodeURIComponent(botToken)}/setWebhook`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          url: webhookUrl,
+          secret_token: webhookSecret,
+          allowed_updates: ["message"],
+          drop_pending_updates: false,
+        }),
+        signal: controller.signal,
+      },
+    );
+    const payload = await response.json() as {
+      ok?: boolean;
+      result?: boolean;
+    };
+    if (!response.ok || !payload.ok || payload.result !== true) {
+      throw new HttpError(
+        502,
+        "TELEGRAM_WEBHOOK_REGISTRATION_FAILED",
+        "Telegram rejected webhook registration. Check the public endpoint, bot token, and webhook secret configuration.",
+      );
+    }
+
+    return { webhookUrl };
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(
+      502,
+      "TELEGRAM_WEBHOOK_REGISTRATION_FAILED",
+      "Could not reach Telegram to register the webhook. Check server connectivity and try again.",
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export async function autoVerifyOfficialTelegramTask(
@@ -270,13 +374,7 @@ export async function autoVerifyOfficialTelegramTask(
 
   const snapshot = campaign.publishedSnapshot as Record<string, unknown>;
   const tasks = publishedCampaignTasks(snapshot);
-  const telegramGroupTasks = tasks.filter((task) => task.type === "telegram_group");
-  if (!telegramGroupTasks.length) return { verified: false };
-
-  const targetUrlNorm = normalizeTelegramUrlForMatch(officialGroupUrl);
-  const matchedTask = telegramGroupTasks.find(
-    (task) => targetUrlNorm && normalizeTelegramUrlForMatch(task.url) === targetUrlNorm,
-  ) ?? (telegramGroupTasks.length === 1 ? telegramGroupTasks[0] : null);
+  const matchedTask = findMatchingOfficialTelegramGroupTask(tasks, officialGroupUrl);
   if (!matchedTask) return { verified: false };
 
   const now = new Date();
@@ -368,12 +466,7 @@ export async function hasVerifiedOfficialTelegramTask(
     .limit(1);
   if (!campaign?.publishedSnapshot) return false;
   const tasks = publishedCampaignTasks(campaign.publishedSnapshot as Record<string, unknown>);
-  const telegramGroupTasks = tasks.filter((task) => task.type === "telegram_group");
-  if (!telegramGroupTasks.length) return false;
-  const targetUrlNorm = normalizeTelegramUrlForMatch(officialGroupUrl);
-  const matchedTask = telegramGroupTasks.find(
-    (task) => targetUrlNorm && normalizeTelegramUrlForMatch(task.url) === targetUrlNorm,
-  ) ?? (telegramGroupTasks.length === 1 ? telegramGroupTasks[0] : null);
+  const matchedTask = findMatchingOfficialTelegramGroupTask(tasks, officialGroupUrl);
   if (!matchedTask) return false;
   const [completion] = await database.select({ verificationStatus: campaignTaskCompletions.verificationStatus })
     .from(campaignTaskCompletions)
@@ -564,6 +657,19 @@ export async function processTelegramWebhookUpdate(
   }
 
   const txOutcome = await database.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`telegram-user:${telegramUserId}`}))`);
+    const [lockedToken] = await tx.select().from(telegramVerificationTokens)
+      .where(and(
+        eq(telegramVerificationTokens.id, tokenRow.id),
+        isNull(telegramVerificationTokens.consumedAt),
+        gt(telegramVerificationTokens.expiresAt, new Date()),
+      ))
+      .for("update")
+      .limit(1);
+    if (!lockedToken || lockedToken.clerkUserId !== tokenRow.clerkUserId) {
+      return { outcome: "token_invalid" as const, officialTaskAutoVerified: false };
+    }
+
     const [existingLink] = await tx.select({ clerkUserId: userTelegramOnboarding.clerkUserId })
       .from(userTelegramOnboarding)
       .where(eq(userTelegramOnboarding.telegramUserId, telegramUserId))
@@ -571,6 +677,9 @@ export async function processTelegramWebhookUpdate(
 
     if (existingLink && existingLink.clerkUserId !== tokenRow.clerkUserId) {
       const duplicateReason = "This Telegram account is already linked to another Airdrop Launchpad account.";
+      await tx.update(telegramVerificationTokens)
+        .set({ consumedAt: new Date(), telegramUserId })
+        .where(eq(telegramVerificationTokens.id, tokenRow.id));
       await tx.insert(userTelegramOnboarding).values({
         clerkUserId: tokenRow.clerkUserId,
         telegramVerificationStatus: "failed",
@@ -644,13 +753,34 @@ export async function processTelegramWebhookUpdate(
       settings.officialGroupUrl,
     );
 
+    if (!settings.accountConfirmationRequired) {
+      const referral = await ensureReferralLink(tx, tokenRow.clerkUserId);
+      await tx.update(userTelegramOnboarding).set({
+        accountConfirmedAt: now,
+        referralLinkActivatedAt: now,
+        onboardingCompletedAt: now,
+        updatedAt: now,
+      }).where(eq(userTelegramOnboarding.clerkUserId, tokenRow.clerkUserId));
+      await tx.insert(telegramOnboardingAuditLogs).values({
+        targetUserId: tokenRow.clerkUserId,
+        actorUserId: tokenRow.clerkUserId,
+        action: "onboarding_auto_completed",
+        telegramUserId,
+        details: `Onboarding was automatically completed because account confirmation is disabled. Referral link ${referral.code} was activated.`,
+      });
+    }
+
     return { outcome: "verified" as const, officialTaskAutoVerified: autoTask.verified };
   });
 
   if (replyChatId !== undefined) {
     const reply = txOutcome.outcome === "duplicate_telegram"
       ? "This Telegram account is already linked to another Airdrop Launchpad account and cannot be reused."
-      : "Your Telegram account and official group membership are verified. Return to Airdrop Launchpad to confirm your account and activate your referral link.";
+      : txOutcome.outcome === "token_invalid"
+        ? "This verification link is invalid, expired, or already used. Return to Airdrop Launchpad and start verification again."
+        : settings.accountConfirmationRequired
+          ? "Your Telegram account and official group membership are verified. Return to Airdrop Launchpad to confirm your account and activate your referral link."
+          : "Your Telegram account and official group membership are verified. Your Airdrop Launchpad User Dashboard is now unlocked.";
     await sendTelegramBotReply(botToken, replyChatId, reply, fetchImpl);
   }
 

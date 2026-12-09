@@ -420,6 +420,7 @@ export * from './referralNetworkMember';
 export * from './referralRewardRecord';
 export * from './referralRewardRecordStatus';
 export * from './referralRewardTotal';
+export * from './registerTelegramOnboardingWebhookResult';
 export * from './requestAdminBlogMediaUpload201';
 export * from './requestAdminBrowserPushMediaUpload200';
 export * from './runningNewsInput';

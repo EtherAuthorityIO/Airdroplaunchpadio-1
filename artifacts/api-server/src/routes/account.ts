@@ -76,7 +76,7 @@ function requireNetwork(networkId: string) {
 }
 
 router.get("/account/profile", async (req, res): Promise<void> => {
-  const user = await requireAccount(req);
+  const user = await requireCompletedOnboarding(req);
   if (!user.email || !user.emailVerifiedAt) {
     throw new HttpError(409, "VERIFIED_EMAIL_REQUIRED", "A verified email address is required.");
   }
@@ -89,7 +89,7 @@ router.get("/account/profile", async (req, res): Promise<void> => {
 });
 
 router.patch("/account/profile", async (req, res): Promise<void> => {
-  const user = await requireAccount(req);
+  const user = await requireCompletedOnboarding(req);
   const parsed = UpdateEmailPreferencesBody.safeParse(req.body);
   if (!parsed.success) {
     throw new HttpError(400, "INVALID_EMAIL_PREFERENCES", "Choose a valid email preference.");

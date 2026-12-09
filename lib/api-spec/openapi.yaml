@@ -5640,6 +5640,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminTelegramOnboardingSettingsData"
+  /admin/telegram-onboarding/webhook/register:
+    post:
+      operationId: registerTelegramOnboardingWebhook
+      tags: [adminEmail]
+      summary: Register the signed Telegram webhook using server-side configuration
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Telegram confirmed the webhook registration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterTelegramOnboardingWebhookResult"
   /admin/telegram-onboarding/users:
     get:
       operationId: listAdminTelegramOnboardingUsers
@@ -8994,13 +9008,21 @@ components:
     TelegramBotReadiness:
       type: object
       additionalProperties: false
-      required: [botTokenConfigured, webhookSecretConfigured, officialGroupConfigured, botUsernameConfigured, readyForLiveVerification]
+      required: [botTokenConfigured, webhookSecretConfigured, webhookUrlConfigured, officialGroupConfigured, botUsernameConfigured, readyForLiveVerification]
       properties:
         botTokenConfigured: { type: boolean }
         webhookSecretConfigured: { type: boolean }
+        webhookUrlConfigured: { type: boolean }
         officialGroupConfigured: { type: boolean }
         botUsernameConfigured: { type: boolean }
         readyForLiveVerification: { type: boolean }
+    RegisterTelegramOnboardingWebhookResult:
+      type: object
+      additionalProperties: false
+      required: [registered, webhookUrl]
+      properties:
+        registered: { type: boolean }
+        webhookUrl: { type: string, format: uri }
     AccountOnboardingState:
       type: object
       additionalProperties: false

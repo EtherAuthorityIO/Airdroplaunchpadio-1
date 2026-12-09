@@ -414,7 +414,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
       <main className={`min-h-[100dvh] bg-background px-4 py-6 sm:px-7 sm:py-8 ${panel === 'admin' ? 'admin-workspace' : ''}`}>
       <section className={`mx-auto rounded-[1.4rem] border border-card-border bg-card p-4 shadow-[0_20px_60px_-44px_rgba(34,62,68,.34)] sm:p-7 ${panel !== 'user' ? 'max-w-7xl' : 'max-w-7xl'}`} data-testid={`section-panel-${panel}`}>
         <Link href="/" className="inline-block py-3" aria-label="Airdrop Launchpad home"><BrandLogo /></Link>
-        <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
+        {panel !== 'user' && <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Airdrop Launchpad</p>
             <h1 className="font-display mt-2 text-3xl font-bold" data-testid="heading-panel-ready">{labels[panel]}</h1>
@@ -423,9 +423,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {panel === 'user' && <UserPanelHeaderActions />}
-            {panel === 'user' && <UserAccountMenu />}
-            {panel !== 'user' && <button
+            <button
               type="button"
               onClick={() => void handleSignOut()}
               disabled={signOutPending}
@@ -434,11 +432,25 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
             >
               {signOutPending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
               {signOutPending ? 'Signing out…' : 'Sign out'}
-            </button>}
+            </button>
           </div>
-        </div>
+        </div>}
         {panel === 'user' && (
           <TelegramOnboardingGate>
+            <div className="mt-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Airdrop Launchpad</p>
+                <h1 className="font-display mt-2 text-3xl font-bold" data-testid="heading-panel-ready">{labels[panel]}</h1>
+                <p className="mt-2 text-sm text-muted-foreground" data-testid="text-authenticated-email">
+                  Signed in as {user?.primaryEmailAddress?.emailAddress ?? 'your account'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <UserPanelHeaderActions />
+                <UserAccountMenu />
+              </div>
+            </div>
             <nav aria-label="Dashboard navigation" className="mt-5 flex flex-wrap items-center gap-2 border-y border-border/70 py-3" data-testid="user-panel-navigation">
               <Link href="/panel/user" data-testid="link-panel-home" className="inline-flex min-h-9 items-center rounded-lg bg-primary/10 px-3 text-xs font-bold text-primary">Dashboard</Link>
               {campaignId ? <Link href="/panel/user#official-campaign" data-testid="link-panel-official-campaign" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official campaign</Link> : <a href="#official-campaign" data-testid="link-panel-official-campaign" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official campaign</a>}
@@ -453,13 +465,16 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
               <CommunityActivityStream />
               <SupportInbox />
             </>}
+            </div>
           </TelegramOnboardingGate>
         )}
         {panel === 'admin' && <AdminPanelNavigation />}
         {panel === 'project_desk' && <ProjectDeskPanel accessRequestOnly={false} />}
-        <Link href="/" data-testid="link-return-to-launchpad" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
-          Return to Airdrop Launchpad
-        </Link>
+        {panel !== 'user' && (
+          <Link href="/" data-testid="link-return-to-launchpad" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
+            Return to Airdrop Launchpad
+          </Link>
+        )}
       </section>
     </main>
   );

@@ -9,6 +9,7 @@
 export interface TelegramBotReadiness {
   botTokenConfigured: boolean;
   webhookSecretConfigured: boolean;
+  webhookUrlConfigured: boolean;
   officialGroupConfigured: boolean;
   botUsernameConfigured: boolean;
   readyForLiveVerification: boolean;
