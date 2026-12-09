@@ -6267,6 +6267,8 @@ components:
             reviewedAt: {type: ["string", "null"], format: date-time}
             createdAt: {type: string, format: date-time}
             updatedAt: {type: string, format: date-time}
+            ownerEmail: {type: ["string", "null"], format: email}
+            hasPublishedSnapshot: {type: boolean}
     ProjectList:
       type: object
       additionalProperties: false
@@ -6728,6 +6730,7 @@ components:
             isLocked: {type: boolean}
             hasPublishedSnapshot: {type: boolean}
             statusOverride: {type: ["string", "null"], enum: [inactive, complete, null]}
+            publicDiscoveryStatus: {type: string, enum: [upcoming, running, inactive, complete]}
             isPinned: {type: boolean}
             displayOrder: {type: integer, minimum: 0, maximum: 1000000}
             adminLabels:

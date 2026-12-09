@@ -30,4 +30,7 @@ export type ProjectRecord = ProjectInput & ({
   reviewedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  /** @nullable */
+  ownerEmail?: string | null;
+  hasPublishedSnapshot?: boolean;
 });

@@ -1195,6 +1195,9 @@ export type ProjectRecord = ProjectInput & ({
   reviewedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** @nullable */
+  ownerEmail?: string | null;
+  hasPublishedSnapshot?: boolean;
 });
 
 export interface ProjectList {
@@ -2051,6 +2054,7 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
   hasPublishedSnapshot: boolean;
   /** @nullable */
   statusOverride: 'inactive' | 'complete' | null;
+  publicDiscoveryStatus?: 'upcoming' | 'running' | 'inactive' | 'complete';
   isPinned: boolean;
   /**
      * @minimum 0

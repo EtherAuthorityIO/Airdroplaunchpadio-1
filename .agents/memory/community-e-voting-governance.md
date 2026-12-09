@@ -13,7 +13,12 @@ Confirmed project rules for Community E-Voting:
 - Staff may view and review campaigns and access authorized reports. Final project decisions, global reward settings, and critical contract/governance settings remain Admin-only.
 - BNB Smart Chain is the target. Use Testnet before any separately approved Mainnet deployment.
 - Keep voting unavailable until a verified BSC Testnet contract and its configuration exist. App design approval does not authorize contract deployment, mainnet activation, or movement of funds.
+- Keep E-Voting out of the Admin Project Management navigation until its implementation exists; do not show an empty placeholder as working functionality.
 
 **Why:** the user approved the application implementation plan but did not authorize live blockchain operations; no verified voting contract is available in this project.
 
 **How to apply:** enforce the rules in server authorization, database constraints, the contract, and event verification. Do not promise one-human-one-vote across separate accounts without an approved identity-proof policy. Keep chain-dependent controls inactive until the verified Testnet gate is met and separately authorized.
+
+**Why:** The user selected “Exclude until implemented” after the current project audit found no E-Voting module.
+
+**How to apply:** Keep existing campaign reward, claim, and funding tools available in the consolidated workspace. Add voting navigation only after the voting implementation exists and has been approved.

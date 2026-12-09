@@ -46,10 +46,16 @@ import {
   hasDuplicateCampaignTaskIds,
   normalizeCampaignTasks,
 } from "../../lib/campaign-tasks";
-import { getAdditionalNetworkForListing, readDiscoverySettings } from "../../lib/discovery";
+import { getAdditionalNetworkForListing, getDiscoveryStatus, readDiscoverySettings } from "../../lib/discovery";
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
+
+function snapshotDate(value: unknown, fallback: Date): Date {
+  if (typeof value !== "string") return fallback;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? new Date(parsed) : fallback;
+}
 
 function requireRejectionReason(reason: string | null | undefined): string {
   const cleaned = reason?.trim() ?? "";
@@ -139,8 +145,20 @@ router.post("/admin/project-desk/owner-requests/:requestId/decision", async (req
 
 router.get("/admin/project-desk/projects", async (req, res): Promise<void> => {
   await requireAdmin(req);
-  const rows = await db.select().from(projects).orderBy(desc(projects.updatedAt)).limit(500);
-  res.json(ListAdminProjectsResponse.parse({ items: rows.map(projectRecord) }));
+  const rows = await db.select({
+    project: projects,
+    ownerEmail: appUsers.email,
+  }).from(projects)
+    .leftJoin(appUsers, eq(projects.ownerUserId, appUsers.clerkUserId))
+    .orderBy(desc(projects.updatedAt))
+    .limit(500);
+  res.json(ListAdminProjectsResponse.parse({
+    items: rows.map(({ project, ownerEmail }) => ({
+      ...projectRecord(project),
+      ownerEmail,
+      hasPublishedSnapshot: project.publishedSnapshot !== null,
+    })),
+  }));
 });
 
 router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promise<void> => {
@@ -334,7 +352,26 @@ router.get("/admin/project-desk/campaigns", async (req, res): Promise<void> => {
     .where(eq(projectCampaigns.isOfficial, false))
     .orderBy(desc(projectCampaigns.updatedAt))
     .limit(500);
-  res.json(ListAdminProjectCampaignsResponse.parse({ items: rows.map(campaignRecord) }));
+  const fundingRows = rows.length
+    ? await db.select({
+      campaignId: campaignFundingMonitor.campaignId,
+      completedAt: campaignFundingMonitor.completedAt,
+    }).from(campaignFundingMonitor)
+      .where(inArray(campaignFundingMonitor.campaignId, rows.map((campaign) => campaign.id)))
+    : [];
+  const completedByCampaign = new Map(fundingRows.map((row) => [row.campaignId, row.completedAt]));
+  res.json(ListAdminProjectCampaignsResponse.parse({
+    items: rows.map((campaign) => ({
+      ...campaignRecord(campaign),
+      publicDiscoveryStatus: getDiscoveryStatus({
+        startsAt: snapshotDate(campaign.publishedSnapshot?.startsAt, campaign.startsAt),
+        endsAt: snapshotDate(campaign.publishedSnapshot?.endsAt, campaign.endsAt),
+        enabled: campaign.isEnabled,
+        statusOverride: campaign.statusOverride as "inactive" | "complete" | null,
+        fundingCompletedAt: completedByCampaign.get(campaign.id) ?? null,
+      }),
+    })),
+  }));
 });
 
 router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Promise<void> => {

@@ -111,6 +111,13 @@ test('Admin can request project corrections with a required note instead of reje
     status: 'review_pending',
     isEnabled: false,
     isLocked: false,
+    isPubliclyVisible: false,
+    isFeatured: false,
+    isVerified: false,
+    adminLabels: [],
+    ownerEmail: 'owner@meridian.test',
+    submittedAt: '2026-01-10T12:00:00.000Z',
+    logoPath: 'projects/meridian/logo.png',
     reviewReason: null,
     version: 2,
     approvedVersion: 1,
@@ -122,6 +129,11 @@ test('Admin can request project corrections with a required note instead of reje
   render(<AdminProjectDeskPanel />);
 
   fireEvent.click(screen.getByRole('button', { name: /Project listings/i }));
+  expect(screen.getByRole('heading', { name: 'Meridian Protocol' })).toBeVisible();
+  expect(screen.getByText('owner@meridian.test')).toBeVisible();
+  expect(screen.getByText(/Submitted/)).toBeVisible();
+  expect(screen.getByAltText('Meridian Protocol logo')).toHaveAttribute('src', '/api/projects/project-1/assets/logo');
+  expect(screen.getByText('review pending')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Request changes' }));
   expect(screen.getByRole('heading', { name: 'Request corrections' })).toBeVisible();
   expect(screen.getByText('A review note is required for this decision.')).toBeVisible();

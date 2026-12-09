@@ -1,23 +1,18 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import type { AdminOperationsTab } from '@/components/admin-operations-panel';
-import type { AdminDiscoveryView } from '@/components/admin-discovery-panel';
 import { AdminGuidance } from '@/components/admin-guidance';
+import { ProjectCampaignTools, ProjectPublicationTools, ProjectRankingTools } from '@/components/admin-project-tools';
 
 const AdminOperationsPanel = lazy(() => import('@/components/admin-operations-panel'));
-const AdminCampaignReport = lazy(() => import('@/components/admin-campaign-report'));
-const AdminDiscoveryPanel = lazy(() => import('@/components/admin-discovery-panel'));
-const AdminProjectDeskPanel = lazy(() => import('@/components/admin-project-desk-panel'));
-const OfficialCampaignAdmin = lazy(() => import('@/components/official-campaign-admin'));
 const OfficialInformationAdmin = lazy(() => import('@/components/official-information-admin'));
 const AdminBlockchainPanel = lazy(() => import('@/components/admin-blockchain-panel'));
 const AdminCommunityActivityPanel = lazy(() => import('@/components/admin-community-activity-panel'));
 const AdminEmailPanel = lazy(() => import('@/components/admin-email-panel'));
-const AdminActivityFeed = lazy(() => import('@/components/admin-activity-feed'));
 
 type AdminMenuId =
-  | 'overview' | 'reporting' | 'campaign-report'
-  | 'project-desk' | 'discovery-overview' | 'discovery-settings' | 'public-ranking' | 'project-visibility' | 'campaign-discovery' | 'campaign-order' | 'official-campaign' | 'calendar'
+  | 'overview' | 'reporting'
+  | 'project-overview' | 'project-listing-requests' | 'project-verification' | 'all-projects' | 'project-information' | 'project-campaign-management' | 'project-visibility' | 'public-ranking' | 'project-activity'
   | 'users' | 'support'
   | 'official-information' | 'official-content' | 'announcements' | 'running-news' | 'footer' | 'blog'
   | 'email' | 'newsletter' | 'browser-push' | 'community-activity'
@@ -37,22 +32,21 @@ const menuGroups: AdminMenuGroup[] = [
     items: [
       { id: 'overview', label: 'Admin Overview' },
       { id: 'reporting', label: 'Platform Analytics' },
-      { id: 'campaign-report', label: 'Campaign Performance Report' },
     ],
   },
   {
-    id: 'projects',
-    title: 'Projects & Campaigns',
+    id: 'project-management',
+    title: 'Project Management',
     items: [
-      { id: 'project-desk', label: 'Project Desk' },
-      { id: 'discovery-overview', label: 'Discovery Overview' },
-      { id: 'discovery-settings', label: 'Discovery Settings' },
-      { id: 'public-ranking', label: 'Public Ranking' },
-      { id: 'project-visibility', label: 'Project Visibility & Labels' },
-      { id: 'campaign-discovery', label: 'Campaign Discovery Controls' },
-      { id: 'campaign-order', label: 'Campaign Order' },
-      { id: 'official-campaign', label: 'Official Airdrop Launchpad' },
-      { id: 'calendar', label: 'Airdrop Calendar' },
+      { id: 'project-overview', label: 'Project Overview' },
+      { id: 'project-listing-requests', label: 'Project Listing Requests' },
+      { id: 'project-verification', label: 'Project Verification & Approval' },
+      { id: 'all-projects', label: 'All Projects' },
+      { id: 'project-information', label: 'Project Information & Documents' },
+      { id: 'project-campaign-management', label: 'Campaign Management' },
+      { id: 'project-visibility', label: 'Project Publication & Visibility' },
+      { id: 'public-ranking', label: 'Project Ranking & Ordering' },
+      { id: 'project-activity', label: 'Project Activity & History' },
     ],
   },
   {
@@ -107,13 +101,11 @@ const operationTabByMenuId: Partial<Record<AdminMenuId, AdminOperationsTab>> = {
   overview: 'overview',
   reporting: 'reporting',
   users: 'users',
-  'campaign-order': 'campaigns',
   support: 'support',
   announcements: 'announcements',
   footer: 'footer',
   'official-content': 'official-content',
   'running-news': 'running-news',
-  calendar: 'calendar',
   newsletter: 'newsletter',
   blog: 'blog',
   'browser-push': 'browser-push',
@@ -121,18 +113,23 @@ const operationTabByMenuId: Partial<Record<AdminMenuId, AdminOperationsTab>> = {
   'safety-reports': 'safety-reports',
 };
 
-const discoveryViewByMenuId: Partial<Record<AdminMenuId, AdminDiscoveryView>> = {
-  'discovery-overview': 'overview',
-  'discovery-settings': 'settings',
-  'public-ranking': 'ranking',
-  'project-visibility': 'project-controls',
-  'campaign-discovery': 'campaign-controls',
-};
-
 const allMenuIds = menuGroups.flatMap((group) => group.items.map((item) => item.id));
+const legacyMenuAliases: Record<string, AdminMenuId> = {
+  'project-desk': 'project-listing-requests',
+  'discovery-overview': 'project-overview',
+  'discovery-settings': 'project-visibility',
+  'campaign-discovery': 'project-visibility',
+  'campaign-order': 'public-ranking',
+  'official-campaign': 'project-campaign-management',
+  calendar: 'project-campaign-management',
+  'campaign-report': 'project-campaign-management',
+};
 const operationMenuIds = Object.keys(operationTabByMenuId) as AdminMenuId[];
-const discoveryMenuIds = Object.keys(discoveryViewByMenuId) as AdminMenuId[];
-const standaloneMenuIds = allMenuIds.filter((id) => !operationMenuIds.includes(id) && !discoveryMenuIds.includes(id));
+const standaloneMenuIds = allMenuIds.filter((id) => !operationMenuIds.includes(id));
+const AdminProjectOverview = lazy(() => import('@/components/admin-project-overview'));
+const AdminAllProjects = lazy(() => import('@/components/admin-all-projects'));
+const AdminProjectDeskPanel = lazy(() => import('@/components/admin-project-desk-panel'));
+const AdminActivityFeed = lazy(() => import('@/components/admin-activity-feed'));
 
 function LoadingAdminSection() {
   return <div role="status" className="rounded-2xl border border-card-border bg-card p-6 text-sm text-muted-foreground">Loading Admin section…</div>;
@@ -140,12 +137,24 @@ function LoadingAdminSection() {
 
 function StandaloneAdminSection({ id }: { id: AdminMenuId }): ReactNode {
   switch (id) {
-    case 'campaign-report':
-      return <AdminCampaignReport />;
-    case 'project-desk':
-      return <AdminProjectDeskPanel />;
-    case 'official-campaign':
-      return <OfficialCampaignAdmin showOfficialInformation={false} />;
+    case 'project-listing-requests':
+      return <AdminProjectDeskPanel initialTab="projects" allowedTabs={['projects', 'access']} initialProjectStatus="review_pending" />;
+    case 'project-verification':
+      return <AdminAllProjects initialTab="documents" />;
+    case 'project-overview':
+      return <AdminProjectOverview />;
+    case 'all-projects':
+      return <AdminAllProjects />;
+    case 'project-information':
+      return <AdminAllProjects initialTab="information" />;
+    case 'project-campaign-management':
+      return <ProjectCampaignTools />;
+    case 'project-visibility':
+      return <ProjectPublicationTools />;
+    case 'public-ranking':
+      return <ProjectRankingTools />;
+    case 'project-activity':
+      return <AdminActivityFeed projectSelector />;
     case 'official-information':
       return <OfficialInformationAdmin />;
     case 'community-activity':
@@ -165,8 +174,6 @@ export default function AdminPanelNavigation() {
   const [selectedId, setSelectedId] = useState<AdminMenuId>('overview');
   const [operationsTab, setOperationsTab] = useState<AdminOperationsTab>('overview');
   const [operationsVisited, setOperationsVisited] = useState(true);
-  const [discoveryView, setDiscoveryView] = useState<AdminDiscoveryView>('overview');
-  const [discoveryVisited, setDiscoveryVisited] = useState(false);
   const [visitedStandalone, setVisitedStandalone] = useState<Set<AdminMenuId>>(() => new Set());
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set(menuGroups.map((group) => group.id)));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -179,7 +186,6 @@ export default function AdminPanelNavigation() {
     [selectedId],
   );
   const operationsSelected = operationMenuIds.includes(selectedId);
-  const discoverySelected = discoveryMenuIds.includes(selectedId);
 
   useEffect(() => {
     if (!mobileMenuOpen) {
@@ -207,14 +213,21 @@ export default function AdminPanelNavigation() {
     if (id in operationTabByMenuId) {
       setOperationsVisited(true);
       setOperationsTab(operationTabByMenuId[id]!);
-    } else if (id in discoveryViewByMenuId) {
-      setDiscoveryVisited(true);
-      setDiscoveryView(discoveryViewByMenuId[id]!);
     } else {
       setVisitedStandalone((current) => new Set(current).add(id));
     }
     setMobileMenuOpen(false);
   };
+
+  useEffect(() => {
+    const selectSection = (event: Event) => {
+      const requestedId = (event as CustomEvent<string>).detail;
+      const id = legacyMenuAliases[requestedId] ?? requestedId as AdminMenuId;
+      if (allMenuIds.includes(id)) selectMenuItem(id);
+    };
+    window.addEventListener('admin:select-section', selectSection);
+    return () => window.removeEventListener('admin:select-section', selectSection);
+  }, []);
 
   const toggleGroup = (id: string) => {
     setExpandedGroups((current) => {
@@ -270,7 +283,7 @@ export default function AdminPanelNavigation() {
     <section className="mt-8" data-testid="admin-panel-navigation">
       <AdminGuidance
         purpose="Choose a workspace area to open its existing Admin tools."
-        scope="The selected module is shown in the main panel; menu groups and routes stay unchanged."
+        scope="Project management groups existing project, campaign, publication and reporting controls; owner-access requests remain separate from listing approval."
         confirm="Selection opens that module. On mobile, the drawer closes after selection."
         className="mb-4"
       />
@@ -310,14 +323,7 @@ export default function AdminPanelNavigation() {
               </Suspense>
             </div>
           )}
-          {discoveryVisited && (
-            <div hidden={!discoverySelected} data-testid="admin-visited-discovery">
-              <Suspense fallback={<LoadingAdminSection />}>
-                <AdminDiscoveryPanel view={discoveryView} />
-              </Suspense>
-            </div>
-          )}
-          {standaloneMenuIds.map((id) => visitedStandalone.has(id) && (
+        {standaloneMenuIds.map((id) => visitedStandalone.has(id) && (
             <div key={id} hidden={selectedId !== id} data-testid={`admin-visited-${id}`}>
               <Suspense fallback={<LoadingAdminSection />}>
                 <StandaloneAdminSection id={id} />

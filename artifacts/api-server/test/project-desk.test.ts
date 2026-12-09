@@ -679,6 +679,7 @@ test("Admin campaign edits save sections independently, retain task IDs and prot
     assert.equal(reopenedCampaign.tasks.length, 1);
     assert.equal(reopenedCampaign.tasks[0].id, readdedTaskId);
     assert.equal(reopenedCampaign.referralRewardAmount, "30.000000000000000000");
+    assert.equal(reopenedCampaign.publicDiscoveryStatus, "upcoming");
   } finally {
     await db.delete(campaignTaskCompletions).where(eq(campaignTaskCompletions.campaignId, campaignId));
     await db.delete(adminActivity).where(eq(adminActivity.actorUserId, adminId));
@@ -692,6 +693,7 @@ test("Admin campaign edits save sections independently, retain task IDs and prot
 test("published projects and campaign review controls stay consistent from Admin to public APIs", async () => {
   const adminId = `visibility_admin_${randomUUID()}`;
   const ownerId = `visibility_owner_${randomUUID()}`;
+  const ownerEmail = `visibility-owner-${randomUUID()}@example.test`;
   const projectId = randomUUID();
   const app = express();
   app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
@@ -728,7 +730,7 @@ test("published projects and campaign review controls stay consistent from Admin
   try {
     await db.insert(appUsers).values([
       { clerkUserId: adminId, role: "admin" },
-      { clerkUserId: ownerId, role: "project_owner", emailVerifiedAt: new Date() },
+      { clerkUserId: ownerId, role: "project_owner", email: ownerEmail, emailVerifiedAt: new Date() },
     ]);
     await db.insert(projects).values({
       id: projectId,
@@ -741,6 +743,18 @@ test("published projects and campaign review controls stay consistent from Admin
       approvedVersion: 1,
       publishedSnapshot: projectSnapshot,
     });
+
+    const adminProjects = await request(app)
+      .get("/api/admin/project-desk/projects")
+      .set(adminHeader)
+      .expect(200);
+    const adminProject = adminProjects.body.items.find((item: { id: string }) => item.id === projectId);
+    assert.equal(adminProject.ownerEmail, ownerEmail);
+    assert.equal(adminProject.hasPublishedSnapshot, true);
+    await request(app)
+      .get("/api/admin/project-desk/projects")
+      .set(ownerHeader)
+      .expect(403);
 
     await db.execute(sql`
       UPDATE projects

@@ -5,14 +5,23 @@ import AdminActivityFeed from '../src/components/admin-activity-feed';
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   refetch: vi.fn(),
+  projects: vi.fn(),
+  campaigns: vi.fn(),
 }));
 
 vi.mock('@workspace/api-client-react', () => ({
+  getListAdminActivityQueryKey: () => ['/api/admin/activity'],
+  getListAdminProjectCampaignsQueryKey: () => ['/api/admin/project-campaigns'],
+  getListAdminProjectsQueryKey: () => ['/api/admin/projects'],
   useListAdminActivity: mocks.list,
+  useListAdminProjectCampaigns: mocks.campaigns,
+  useListAdminProjects: mocks.projects,
 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.projects.mockReturnValue({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() });
+  mocks.campaigns.mockReturnValue({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() });
 });
 
 test('renders actor, human-readable action, timestamp, and target when present', () => {
@@ -97,4 +106,22 @@ test('omits target when absent and provides a readable fallback for missing acto
   expect(screen.getByText('Actor unavailable')).toBeVisible();
   expect(screen.getByText('Updated email sender settings')).toBeVisible();
   expect(screen.queryByText('Target')).not.toBeInTheDocument();
+});
+
+test('project history filters the 15-day activity feed by exact project target ID', () => {
+  mocks.projects.mockReturnValue({ data: { items: [{ id: 'project-a', name: 'North' }], isLoading: false }, isLoading: false, isError: false, refetch: vi.fn() });
+  mocks.campaigns.mockReturnValue({ data: { items: [{ id: 'campaign-a', projectId: 'project-a' }, { id: 'campaign-b', projectId: 'project-b' }] }, isLoading: false, isError: false, refetch: vi.fn() });
+  mocks.list.mockReturnValue({
+    data: { items: [
+      { id: 'evt-a', actorEmail: 'ops@example.org', action: 'project_updated', targetId: 'project-a', createdAt: '2025-03-12T16:45:00.000Z' },
+      { id: 'evt-campaign', actorEmail: 'ops@example.org', action: 'campaign_updated', targetId: 'campaign-a', createdAt: '2025-03-12T16:45:00.000Z' },
+      { id: 'evt-b', actorEmail: 'ops@example.org', action: 'project_updated', targetId: 'project-b', createdAt: '2025-03-12T16:45:00.000Z' },
+    ] },
+    isLoading: false, isError: false, isFetching: false, refetch: mocks.refetch,
+  });
+  render(<AdminActivityFeed projectSelector />);
+  fireEvent.change(screen.getByTestId('select-activity-project'), { target: { value: 'project-a' } });
+  expect(screen.getByTestId('admin-activity-evt-a')).toBeVisible();
+  expect(screen.getByTestId('admin-activity-evt-campaign')).toBeVisible();
+  expect(screen.queryByTestId('admin-activity-evt-b')).not.toBeInTheDocument();
 });

@@ -16,6 +16,7 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
   hasPublishedSnapshot: boolean;
   /** @nullable */
   statusOverride: 'inactive' | 'complete' | null;
+  publicDiscoveryStatus?: 'upcoming' | 'running' | 'inactive' | 'complete';
   isPinned: boolean;
   /**
      * @minimum 0

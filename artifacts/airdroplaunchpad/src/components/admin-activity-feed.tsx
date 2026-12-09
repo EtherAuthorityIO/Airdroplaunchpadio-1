@@ -1,5 +1,6 @@
-import { useListAdminActivity } from '@workspace/api-client-react';
+import { getListAdminActivityQueryKey, getListAdminProjectCampaignsQueryKey, getListAdminProjectsQueryKey, useListAdminActivity, useListAdminProjectCampaigns, useListAdminProjects } from '@workspace/api-client-react';
 import { Activity, CircleAlert, Clock3, RefreshCw, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
 import { AdminGuidance } from '@/components/admin-guidance';
 
 const actionLabels: Record<string, string> = {
@@ -25,8 +26,24 @@ function timestamp(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-export default function AdminActivityFeed() {
-  const activity = useListAdminActivity({ query: { refetchInterval: 15000 } });
+export default function AdminActivityFeed({ projectId, projectSelector = false }: { projectId?: string; projectSelector?: boolean } = {}) {
+  const activity = useListAdminActivity({ query: { queryKey: getListAdminActivityQueryKey(), refetchInterval: 15000 } });
+  const projects = useListAdminProjects({ query: { queryKey: getListAdminProjectsQueryKey(), enabled: projectSelector, staleTime: 30_000 } });
+  const campaigns = useListAdminProjectCampaigns({
+    query: {
+      queryKey: getListAdminProjectCampaignsQueryKey(),
+      enabled: Boolean(projectId || projectSelector),
+      staleTime: 30_000,
+    },
+  });
+  const [selectedProjectId, setSelectedProjectId] = useState('');
+  const activeProjectId = projectId ?? selectedProjectId;
+  const campaignTargetIds = (campaigns.data?.items ?? [])
+    .filter((campaign) => campaign.projectId === activeProjectId)
+    .map((campaign) => campaign.id);
+  const targetIds = new Set([activeProjectId, ...campaignTargetIds].filter((id): id is string => Boolean(id)));
+  const scopedItems = (activity.data?.items ?? []).filter((item) => item.targetId && targetIds.has(item.targetId));
+  const visibleItems = projectSelector || projectId ? scopedItems : activity.data?.items ?? [];
 
   return (
     <section className="rounded-2xl border border-card-border bg-card" aria-labelledby="admin-activity-heading" data-testid="section-admin-activity">
@@ -47,6 +64,7 @@ export default function AdminActivityFeed() {
         </div>
       </div>
 
+      {projectSelector && <div className="px-5 pt-4 sm:px-6"><label className="block text-xs font-semibold text-muted-foreground">Select a project to filter its recent target events<select value={selectedProjectId} onChange={(event) => setSelectedProjectId(event.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm sm:max-w-md" data-testid="select-activity-project"><option value="">Choose a project</option>{(projects.data?.items ?? []).map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label></div>}
       <div className="px-5 pt-4 sm:px-6">
         <AdminGuidance
           purpose="Review administrator and automated actions recorded during the server-provided recent activity window."
@@ -66,16 +84,26 @@ export default function AdminActivityFeed() {
           <p className="mt-1 text-xs text-muted-foreground">The administrator log is temporarily unavailable.</p>
           <button type="button" onClick={() => activity.refetch()} className="mt-3 text-xs font-semibold text-primary underline-offset-4 hover:underline" data-testid="button-retry-admin-activity">Try again</button>
         </div>
-      ) : !activity.data?.items.length ? (
+      ) : (projectSelector || projectId) && campaigns.isLoading ? (
+        <div role="status" className="space-y-3 p-5"><div className="skeleton h-12 rounded-lg" /><div className="skeleton h-12 rounded-lg" /></div>
+      ) : (projectSelector || projectId) && campaigns.isError ? (
+        <div role="alert" className="p-5 text-sm text-destructive">Project campaign targets could not be loaded. <button type="button" onClick={() => void campaigns.refetch()} className="underline">Retry</button></div>
+      ) : projectSelector && projects.isLoading ? (
+        <div role="status" className="space-y-3 p-5"><div className="skeleton h-12 rounded-lg" /><div className="skeleton h-12 rounded-lg" /></div>
+      ) : projectSelector && projects.isError ? (
+        <div role="alert" className="p-5 text-sm text-destructive">Project list could not be loaded. <button type="button" onClick={() => void projects.refetch()} className="underline">Retry</button></div>
+      ) : projectSelector && !activeProjectId ? (
+        <div className="px-5 py-9 text-center" data-testid="empty-project-activity-select"><Activity className="mx-auto h-6 w-6 text-muted-foreground/60" /><p className="mt-3 text-sm font-semibold">Select a project</p><p className="mt-1 text-xs text-muted-foreground">Only events whose target ID matches the selected project are shown.</p></div>
+      ) : !visibleItems.length ? (
         <div className="px-5 py-9 text-center" data-testid="empty-admin-activity">
           <Activity className="mx-auto h-6 w-6 text-muted-foreground/60" aria-hidden="true" />
-          <p className="mt-3 text-sm font-semibold">No recent administrator activity</p>
-          <p className="mt-1 text-xs text-muted-foreground">New actions will appear here as they happen.</p>
+          <p className="mt-3 text-sm font-semibold">{projectSelector || projectId ? 'No recent activity for this project' : 'No recent administrator activity'}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{projectSelector || projectId ? 'No event in the last 15 days matches this project target ID.' : 'New actions will appear here as they happen.'}</p>
         </div>
       ) : (
         <>
           <div className="divide-y divide-border/70">
-            {activity.data.items.map((entry) => (
+            {visibleItems.map((entry) => (
               <article key={entry.id} className="flex gap-3.5 px-5 py-4 sm:px-6" data-testid={`admin-activity-${entry.id}`}>
                 <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-primary/15 bg-primary/[.04] text-primary"><ShieldCheck className="h-4 w-4" aria-hidden="true" /></span>
                 <div className="min-w-0 flex-1">

@@ -3709,7 +3709,9 @@ export const ListMyProjectsResponse = zod.object({
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "ownerEmail": zod.email().nullish(),
+  "hasPublishedSnapshot": zod.boolean().optional()
 })))
 })
 
@@ -3902,7 +3904,9 @@ export const CreateProjectResponse = zod.object({
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "ownerEmail": zod.email().nullish(),
+  "hasPublishedSnapshot": zod.boolean().optional()
 }))
 
 
@@ -4014,7 +4018,9 @@ export const GetMyProjectResponse = zod.object({
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "ownerEmail": zod.email().nullish(),
+  "hasPublishedSnapshot": zod.boolean().optional()
 }))
 
 
@@ -4210,7 +4216,9 @@ export const UpdateMyProjectResponse = zod.object({
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "ownerEmail": zod.email().nullish(),
+  "hasPublishedSnapshot": zod.boolean().optional()
 }))
 
 
@@ -4322,7 +4330,9 @@ export const SubmitProjectForReviewResponse = zod.object({
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "ownerEmail": zod.email().nullish(),
+  "hasPublishedSnapshot": zod.boolean().optional()
 }))
 
 
@@ -4404,6 +4414,7 @@ export const ListMyProjectCampaignsResponse = zod.object({
   "isLocked": zod.boolean(),
   "hasPublishedSnapshot": zod.boolean(),
   "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "publicDiscoveryStatus": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
   "isPinned": zod.boolean(),
   "displayOrder": zod.int().min(listMyProjectCampaignsResponseItemsItemTwoDisplayOrderMin).max(listMyProjectCampaignsResponseItemsItemTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(listMyProjectCampaignsResponseItemsItemTwoAdminLabelsItemMax)).max(listMyProjectCampaignsResponseItemsItemTwoAdminLabelsMax),
@@ -4574,6 +4585,7 @@ export const CreateProjectCampaignResponse = zod.object({
   "isLocked": zod.boolean(),
   "hasPublishedSnapshot": zod.boolean(),
   "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "publicDiscoveryStatus": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
   "isPinned": zod.boolean(),
   "displayOrder": zod.int().min(createProjectCampaignResponseTwoDisplayOrderMin).max(createProjectCampaignResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(createProjectCampaignResponseTwoAdminLabelsItemMax)).max(createProjectCampaignResponseTwoAdminLabelsMax),
@@ -4821,6 +4833,7 @@ export const UpdateProjectCampaignResponse = zod.object({
   "isLocked": zod.boolean(),
   "hasPublishedSnapshot": zod.boolean(),
   "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "publicDiscoveryStatus": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
   "isPinned": zod.boolean(),
   "displayOrder": zod.int().min(updateProjectCampaignResponseTwoDisplayOrderMin).max(updateProjectCampaignResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(updateProjectCampaignResponseTwoAdminLabelsItemMax)).max(updateProjectCampaignResponseTwoAdminLabelsMax),
@@ -4907,6 +4920,7 @@ export const SubmitProjectCampaignForReviewResponse = zod.object({
   "isLocked": zod.boolean(),
   "hasPublishedSnapshot": zod.boolean(),
   "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "publicDiscoveryStatus": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
   "isPinned": zod.boolean(),
   "displayOrder": zod.int().min(submitProjectCampaignForReviewResponseTwoDisplayOrderMin).max(submitProjectCampaignForReviewResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(submitProjectCampaignForReviewResponseTwoAdminLabelsItemMax)).max(submitProjectCampaignForReviewResponseTwoAdminLabelsMax),
@@ -5136,7 +5150,9 @@ export const ListAdminProjectsResponse = zod.object({
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "ownerEmail": zod.email().nullish(),
+  "hasPublishedSnapshot": zod.boolean().optional()
 })))
 })
 
@@ -5333,7 +5349,9 @@ export const AdminUpdateProjectResponse = zod.object({
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "ownerEmail": zod.email().nullish(),
+  "hasPublishedSnapshot": zod.boolean().optional()
 }))
 
 
@@ -5454,7 +5472,9 @@ export const ReviewProjectResponse = zod.object({
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "ownerEmail": zod.email().nullish(),
+  "hasPublishedSnapshot": zod.boolean().optional()
 }))
 
 
@@ -5571,7 +5591,9 @@ export const UpdateProjectControlsResponse = zod.object({
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "ownerEmail": zod.email().nullish(),
+  "hasPublishedSnapshot": zod.boolean().optional()
 }))
 
 
@@ -5649,6 +5671,7 @@ export const ListAdminProjectCampaignsResponse = zod.object({
   "isLocked": zod.boolean(),
   "hasPublishedSnapshot": zod.boolean(),
   "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "publicDiscoveryStatus": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
   "isPinned": zod.boolean(),
   "displayOrder": zod.int().min(listAdminProjectCampaignsResponseItemsItemTwoDisplayOrderMin).max(listAdminProjectCampaignsResponseItemsItemTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(listAdminProjectCampaignsResponseItemsItemTwoAdminLabelsItemMax)).max(listAdminProjectCampaignsResponseItemsItemTwoAdminLabelsMax),
@@ -5793,6 +5816,7 @@ export const AdminUpdateProjectCampaignResponse = zod.object({
   "isLocked": zod.boolean(),
   "hasPublishedSnapshot": zod.boolean(),
   "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "publicDiscoveryStatus": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
   "isPinned": zod.boolean(),
   "displayOrder": zod.int().min(adminUpdateProjectCampaignResponseTwoDisplayOrderMin).max(adminUpdateProjectCampaignResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(adminUpdateProjectCampaignResponseTwoAdminLabelsItemMax)).max(adminUpdateProjectCampaignResponseTwoAdminLabelsMax),
@@ -5888,6 +5912,7 @@ export const ReviewProjectCampaignResponse = zod.object({
   "isLocked": zod.boolean(),
   "hasPublishedSnapshot": zod.boolean(),
   "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "publicDiscoveryStatus": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
   "isPinned": zod.boolean(),
   "displayOrder": zod.int().min(reviewProjectCampaignResponseTwoDisplayOrderMin).max(reviewProjectCampaignResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(reviewProjectCampaignResponseTwoAdminLabelsItemMax)).max(reviewProjectCampaignResponseTwoAdminLabelsMax),
@@ -5979,6 +6004,7 @@ export const UpdateProjectCampaignControlsResponse = zod.object({
   "isLocked": zod.boolean(),
   "hasPublishedSnapshot": zod.boolean(),
   "statusOverride": zod.union([zod.literal('inactive'),zod.literal('complete'),zod.literal(null)]).nullable(),
+  "publicDiscoveryStatus": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
   "isPinned": zod.boolean(),
   "displayOrder": zod.int().min(updateProjectCampaignControlsResponseTwoDisplayOrderMin).max(updateProjectCampaignControlsResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(updateProjectCampaignControlsResponseTwoAdminLabelsItemMax)).max(updateProjectCampaignControlsResponseTwoAdminLabelsMax),
