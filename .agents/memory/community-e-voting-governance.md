@@ -6,11 +6,13 @@ description: Confirmed Airdrop Launchpad voting, reward, role, and rollout rules
 Confirmed project rules for Community E-Voting:
 
 - Automatically create one linked draft voting campaign from the existing project listing. Do not ask owners to re-enter project information.
+- Global Admin E-Voting control defaults to Required = ON. Admin may explicitly bypass E-Voting for a specific project by recording actor, reason, and timestamp; bypassed projects hide the E-Voting task publicly.
 - Project Owners can edit and submit their linked voting-campaign draft for Admin review; Admin retains the final decision.
-- Put E-Voting Reward Configuration first in the existing listing reward section. It is enabled and mandatory by default while global Admin policy requires it; Admin can change the policy for future listings.
-- Admin sets minimum confirmed participation per campaign. Check that minimum before evaluating the 10,000-positive-vote default target; recommend a project for Admin review only when the target is met and positive votes exceed negative votes.
+- Put E-Voting Reward Configuration in the Project Listing Form. Project Owners configure the reward token, total E-Voting reward allocation, and distribution rules using the internal E-Voting destination (never an external link).
+- Default voting period is 3 days. A project with strictly more than 51% positive votes qualifies for the next approval/listing stage; 51% or less does not qualify. Meeting >51% is advisory and never automatically approves a project without Admin decision.
+- E-Voting appears as Task 1 (Community E-Voting) when the project runs, auto-completes once verified, and tracks E-Voting reward status (Eligible, Pending, Distributed, Failed) separately from other project task rewards.
 - Only registered users with verified wallets can participate. Enforce one wallet per user per campaign and prevent duplicate votes through the same wallet or account.
-- Campaign rewards go to registered users only after configured campaign tasks are completed and verified; link or QR interactions alone do not qualify. Keep reward configuration, funding verification, eligibility, and distribution separate, reuse the existing Task & Reward payout process, and never credit a reward without verification.
+- Normal project task rewards go to registered users only after configured campaign tasks are completed and verified; link or QR interactions alone do not qualify. Keep reward configuration, funding verification, eligibility, and distribution separate, reuse the existing Task & Reward payout process, and never credit a reward without verification.
 - Configure rewards dynamically per task: Admin sets ALC task amounts for the official campaign; Project Owners set token and amount for each project-campaign task, and Admin approves the configuration before publication. Do not hardcode amounts.
 - Show task reward amounts and separate completed-task, eligible-reward, claimed-reward, and pending-reward states. Prevent duplicate task completion and reward distribution.
 - Public voting pages show aggregate totals only, not voter lists or wallet addresses.
