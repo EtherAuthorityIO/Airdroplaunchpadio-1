@@ -7,9 +7,12 @@ Confirmed project rules for Community E-Voting:
 
 - Automatically create one linked draft voting campaign from the existing project listing. Do not ask owners to re-enter project information.
 - Put E-Voting Reward Configuration first in the existing listing reward section. It is enabled and mandatory by default while global Admin policy requires it; Admin can change the policy for future listings.
-- Check minimum confirmed participation before positive-target attainment, then compare positive and negative votes. Meeting the target only makes the project eligible for Admin review.
+- Admin sets minimum confirmed participation per campaign. Check that minimum before evaluating the 10,000-positive-vote default target; recommend a project for Admin review only when the target is met and positive votes exceed negative votes.
 - Only registered users with verified wallets can participate. Enforce one wallet per user per campaign and prevent duplicate votes through the same wallet or account.
-- Keep reward configuration, funding verification, eligibility, and distribution as separate states. Reuse the existing Task & Reward payout process; never credit a reward without verification.
+- Campaign rewards go to registered users only after configured campaign tasks are completed and verified; link or QR interactions alone do not qualify. Keep reward configuration, funding verification, eligibility, and distribution separate, reuse the existing Task & Reward payout process, and never credit a reward without verification.
+- Configure rewards dynamically per task: Admin sets ALC task amounts for the official campaign; Project Owners set token and amount for each project-campaign task, and Admin approves the configuration before publication. Do not hardcode amounts.
+- Show task reward amounts and separate completed-task, eligible-reward, claimed-reward, and pending-reward states. Prevent duplicate task completion and reward distribution.
+- Public voting pages show aggregate totals only, not voter lists or wallet addresses.
 - Staff may view and review campaigns and access authorized reports. Final project decisions, global reward settings, and critical contract/governance settings remain Admin-only.
 - BNB Smart Chain is the target. Use Testnet before any separately approved Mainnet deployment.
 - Keep voting unavailable until a verified BSC Testnet contract and its configuration exist. App design approval does not authorize contract deployment, mainnet activation, or movement of funds.
@@ -27,3 +30,7 @@ Confirmed project rules for Community E-Voting:
 **Why:** The user confirmed 10,000 as the default positive-vote target.
 
 **How to apply:** Initialize the campaign target to 10,000 positive votes while preserving minimum-participation checks and Admin’s final decision.
+
+**Why:** The user confirmed per-campaign minimum participation, the recommendation rule, task-based reward eligibility, dynamic reward configuration, reward-status visibility, and aggregate-only public voting totals.
+
+**How to apply:** Apply these rules in E-Voting policy, campaign reward configuration, privacy-safe public results, and verified payout checks. The user has not yet confirmed who may edit and submit linked voting drafts.
