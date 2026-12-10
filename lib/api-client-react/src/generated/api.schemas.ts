@@ -4998,6 +4998,392 @@ export interface AdminTelegramOnboardingRecoveryBody {
   reason: string;
 }
 
+export type CommunityVotingChoice = typeof CommunityVotingChoice[keyof typeof CommunityVotingChoice];
+
+
+export const CommunityVotingChoice = {
+  yes: 'yes',
+  no: 'no',
+} as const;
+
+export type CommunityVotingCampaignStatus = typeof CommunityVotingCampaignStatus[keyof typeof CommunityVotingCampaignStatus];
+
+
+export const CommunityVotingCampaignStatus = {
+  draft: 'draft',
+  review_pending: 'review_pending',
+  changes_requested: 'changes_requested',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export type CommunityVotingRecommendation = typeof CommunityVotingRecommendation[keyof typeof CommunityVotingRecommendation];
+
+
+export const CommunityVotingRecommendation = {
+  not_ready: 'not_ready',
+  minimum_not_met: 'minimum_not_met',
+  target_not_met: 'target_not_met',
+  negative_majority: 'negative_majority',
+  admin_review_recommended: 'admin_review_recommended',
+} as const;
+
+export interface CommunityVotingRewardCampaignOption {
+  id: string;
+  name: string;
+  tokenSymbol: string;
+  status: string;
+  isEnabled: boolean;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface CommunityVotingOwnerCampaign {
+  id: string;
+  projectId: string;
+  projectName: string;
+  status: CommunityVotingCampaignStatus;
+  /** @nullable */
+  startsAt: string | null;
+  /** @nullable */
+  endsAt: string | null;
+  /** @nullable */
+  rewardCampaignId: string | null;
+  /** @nullable */
+  rewardCampaignName: string | null;
+  /** @nullable */
+  rewardTokenSymbol: string | null;
+  rewardConfigurationRequired: boolean;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  minimumParticipation: number | null;
+  /** @minimum 1 */
+  positiveVoteTarget: number;
+  isEnabled: boolean;
+  isPubliclyVisible: boolean;
+  /** @nullable */
+  reviewReason: string | null;
+  /** @nullable */
+  submittedAt: string | null;
+  /** @nullable */
+  reviewedAt: string | null;
+  updatedAt: string;
+}
+
+export interface CommunityVotingOwnerResponse {
+  campaign: CommunityVotingOwnerCampaign;
+  rewardCampaigns: CommunityVotingRewardCampaignOption[];
+}
+
+export interface CommunityVotingOwnerInput {
+  startsAt: string;
+  endsAt: string;
+  /** @nullable */
+  rewardCampaignId: string | null;
+}
+
+export interface CommunityVotingAdminCampaign {
+  id: string;
+  projectId: string;
+  projectName: string;
+  projectStatus: string;
+  ownerUserId: string;
+  status: CommunityVotingCampaignStatus;
+  /** @nullable */
+  startsAt: string | null;
+  /** @nullable */
+  endsAt: string | null;
+  /** @nullable */
+  rewardCampaignId: string | null;
+  /** @nullable */
+  rewardCampaignName: string | null;
+  /** @nullable */
+  rewardTokenSymbol: string | null;
+  rewardConfigurationRequired: boolean;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  minimumParticipation: number | null;
+  /** @minimum 1 */
+  positiveVoteTarget: number;
+  isEnabled: boolean;
+  isPubliclyVisible: boolean;
+  /** @minimum 0 */
+  displayOrder: number;
+  /** @nullable */
+  reviewReason: string | null;
+  /** @nullable */
+  submittedAt: string | null;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @minimum 0 */
+  yesVotes: number;
+  /** @minimum 0 */
+  noVotes: number;
+  /** @minimum 0 */
+  totalVotes: number;
+  recommendation: CommunityVotingRecommendation;
+  contractCampaignCreated: boolean;
+  updatedAt: string;
+}
+
+export interface CommunityVotingAdminList {
+  items: CommunityVotingAdminCampaign[];
+}
+
+export interface CommunityVotingAdminInput {
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  minimumParticipation?: number | null;
+  /** @minimum 1 */
+  positiveVoteTarget?: number;
+  isEnabled?: boolean;
+  isPubliclyVisible?: boolean;
+  /** @minimum 0 */
+  displayOrder?: number;
+}
+
+export type CommunityVotingReviewInputDecision = typeof CommunityVotingReviewInputDecision[keyof typeof CommunityVotingReviewInputDecision];
+
+
+export const CommunityVotingReviewInputDecision = {
+  approve: 'approve',
+  request_changes: 'request_changes',
+  reject: 'reject',
+} as const;
+
+export interface CommunityVotingReviewInput {
+  decision: CommunityVotingReviewInputDecision;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reason: string | null;
+}
+
+export interface CommunityVotingActivationInput {
+  /** @pattern ^0x[0-9a-fA-F]{64}$ */
+  transactionHash: string;
+}
+
+export interface CommunityVotingSettingsInput {
+  /**
+     * @nullable
+     * @pattern ^0x[0-9a-fA-F]{40}$
+     */
+  contractAddress: string | null;
+  /**
+     * @nullable
+     * @pattern ^0x[0-9a-fA-F]{40}$
+     */
+  authorizerAddress: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  firstBlock: number | null;
+  isEnabled: boolean;
+  requireRewardCampaignForNewListings: boolean;
+}
+
+export interface CommunityVotingSettings {
+  chainId: 97;
+  networkName: string;
+  /** @nullable */
+  contractAddress: string | null;
+  /** @nullable */
+  authorizerAddress: string | null;
+  /** @nullable */
+  firstBlock: number | null;
+  /** @minimum 0 */
+  lastIndexedBlock: number;
+  rpcConfigured: boolean;
+  signerKeyConfigured: boolean;
+  chainVerified: boolean;
+  contractCodeVerified: boolean;
+  signerMatches: boolean;
+  contractPaused: boolean;
+  deploymentBlockVerified: boolean;
+  isEnabled: boolean;
+  requireRewardCampaignForNewListings: boolean;
+  ready: boolean;
+  /** @nullable */
+  blockReason: string | null;
+}
+
+export type CommunityVotingPublicCampaignStatus = typeof CommunityVotingPublicCampaignStatus[keyof typeof CommunityVotingPublicCampaignStatus];
+
+
+export const CommunityVotingPublicCampaignStatus = {
+  upcoming: 'upcoming',
+  running: 'running',
+  closed: 'closed',
+} as const;
+
+export interface CommunityVotingPublicCampaign {
+  id: string;
+  projectId: string;
+  projectName: string;
+  projectDescription: string;
+  /** @nullable */
+  projectCategory: string | null;
+  /** @nullable */
+  projectLogoPath: string | null;
+  projectWebsite: string;
+  projectTokenSymbol: string;
+  status: CommunityVotingPublicCampaignStatus;
+  startsAt: string;
+  endsAt: string;
+  /** @minimum 1 */
+  minimumParticipation: number;
+  /** @minimum 1 */
+  positiveVoteTarget: number;
+  /** @minimum 0 */
+  yesVotes: number;
+  /** @minimum 0 */
+  noVotes: number;
+  /** @minimum 0 */
+  totalVotes: number;
+  recommendation: CommunityVotingRecommendation;
+  isVotingOpen: boolean;
+  /** @nullable */
+  rewardCampaignId: string | null;
+  /** @nullable */
+  rewardCampaignName: string | null;
+  /** @nullable */
+  rewardTokenSymbol: string | null;
+  chainId: 97;
+}
+
+export interface CommunityVotingPublicList {
+  items: CommunityVotingPublicCampaign[];
+}
+
+export interface CommunityVotingWalletChallengeInput {
+  /** @pattern ^0x[0-9a-fA-F]{40}$ */
+  walletAddress: string;
+}
+
+export interface CommunityVotingWalletChallenge {
+  challengeId: string;
+  message: string;
+  expiresAt: string;
+}
+
+export interface CommunityVotingWalletLinkInput {
+  challengeId: string;
+  /** @pattern ^0x[0-9a-fA-F]{130}$ */
+  signature: string;
+}
+
+export interface CommunityVotingWalletLink {
+  /** @pattern ^0x[0-9a-fA-F]{40}$ */
+  walletAddress: string;
+  verifiedAt: string;
+}
+
+export interface CommunityVotingVotePermitInput {
+  choice: CommunityVotingChoice;
+}
+
+export interface CommunityVotingVotePermit {
+  campaignId: string;
+  /** @pattern ^0x[0-9a-fA-F]{64}$ */
+  chainCampaignId: string;
+  chainId: 97;
+  /** @pattern ^0x[0-9a-fA-F]{40}$ */
+  contractAddress: string;
+  /** @pattern ^0x[0-9a-fA-F]{40}$ */
+  authorizerAddress: string;
+  /** @pattern ^0x[0-9a-fA-F]{40}$ */
+  walletAddress: string;
+  choice: CommunityVotingChoice;
+  /** @pattern ^[0-9]+$ */
+  deadline: string;
+  /** @pattern ^0x[0-9a-fA-F]{130}$ */
+  signature: string;
+}
+
+export interface CommunityVotingVoteSubmissionInput {
+  /** @pattern ^0x[0-9a-fA-F]{64}$ */
+  transactionHash: string;
+}
+
+export type CommunityVotingVoteSubmissionStatus = typeof CommunityVotingVoteSubmissionStatus[keyof typeof CommunityVotingVoteSubmissionStatus];
+
+
+export const CommunityVotingVoteSubmissionStatus = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+  failed: 'failed',
+} as const;
+
+export interface CommunityVotingVoteSubmission {
+  id: string;
+  campaignId: string;
+  choice: CommunityVotingChoice;
+  /** @pattern ^0x[0-9a-fA-F]{64}$ */
+  transactionHash: string;
+  status: CommunityVotingVoteSubmissionStatus;
+  /** @nullable */
+  failureReason: string | null;
+  createdAt: string;
+  /** @nullable */
+  confirmedAt: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  blockNumber: number | null;
+}
+
+export type CommunityVotingHistoryItemStatus = typeof CommunityVotingHistoryItemStatus[keyof typeof CommunityVotingHistoryItemStatus];
+
+
+export const CommunityVotingHistoryItemStatus = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+  failed: 'failed',
+} as const;
+
+export interface CommunityVotingHistoryItem {
+  campaignId: string;
+  projectName: string;
+  /** @nullable */
+  rewardCampaignId: string | null;
+  /** @nullable */
+  rewardCampaignName: string | null;
+  /** @nullable */
+  rewardTokenSymbol: string | null;
+  choice: CommunityVotingChoice;
+  /** @pattern ^0x[0-9a-fA-F]{64}$ */
+  transactionHash: string;
+  status: CommunityVotingHistoryItemStatus;
+  createdAt: string;
+  /** @nullable */
+  confirmedAt: string | null;
+}
+
+export interface CommunityVotingHistoryList {
+  items: CommunityVotingHistoryItem[];
+  wallet: CommunityVotingWalletLink | null;
+}
+
+export interface CommunityVotingMyCampaignStatus {
+  campaignId: string;
+  wallet: CommunityVotingWalletLink | null;
+  vote: CommunityVotingVoteSubmission | null;
+}
+
 export type AnalyticsPeriodParameter = typeof AnalyticsPeriodParameter[keyof typeof AnalyticsPeriodParameter];
 
 

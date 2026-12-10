@@ -6,6 +6,7 @@ description: Confirmed Airdrop Launchpad voting, reward, role, and rollout rules
 Confirmed project rules for Community E-Voting:
 
 - Automatically create one linked draft voting campaign from the existing project listing. Do not ask owners to re-enter project information.
+- Project Owners can edit and submit their linked voting-campaign draft for Admin review; Admin retains the final decision.
 - Put E-Voting Reward Configuration first in the existing listing reward section. It is enabled and mandatory by default while global Admin policy requires it; Admin can change the policy for future listings.
 - Admin sets minimum confirmed participation per campaign. Check that minimum before evaluating the 10,000-positive-vote default target; recommend a project for Admin review only when the target is met and positive votes exceed negative votes.
 - Only registered users with verified wallets can participate. Enforce one wallet per user per campaign and prevent duplicate votes through the same wallet or account.
@@ -13,7 +14,8 @@ Confirmed project rules for Community E-Voting:
 - Configure rewards dynamically per task: Admin sets ALC task amounts for the official campaign; Project Owners set token and amount for each project-campaign task, and Admin approves the configuration before publication. Do not hardcode amounts.
 - Show task reward amounts and separate completed-task, eligible-reward, claimed-reward, and pending-reward states. Prevent duplicate task completion and reward distribution.
 - Public voting pages show aggregate totals only, not voter lists or wallet addresses.
-- Staff may view and review campaigns and access authorized reports. Final project decisions, global reward settings, and critical contract/governance settings remain Admin-only.
+- Only Admin and Super Admin may access campaign review and reports; no staff role receives voting access. Final project decisions, global reward settings, and critical contract/governance settings remain Admin-only.
+- Preserve confirmed on-chain votes in aggregate totals after account removal; detach the vote from account history instead of deleting the confirmed record.
 - BNB Smart Chain is the target. Use Testnet before any separately approved Mainnet deployment.
 - Keep voting unavailable until a verified BSC Testnet contract and its configuration exist. App design approval does not authorize contract deployment, mainnet activation, or movement of funds.
 - Keep E-Voting out of the Admin Project Management navigation until its implementation exists; do not show an empty placeholder as working functionality.
@@ -31,6 +33,10 @@ Confirmed project rules for Community E-Voting:
 
 **How to apply:** Initialize the campaign target to 10,000 positive votes while preserving minimum-participation checks and Admin’s final decision.
 
-**Why:** The user confirmed per-campaign minimum participation, the recommendation rule, task-based reward eligibility, dynamic reward configuration, reward-status visibility, and aggregate-only public voting totals.
+**Why:** The user confirmed per-campaign minimum participation, the recommendation rule, Project Owner edit/submission rights, task-based reward eligibility, dynamic reward configuration, reward-status visibility, and aggregate-only public voting totals.
 
-**How to apply:** Apply these rules in E-Voting policy, campaign reward configuration, privacy-safe public results, and verified payout checks. The user has not yet confirmed who may edit and submit linked voting drafts.
+**How to apply:** Apply these rules in E-Voting permissions, campaign reward configuration, privacy-safe public results, and verified payout checks.
+
+**Why:** a confirmed chain event is immutable, so account deletion must not silently change campaign totals.
+
+**How to apply:** Keep the confirmed event and its permit-backed validation record; clear the optional account association when the account is removed.

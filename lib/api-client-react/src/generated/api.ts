@@ -102,6 +102,27 @@ import type {
   CampaignTaskCompletionResponse,
   CampaignTaskProgressResponse,
   CommunityActivityList,
+  CommunityVotingActivationInput,
+  CommunityVotingAdminCampaign,
+  CommunityVotingAdminInput,
+  CommunityVotingAdminList,
+  CommunityVotingHistoryList,
+  CommunityVotingMyCampaignStatus,
+  CommunityVotingOwnerInput,
+  CommunityVotingOwnerResponse,
+  CommunityVotingPublicCampaign,
+  CommunityVotingPublicList,
+  CommunityVotingReviewInput,
+  CommunityVotingSettings,
+  CommunityVotingSettingsInput,
+  CommunityVotingVotePermit,
+  CommunityVotingVotePermitInput,
+  CommunityVotingVoteSubmission,
+  CommunityVotingVoteSubmissionInput,
+  CommunityVotingWalletChallenge,
+  CommunityVotingWalletChallengeInput,
+  CommunityVotingWalletLink,
+  CommunityVotingWalletLinkInput,
   DashboardAnnouncement,
   DashboardAnnouncementInput,
   DashboardAnnouncementList,
@@ -9426,6 +9447,270 @@ export const useCreateProjectCampaign = <TError = ErrorType<ApiError>,
       return useMutation(getCreateProjectCampaignMutationOptions(options), queryClient);
     }
 
+export const getGetMyCommunityVotingCampaignUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/project-desk/projects/${projectId}/community-voting`
+}
+
+/**
+ * @summary Get the linked voting draft and eligible reward campaigns
+ */
+export const getMyCommunityVotingCampaign = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingOwnerResponse> => {
+
+  return customFetch<CommunityVotingOwnerResponse>(getGetMyCommunityVotingCampaignUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyCommunityVotingCampaignQueryKey = (projectId: string,) => {
+    return [
+    `/api/project-desk/projects/${projectId}/community-voting`
+    ] as const;
+    }
+
+
+export const getGetMyCommunityVotingCampaignQueryOptions = <TData = Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError = ErrorType<ApiError>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyCommunityVotingCampaignQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>> = ({ signal }) => getMyCommunityVotingCampaign(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyCommunityVotingCampaignQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>>
+export type GetMyCommunityVotingCampaignQueryError = ErrorType<ApiError>
+
+
+export function useGetMyCommunityVotingCampaign<TData = Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError = ErrorType<ApiError>>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCommunityVotingCampaign<TData = Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCommunityVotingCampaign<TData = Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the linked voting draft and eligible reward campaigns
+ */
+
+export function useGetMyCommunityVotingCampaign<TData = Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyCommunityVotingCampaignQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateMyCommunityVotingCampaignUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/project-desk/projects/${projectId}/community-voting`
+}
+
+/**
+ * @summary Edit the linked voting draft for an owned project
+ */
+export const updateMyCommunityVotingCampaign = async (projectId: string,
+    communityVotingOwnerInput: CommunityVotingOwnerInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingOwnerResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingOwnerResponse>(getUpdateMyCommunityVotingCampaignUrl(projectId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingOwnerInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateMyCommunityVotingCampaignMutationKey = () => ['updateMyCommunityVotingCampaign'] as const;
+
+export const getUpdateMyCommunityVotingCampaignMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyCommunityVotingCampaign>>, TError,UpdateMyCommunityVotingCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyCommunityVotingCampaign>>, TError,UpdateMyCommunityVotingCampaignMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMyCommunityVotingCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyCommunityVotingCampaign>>, UpdateMyCommunityVotingCampaignMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  updateMyCommunityVotingCampaign(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyCommunityVotingCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyCommunityVotingCampaign>>>
+    export type UpdateMyCommunityVotingCampaignMutationBody = BodyType<CommunityVotingOwnerInput>
+    export type UpdateMyCommunityVotingCampaignMutationError = ErrorType<ApiError>
+    export type UpdateMyCommunityVotingCampaignMutationVariables = {projectId: string;data: BodyType<CommunityVotingOwnerInput>}
+
+    /**
+ * @summary Edit the linked voting draft for an owned project
+ */
+export const useUpdateMyCommunityVotingCampaign = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyCommunityVotingCampaign>>, TError,UpdateMyCommunityVotingCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyCommunityVotingCampaign>>,
+        TError,
+        UpdateMyCommunityVotingCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMyCommunityVotingCampaignMutationOptions(options), queryClient);
+    }
+
+export const getSubmitMyCommunityVotingCampaignUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/project-desk/projects/${projectId}/community-voting/submit`
+}
+
+/**
+ * @summary Submit a linked voting draft for Admin review
+ */
+export const submitMyCommunityVotingCampaign = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingOwnerResponse> => {
+
+  return customFetch<CommunityVotingOwnerResponse>(getSubmitMyCommunityVotingCampaignUrl(projectId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSubmitMyCommunityVotingCampaignMutationKey = () => ['submitMyCommunityVotingCampaign'] as const;
+
+export const getSubmitMyCommunityVotingCampaignMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMyCommunityVotingCampaign>>, TError,SubmitMyCommunityVotingCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitMyCommunityVotingCampaign>>, TError,SubmitMyCommunityVotingCampaignMutationVariables, TContext> => {
+
+const mutationKey = getSubmitMyCommunityVotingCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitMyCommunityVotingCampaign>>, SubmitMyCommunityVotingCampaignMutationVariables> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  submitMyCommunityVotingCampaign(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitMyCommunityVotingCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof submitMyCommunityVotingCampaign>>>
+
+    export type SubmitMyCommunityVotingCampaignMutationError = ErrorType<ApiError>
+    export type SubmitMyCommunityVotingCampaignMutationVariables = {projectId: string}
+
+    /**
+ * @summary Submit a linked voting draft for Admin review
+ */
+export const useSubmitMyCommunityVotingCampaign = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMyCommunityVotingCampaign>>, TError,SubmitMyCommunityVotingCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitMyCommunityVotingCampaign>>,
+        TError,
+        SubmitMyCommunityVotingCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitMyCommunityVotingCampaignMutationOptions(options), queryClient);
+    }
+
 export const getGetCampaignFundingUrl = (campaignId: string,) => {
 
 
@@ -10057,6 +10342,563 @@ export const useCompleteCampaignTask = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getCompleteCampaignTaskMutationOptions(options), queryClient);
+    }
+
+export const getListAdminCommunityVotingCampaignsUrl = () => {
+
+
+
+
+  return `/api/admin/community-voting/campaigns`
+}
+
+/**
+ * @summary List voting drafts and confirmed Testnet results for Admin
+ */
+export const listAdminCommunityVotingCampaigns = async ( options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingAdminList> => {
+
+  return customFetch<CommunityVotingAdminList>(getListAdminCommunityVotingCampaignsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminCommunityVotingCampaignsQueryKey = () => {
+    return [
+    `/api/admin/community-voting/campaigns`
+    ] as const;
+    }
+
+
+export const getListAdminCommunityVotingCampaignsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminCommunityVotingCampaignsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>> = ({ signal }) => listAdminCommunityVotingCampaigns({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminCommunityVotingCampaignsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>>
+export type ListAdminCommunityVotingCampaignsQueryError = ErrorType<ApiError>
+
+
+export function useListAdminCommunityVotingCampaigns<TData = Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminCommunityVotingCampaigns<TData = Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminCommunityVotingCampaigns<TData = Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List voting drafts and confirmed Testnet results for Admin
+ */
+
+export function useListAdminCommunityVotingCampaigns<TData = Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminCommunityVotingCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminCommunityVotingCampaignsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminCommunityVotingCampaignUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/admin/community-voting/campaigns/${campaignId}`
+}
+
+/**
+ * @summary Set campaign participation rules and visibility
+ */
+export const updateAdminCommunityVotingCampaign = async (campaignId: string,
+    communityVotingAdminInput: CommunityVotingAdminInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingAdminCampaign> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingAdminCampaign>(getUpdateAdminCommunityVotingCampaignUrl(campaignId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingAdminInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminCommunityVotingCampaignMutationKey = () => ['updateAdminCommunityVotingCampaign'] as const;
+
+export const getUpdateAdminCommunityVotingCampaignMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminCommunityVotingCampaign>>, TError,UpdateAdminCommunityVotingCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminCommunityVotingCampaign>>, TError,UpdateAdminCommunityVotingCampaignMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminCommunityVotingCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminCommunityVotingCampaign>>, UpdateAdminCommunityVotingCampaignMutationVariables> = (props) => {
+          const {campaignId,data} = props ?? {};
+
+          return  updateAdminCommunityVotingCampaign(campaignId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminCommunityVotingCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminCommunityVotingCampaign>>>
+    export type UpdateAdminCommunityVotingCampaignMutationBody = BodyType<CommunityVotingAdminInput>
+    export type UpdateAdminCommunityVotingCampaignMutationError = ErrorType<ApiError>
+    export type UpdateAdminCommunityVotingCampaignMutationVariables = {campaignId: string;data: BodyType<CommunityVotingAdminInput>}
+
+    /**
+ * @summary Set campaign participation rules and visibility
+ */
+export const useUpdateAdminCommunityVotingCampaign = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminCommunityVotingCampaign>>, TError,UpdateAdminCommunityVotingCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminCommunityVotingCampaign>>,
+        TError,
+        UpdateAdminCommunityVotingCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminCommunityVotingCampaignMutationOptions(options), queryClient);
+    }
+
+export const getReviewCommunityVotingCampaignUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/admin/community-voting/campaigns/${campaignId}/review`
+}
+
+/**
+ * @summary Record an Admin decision on a submitted voting draft
+ */
+export const reviewCommunityVotingCampaign = async (campaignId: string,
+    communityVotingReviewInput: CommunityVotingReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingAdminCampaign> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingAdminCampaign>(getReviewCommunityVotingCampaignUrl(campaignId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingReviewInput)
+  }
+);}
+
+
+
+
+
+export const getReviewCommunityVotingCampaignMutationKey = () => ['reviewCommunityVotingCampaign'] as const;
+
+export const getReviewCommunityVotingCampaignMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewCommunityVotingCampaign>>, TError,ReviewCommunityVotingCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewCommunityVotingCampaign>>, TError,ReviewCommunityVotingCampaignMutationVariables, TContext> => {
+
+const mutationKey = getReviewCommunityVotingCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewCommunityVotingCampaign>>, ReviewCommunityVotingCampaignMutationVariables> = (props) => {
+          const {campaignId,data} = props ?? {};
+
+          return  reviewCommunityVotingCampaign(campaignId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewCommunityVotingCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof reviewCommunityVotingCampaign>>>
+    export type ReviewCommunityVotingCampaignMutationBody = BodyType<CommunityVotingReviewInput>
+    export type ReviewCommunityVotingCampaignMutationError = ErrorType<ApiError>
+    export type ReviewCommunityVotingCampaignMutationVariables = {campaignId: string;data: BodyType<CommunityVotingReviewInput>}
+
+    /**
+ * @summary Record an Admin decision on a submitted voting draft
+ */
+export const useReviewCommunityVotingCampaign = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewCommunityVotingCampaign>>, TError,ReviewCommunityVotingCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewCommunityVotingCampaign>>,
+        TError,
+        ReviewCommunityVotingCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewCommunityVotingCampaignMutationOptions(options), queryClient);
+    }
+
+export const getActivateAdminCommunityVotingCampaignUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/admin/community-voting/campaigns/${campaignId}/activate`
+}
+
+/**
+ * @summary Verify the on-chain campaign configuration before publishing
+ */
+export const activateAdminCommunityVotingCampaign = async (campaignId: string,
+    communityVotingActivationInput: CommunityVotingActivationInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingAdminCampaign> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingAdminCampaign>(getActivateAdminCommunityVotingCampaignUrl(campaignId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingActivationInput)
+  }
+);}
+
+
+
+
+
+export const getActivateAdminCommunityVotingCampaignMutationKey = () => ['activateAdminCommunityVotingCampaign'] as const;
+
+export const getActivateAdminCommunityVotingCampaignMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof activateAdminCommunityVotingCampaign>>, TError,ActivateAdminCommunityVotingCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof activateAdminCommunityVotingCampaign>>, TError,ActivateAdminCommunityVotingCampaignMutationVariables, TContext> => {
+
+const mutationKey = getActivateAdminCommunityVotingCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof activateAdminCommunityVotingCampaign>>, ActivateAdminCommunityVotingCampaignMutationVariables> = (props) => {
+          const {campaignId,data} = props ?? {};
+
+          return  activateAdminCommunityVotingCampaign(campaignId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ActivateAdminCommunityVotingCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof activateAdminCommunityVotingCampaign>>>
+    export type ActivateAdminCommunityVotingCampaignMutationBody = BodyType<CommunityVotingActivationInput>
+    export type ActivateAdminCommunityVotingCampaignMutationError = ErrorType<ApiError>
+    export type ActivateAdminCommunityVotingCampaignMutationVariables = {campaignId: string;data: BodyType<CommunityVotingActivationInput>}
+
+    /**
+ * @summary Verify the on-chain campaign configuration before publishing
+ */
+export const useActivateAdminCommunityVotingCampaign = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof activateAdminCommunityVotingCampaign>>, TError,ActivateAdminCommunityVotingCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof activateAdminCommunityVotingCampaign>>,
+        TError,
+        ActivateAdminCommunityVotingCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getActivateAdminCommunityVotingCampaignMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminCommunityVotingSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/community-voting/settings`
+}
+
+/**
+ * @summary Check Testnet voting configuration and readiness
+ */
+export const getAdminCommunityVotingSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingSettings> => {
+
+  return customFetch<CommunityVotingSettings>(getGetAdminCommunityVotingSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminCommunityVotingSettingsQueryKey = () => {
+    return [
+    `/api/admin/community-voting/settings`
+    ] as const;
+    }
+
+
+export const getGetAdminCommunityVotingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminCommunityVotingSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>> = ({ signal }) => getAdminCommunityVotingSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminCommunityVotingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>>
+export type GetAdminCommunityVotingSettingsQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminCommunityVotingSettings<TData = Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminCommunityVotingSettings<TData = Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminCommunityVotingSettings<TData = Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Check Testnet voting configuration and readiness
+ */
+
+export function useGetAdminCommunityVotingSettings<TData = Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCommunityVotingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminCommunityVotingSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminCommunityVotingSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/community-voting/settings`
+}
+
+/**
+ * @summary Configure the BNB Smart Chain Testnet voting contract
+ */
+export const updateAdminCommunityVotingSettings = async (communityVotingSettingsInput: CommunityVotingSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingSettings> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingSettings>(getUpdateAdminCommunityVotingSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingSettingsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminCommunityVotingSettingsMutationKey = () => ['updateAdminCommunityVotingSettings'] as const;
+
+export const getUpdateAdminCommunityVotingSettingsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminCommunityVotingSettings>>, TError,UpdateAdminCommunityVotingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminCommunityVotingSettings>>, TError,UpdateAdminCommunityVotingSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminCommunityVotingSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminCommunityVotingSettings>>, UpdateAdminCommunityVotingSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminCommunityVotingSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminCommunityVotingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminCommunityVotingSettings>>>
+    export type UpdateAdminCommunityVotingSettingsMutationBody = BodyType<CommunityVotingSettingsInput>
+    export type UpdateAdminCommunityVotingSettingsMutationError = ErrorType<ApiError>
+    export type UpdateAdminCommunityVotingSettingsMutationVariables = {data: BodyType<CommunityVotingSettingsInput>}
+
+    /**
+ * @summary Configure the BNB Smart Chain Testnet voting contract
+ */
+export const useUpdateAdminCommunityVotingSettings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminCommunityVotingSettings>>, TError,UpdateAdminCommunityVotingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminCommunityVotingSettings>>,
+        TError,
+        UpdateAdminCommunityVotingSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminCommunityVotingSettingsMutationOptions(options), queryClient);
     }
 
 export const getListAdminProjectsUrl = () => {
@@ -12783,6 +13625,764 @@ export const useRemoveAdminCalendarCampaign = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getRemoveAdminCalendarCampaignMutationOptions(options), queryClient);
     }
+
+export const getListPublicCommunityVotingCampaignsUrl = () => {
+
+
+
+
+  return `/api/community-voting/campaigns`
+}
+
+/**
+ * @summary List publicly visible approved Testnet voting campaigns
+ */
+export const listPublicCommunityVotingCampaigns = async ( options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingPublicList> => {
+
+  return customFetch<CommunityVotingPublicList>(getListPublicCommunityVotingCampaignsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPublicCommunityVotingCampaignsQueryKey = () => {
+    return [
+    `/api/community-voting/campaigns`
+    ] as const;
+    }
+
+
+export const getListPublicCommunityVotingCampaignsQueryOptions = <TData = Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublicCommunityVotingCampaignsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>> = ({ signal }) => listPublicCommunityVotingCampaigns({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPublicCommunityVotingCampaignsQueryResult = NonNullable<Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>>
+export type ListPublicCommunityVotingCampaignsQueryError = ErrorType<ApiError>
+
+
+export function useListPublicCommunityVotingCampaigns<TData = Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicCommunityVotingCampaigns<TData = Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicCommunityVotingCampaigns<TData = Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List publicly visible approved Testnet voting campaigns
+ */
+
+export function useListPublicCommunityVotingCampaigns<TData = Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicCommunityVotingCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPublicCommunityVotingCampaignsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPublicCommunityVotingCampaignUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/community-voting/campaigns/${campaignId}`
+}
+
+/**
+ * @summary Get a public voting campaign and confirmed aggregate totals
+ */
+export const getPublicCommunityVotingCampaign = async (campaignId: string, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingPublicCampaign> => {
+
+  return customFetch<CommunityVotingPublicCampaign>(getGetPublicCommunityVotingCampaignUrl(campaignId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicCommunityVotingCampaignQueryKey = (campaignId: string,) => {
+    return [
+    `/api/community-voting/campaigns/${campaignId}`
+    ] as const;
+    }
+
+
+export const getGetPublicCommunityVotingCampaignQueryOptions = <TData = Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError = ErrorType<ApiError>>(campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicCommunityVotingCampaignQueryKey(campaignId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>> = ({ signal }) => getPublicCommunityVotingCampaign(campaignId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: campaignId !== null && campaignId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicCommunityVotingCampaignQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>>
+export type GetPublicCommunityVotingCampaignQueryError = ErrorType<ApiError>
+
+
+export function useGetPublicCommunityVotingCampaign<TData = Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicCommunityVotingCampaign<TData = Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicCommunityVotingCampaign<TData = Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a public voting campaign and confirmed aggregate totals
+ */
+
+export function useGetPublicCommunityVotingCampaign<TData = Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCommunityVotingCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicCommunityVotingCampaignQueryOptions(campaignId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateCommunityVotingWalletChallengeUrl = () => {
+
+
+
+
+  return `/api/community-voting/wallet-challenges`
+}
+
+/**
+ * @summary Create a one-time wallet ownership challenge
+ */
+export const createCommunityVotingWalletChallenge = async (communityVotingWalletChallengeInput: CommunityVotingWalletChallengeInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingWalletChallenge> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingWalletChallenge>(getCreateCommunityVotingWalletChallengeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingWalletChallengeInput)
+  }
+);}
+
+
+
+
+
+export const getCreateCommunityVotingWalletChallengeMutationKey = () => ['createCommunityVotingWalletChallenge'] as const;
+
+export const getCreateCommunityVotingWalletChallengeMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCommunityVotingWalletChallenge>>, TError,CreateCommunityVotingWalletChallengeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCommunityVotingWalletChallenge>>, TError,CreateCommunityVotingWalletChallengeMutationVariables, TContext> => {
+
+const mutationKey = getCreateCommunityVotingWalletChallengeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCommunityVotingWalletChallenge>>, CreateCommunityVotingWalletChallengeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCommunityVotingWalletChallenge(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCommunityVotingWalletChallengeMutationResult = NonNullable<Awaited<ReturnType<typeof createCommunityVotingWalletChallenge>>>
+    export type CreateCommunityVotingWalletChallengeMutationBody = BodyType<CommunityVotingWalletChallengeInput>
+    export type CreateCommunityVotingWalletChallengeMutationError = ErrorType<ApiError>
+    export type CreateCommunityVotingWalletChallengeMutationVariables = {data: BodyType<CommunityVotingWalletChallengeInput>}
+
+    /**
+ * @summary Create a one-time wallet ownership challenge
+ */
+export const useCreateCommunityVotingWalletChallenge = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCommunityVotingWalletChallenge>>, TError,CreateCommunityVotingWalletChallengeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCommunityVotingWalletChallenge>>,
+        TError,
+        CreateCommunityVotingWalletChallengeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateCommunityVotingWalletChallengeMutationOptions(options), queryClient);
+    }
+
+export const getVerifyCommunityVotingWalletUrl = () => {
+
+
+
+
+  return `/api/community-voting/wallet-links`
+}
+
+/**
+ * @summary Verify and link a wallet to the signed-in account
+ */
+export const verifyCommunityVotingWallet = async (communityVotingWalletLinkInput: CommunityVotingWalletLinkInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingWalletLink> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingWalletLink>(getVerifyCommunityVotingWalletUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingWalletLinkInput)
+  }
+);}
+
+
+
+
+
+export const getVerifyCommunityVotingWalletMutationKey = () => ['verifyCommunityVotingWallet'] as const;
+
+export const getVerifyCommunityVotingWalletMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyCommunityVotingWallet>>, TError,VerifyCommunityVotingWalletMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyCommunityVotingWallet>>, TError,VerifyCommunityVotingWalletMutationVariables, TContext> => {
+
+const mutationKey = getVerifyCommunityVotingWalletMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyCommunityVotingWallet>>, VerifyCommunityVotingWalletMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyCommunityVotingWallet(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyCommunityVotingWalletMutationResult = NonNullable<Awaited<ReturnType<typeof verifyCommunityVotingWallet>>>
+    export type VerifyCommunityVotingWalletMutationBody = BodyType<CommunityVotingWalletLinkInput>
+    export type VerifyCommunityVotingWalletMutationError = ErrorType<ApiError>
+    export type VerifyCommunityVotingWalletMutationVariables = {data: BodyType<CommunityVotingWalletLinkInput>}
+
+    /**
+ * @summary Verify and link a wallet to the signed-in account
+ */
+export const useVerifyCommunityVotingWallet = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyCommunityVotingWallet>>, TError,VerifyCommunityVotingWalletMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyCommunityVotingWallet>>,
+        TError,
+        VerifyCommunityVotingWalletMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyCommunityVotingWalletMutationOptions(options), queryClient);
+    }
+
+export const getCreateCommunityVotingVotePermitUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/community-voting/campaigns/${campaignId}/vote-permits`
+}
+
+/**
+ * @summary Authorize one vote from the verified wallet
+ */
+export const createCommunityVotingVotePermit = async (campaignId: string,
+    communityVotingVotePermitInput: CommunityVotingVotePermitInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingVotePermit> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingVotePermit>(getCreateCommunityVotingVotePermitUrl(campaignId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingVotePermitInput)
+  }
+);}
+
+
+
+
+
+export const getCreateCommunityVotingVotePermitMutationKey = () => ['createCommunityVotingVotePermit'] as const;
+
+export const getCreateCommunityVotingVotePermitMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCommunityVotingVotePermit>>, TError,CreateCommunityVotingVotePermitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCommunityVotingVotePermit>>, TError,CreateCommunityVotingVotePermitMutationVariables, TContext> => {
+
+const mutationKey = getCreateCommunityVotingVotePermitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCommunityVotingVotePermit>>, CreateCommunityVotingVotePermitMutationVariables> = (props) => {
+          const {campaignId,data} = props ?? {};
+
+          return  createCommunityVotingVotePermit(campaignId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCommunityVotingVotePermitMutationResult = NonNullable<Awaited<ReturnType<typeof createCommunityVotingVotePermit>>>
+    export type CreateCommunityVotingVotePermitMutationBody = BodyType<CommunityVotingVotePermitInput>
+    export type CreateCommunityVotingVotePermitMutationError = ErrorType<ApiError>
+    export type CreateCommunityVotingVotePermitMutationVariables = {campaignId: string;data: BodyType<CommunityVotingVotePermitInput>}
+
+    /**
+ * @summary Authorize one vote from the verified wallet
+ */
+export const useCreateCommunityVotingVotePermit = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCommunityVotingVotePermit>>, TError,CreateCommunityVotingVotePermitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCommunityVotingVotePermit>>,
+        TError,
+        CreateCommunityVotingVotePermitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateCommunityVotingVotePermitMutationOptions(options), queryClient);
+    }
+
+export const getSubmitCommunityVotingVoteUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/community-voting/campaigns/${campaignId}/votes`
+}
+
+/**
+ * @summary Submit a vote transaction for independent chain verification
+ */
+export const submitCommunityVotingVote = async (campaignId: string,
+    communityVotingVoteSubmissionInput: CommunityVotingVoteSubmissionInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingVoteSubmission> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingVoteSubmission>(getSubmitCommunityVotingVoteUrl(campaignId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingVoteSubmissionInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitCommunityVotingVoteMutationKey = () => ['submitCommunityVotingVote'] as const;
+
+export const getSubmitCommunityVotingVoteMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitCommunityVotingVote>>, TError,SubmitCommunityVotingVoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitCommunityVotingVote>>, TError,SubmitCommunityVotingVoteMutationVariables, TContext> => {
+
+const mutationKey = getSubmitCommunityVotingVoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitCommunityVotingVote>>, SubmitCommunityVotingVoteMutationVariables> = (props) => {
+          const {campaignId,data} = props ?? {};
+
+          return  submitCommunityVotingVote(campaignId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitCommunityVotingVoteMutationResult = NonNullable<Awaited<ReturnType<typeof submitCommunityVotingVote>>>
+    export type SubmitCommunityVotingVoteMutationBody = BodyType<CommunityVotingVoteSubmissionInput>
+    export type SubmitCommunityVotingVoteMutationError = ErrorType<ApiError>
+    export type SubmitCommunityVotingVoteMutationVariables = {campaignId: string;data: BodyType<CommunityVotingVoteSubmissionInput>}
+
+    /**
+ * @summary Submit a vote transaction for independent chain verification
+ */
+export const useSubmitCommunityVotingVote = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitCommunityVotingVote>>, TError,SubmitCommunityVotingVoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitCommunityVotingVote>>,
+        TError,
+        SubmitCommunityVotingVoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitCommunityVotingVoteMutationOptions(options), queryClient);
+    }
+
+export const getGetCommunityVotingVoteHistoryUrl = () => {
+
+
+
+
+  return `/api/community-voting/me/history`
+}
+
+/**
+ * @summary Get the signed-in user's vote and reward campaign history
+ */
+export const getCommunityVotingVoteHistory = async ( options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingHistoryList> => {
+
+  return customFetch<CommunityVotingHistoryList>(getGetCommunityVotingVoteHistoryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCommunityVotingVoteHistoryQueryKey = () => {
+    return [
+    `/api/community-voting/me/history`
+    ] as const;
+    }
+
+
+export const getGetCommunityVotingVoteHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCommunityVotingVoteHistoryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>> = ({ signal }) => getCommunityVotingVoteHistory({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCommunityVotingVoteHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>>
+export type GetCommunityVotingVoteHistoryQueryError = ErrorType<ApiError>
+
+
+export function useGetCommunityVotingVoteHistory<TData = Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCommunityVotingVoteHistory<TData = Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCommunityVotingVoteHistory<TData = Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the signed-in user's vote and reward campaign history
+ */
+
+export function useGetCommunityVotingVoteHistory<TData = Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCommunityVotingVoteHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCommunityVotingVoteHistoryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMyCommunityVotingCampaignStatusUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/community-voting/me/campaigns/${campaignId}`
+}
+
+/**
+ * @summary Get the signed-in user's wallet and vote status
+ */
+export const getMyCommunityVotingCampaignStatus = async (campaignId: string, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingMyCampaignStatus> => {
+
+  return customFetch<CommunityVotingMyCampaignStatus>(getGetMyCommunityVotingCampaignStatusUrl(campaignId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyCommunityVotingCampaignStatusQueryKey = (campaignId: string,) => {
+    return [
+    `/api/community-voting/me/campaigns/${campaignId}`
+    ] as const;
+    }
+
+
+export const getGetMyCommunityVotingCampaignStatusQueryOptions = <TData = Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError = ErrorType<ApiError>>(campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyCommunityVotingCampaignStatusQueryKey(campaignId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>> = ({ signal }) => getMyCommunityVotingCampaignStatus(campaignId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: campaignId !== null && campaignId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyCommunityVotingCampaignStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>>
+export type GetMyCommunityVotingCampaignStatusQueryError = ErrorType<ApiError>
+
+
+export function useGetMyCommunityVotingCampaignStatus<TData = Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCommunityVotingCampaignStatus<TData = Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCommunityVotingCampaignStatus<TData = Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the signed-in user's wallet and vote status
+ */
+
+export function useGetMyCommunityVotingCampaignStatus<TData = Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError = ErrorType<ApiError>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommunityVotingCampaignStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyCommunityVotingCampaignStatusQueryOptions(campaignId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListPublicProjectsUrl = () => {
 

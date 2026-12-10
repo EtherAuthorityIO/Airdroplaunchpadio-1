@@ -16,6 +16,7 @@
     "@clerk/shared": "^4.50.0",
     "@replit/connectors-sdk": "^0.7.0",
     "@workspace/api-zod": "workspace:*",
+    "@workspace/community-voting-contract": "workspace:*",
     "@workspace/db": "workspace:*",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -28,6 +29,7 @@
     "pino-http": "^10.5.0",
     "sanitize-html": "^2.18.2",
     "sharp": "^0.35.6",
+    "viem": "^2.58.10",
     "web-push": "^4.0.0",
     "yaml": "^2.9.1",
     "zod": "catalog:"
@@ -44,6 +46,7 @@
     "esbuild": "0.28.2",
     "esbuild-plugin-pino": "^2.3.3",
     "pino-pretty": "^13.2.0",
+    "solc": "^0.8.39",
     "supertest": "^7.3.2",
     "thread-stream": "3.1.0",
     "tsx": "catalog:"

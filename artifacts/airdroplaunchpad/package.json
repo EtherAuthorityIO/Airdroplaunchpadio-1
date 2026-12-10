@@ -96,7 +96,9 @@
     "@near-wallet-selector/modal-ui": "^10.1.4",
     "@near-wallet-selector/my-near-wallet": "^10.1.4",
     "@stellar/freighter-api": "^6.0.1",
+    "@workspace/community-voting-contract": "workspace:*",
     "near-api-js": "^6.5.1",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "viem": "^2.58.10"
   }
 }

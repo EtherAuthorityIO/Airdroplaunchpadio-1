@@ -20,6 +20,7 @@ const NAV = [
   { href: '/calendar', label: 'Calendar', id: 'calendar' },
   { href: '/#official-campaign-home', label: 'Official Campaign', id: 'official-campaign' },
   { href: '/community', label: 'Community', id: 'community' },
+  { href: '/community-voting', label: 'Community Voting', id: 'community-voting' },
   { href: '/official-info', label: 'Official Info', id: 'official-info' },
   { href: '/about', label: 'About', id: 'about' },
   { href: '/stay-safe', label: 'Stay Safe', id: 'stay-safe' },

@@ -40,6 +40,8 @@ import {
   campaignClaimTaskItems,
   campaignReferralRewards,
   campaignTaskCompletions,
+  communityVotingCampaigns,
+  communityVotingSettings,
   projectCampaigns,
   projectOwnerRequests,
   projects,
@@ -237,10 +239,23 @@ router.post("/project-desk/projects", async (req, res): Promise<void> => {
   if ((parsed.data.projectDocuments ?? []).length) {
     throw new HttpError(400, "INVALID_PROJECT_ASSET", "Save the project draft before attaching private PDF documents.");
   }
-  const [project] = await db.insert(projects).values({
-    ...await projectValues(parsed.data),
-    ownerUserId: account.clerkUserId,
-  }).returning();
+  const project = await db.transaction(async (tx) => {
+    const [created] = await tx.insert(projects).values({
+      ...await projectValues(parsed.data),
+      ownerUserId: account.clerkUserId,
+    }).returning();
+    const [votingSettings] = await tx.select({
+      requireRewardCampaignForNewListings: communityVotingSettings.requireRewardCampaignForNewListings,
+    }).from(communityVotingSettings)
+      .where(eq(communityVotingSettings.id, "primary"))
+      .limit(1);
+    await tx.insert(communityVotingCampaigns).values({
+      projectId: created.id,
+      ownerUserId: account.clerkUserId,
+      rewardConfigurationRequired: votingSettings?.requireRewardCampaignForNewListings ?? true,
+    });
+    return created;
+  });
   res.status(201).json(CreateProjectResponse.parse(projectRecord(project)));
 });
 

@@ -1,0 +1,2 @@
+ALTER TABLE "community_voting_campaigns" ADD COLUMN "reward_configuration_required" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "community_voting_settings" ADD COLUMN "require_reward_campaign_for_new_listings" boolean DEFAULT true NOT NULL;

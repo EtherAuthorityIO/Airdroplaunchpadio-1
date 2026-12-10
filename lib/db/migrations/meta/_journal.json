@@ -295,6 +295,41 @@
       "when": 1796796262843,
       "tag": "0041_cheerful_lake",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796872740159,
+      "tag": "0042_serious_ben_urich",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796873121966,
+      "tag": "0043_dusty_hammerhead",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796873252525,
+      "tag": "0044_military_red_hulk",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796875384517,
+      "tag": "0045_flowery_dragon_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796876152791,
+      "tag": "0046_flimsy_yellowjacket",
+      "breakpoints": true
     }
   ]
 }

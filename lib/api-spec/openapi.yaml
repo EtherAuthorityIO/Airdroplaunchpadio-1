@@ -22,6 +22,8 @@ tags:
     description: Project-owner applications, listings, campaign drafts and Admin review
   - name: blockchain
     description: Supported blockchain network catalog and integration readiness
+  - name: communityVoting
+    description: Project-linked community voting campaigns and confirmed BNB Smart Chain Testnet votes
 paths:
   /browser-push/config:
     get:
@@ -2564,6 +2566,114 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /project-desk/projects/{projectId}/community-voting:
+    get:
+      operationId: getMyCommunityVotingCampaign
+      tags: [communityVoting]
+      summary: Get the linked voting draft and eligible reward campaigns
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Owner-managed voting draft and reward campaign choices
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingOwnerResponse" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Project Desk access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    patch:
+      operationId: updateMyCommunityVotingCampaign
+      tags: [communityVoting]
+      summary: Edit the linked voting draft for an owned project
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingOwnerInput" }
+      responses:
+        "200":
+          description: Updated voting draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingOwnerResponse" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Project Desk access required or the draft is not editable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Project or voting draft not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /project-desk/projects/{projectId}/community-voting/submit:
+    post:
+      operationId: submitMyCommunityVotingCampaign
+      tags: [communityVoting]
+      summary: Submit a linked voting draft for Admin review
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Voting campaign submitted for Admin review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingOwnerResponse" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Project Desk access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Project or voting draft not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Project, dates, or reward campaign do not meet submission requirements
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /project-desk/campaigns/{campaignId}/funding:
     get:
       operationId: getCampaignFunding
@@ -2844,6 +2954,223 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /admin/community-voting/campaigns:
+    get:
+      operationId: listAdminCommunityVotingCampaigns
+      tags: [communityVoting]
+      summary: List voting drafts and confirmed Testnet results for Admin
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Voting campaigns with aggregate results
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingAdminList" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/community-voting/campaigns/{campaignId}:
+    patch:
+      operationId: updateAdminCommunityVotingCampaign
+      tags: [communityVoting]
+      summary: Set campaign participation rules and visibility
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingAdminInput" }
+      responses:
+        "200":
+          description: Updated voting campaign
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingAdminCampaign" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Voting campaign not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: The campaign is not editable in its current state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/community-voting/campaigns/{campaignId}/review:
+    post:
+      operationId: reviewCommunityVotingCampaign
+      tags: [communityVoting]
+      summary: Record an Admin decision on a submitted voting draft
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingReviewInput" }
+      responses:
+        "200":
+          description: Admin review decision recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingAdminCampaign" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Voting campaign not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Campaign rules or linked rewards are incomplete
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/community-voting/campaigns/{campaignId}/activate:
+    post:
+      operationId: activateAdminCommunityVotingCampaign
+      tags: [communityVoting]
+      summary: Verify the on-chain campaign configuration before publishing
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingActivationInput" }
+      responses:
+        "200":
+          description: Confirmed Testnet campaign configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingAdminCampaign" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Voting campaign not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: The transaction does not confirm the approved campaign configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "503":
+          description: Testnet integration is not configured
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/community-voting/settings:
+    get:
+      operationId: getAdminCommunityVotingSettings
+      tags: [communityVoting]
+      summary: Check Testnet voting configuration and readiness
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Admin-only Testnet configuration and readiness
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingSettings" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    put:
+      operationId: updateAdminCommunityVotingSettings
+      tags: [communityVoting]
+      summary: Configure the BNB Smart Chain Testnet voting contract
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingSettingsInput" }
+      responses:
+        "200":
+          description: Saved Testnet configuration and readiness
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingSettings" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "400":
+          description: Contract address or start block is invalid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: The contract or signer does not match the verified Testnet configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /admin/project-desk/projects:
     get:
       operationId: listAdminProjects
@@ -3814,6 +4141,256 @@ paths:
       responses:
         "204":
           description: Removed from calendar
+  /community-voting/campaigns:
+    get:
+      operationId: listPublicCommunityVotingCampaigns
+      tags: [communityVoting]
+      summary: List publicly visible approved Testnet voting campaigns
+      responses:
+        "200":
+          description: Public voting campaigns with confirmed aggregate totals only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingPublicList" }
+        "503":
+          description: Testnet voting results are not currently available
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /community-voting/campaigns/{campaignId}:
+    get:
+      operationId: getPublicCommunityVotingCampaign
+      tags: [communityVoting]
+      summary: Get a public voting campaign and confirmed aggregate totals
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Public campaign details without voter identities
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingPublicCampaign" }
+        "404":
+          description: Voting campaign not found or not public
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "503":
+          description: Testnet voting results are not currently available
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /community-voting/wallet-challenges:
+    post:
+      operationId: createCommunityVotingWalletChallenge
+      tags: [communityVoting]
+      summary: Create a one-time wallet ownership challenge
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingWalletChallengeInput" }
+      responses:
+        "201":
+          description: Short-lived message to sign in the connected wallet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingWalletChallenge" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "400":
+          description: Invalid wallet address
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /community-voting/wallet-links:
+    post:
+      operationId: verifyCommunityVotingWallet
+      tags: [communityVoting]
+      summary: Verify and link a wallet to the signed-in account
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingWalletLinkInput" }
+      responses:
+        "200":
+          description: Cryptographically verified wallet link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingWalletLink" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Wallet challenge not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Challenge expired, reused, or wallet is linked to another account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /community-voting/campaigns/{campaignId}/vote-permits:
+    post:
+      operationId: createCommunityVotingVotePermit
+      tags: [communityVoting]
+      summary: Authorize one vote from the verified wallet
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingVotePermitInput" }
+      responses:
+        "200":
+          description: Short-lived, campaign-bound signature for the Testnet contract
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingVotePermit" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: A cryptographically verified BNB Smart Chain Testnet wallet is required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Voting campaign not found or not public
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Voting is closed, unavailable, or already recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "503":
+          description: Testnet signer or contract is not configured
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /community-voting/campaigns/{campaignId}/votes:
+    post:
+      operationId: submitCommunityVotingVote
+      tags: [communityVoting]
+      summary: Submit a vote transaction for independent chain verification
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingVoteSubmissionInput" }
+      responses:
+        "202":
+          description: Transaction is pending and is not included in public totals
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingVoteSubmission" }
+        "200":
+          description: Confirmed vote event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingVoteSubmission" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Verified wallet does not match the transaction sender
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Voting campaign not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: The transaction failed, is invalid, or duplicates a vote
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "503":
+          description: Testnet RPC is unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /community-voting/me/history:
+    get:
+      operationId: getCommunityVotingVoteHistory
+      tags: [communityVoting]
+      summary: Get the signed-in user's vote and reward campaign history
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Private voting history for the authenticated account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingHistoryList" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /community-voting/me/campaigns/{campaignId}:
+    get:
+      operationId: getMyCommunityVotingCampaignStatus
+      tags: [communityVoting]
+      summary: Get the signed-in user's wallet and vote status
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Private wallet, pending vote, and confirmed vote status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingMyCampaignStatus" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Voting campaign not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /projects:
     get:
       operationId: listPublicProjects
@@ -9239,4 +9816,298 @@ components:
           type: string
           enum: [reset_onboarding, unlink_telegram, grant_grandfather]
         reason: { type: string, minLength: 5, maxLength: 500 }
+    CommunityVotingChoice:
+      type: string
+      enum: [yes, no]
+    CommunityVotingCampaignStatus:
+      type: string
+      enum: [draft, review_pending, changes_requested, approved, rejected]
+    CommunityVotingRecommendation:
+      type: string
+      enum: [not_ready, minimum_not_met, target_not_met, negative_majority, admin_review_recommended]
+    CommunityVotingRewardCampaignOption:
+      type: object
+      additionalProperties: false
+      required: [id, name, tokenSymbol, status, isEnabled, startsAt, endsAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        tokenSymbol: { type: string }
+        status: { type: string }
+        isEnabled: { type: boolean }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    CommunityVotingOwnerCampaign:
+      type: object
+      additionalProperties: false
+      required: [id, projectId, projectName, status, startsAt, endsAt, rewardCampaignId, rewardCampaignName, rewardTokenSymbol, rewardConfigurationRequired, minimumParticipation, positiveVoteTarget, isEnabled, isPubliclyVisible, reviewReason, submittedAt, reviewedAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        projectName: { type: string }
+        status: { $ref: "#/components/schemas/CommunityVotingCampaignStatus" }
+        startsAt: { type: ["string", "null"], format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+        rewardCampaignId: { type: ["string", "null"], format: uuid }
+        rewardCampaignName: { type: ["string", "null"] }
+        rewardTokenSymbol: { type: ["string", "null"] }
+        rewardConfigurationRequired: { type: boolean }
+        minimumParticipation: { type: ["integer", "null"], minimum: 1 }
+        positiveVoteTarget: { type: integer, minimum: 1 }
+        isEnabled: { type: boolean }
+        isPubliclyVisible: { type: boolean }
+        reviewReason: { type: ["string", "null"] }
+        submittedAt: { type: ["string", "null"], format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CommunityVotingOwnerResponse:
+      type: object
+      additionalProperties: false
+      required: [campaign, rewardCampaigns]
+      properties:
+        campaign: { $ref: "#/components/schemas/CommunityVotingOwnerCampaign" }
+        rewardCampaigns:
+          type: array
+          items: { $ref: "#/components/schemas/CommunityVotingRewardCampaignOption" }
+    CommunityVotingOwnerInput:
+      type: object
+      additionalProperties: false
+      required: [startsAt, endsAt, rewardCampaignId]
+      properties:
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        rewardCampaignId: { type: ["string", "null"], format: uuid }
+    CommunityVotingAdminCampaign:
+      type: object
+      additionalProperties: false
+      required: [id, projectId, projectName, projectStatus, ownerUserId, status, startsAt, endsAt, rewardCampaignId, rewardCampaignName, rewardTokenSymbol, rewardConfigurationRequired, minimumParticipation, positiveVoteTarget, isEnabled, isPubliclyVisible, displayOrder, reviewReason, submittedAt, reviewedAt, yesVotes, noVotes, totalVotes, recommendation, contractCampaignCreated, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        projectName: { type: string }
+        projectStatus: { type: string }
+        ownerUserId: { type: string }
+        status: { $ref: "#/components/schemas/CommunityVotingCampaignStatus" }
+        startsAt: { type: ["string", "null"], format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+        rewardCampaignId: { type: ["string", "null"], format: uuid }
+        rewardCampaignName: { type: ["string", "null"] }
+        rewardTokenSymbol: { type: ["string", "null"] }
+        rewardConfigurationRequired: { type: boolean }
+        minimumParticipation: { type: ["integer", "null"], minimum: 1 }
+        positiveVoteTarget: { type: integer, minimum: 1 }
+        isEnabled: { type: boolean }
+        isPubliclyVisible: { type: boolean }
+        displayOrder: { type: integer, minimum: 0 }
+        reviewReason: { type: ["string", "null"] }
+        submittedAt: { type: ["string", "null"], format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+        yesVotes: { type: integer, minimum: 0 }
+        noVotes: { type: integer, minimum: 0 }
+        totalVotes: { type: integer, minimum: 0 }
+        recommendation: { $ref: "#/components/schemas/CommunityVotingRecommendation" }
+        contractCampaignCreated: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+    CommunityVotingAdminList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CommunityVotingAdminCampaign" }
+    CommunityVotingAdminInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        startsAt: { type: ["string", "null"], format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+        minimumParticipation: { type: ["integer", "null"], minimum: 1 }
+        positiveVoteTarget: { type: integer, minimum: 1 }
+        isEnabled: { type: boolean }
+        isPubliclyVisible: { type: boolean }
+        displayOrder: { type: integer, minimum: 0 }
+    CommunityVotingReviewInput:
+      type: object
+      additionalProperties: false
+      required: [decision, reason]
+      properties:
+        decision:
+          type: string
+          enum: [approve, request_changes, reject]
+        reason: { type: ["string", "null"], maxLength: 500 }
+    CommunityVotingActivationInput:
+      type: object
+      additionalProperties: false
+      required: [transactionHash]
+      properties:
+        transactionHash: { type: string, pattern: "^0x[0-9a-fA-F]{64}$" }
+    CommunityVotingSettingsInput:
+      type: object
+      additionalProperties: false
+      required: [contractAddress, authorizerAddress, firstBlock, isEnabled, requireRewardCampaignForNewListings]
+      properties:
+        contractAddress: { type: ["string", "null"], pattern: "^0x[0-9a-fA-F]{40}$" }
+        authorizerAddress: { type: ["string", "null"], pattern: "^0x[0-9a-fA-F]{40}$" }
+        firstBlock: { type: ["integer", "null"], minimum: 0 }
+        isEnabled: { type: boolean }
+        requireRewardCampaignForNewListings: { type: boolean }
+    CommunityVotingSettings:
+      type: object
+      additionalProperties: false
+      required: [chainId, networkName, contractAddress, authorizerAddress, firstBlock, lastIndexedBlock, rpcConfigured, signerKeyConfigured, chainVerified, contractCodeVerified, signerMatches, contractPaused, deploymentBlockVerified, isEnabled, requireRewardCampaignForNewListings, ready, blockReason]
+      properties:
+        chainId: { type: integer, const: 97 }
+        networkName: { type: string }
+        contractAddress: { type: ["string", "null"] }
+        authorizerAddress: { type: ["string", "null"] }
+        firstBlock: { type: ["integer", "null"] }
+        lastIndexedBlock: { type: integer, minimum: 0 }
+        rpcConfigured: { type: boolean }
+        signerKeyConfigured: { type: boolean }
+        chainVerified: { type: boolean }
+        contractCodeVerified: { type: boolean }
+        signerMatches: { type: boolean }
+        contractPaused: { type: boolean }
+        deploymentBlockVerified: { type: boolean }
+        isEnabled: { type: boolean }
+        requireRewardCampaignForNewListings: { type: boolean }
+        ready: { type: boolean }
+        blockReason: { type: ["string", "null"] }
+    CommunityVotingPublicCampaign:
+      type: object
+      additionalProperties: false
+      required: [id, projectId, projectName, projectDescription, projectCategory, projectLogoPath, projectWebsite, projectTokenSymbol, status, startsAt, endsAt, minimumParticipation, positiveVoteTarget, yesVotes, noVotes, totalVotes, recommendation, isVotingOpen, rewardCampaignId, rewardCampaignName, rewardTokenSymbol, chainId]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        projectName: { type: string }
+        projectDescription: { type: string }
+        projectCategory: { type: ["string", "null"] }
+        projectLogoPath: { type: ["string", "null"] }
+        projectWebsite: { type: string, format: uri }
+        projectTokenSymbol: { type: string }
+        status: { type: string, enum: [upcoming, running, closed] }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        minimumParticipation: { type: integer, minimum: 1 }
+        positiveVoteTarget: { type: integer, minimum: 1 }
+        yesVotes: { type: integer, minimum: 0 }
+        noVotes: { type: integer, minimum: 0 }
+        totalVotes: { type: integer, minimum: 0 }
+        recommendation: { $ref: "#/components/schemas/CommunityVotingRecommendation" }
+        isVotingOpen: { type: boolean }
+        rewardCampaignId: { type: ["string", "null"], format: uuid }
+        rewardCampaignName: { type: ["string", "null"] }
+        rewardTokenSymbol: { type: ["string", "null"] }
+        chainId: { type: integer, const: 97 }
+    CommunityVotingPublicList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CommunityVotingPublicCampaign" }
+    CommunityVotingWalletChallengeInput:
+      type: object
+      additionalProperties: false
+      required: [walletAddress]
+      properties:
+        walletAddress: { type: string, pattern: "^0x[0-9a-fA-F]{40}$" }
+    CommunityVotingWalletChallenge:
+      type: object
+      additionalProperties: false
+      required: [challengeId, message, expiresAt]
+      properties:
+        challengeId: { type: string, format: uuid }
+        message: { type: string }
+        expiresAt: { type: string, format: date-time }
+    CommunityVotingWalletLinkInput:
+      type: object
+      additionalProperties: false
+      required: [challengeId, signature]
+      properties:
+        challengeId: { type: string, format: uuid }
+        signature: { type: string, pattern: "^0x[0-9a-fA-F]{130}$" }
+    CommunityVotingWalletLink:
+      type: object
+      additionalProperties: false
+      required: [walletAddress, verifiedAt]
+      properties:
+        walletAddress: { type: string, pattern: "^0x[0-9a-fA-F]{40}$" }
+        verifiedAt: { type: string, format: date-time }
+    CommunityVotingVotePermitInput:
+      type: object
+      additionalProperties: false
+      required: [choice]
+      properties:
+        choice: { $ref: "#/components/schemas/CommunityVotingChoice" }
+    CommunityVotingVotePermit:
+      type: object
+      additionalProperties: false
+      required: [campaignId, chainCampaignId, chainId, contractAddress, authorizerAddress, walletAddress, choice, deadline, signature]
+      properties:
+        campaignId: { type: string, format: uuid }
+        chainCampaignId: { type: string, pattern: "^0x[0-9a-fA-F]{64}$" }
+        chainId: { type: integer, const: 97 }
+        contractAddress: { type: string, pattern: "^0x[0-9a-fA-F]{40}$" }
+        authorizerAddress: { type: string, pattern: "^0x[0-9a-fA-F]{40}$" }
+        walletAddress: { type: string, pattern: "^0x[0-9a-fA-F]{40}$" }
+        choice: { $ref: "#/components/schemas/CommunityVotingChoice" }
+        deadline: { type: string, pattern: "^[0-9]+$" }
+        signature: { type: string, pattern: "^0x[0-9a-fA-F]{130}$" }
+    CommunityVotingVoteSubmissionInput:
+      type: object
+      additionalProperties: false
+      required: [transactionHash]
+      properties:
+        transactionHash: { type: string, pattern: "^0x[0-9a-fA-F]{64}$" }
+    CommunityVotingVoteSubmission:
+      type: object
+      additionalProperties: false
+      required: [id, campaignId, choice, transactionHash, status, failureReason, createdAt, confirmedAt, blockNumber]
+      properties:
+        id: { type: string, format: uuid }
+        campaignId: { type: string, format: uuid }
+        choice: { $ref: "#/components/schemas/CommunityVotingChoice" }
+        transactionHash: { type: string, pattern: "^0x[0-9a-fA-F]{64}$" }
+        status: { type: string, enum: [pending, confirmed, failed] }
+        failureReason: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        confirmedAt: { type: ["string", "null"], format: date-time }
+        blockNumber: { type: ["integer", "null"], minimum: 0 }
+    CommunityVotingHistoryItem:
+      type: object
+      additionalProperties: false
+      required: [campaignId, projectName, rewardCampaignId, rewardCampaignName, rewardTokenSymbol, choice, transactionHash, status, createdAt, confirmedAt]
+      properties:
+        campaignId: { type: string, format: uuid }
+        projectName: { type: string }
+        rewardCampaignId: { type: ["string", "null"], format: uuid }
+        rewardCampaignName: { type: ["string", "null"] }
+        rewardTokenSymbol: { type: ["string", "null"] }
+        choice: { $ref: "#/components/schemas/CommunityVotingChoice" }
+        transactionHash: { type: string, pattern: "^0x[0-9a-fA-F]{64}$" }
+        status: { type: string, enum: [pending, confirmed, failed] }
+        createdAt: { type: string, format: date-time }
+        confirmedAt: { type: ["string", "null"], format: date-time }
+    CommunityVotingHistoryList:
+      type: object
+      additionalProperties: false
+      required: [items, wallet]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CommunityVotingHistoryItem" }
+        wallet: { oneOf: [{ $ref: "#/components/schemas/CommunityVotingWalletLink" }, { type: "null" }] }
+    CommunityVotingMyCampaignStatus:
+      type: object
+      additionalProperties: false
+      required: [campaignId, wallet, vote]
+      properties:
+        campaignId: { type: string, format: uuid }
+        wallet: { oneOf: [{ $ref: "#/components/schemas/CommunityVotingWalletLink" }, { type: "null" }] }
+        vote: { oneOf: [{ $ref: "#/components/schemas/CommunityVotingVoteSubmission" }, { type: "null" }] }
 

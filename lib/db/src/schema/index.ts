@@ -41,3 +41,4 @@ export * from "./official-content";
 export * from "./safety";
 export * from "./newsletter";
 export * from "./telegram-onboarding";
+export * from "./community-voting";

@@ -35,6 +35,8 @@ const CommunityPage = lazy(() => import('@/pages/community'));
 const CalendarPage = lazy(() => import('@/pages/calendar'));
 const StaySafePage = lazy(() => import('@/pages/stay-safe'));
 const AboutPage = lazy(() => import('@/pages/about'));
+const CommunityVotingPage = lazy(() => import('@/components/community-voting'));
+const CommunityVotingHistory = lazy(() => import('@/components/community-voting-history'));
 import DeferredAirdropCalendar from '@/components/deferred-airdrop-calendar';
 import { panelAccessFailureFrom, type PanelAccessFailure } from '@/lib/panel-access-error';
 import { emitGlobalActionError, safeErrorDetails } from '@/lib/error-feedback';
@@ -457,9 +459,11 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
               <Link href="/discover" data-testid="link-panel-projects" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Explore projects</Link>
               <Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Airdrop calendar</Link>
               <Link href="/community" data-testid="link-panel-community" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Community</Link>
+              <Link href="/community-voting" data-testid="link-panel-community-voting" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Community voting</Link>
               <Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official information</Link>
             </nav>
             <UserEmailPanel campaignId={campaignId} />
+            <CommunityVotingHistory />
             {!campaignId && <>
               <DeferredAirdropCalendar id="panel-calendar" />
               <CommunityActivityStream />
@@ -581,6 +585,8 @@ function ClerkRoutes() {
             <Route path="/discover" component={DiscoveryRoute} />
             <Route path="/project/:projectId" component={ProjectDetailRoute} />
             <Route path="/community" component={CommunityPage} />
+            <Route path="/community-voting" component={CommunityVotingPage} />
+            <Route path="/community-voting/:campaignId" component={CommunityVotingPage} />
             <Route path="/calendar" component={CalendarPage} />
             <Route path="/stay-safe" component={StaySafePage} />
             <Route path="/about" component={AboutPage} />
@@ -604,6 +610,8 @@ function ClerkRoutes() {
             <Route path="/discover" component={DiscoveryRoute} />
             <Route path="/project/:projectId" component={ProjectDetailRoute} />
             <Route path="/community" component={CommunityPage} />
+            <Route path="/community-voting" component={CommunityVotingPage} />
+            <Route path="/community-voting/:campaignId" component={CommunityVotingPage} />
             <Route path="/calendar" component={CalendarPage} />
             <Route path="/stay-safe" component={StaySafePage} />
             <Route path="/about" component={AboutPage} />

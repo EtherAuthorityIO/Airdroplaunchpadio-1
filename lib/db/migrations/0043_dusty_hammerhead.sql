@@ -1,0 +1,3 @@
+ALTER TABLE "community_voting_campaigns" ADD COLUMN "contract_config_tx_hash" text;--> statement-breakpoint
+ALTER TABLE "community_voting_campaigns" ADD COLUMN "contract_configured_at" timestamp with time zone;--> statement-breakpoint
+CREATE UNIQUE INDEX "community_voting_campaign_contract_config_tx_unique" ON "community_voting_campaigns" USING btree ("contract_config_tx_hash") WHERE "community_voting_campaigns"."contract_config_tx_hash" IS NOT NULL;

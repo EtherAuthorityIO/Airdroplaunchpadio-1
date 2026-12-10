@@ -95,6 +95,54 @@ test("versioned migrations install cleanly and constraints reject invalid record
       await client.query(migration);
     }
     assert.ok(legacyCampaignId);
+    assert.ok(legacyProjectId);
+    const linkedVotingDraft = await client.query<{
+      owner_user_id: string;
+      status: string;
+      positive_vote_target: number;
+      minimum_participation: number | null;
+      reward_configuration_required: boolean;
+      is_enabled: boolean;
+      is_publicly_visible: boolean;
+      contract_config_tx_hash: string | null;
+    }>(
+      `SELECT owner_user_id, status, positive_vote_target, minimum_participation, reward_configuration_required,
+        is_enabled, is_publicly_visible, contract_config_tx_hash
+       FROM community_voting_campaigns WHERE project_id=$1`,
+      [legacyProjectId],
+    );
+    assert.equal(linkedVotingDraft.rows.length, 1);
+    assert.equal(linkedVotingDraft.rows[0].owner_user_id, "legacy-owner");
+    assert.equal(linkedVotingDraft.rows[0].status, "draft");
+    assert.equal(linkedVotingDraft.rows[0].positive_vote_target, 10_000);
+    assert.equal(linkedVotingDraft.rows[0].minimum_participation, null);
+    assert.equal(linkedVotingDraft.rows[0].reward_configuration_required, true);
+    assert.equal(linkedVotingDraft.rows[0].is_enabled, false);
+    assert.equal(linkedVotingDraft.rows[0].is_publicly_visible, false);
+    assert.equal(linkedVotingDraft.rows[0].contract_config_tx_hash, null);
+    const votingSettings = await client.query<{
+      id: string;
+      is_enabled: boolean;
+      require_reward_campaign_for_new_listings: boolean;
+      first_block: string | null;
+    }>("SELECT id, is_enabled, require_reward_campaign_for_new_listings, first_block FROM community_voting_settings WHERE id='primary'");
+    assert.deepEqual(votingSettings.rows, [{
+      id: "primary",
+      is_enabled: false,
+      require_reward_campaign_for_new_listings: true,
+      first_block: null,
+    }]);
+    const permitTable = await client.query<{ table_name: string }>(
+      "SELECT table_name FROM information_schema.tables WHERE table_schema=$1 AND table_name='community_voting_vote_permits'",
+      [namespace],
+    );
+    assert.equal(permitTable.rows.length, 1);
+    await client.query("SAVEPOINT invalid_voting_target");
+    await assert.rejects(
+      client.query("UPDATE community_voting_campaigns SET positive_vote_target=0 WHERE project_id=$1", [legacyProjectId]),
+      (error: { code?: string }) => error.code === "23514",
+    );
+    await client.query("ROLLBACK TO SAVEPOINT invalid_voting_target");
     const backfilled = await client.query<{
       tasks: Array<{ id: string; url: string | null }>;
       published_snapshot: { tasks: Array<{ id: string; url: string | null }> };
