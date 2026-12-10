@@ -169,6 +169,42 @@ function authForTests(): RequestHandler {
   };
 }
 
+test("project review submission is routed through the explicit submit endpoint", async () => {
+  const ownerId = `project_submit_route_${randomUUID()}`;
+  const projectId = randomUUID();
+  const app = express();
+  app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
+  app.use(express.json());
+  app.use(authForTests());
+  app.use("/api", ownerProjectDeskRouter);
+  app.use(errorHandler);
+
+  try {
+    await db.insert(appUsers).values({ clerkUserId: ownerId, role: "project_owner" });
+    await db.insert(projects).values({
+      id: projectId,
+      ownerUserId: ownerId,
+      name: "Project submission route fixture",
+      description: "A minimal project record for the submission-route regression test.",
+      tokenName: "Route Token",
+      tokenSymbol: "RTE",
+      tokenDetails: "Test token details.",
+      network: "Ethereum",
+      smartContractDetails: "Test contract details.",
+      website: "https://example.test",
+    });
+
+    const response = await request(app)
+      .post(`/api/project-desk/projects/${projectId}/submit`)
+      .set("x-test-user-id", ownerId)
+      .expect(409);
+    assert.equal(response.body.error.code, "PROJECT_INCOMPLETE");
+  } finally {
+    await db.delete(projects).where(eq(projects.id, projectId));
+    await db.delete(appUsers).where(eq(appUsers.clerkUserId, ownerId));
+  }
+});
+
 const projectId = "12c3106f-229d-4ad8-ae4f-2b36cb3f4558";
 const completeProject = {
   name: "Example Network",

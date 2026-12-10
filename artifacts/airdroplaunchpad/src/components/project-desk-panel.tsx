@@ -789,7 +789,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
       if (savedProject) {
         setActiveProject(savedProject);
         await refreshAll(savedProject.id);
-        setFeedback('The project draft was saved, but an image upload or update failed. Your draft is open so you can retry.');
+        setFeedback('The project draft was saved, but media, listing updates, or review submission did not finish. Your draft is open so you can retry.');
       } else {
         setFeedback('Could not save the listing. Your last confirmed version is unchanged; please try again.');
       }

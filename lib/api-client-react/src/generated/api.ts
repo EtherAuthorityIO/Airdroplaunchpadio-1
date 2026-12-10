@@ -9188,7 +9188,7 @@ export const getSubmitProjectForReviewUrl = (projectId: string,) => {
 
 
 
-  return `/api/project-desk/projects/${projectId}`
+  return `/api/project-desk/projects/${projectId}/submit`
 }
 
 /**

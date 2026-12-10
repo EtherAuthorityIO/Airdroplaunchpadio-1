@@ -2457,6 +2457,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /project-desk/projects/{projectId}/submit:
     post:
       operationId: submitProjectForReview
       tags: [projectDesk]
