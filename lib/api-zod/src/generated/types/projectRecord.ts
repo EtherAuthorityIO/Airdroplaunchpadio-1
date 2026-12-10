@@ -10,16 +10,7 @@ import type { ProjectInput } from './projectInput';
 export type ProjectRecord = ProjectInput & ({
   id: string;
   status: 'draft' | 'review_pending' | 'changes_requested' | 'approved' | 'rejected';
-  isEnabled: boolean;
   isLocked: boolean;
-  isPubliclyVisible: boolean;
-  isFeatured: boolean;
-  isVerified: boolean;
-  /**
-     * @maxItems 20
-     * @items.maxLength 40
-     */
-  adminLabels: string[];
   /** @nullable */
   reviewReason: string | null;
   version: number;
@@ -32,5 +23,15 @@ export type ProjectRecord = ProjectInput & ({
   updatedAt: Date;
   /** @nullable */
   ownerEmail?: string | null;
-  hasPublishedSnapshot?: boolean;
+  projectStatus: 'upcoming' | 'running' | 'inactive' | 'completed';
+  /** @nullable */
+  projectStatusOverride: 'upcoming' | 'running' | 'inactive' | 'completed' | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  inactiveReason: string | null;
+  /** @minimum 0 */
+  displayOrder: number;
+  isArchived: boolean;
 });

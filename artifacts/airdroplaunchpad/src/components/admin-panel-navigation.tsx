@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { ChevronDown, Menu, X } from 'lucide-react';
 import type { AdminOperationsTab } from '@/components/admin-operations-panel';
 import { AdminGuidance } from '@/components/admin-guidance';
-import { ProjectCampaignTools, ProjectPublicationTools, ProjectRankingTools } from '@/components/admin-project-tools';
 
 const AdminOperationsPanel = lazy(() => import('@/components/admin-operations-panel'));
 const OfficialInformationAdmin = lazy(() => import('@/components/official-information-admin'));
@@ -13,7 +12,7 @@ const AdminTelegramOnboardingPanel = lazy(() => import('@/components/admin-teleg
 
 type AdminMenuId =
   | 'overview' | 'reporting'
-  | 'project-overview' | 'project-listing-requests' | 'project-verification' | 'all-projects' | 'project-information' | 'project-campaign-management' | 'project-visibility' | 'public-ranking' | 'project-activity'
+  | 'project-management'
   | 'users' | 'telegram-onboarding' | 'support'
   | 'official-information' | 'official-content' | 'announcements' | 'running-news' | 'footer' | 'blog'
   | 'email' | 'newsletter' | 'browser-push' | 'community-activity'
@@ -38,17 +37,7 @@ const menuGroups: AdminMenuGroup[] = [
   {
     id: 'project-management',
     title: 'Project Management',
-    items: [
-      { id: 'project-overview', label: 'Project Overview' },
-      { id: 'project-listing-requests', label: 'Project Listing Requests' },
-      { id: 'project-verification', label: 'Project Verification & Approval' },
-      { id: 'all-projects', label: 'All Projects' },
-      { id: 'project-information', label: 'Project Information & Documents' },
-      { id: 'project-campaign-management', label: 'Campaign Management' },
-      { id: 'project-visibility', label: 'Project Publication & Visibility' },
-      { id: 'public-ranking', label: 'Project Ranking & Ordering' },
-      { id: 'project-activity', label: 'Project Activity & History' },
-    ],
+    items: [{ id: 'project-management', label: 'Project Management' }],
   },
   {
     id: 'accounts',
@@ -118,20 +107,27 @@ const operationTabByMenuId: Partial<Record<AdminMenuId, AdminOperationsTab>> = {
 
 const allMenuIds = menuGroups.flatMap((group) => group.items.map((item) => item.id));
 const legacyMenuAliases: Record<string, AdminMenuId> = {
-  'project-desk': 'project-listing-requests',
-  'discovery-overview': 'project-overview',
-  'discovery-settings': 'project-visibility',
-  'campaign-discovery': 'project-visibility',
-  'campaign-order': 'public-ranking',
-  'official-campaign': 'project-campaign-management',
-  calendar: 'project-campaign-management',
-  'campaign-report': 'project-campaign-management',
+  'project-desk': 'project-management',
+  'discovery-overview': 'project-management',
+  'discovery-settings': 'project-management',
+  'campaign-discovery': 'project-management',
+  'campaign-order': 'project-management',
+  'official-campaign': 'project-management',
+  calendar: 'project-management',
+  'campaign-report': 'project-management',
+  'project-overview': 'project-management',
+  'project-listing-requests': 'project-management',
+  'project-verification': 'project-management',
+  'all-projects': 'project-management',
+  'project-information': 'project-management',
+  'project-campaign-management': 'project-management',
+  'project-visibility': 'project-management',
+  'public-ranking': 'project-management',
+  'project-activity': 'project-management',
 };
 const operationMenuIds = Object.keys(operationTabByMenuId) as AdminMenuId[];
 const standaloneMenuIds = allMenuIds.filter((id) => !operationMenuIds.includes(id));
-const AdminProjectOverview = lazy(() => import('@/components/admin-project-overview'));
-const AdminAllProjects = lazy(() => import('@/components/admin-all-projects'));
-const AdminProjectDeskPanel = lazy(() => import('@/components/admin-project-desk-panel'));
+const AdminProjectManagement = lazy(() => import('@/components/admin-project-management'));
 const AdminActivityFeed = lazy(() => import('@/components/admin-activity-feed'));
 const AdminCommunityVoting = lazy(() => import('@/components/admin-community-voting'));
 
@@ -141,24 +137,8 @@ function LoadingAdminSection() {
 
 function StandaloneAdminSection({ id }: { id: AdminMenuId }): ReactNode {
   switch (id) {
-    case 'project-listing-requests':
-      return <AdminProjectDeskPanel initialTab="projects" allowedTabs={['projects', 'access']} initialProjectStatus="review_pending" />;
-    case 'project-verification':
-      return <AdminAllProjects initialTab="documents" />;
-    case 'project-overview':
-      return <AdminProjectOverview />;
-    case 'all-projects':
-      return <AdminAllProjects />;
-    case 'project-information':
-      return <AdminAllProjects initialTab="information" />;
-    case 'project-campaign-management':
-      return <ProjectCampaignTools />;
-    case 'project-visibility':
-      return <ProjectPublicationTools />;
-    case 'public-ranking':
-      return <ProjectRankingTools />;
-    case 'project-activity':
-      return <AdminActivityFeed projectSelector />;
+    case 'project-management':
+      return <AdminProjectManagement />;
     case 'official-information':
       return <OfficialInformationAdmin />;
     case 'community-activity':
@@ -291,7 +271,7 @@ export default function AdminPanelNavigation() {
     <section className="mt-8" data-testid="admin-panel-navigation">
       <AdminGuidance
         purpose="Choose a workspace area to open its existing Admin tools."
-        scope="Project management groups existing project, campaign, publication and reporting controls; owner-access requests remain separate from listing approval."
+        scope="One Project Management section contains project review, details, status, rank, linked campaign records, and project history."
         confirm="Selection opens that module. On mobile, the drawer closes after selection."
         className="mb-4"
       />

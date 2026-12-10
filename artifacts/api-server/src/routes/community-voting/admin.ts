@@ -246,9 +246,8 @@ router.post("/admin/community-voting/campaigns/:campaignId/review", async (req, 
     throw new HttpError(400, "COMMUNITY_VOTING_REVIEW_REASON_REQUIRED", "Give at least five characters explaining the requested changes or rejection.");
   }
   if (body.decision === "approve") {
-    if (row.project.status !== "approved" || !row.project.isEnabled || !row.project.isPubliclyVisible
-      || row.project.isLocked || !row.project.publishedSnapshot) {
-      throw new HttpError(409, "COMMUNITY_VOTING_PROJECT_NOT_PUBLIC", "The linked project must remain approved and public before voting can be approved.");
+    if (row.project.status !== "approved" || row.project.deletedAt !== null) {
+      throw new HttpError(409, "COMMUNITY_VOTING_PROJECT_NOT_PUBLIC", "The linked project must remain approved before voting can be approved.");
     }
     if (!row.campaign.startsAt || !row.campaign.endsAt || row.campaign.endsAt <= new Date()
       || !row.campaign.minimumParticipation || row.campaign.positiveVoteTarget < 1) {

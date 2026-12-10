@@ -1,5 +1,6 @@
 - [Airdrop Launchpad signup verification](drop-connect-signup-verification.md) — preserve Clerk; use Hostinger for app-owned OTPs and never expose temporary codes, including in development.
 - [Project Desk approval policy](project-desk-approval.md) — owner access requires Admin approval; edits to approved listings return for review while the prior approved version stays public.
+- [Project lifecycle categories](project-lifecycle-categories.md) — project status uses Admin override first, then enabled campaign dates; rank is manual within each category.
 - [Wallet address case rules](wallet-address-case-rules.md) — compare EVM and Bitcoin bech32 case-insensitively; keep Base58 and Stellar StrKey addresses case-sensitive.
 - [Partial claim attempt policy](partial-claim-attempt-policy.md) — keep completed, unpaid task rewards eligible for later partial claims, with at most two attempts per campaign and wallet.
 - [Five-level referral accrual](five-level-referral-accrual.md) — Airdrop Launchpad accrues equal five-level entitlements once per referred user and campaign; absent shares stay undistributed.

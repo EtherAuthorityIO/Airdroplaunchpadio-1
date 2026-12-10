@@ -5,6 +5,7 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { ProjectDocumentRole } from './projectDocumentRole';
 
 export interface ProjectDocument {
   id: string;
@@ -23,4 +24,5 @@ export interface ProjectDocument {
      * @maximum 20971520
      */
   size: number;
+  role?: ProjectDocumentRole;
 }

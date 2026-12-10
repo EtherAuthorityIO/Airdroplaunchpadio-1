@@ -12,6 +12,7 @@ import {
   ilike,
   inArray,
   isNotNull,
+  isNull,
   lte,
   or,
   sql,
@@ -40,9 +41,6 @@ import {
   UpdateAdminDiscoveryOrderResponse,
   UpdateAdminDiscoverySettingsBody,
   UpdateAdminDiscoverySettingsResponse,
-  UpdateAdminProjectDiscoverySettingsBody,
-  UpdateAdminProjectDiscoverySettingsParams,
-  UpdateAdminProjectDiscoverySettingsResponse,
 } from "@workspace/api-zod";
 import {
   adminActivity,
@@ -60,6 +58,7 @@ import {
   projectViews,
 } from "@workspace/db";
 import { requireAccount, requireAdmin } from "../../lib/authz";
+import { projectInputFromRow, resolvePublicProjectStatus } from "../../lib/project-desk";
 import { BLOCKCHAIN_NETWORKS, requireBlockchainAdapter } from "../../lib/blockchain";
 import {
   DEFAULT_DISCOVERY_LABELS,
@@ -264,10 +263,8 @@ function sortExpressions(
 
 function makeFilters(params: DiscoveryParams, settings: Awaited<ReturnType<typeof readDiscoverySettings>>, projectId?: string) {
   const filters: SQL[] = [
-    eq(projects.isEnabled, true),
-    eq(projects.isPubliclyVisible, true),
-    eq(projects.isLocked, false),
-    isNotNull(projects.publishedSnapshot),
+    eq(projects.status, "approved"),
+    isNull(projects.deletedAt),
     eq(projectCampaigns.isOfficial, false),
     isNotNull(projectCampaigns.publishedSnapshot),
   ];
@@ -424,6 +421,18 @@ async function queryDiscoveryRows(
 
   const viewerId = options.viewerId;
   const projectIds = [...new Set(rows.map((row) => row.project.id))];
+  const lifecycleRows = projectIds.length
+    ? await db.select().from(projectCampaigns).where(inArray(projectCampaigns.projectId, projectIds))
+    : [];
+  const lifecycleByProject = new Map<string, typeof lifecycleRows>();
+  for (const campaign of lifecycleRows) {
+    if (!campaign.projectId) continue;
+    lifecycleByProject.set(campaign.projectId, [...(lifecycleByProject.get(campaign.projectId) ?? []), campaign]);
+  }
+  const projectStatuses = new Map(rows.map((row) => [
+    row.project.id,
+    resolvePublicProjectStatus(row.project, lifecycleByProject.get(row.project.id) ?? []),
+  ]));
   const likedIds = viewerId && projectIds.length
     ? new Set((await db.select({ projectId: projectLikes.projectId }).from(projectLikes)
       .where(and(inArray(projectLikes.projectId, projectIds), eq(projectLikes.userId, viewerId))))
@@ -433,6 +442,7 @@ async function queryDiscoveryRows(
   return {
     rows,
     likedIds,
+    projectStatuses,
     page: params.page,
     pageSize: pageSize ?? rows.length,
     total: totalCount,
@@ -448,11 +458,10 @@ function publicProjectSummary(
   project: typeof projects.$inferSelect,
   liked: boolean,
   likeCount: unknown,
-  settings: Awaited<ReturnType<typeof readDiscoverySettings>>,
   includeDetails = false,
+  projectStatus?: "upcoming" | "running" | "inactive" | "completed",
 ) {
-  const snapshot = project.publishedSnapshot;
-  if (!snapshot) return null;
+  const snapshot = project.publishedSnapshot ?? projectInputFromRow(project);
   const description = snapshot.description;
   return {
     id: project.id,
@@ -476,9 +485,9 @@ function publicProjectSummary(
     website: includeDetails ? snapshot.website : '',
     documentationUrl: includeDetails ? snapshot.documentationUrl ?? null : null,
     socialLinks: includeDetails ? snapshot.socialLinks ?? [] : [],
-    isFeatured: project.isFeatured,
-    isVerified: project.isVerified,
-    adminLabels: project.adminLabels.filter((key) => settings.labels.some((label) => label.key === key && label.enabled)),
+    projectStatus: projectStatus ?? project.projectStatusOverride ?? "inactive",
+    inactiveReason: project.inactiveReason,
+    displayOrder: project.displayOrder,
     likedByViewer: liked,
     likeCount: countValue(likeCount),
     listedAt: project.createdAt,
@@ -491,8 +500,15 @@ function makeCampaignItem(
   liked: boolean,
   settings: Awaited<ReturnType<typeof readDiscoverySettings>>,
   includeDetails = false,
+  projectStatus?: "upcoming" | "running" | "inactive" | "completed",
 ) {
-  const projectSummary = publicProjectSummary(row.project, liked, row.likes, settings, includeDetails);
+  const projectSummary = publicProjectSummary(
+    row.project,
+    liked,
+    row.likes,
+    includeDetails,
+    projectStatus,
+  );
   const snapshot = row.campaign.publishedSnapshot as Record<string, unknown> | null;
   if (!projectSummary || !snapshot) return null;
   const tasks = includeDetails && Array.isArray(snapshot.tasks) ? snapshot.tasks as typeof row.campaign.tasks : [];
@@ -514,7 +530,6 @@ function makeCampaignItem(
     .filter((label) => label.enabled && label.assignment === "automatic")
     .map((label) => label.key));
   const manualLabels = [
-    ...projectSummary.adminLabels,
     ...row.campaign.adminLabels,
   ].filter((key) => enabledManualLabels.has(key));
   const autoLabels = [
@@ -693,7 +708,7 @@ router.get("/discover/campaigns", async (req, res): Promise<void> => {
   const result = await queryDiscoveryRows(parsed.data, settings, { viewerId: authUserId });
   res.json(ListDiscoveryCampaignsResponse.parse({
     items: result.rows.flatMap((row) => {
-      const item = makeCampaignItem(row, result.likedIds.has(row.project.id), settings);
+      const item = makeCampaignItem(row, result.likedIds.has(row.project.id), settings, false, result.projectStatuses.get(row.project.id));
       return item ? [item] : [];
     }),
     page: result.page,
@@ -707,22 +722,28 @@ router.get("/projects/:projectId", async (req, res): Promise<void> => {
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
   const [project] = await db.select().from(projects).where(and(
     eq(projects.id, params.data.projectId),
-    eq(projects.isEnabled, true),
-    eq(projects.isPubliclyVisible, true),
-    eq(projects.isLocked, false),
-    isNotNull(projects.publishedSnapshot),
+    eq(projects.status, "approved"),
+    isNull(projects.deletedAt),
   )).limit(1);
-  if (!project?.publishedSnapshot) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
+  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
 
   const settings = await readDiscoverySettings();
+  const projectStatusCampaigns = await db.select({
+    startsAt: projectCampaigns.startsAt,
+    endsAt: projectCampaigns.endsAt,
+    publishedSnapshot: projectCampaigns.publishedSnapshot,
+    statusOverride: projectCampaigns.statusOverride,
+    isEnabled: projectCampaigns.isEnabled,
+  }).from(projectCampaigns).where(eq(projectCampaigns.projectId, project.id));
+  const projectStatus = resolvePublicProjectStatus(project, projectStatusCampaigns);
   const paramsForRows = ListDiscoveryCampaignsQueryParams.parse({ page: 1, pageSize: 50 });
   const userId = getAuth(req).userId ?? undefined;
   const result = await queryDiscoveryRows(paramsForRows, settings, { projectId: project.id, viewerId: userId, all: true });
-  const summary = publicProjectSummary(project, result.likedIds.has(project.id), result.rows[0]?.likes ?? 0, settings, true);
+  const summary = publicProjectSummary(project, result.likedIds.has(project.id), result.rows[0]?.likes ?? 0, true, projectStatus);
   if (!summary) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
 
   const itemRows = result.rows.flatMap((row) => {
-    const item = makeCampaignItem(row, result.likedIds.has(row.project.id), settings, true);
+    const item = makeCampaignItem(row, result.likedIds.has(row.project.id), settings, true, result.projectStatuses.get(row.project.id));
     return item ? [item] : [];
   });
   const metrics = await getProjectAnalytics(project.id);
@@ -730,14 +751,7 @@ router.get("/projects/:projectId", async (req, res): Promise<void> => {
     await db.transaction(async (tx) => { await recordCommunityPageVisit(tx, req, "project_viewed"); });
   }
   res.json(GetPublicProjectDetailResponse.parse({
-    project: {
-      ...summary,
-      adminLabels: [...new Set([
-        ...summary.adminLabels,
-        ...(project.isFeatured && settings.labels.some((label) => label.key === "featured" && label.enabled && label.assignment === "automatic") ? ["featured"] : []),
-        ...(project.isVerified && settings.labels.some((label) => label.key === "verified" && label.enabled && label.assignment === "automatic") ? ["verified"] : []),
-      ])],
-    },
+    project: summary,
     campaigns: itemRows,
     metrics,
   }));
@@ -750,10 +764,8 @@ router.post("/projects/:projectId/views", async (req, res): Promise<void> => {
   if (!account.emailVerifiedAt) throw new HttpError(403, "VERIFIED_EMAIL_REQUIRED", "Verify your email before recording a unique project view.");
   const [project] = await db.select({ id: projects.id }).from(projects).where(and(
     eq(projects.id, params.data.projectId),
-    eq(projects.isEnabled, true),
-    eq(projects.isPubliclyVisible, true),
-    eq(projects.isLocked, false),
-    isNotNull(projects.publishedSnapshot),
+    eq(projects.status, "approved"),
+    isNull(projects.deletedAt),
   )).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
   const inserted = await db.insert(projectViews).values({
@@ -777,10 +789,8 @@ router.put("/projects/:projectId/like", async (req, res): Promise<void> => {
   if (!account.emailVerifiedAt) throw new HttpError(403, "VERIFIED_EMAIL_REQUIRED", "Verify your email before liking a project.");
   const [project] = await db.select({ id: projects.id }).from(projects).where(and(
     eq(projects.id, params.data.projectId),
-    eq(projects.isEnabled, true),
-    eq(projects.isPubliclyVisible, true),
-    eq(projects.isLocked, false),
-    isNotNull(projects.publishedSnapshot),
+    eq(projects.status, "approved"),
+    isNull(projects.deletedAt),
   )).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
   if (body.data.liked) {
@@ -913,10 +923,8 @@ router.put("/admin/discovery/settings", async (req, res): Promise<void> => {
         displayOrder: projects.displayOrder,
         isPinned: projects.isPinned,
       }).from(projects).where(and(
-        isNotNull(projects.publishedSnapshot),
-        eq(projects.isPubliclyVisible, true),
-        eq(projects.isEnabled, true),
-        eq(projects.isLocked, false),
+        eq(projects.status, "approved"),
+        isNull(projects.deletedAt),
       )).orderBy(asc(projects.displayOrder), asc(projects.createdAt));
       await tx.insert(discoveryRankingHistory).values({
         mode: value.rankingMode,
@@ -949,10 +957,8 @@ router.put("/admin/discovery/settings", async (req, res): Promise<void> => {
 
 async function projectAnalyticsRows() {
   const visibleProjects = await db.select().from(projects).where(and(
-    isNotNull(projects.publishedSnapshot),
-    eq(projects.isPubliclyVisible, true),
-    eq(projects.isEnabled, true),
-    eq(projects.isLocked, false),
+    eq(projects.status, "approved"),
+    isNull(projects.deletedAt),
   ));
   if (!visibleProjects.length) return [];
   const ids = visibleProjects.map((project) => project.id);
@@ -1011,11 +1017,8 @@ async function projectAnalyticsRows() {
 router.get("/admin/discovery/analytics", async (req, res): Promise<void> => {
   await requireAdmin(req);
   const publishedProjects = await db.select().from(projects).where(and(
-    isNotNull(projects.publishedSnapshot),
-    eq(projects.isPubliclyVisible, true),
-    eq(projects.isEnabled, true),
-    eq(projects.isLocked, false),
-    eq(projects.isLocked, false),
+    eq(projects.status, "approved"),
+    isNull(projects.deletedAt),
   ));
   const pendingProjects = await db.select({ value: count() }).from(projects).where(eq(projects.status, "review_pending"));
   const pendingCampaigns = await db.select({ value: count() }).from(projectCampaigns).where(eq(projectCampaigns.status, "review_pending"));
@@ -1030,8 +1033,6 @@ router.get("/admin/discovery/analytics", async (req, res): Promise<void> => {
       .leftJoin(campaignFundingMonitor, eq(campaignFundingMonitor.campaignId, projectCampaigns.id))
       .where(and(
         inArray(projects.id, publishedProjects.map((project) => project.id)),
-        eq(projects.isEnabled, true),
-        eq(projects.isPubliclyVisible, true),
         eq(projectCampaigns.isOfficial, false),
         isNotNull(projectCampaigns.publishedSnapshot),
       ))
@@ -1127,10 +1128,8 @@ router.put("/admin/discovery/order", async (req, res): Promise<void> => {
   const parsed = UpdateAdminDiscoveryOrderBody.safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, "INVALID_DISCOVERY_ORDER", "Choose a ranking mode and arrange all published projects.");
   const projectsNow = await db.select({ id: projects.id }).from(projects).where(and(
-    isNotNull(projects.publishedSnapshot),
-    eq(projects.isPubliclyVisible, true),
-    eq(projects.isEnabled, true),
-    eq(projects.isLocked, false),
+    eq(projects.status, "approved"),
+    isNull(projects.deletedAt),
   ));
   const actualIds = new Set(projectsNow.map((project) => project.id));
   const inputIds = new Set(parsed.data.orderedProjectIds);
@@ -1204,50 +1203,6 @@ router.put("/admin/discovery/order", async (req, res): Promise<void> => {
       projectCount: entry.projectCount,
       createdAt: entry.createdAt,
     })),
-  }));
-});
-
-router.patch("/admin/project-desk/projects/:projectId/discovery-settings", async (req, res): Promise<void> => {
-  const admin = await requireAdmin(req);
-  const params = UpdateAdminProjectDiscoverySettingsParams.safeParse(req.params);
-  const parsed = UpdateAdminProjectDiscoverySettingsBody.safeParse(req.body);
-  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
-  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_DISCOVERY_SETTINGS", "Review the project visibility and label settings.");
-  const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
-  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
-  if (!project.publishedSnapshot && parsed.data.isPubliclyVisible) {
-    throw new HttpError(409, "PROJECT_NOT_APPROVED", "A project needs an approved published version before it can be made public.");
-  }
-  const settings = await readDiscoverySettings();
-  const validKeys = new Set(settings.labels
-    .filter((label) => label.enabled && label.assignment === "manual")
-    .map((label) => label.key));
-  if (parsed.data.adminLabels.some((label) => !validKeys.has(label))) {
-    throw new HttpError(400, "INVALID_ADMIN_LABEL", "Choose labels currently configured by Admin.");
-  }
-  const updated = await db.transaction(async (tx) => {
-    const [saved] = await tx.update(projects).set({
-      ...parsed.data,
-      updatedAt: new Date(),
-    }).where(and(
-      eq(projects.id, project.id),
-      eq(projects.updatedAt, project.updatedAt),
-    )).returning();
-    if (!saved) return null;
-    await tx.insert(adminActivity).values({
-      actorUserId: admin.clerkUserId,
-      action: "project_discovery_controls_updated",
-      targetId: project.id,
-    });
-    return saved;
-  });
-  if (!updated) throw new HttpError(409, "PROJECT_DISCOVERY_UPDATE_CONFLICT", "The project changed while Admin was editing its discovery settings. Refresh and try again.");
-  res.json(UpdateAdminProjectDiscoverySettingsResponse.parse({
-    projectId: updated.id,
-    isPubliclyVisible: updated.isPubliclyVisible,
-    isFeatured: updated.isFeatured,
-    isVerified: updated.isVerified,
-    adminLabels: updated.adminLabels,
   }));
 });
 

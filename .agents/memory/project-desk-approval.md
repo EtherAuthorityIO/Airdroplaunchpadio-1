@@ -3,8 +3,8 @@ name: Project Desk approval policy
 description: Confirmed access and publication rules for Airdrop Launchpad project owners.
 ---
 
-Project-owner access requires Admin approval. Edits to approved listings or campaigns require Admin reapproval; the prior approved snapshot remains public during pending or rejected revisions unless Admin disables or locks it.
+Project-owner access requires Admin approval. Project listings are public only while approved and not archived; Pending and Rejected listings stay hidden, with approval as the sole project publication gate. Project lifecycle category and display rank are separate from approval.
 
-**Why:** the user explicitly confirmed Admin-granted owner access and reapproval for approved-project edits; campaign publication follows the same versioned approval boundary.
+**Why:** the user chose one simple listing review flow and explicitly removed separate project enablement, visibility, verification, and publication gates.
 
-**How to apply:** enforce the access gate on the server, keep edits separate from approved snapshots, and replace the snapshot only after approval.
+**How to apply:** enforce owner access on the server, use approval plus non-archived state for public project access, and keep campaign-specific publication controls separate.

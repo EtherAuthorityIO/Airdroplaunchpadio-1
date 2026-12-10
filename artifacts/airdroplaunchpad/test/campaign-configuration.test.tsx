@@ -264,12 +264,13 @@ test('an empty campaign task list directs the owner to add a task', () => {
 
 test('invalid project social links focus the URL field and show a copyable message', () => {
   render(<ProjectListingForm onSubmit={vi.fn()} />);
-  fireEvent.click(screen.getByTestId('button-add-social-link'));
-  fireEvent.change(screen.getByLabelText('Social link 1 label'), { target: { value: 'X' } });
-  const socialUrl = screen.getByLabelText('Social link 1 URL');
+  const socialUrl = screen.getByLabelText('Social link 2 URL');
   fireEvent.change(socialUrl, { target: { value: 'not-a-complete-url' } });
   fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Meridian Protocol' } });
   fireEvent.change(screen.getByLabelText('Project description'), { target: { value: 'A project description with enough detail to pass the wizard.' } });
+  fireEvent.change(screen.getByLabelText('Representative name'), { target: { value: 'Project Representative' } });
+  fireEvent.change(screen.getByLabelText('Official contact email'), { target: { value: 'team@meridian.example' } });
+  fireEvent.change(screen.getByLabelText('Telegram handle'), { target: { value: '@meridian' } });
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
   fireEvent.change(screen.getByLabelText('Token name'), { target: { value: 'Meridian Token' } });
@@ -278,9 +279,13 @@ test('invalid project social links focus the URL field and show a copyable messa
   fireEvent.change(screen.getByLabelText('Token details'), { target: { value: 'Token details for this project.' } });
   fireEvent.change(screen.getByLabelText('Smart-contract details'), { target: { value: 'Contract details for this project.' } });
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
+  const whitepaper = new File(['%PDF-1.7'], 'whitepaper.pdf', { type: 'application/pdf' });
+  fireEvent.change(screen.getByTestId('input-project-documents'), { target: { files: [whitepaper] } });
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
   fireEvent.change(screen.getByLabelText('Official website'), { target: { value: 'https://meridian.example' } });
-  fireEvent.click(screen.getByTestId('button-project-step-continue'));
+  fireEvent.change(screen.getByLabelText('Social link 1 URL'), { target: { value: 'https://t.me/meridian' } });
+  fireEvent.change(screen.getByLabelText('Social link 3 URL'), { target: { value: 'https://youtube.com/@meridian' } });
+  fireEvent.change(screen.getByLabelText('Social link 4 URL'), { target: { value: 'https://meridian.example/blog' } });
   fireEvent.submit(screen.getByTestId('form-project-listing'));
 
   expect(socialUrl).toHaveFocus();

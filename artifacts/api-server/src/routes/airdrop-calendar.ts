@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, asc, count, eq, gte, ilike, isNotNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, gte, ilike, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import {
   ListCalendarEventsQueryParams, ListCalendarEventsResponse,
   ListCalendarProjectsQueryParams, ListCalendarProjectsResponse,
@@ -42,7 +42,7 @@ function conditions(params?: Filters, adminSearch?: string) {
   if (!params) return and(...where)!;
   const range = calendarDateRange(params.from, params.to);
   where.push(
-    eq(projects.isEnabled, true), eq(projects.isPubliclyVisible, true), eq(projects.isLocked, false),
+    eq(projects.status, "approved"), isNull(projects.deletedAt),
     eq(projectCampaigns.isLocked, false), eq(projectCampaigns.calendarEnabled, true),
   );
   if (params.dateField === "starting") where.push(gte(starts, range.start), lt(starts, range.endExclusive));

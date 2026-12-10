@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { getAuth } from "@clerk/express";
 import {
   GetProjectAssetParams,
@@ -10,25 +10,38 @@ import {
 import { campaignFundingMonitor, db, platformSettings, projectCampaigns, projects } from "@workspace/db";
 import { createProjectAssetReadUrl } from "../../lib/project-asset-storage";
 import { requireAccount } from "../../lib/authz";
+import { projectInputFromRow, resolvePublicProjectStatus } from "../../lib/project-desk";
 import { prioritizeCampaigns, type CampaignSortMode } from "../../lib/campaign-priority";
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
 
 function isPublicProject(project: typeof projects.$inferSelect): boolean {
-  return project.isEnabled && project.isPubliclyVisible && !project.isLocked && project.publishedSnapshot !== null;
+  return project.status === "approved" && project.deletedAt === null;
 }
 
 router.get("/projects", async (_req, res): Promise<void> => {
   const rows = await db.select().from(projects)
     .where(and(
-      eq(projects.isEnabled, true),
-      eq(projects.isPubliclyVisible, true),
-      eq(projects.isLocked, false),
-      isNotNull(projects.publishedSnapshot),
+      eq(projects.status, "approved"),
+      isNull(projects.deletedAt),
     ))
-    .orderBy(desc(projects.updatedAt));
+    .orderBy(asc(projects.displayOrder), desc(projects.updatedAt), asc(projects.id));
   const projectIds = rows.map((project) => project.id);
+  const lifecycleCampaignRows = projectIds.length
+    ? await db.select({
+      campaign: projectCampaigns,
+    }).from(projectCampaigns)
+      .where(inArray(projectCampaigns.projectId, projectIds))
+    : [];
+  const lifecycleCampaignsByProject = new Map<string, typeof lifecycleCampaignRows>();
+  for (const row of lifecycleCampaignRows) {
+    if (!row.campaign.projectId) continue;
+    lifecycleCampaignsByProject.set(row.campaign.projectId, [
+      ...(lifecycleCampaignsByProject.get(row.campaign.projectId) ?? []),
+      row,
+    ]);
+  }
   const [sortSettings] = await db.select({ campaignSortMode: platformSettings.campaignSortMode })
     .from(platformSettings)
     .limit(1);
@@ -65,8 +78,7 @@ router.get("/projects", async (_req, res): Promise<void> => {
   }
   res.json(ListPublicProjectsResponse.parse({
     items: rows.flatMap((project) => {
-      if (!project.publishedSnapshot) return [];
-      const projectSnapshot = project.publishedSnapshot;
+      const projectSnapshot = project.publishedSnapshot ?? projectInputFromRow(project);
       const campaigns = (campaignsByProject.get(project.id) ?? []).flatMap((campaignRow) => {
         const campaign = campaignRow.campaign;
         if (!campaign.publishedSnapshot) return [];
@@ -102,15 +114,18 @@ router.get("/projects", async (_req, res): Promise<void> => {
       return [{
         id: project.id,
         ...projectSnapshot,
+        ownerRepresentativeName: null,
+        ownerContactEmail: null,
+        ownerTelegramHandle: null,
         companyName: projectSnapshot.companyName ?? null,
         category: projectSnapshot.category ?? null,
         projectImages: projectSnapshot.projectImages ?? [],
-        projectDocuments: (projectSnapshot.projectDocuments ?? []).map(({ id, fileName, size }) => ({ id, fileName, size })),
+        projectDocuments: (projectSnapshot.projectDocuments ?? []).map(({ id, fileName, size, role }) => ({ id, fileName, size, role })),
         tokenDeployed: projectSnapshot.tokenDeployed ?? Boolean(projectSnapshot.tokenContractAddress?.trim()),
         documentationUrl: projectSnapshot.documentationUrl ?? null,
-        isFeatured: project.isFeatured,
-        isVerified: project.isVerified,
-        adminLabels: project.adminLabels,
+        projectStatus: resolvePublicProjectStatus(project, (lifecycleCampaignsByProject.get(project.id) ?? []).map(({ campaign }) => campaign)),
+        inactiveReason: project.inactiveReason,
+        displayOrder: project.displayOrder,
         campaigns,
       }];
     }),
@@ -134,7 +149,7 @@ router.get("/projects/:projectId/assets/:assetKind", async (req, res): Promise<v
   if (!params.success) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");
   const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");
-  const snapshot = project.publishedSnapshot;
+  const snapshot = project.publishedSnapshot ?? projectInputFromRow(project);
   const publishedPath = params.data.assetKind === "logo" ? snapshot?.logoPath : snapshot?.bannerPath;
   let objectPath: string | null = null;
   let isPublic = false;
@@ -162,10 +177,10 @@ router.get("/projects/:projectId/gallery/:index", async (req, res): Promise<void
   if (!params.success) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");
   const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");
-  const publishedImages = project.publishedSnapshot?.projectImages ?? [];
+  const publishedImages = (project.publishedSnapshot ?? projectInputFromRow(project)).projectImages ?? [];
   let objectPath: string | null = null;
   let isPublic = false;
-  if (isPublicProject(project) && project.isPubliclyVisible && publishedImages[params.data.index]) {
+  if (isPublicProject(project) && publishedImages[params.data.index]) {
     objectPath = publishedImages[params.data.index];
     isPublic = true;
   } else if (getAuth(req).userId) {
@@ -189,7 +204,7 @@ router.get("/projects/:projectId/documents/:index", async (req, res): Promise<vo
   if (!params.success) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project PDF not found.");
   const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project PDF not found.");
-  const publishedDocuments = project.publishedSnapshot?.projectDocuments ?? [];
+  const publishedDocuments = (project.publishedSnapshot ?? projectInputFromRow(project)).projectDocuments ?? [];
   let objectPath: string | null = null;
   let isPublic = false;
   if (isPublicProject(project) && publishedDocuments[params.data.index]) {

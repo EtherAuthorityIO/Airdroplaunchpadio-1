@@ -21,21 +21,46 @@ export function projectInputFromRow(project: Project) {
     website: project.website,
     documentationUrl: project.documentationUrl,
     socialLinks: project.socialLinks,
+    ownerRepresentativeName: project.ownerRepresentativeName,
+    ownerContactEmail: project.ownerContactEmail,
+    ownerTelegramHandle: project.ownerTelegramHandle,
     additionalInformation: project.additionalInformation,
   };
 }
 
-export function projectRecord(project: Project) {
+export type PublicProjectStatus = "upcoming" | "running" | "inactive" | "completed";
+
+export function resolvePublicProjectStatus(
+  project: Project,
+  campaigns: Pick<ProjectCampaign, "startsAt" | "endsAt" | "publishedSnapshot" | "statusOverride" | "isEnabled">[],
+  now = Date.now(),
+): PublicProjectStatus {
+  if (project.projectStatusOverride) return project.projectStatusOverride as PublicProjectStatus;
+  const schedules = campaigns.flatMap((campaign) => {
+    const snapshot = campaign.publishedSnapshot;
+    const startsAt = typeof snapshot?.startsAt === "string" ? Date.parse(snapshot.startsAt) : campaign.startsAt.getTime();
+    const endsAt = typeof snapshot?.endsAt === "string" ? Date.parse(snapshot.endsAt) : campaign.endsAt.getTime();
+    if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt)) return [];
+    return [{ startsAt, endsAt, override: campaign.statusOverride, enabled: campaign.isEnabled }];
+  });
+  if (schedules.some((schedule) => schedule.enabled && schedule.startsAt <= now && now < schedule.endsAt && schedule.override !== "inactive" && schedule.override !== "complete")) return "running";
+  if (schedules.some((schedule) => schedule.enabled && schedule.startsAt > now && schedule.override !== "inactive" && schedule.override !== "complete")) return "upcoming";
+  return schedules.length && schedules.every((schedule) => (
+    schedule.override === "complete" || schedule.endsAt <= now
+  )) ? "completed" : "inactive";
+}
+
+export function projectRecord(project: Project, projectStatus?: PublicProjectStatus) {
   return {
     ...projectInputFromRow(project),
     id: project.id,
-    status: project.status as "draft" | "review_pending" | "approved" | "rejected",
-    isEnabled: project.isEnabled,
+    status: project.status as "draft" | "review_pending" | "changes_requested" | "approved" | "rejected",
+    projectStatus: projectStatus ?? (project.projectStatusOverride as PublicProjectStatus | null) ?? "inactive",
+    projectStatusOverride: project.projectStatusOverride as PublicProjectStatus | null,
+    inactiveReason: project.inactiveReason,
+    displayOrder: project.displayOrder,
+    isArchived: project.deletedAt !== null,
     isLocked: project.isLocked,
-    isPubliclyVisible: project.isPubliclyVisible,
-    isFeatured: project.isFeatured,
-    isVerified: project.isVerified,
-    adminLabels: project.adminLabels,
     reviewReason: project.reviewReason,
     version: project.version,
     approvedVersion: project.approvedVersion,
@@ -116,7 +141,14 @@ export function isCompleteProject(project: Project): boolean {
     project.network,
     project.smartContractDetails,
     project.website,
+    project.ownerRepresentativeName,
+    project.ownerContactEmail,
+    project.ownerTelegramHandle,
   ].every((value) => typeof value === "string" && value.trim().length > 0)
+    && project.projectDocuments.some((document) => document.role === "whitepaper")
+    && ["telegram group", "x/twitter", "youtube", "official blog"].every((required) => (
+      project.socialLinks.some((link) => link.label.trim().toLowerCase() === required && /^https:\/\//i.test(link.url))
+    ))
     && (!project.tokenDeployed || Boolean(project.tokenContractAddress?.trim()));
 }
 

@@ -19,9 +19,10 @@ import { appUsers } from "./auth-user";
 export const projectOwnerRequestStatuses = ["pending", "approved", "rejected"] as const;
 export const projectStatuses = ["draft", "review_pending", "changes_requested", "approved", "rejected"] as const;
 export const projectCampaignStatuses = ["draft", "review_pending", "approved", "rejected"] as const;
+export const publicProjectStatuses = ["upcoming", "running", "inactive", "completed"] as const;
 
 export type ProjectSocialLink = { label: string; url: string };
-export type ProjectDocument = { id: string; fileName: string; objectPath: string; size: number };
+export type ProjectDocument = { id: string; fileName: string; objectPath: string; size: number; role?: "whitepaper" | "roadmap" | "audit" | "other" };
 export type ProjectPublicSnapshot = {
   name: string;
   description: string;
@@ -41,6 +42,9 @@ export type ProjectPublicSnapshot = {
   website: string;
   documentationUrl: string | null;
   socialLinks: ProjectSocialLink[];
+  ownerRepresentativeName: string | null;
+  ownerContactEmail: string | null;
+  ownerTelegramHandle: string | null;
   additionalInformation: string | null;
 };
 export type CampaignTaskConfig = {
@@ -89,6 +93,9 @@ export const projects = pgTable("projects", {
   website: text("website").notNull(),
   documentationUrl: text("documentation_url"),
   socialLinks: jsonb("social_links").$type<ProjectSocialLink[]>().notNull().default(sql`'[]'::jsonb`),
+  ownerRepresentativeName: text("owner_representative_name"),
+  ownerContactEmail: text("owner_contact_email"),
+  ownerTelegramHandle: text("owner_telegram_handle"),
   additionalInformation: text("additional_information"),
   isPubliclyVisible: boolean("is_publicly_visible").notNull().default(true),
   isFeatured: boolean("is_featured").notNull().default(false),
@@ -100,20 +107,40 @@ export const projects = pgTable("projects", {
   isEnabled: boolean("is_enabled").notNull().default(false),
   isLocked: boolean("is_locked").notNull().default(false),
   reviewReason: text("review_reason"),
+  projectStatusOverride: text("project_status_override"),
+  inactiveReason: text("inactive_reason"),
   publishedSnapshot: jsonb("published_snapshot").$type<ProjectPublicSnapshot | null>(),
   version: integer("version").notNull().default(1),
   approvedVersion: integer("approved_version").notNull().default(0),
   submittedAt: timestamp("submitted_at", { withTimezone: true }),
   reviewedBy: text("reviewed_by").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => [
   check("project_status_valid", sql`${table.status} IN ('draft', 'review_pending', 'changes_requested', 'approved', 'rejected')`),
+  check("project_status_override_valid", sql`${table.projectStatusOverride} IS NULL OR ${table.projectStatusOverride} IN ('upcoming', 'running', 'inactive', 'completed')`),
+  check("project_inactive_reason_valid", sql`${table.projectStatusOverride} <> 'inactive' OR (${table.inactiveReason} IS NOT NULL AND char_length(trim(${table.inactiveReason})) > 0)`),
   check("project_versions_valid", sql`${table.version} > 0 AND ${table.approvedVersion} >= 0 AND ${table.approvedVersion} <= ${table.version}`),
   index("projects_owner_updated_idx").on(table.ownerUserId, table.updatedAt),
   index("projects_public_idx").on(table.isEnabled, table.isLocked, table.status),
   index("projects_discovery_order_idx").on(table.isPinned, table.displayOrder, table.createdAt),
+  index("projects_not_deleted_idx").on(table.deletedAt),
+]);
+
+export const projectStatusHistory = pgTable("project_status_history", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "restrict" }),
+  previousStatus: text("previous_status"),
+  nextStatus: text("next_status").notNull(),
+  reason: text("reason"),
+  actorUserId: text("actor_user_id").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("project_status_history_next_valid", sql`${table.nextStatus} IN ('upcoming', 'running', 'inactive', 'completed', 'deleted')`),
+  check("project_status_history_previous_valid", sql`${table.previousStatus} IS NULL OR ${table.previousStatus} IN ('upcoming', 'running', 'inactive', 'completed')`),
+  index("project_status_history_project_created_idx").on(table.projectId, table.createdAt),
 ]);
 
 export const projectCampaigns = pgTable("project_campaigns", {

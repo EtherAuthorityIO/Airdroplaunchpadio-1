@@ -642,7 +642,6 @@ function MobileHome() {
                       <View style={mobileStyles.campaignTop}>
                         <View style={[mobileStyles.projectInitial, { backgroundColor: colors.secondary, borderRadius: colors.radius }]}>{project.logoPath ? <Image source={{ uri: `${domain}/api/projects/${project.id}/assets/logo` }} style={mobileStyles.projectLogo} resizeMode="cover" /> : <Text style={[mobileStyles.projectInitialText, { color: colors.secondaryForeground }]}>{project.name.slice(0, 1).toUpperCase()}</Text>}</View>
                         <View style={mobileStyles.campaignNameBlock}><Text numberOfLines={1} style={[mobileStyles.companyName, { color: colors.mutedForeground }]}>{project.companyName || project.name}</Text>{project.companyName ? <Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.foreground }]}>{project.name}</Text> : null}<Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.mutedForeground }]}>{project.tokenName} · {project.tokenSymbol} · {campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</Text></View>
-                        {project.isVerified ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
                       </View>
                       <Text style={[mobileStyles.campaignTitle, { color: colors.foreground }]}>{campaign.name}</Text>
                       <Text numberOfLines={2} style={[mobileStyles.campaignDescription, { color: colors.mutedForeground }]}>{campaign.description}</Text>

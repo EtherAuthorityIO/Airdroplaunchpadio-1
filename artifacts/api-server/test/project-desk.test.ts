@@ -6,7 +6,7 @@ import type { ExpressRequestWithAuth } from "@clerk/express";
 import pino from "pino";
 import pinoHttp from "pino-http";
 import request from "supertest";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   adminActivity,
   appUsers,
@@ -17,6 +17,7 @@ import {
   inAppNotifications,
   pool,
   projectCampaigns,
+  projectStatusHistory,
   projects,
   userTelegramOnboarding,
   type Project,
@@ -32,7 +33,7 @@ import {
   ListMyProjectsResponse,
   SaveAdminOfficialCampaignBody,
 } from "@workspace/api-zod";
-import { campaignRecord, isCompleteProject, projectAssetPath, projectRecord } from "../src/lib/project-desk";
+import { campaignRecord, isCompleteProject, projectAssetPath, projectRecord, resolvePublicProjectStatus } from "../src/lib/project-desk";
 import {
   isValidProjectImageMetadata,
   isValidProjectPdfMetadata,
@@ -89,9 +90,9 @@ test("opening a campaign task records an unverified action without rewards or co
       smartContractDetails: "No contract configured",
       website: "https://example.test",
       status: "approved",
-      isEnabled: true,
-      isPubliclyVisible: true,
-      publishedSnapshot: { name: "Task verification fixture" },
+      isEnabled: false,
+      isPubliclyVisible: false,
+      publishedSnapshot: null,
     });
     await db.insert(projectCampaigns).values({
       id: campaignId,
@@ -182,14 +183,52 @@ const completeProject = {
   network: "Ethereum",
   smartContractDetails: "Verified contract and audit notes.",
   website: "https://example.test",
+  ownerRepresentativeName: "Example Representative",
+  ownerContactEmail: "contact@example.test",
+  ownerTelegramHandle: "@example",
+  socialLinks: [
+    { label: "Telegram Group", url: "https://t.me/example" },
+    { label: "X/Twitter", url: "https://x.com/example" },
+    { label: "YouTube", url: "https://youtube.com/@example" },
+    { label: "Official Blog", url: "https://example.test/blog" },
+  ],
+  projectDocuments: [{
+    id: randomUUID(),
+    fileName: "whitepaper.pdf",
+    objectPath: `/objects/projects/${projectId}/whitepaper-id`,
+    size: 2048,
+    role: "whitepaper",
+  }],
 } as Project;
 
-test("project listings need every required detail and both uploaded images before review", () => {
+test("project listings require owner contacts, four official links and an uploaded Whitepaper PDF", () => {
   assert.equal(isCompleteProject(completeProject), true);
   assert.equal(isCompleteProject({ ...completeProject, bannerPath: null } as Project), false);
   assert.equal(isCompleteProject({ ...completeProject, website: " " } as Project), false);
+  assert.equal(isCompleteProject({ ...completeProject, ownerContactEmail: null } as Project), false);
+  assert.equal(isCompleteProject({ ...completeProject, socialLinks: [] } as Project), false);
+  assert.equal(isCompleteProject({ ...completeProject, projectDocuments: [] } as Project), false);
   assert.equal(isCompleteProject({ ...completeProject, tokenDeployed: false, tokenContractAddress: null } as Project), true);
   assert.equal(isCompleteProject({ ...completeProject, tokenContractAddress: null } as Project), false);
+});
+
+test("project lifecycle honors dates and never overwrites a manual Admin status", () => {
+  const project = { ...completeProject, projectStatusOverride: null } as Project;
+  const schedule = (startsAt: Date, endsAt: Date, statusOverride: ProjectCampaign["statusOverride"] = null) => ({
+    startsAt,
+    endsAt,
+    publishedSnapshot: null,
+    statusOverride,
+    isEnabled: true,
+  });
+  const now = Date.parse("2026-12-10T12:00:00.000Z");
+  assert.equal(resolvePublicProjectStatus(project, [schedule(new Date(now + 60_000), new Date(now + 86_400_000))], now), "upcoming");
+  assert.equal(resolvePublicProjectStatus(project, [schedule(new Date(now - 60_000), new Date(now + 86_400_000))], now), "running");
+  assert.equal(resolvePublicProjectStatus(project, [schedule(new Date(now - 86_400_000), new Date(now - 60_000))], now), "completed");
+  assert.equal(resolvePublicProjectStatus(project, [schedule(new Date(now - 60_000), new Date(now + 86_400_000), "inactive")], now), "inactive");
+  assert.equal(resolvePublicProjectStatus(project, [{ ...schedule(new Date(now - 60_000), new Date(now + 86_400_000)), isEnabled: false }], now), "inactive");
+  assert.equal(resolvePublicProjectStatus(project, [], now), "inactive");
+  assert.equal(resolvePublicProjectStatus({ ...project, projectStatusOverride: "completed" } as Project, [schedule(new Date(now + 60_000), new Date(now + 86_400_000))], now), "completed");
 });
 
 test("project image paths stay scoped to their own project", () => {
@@ -199,7 +238,7 @@ test("project image paths stay scoped to their own project", () => {
   assert.equal(projectAssetPath(projectId, `/objects/projects/${projectId}-extra/asset-id`), false);
 });
 
-test("project record responses include the public discovery controls required by the API schema", () => {
+test("project records expose category status without legacy publication controls", () => {
   const row = {
     ...completeProject,
     companyName: "Example Company",
@@ -216,12 +255,11 @@ test("project record responses include the public discovery controls required by
     additionalInformation: null,
     id: projectId,
     status: "approved",
-    isEnabled: true,
     isLocked: false,
-    isPubliclyVisible: true,
-    isFeatured: false,
-    isVerified: true,
-    adminLabels: [],
+    projectStatusOverride: null,
+    inactiveReason: null,
+    displayOrder: 1,
+    deletedAt: null,
     reviewReason: null,
     version: 1,
     approvedVersion: 1,
@@ -234,10 +272,13 @@ test("project record responses include the public discovery controls required by
   assert.equal(response.success, true);
   if (response.success) {
     assert.equal(response.data.items[0].projectDocuments?.[0]?.fileName, "meridian-whitepaper.pdf");
+    assert.equal(response.data.items[0].projectStatus, "inactive");
+    assert.equal(response.data.items[0].isArchived, false);
+    assert.equal("isPubliclyVisible" in response.data.items[0], false);
   }
 });
 
-test("Admin corrections are distinct from rejection and preserve the last approved project", async () => {
+test("rejected projects stay private and Admin feedback remains visible to the owner", async () => {
   const adminId = `correction_admin_${randomUUID()}`;
   const ownerId = `correction_owner_${randomUUID()}`;
   const id = randomUUID();
@@ -296,55 +337,25 @@ test("Admin corrections are distinct from rejection and preserve the last approv
       publishedSnapshot: oldSnapshot,
     });
 
-    const requested = await request(app)
+    await request(app)
       .post(`/api/admin/project-desk/projects/${id}/review`)
       .set("x-test-user-id", adminId)
-      .send({ decision: "request_changes", reason: "Add a link to the token audit." })
+      .send({ decision: "request_changes", reason: "Use the simple review choices." })
+      .expect(400);
+
+    const rejected = await request(app)
+      .post(`/api/admin/project-desk/projects/${id}/review`)
+      .set("x-test-user-id", adminId)
+      .send({ decision: "reject", reason: "Add a link to the token audit." })
       .expect(200);
-    assert.equal(requested.body.status, "changes_requested");
-    assert.equal(requested.body.reviewReason, "Add a link to the token audit.");
-    assert.equal(requested.body.isEnabled, true);
+    assert.equal(rejected.body.status, "rejected");
+    assert.equal(rejected.body.reviewReason, "Add a link to the token audit.");
+    assert.equal("isEnabled" in rejected.body, false);
+    assert.equal("isPubliclyVisible" in rejected.body, false);
 
-    const publicDetails = await request(app).get(`/api/projects/${id}`).expect(200);
-    assert.equal(publicDetails.body.project.name, "Published project version");
-    assert.equal(publicDetails.body.project.website, "https://published.example.test");
-    assert.equal(publicDetails.body.project.projectDocuments[0].fileName, "approved-audit.pdf");
-    assert.equal(publicDetails.body.project.projectDocuments[0].objectPath, undefined);
-
-    const blockedResubmit = await request(app)
-      .post(`/api/project-desk/projects/${id}/submit`)
-      .set("x-test-user-id", ownerId)
-      .expect(409);
-    assert.equal(blockedResubmit.body.error.code, "PROJECT_CHANGES_NOT_SAVED");
-
-    const savedCorrection = await request(app)
-      .patch(`/api/project-desk/projects/${id}`)
-      .set("x-test-user-id", ownerId)
-      .send({
-        name: "Submitted revision",
-        description: "A changed project description with the requested audit link and enough detail.",
-        companyName: null,
-        category: null,
-        logoPath: null,
-        bannerPath: null,
-        projectImages: [],
-        projectDocuments: [],
-        tokenName: "Published Token",
-        tokenSymbol: "PUB",
-        tokenDetails: "Published token details.",
-        tokenDeployed: false,
-        tokenContractAddress: null,
-        network: "Ethereum",
-        smartContractDetails: "Pre-launch contract details.",
-        website: "https://revision.example.test",
-        documentationUrl: "https://revision.example.test/audit",
-        socialLinks: [],
-        additionalInformation: null,
-      })
-      .expect(200);
-    assert.equal(savedCorrection.body.status, "draft");
-    assert.equal(savedCorrection.body.documentationUrl, "https://revision.example.test/audit");
-    assert.equal(savedCorrection.body.publishedSnapshot, undefined);
+    await request(app).get(`/api/projects/${id}`).expect(404);
+    const ownerProjects = await request(app).get("/api/project-desk/projects").set("x-test-user-id", ownerId).expect(200);
+    assert.equal(ownerProjects.body.items.find((item: { id: string }) => item.id === id).reviewReason, "Add a link to the token audit.");
   } finally {
     await db.delete(inAppNotifications).where(eq(inAppNotifications.clerkUserId, ownerId));
     await db.delete(adminActivity).where(eq(adminActivity.actorUserId, adminId));
@@ -354,7 +365,7 @@ test("Admin corrections are distinct from rejection and preserve the last approv
   }
 });
 
-test("public project PDF links use short-lived storage URLs and respect visibility controls", async () => {
+test("approved project PDF links remain available when obsolete enablement is off", async () => {
   const ownerId = `document_owner_${randomUUID()}`;
   const id = randomUUID();
   const document = {
@@ -418,13 +429,169 @@ test("public project PDF links use short-lived storage URLs and respect visibili
     assert.equal(publicPdf.headers.location, "https://storage.example.test/short-lived-pdf");
 
     await db.update(projects).set({ isEnabled: false }).where(eq(projects.id, id));
-    await request(app).get(`/api/projects/${id}/documents/0`).expect(404);
+    await request(app).get(`/api/projects/${id}/documents/0`).expect(302);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousPrivateDirectory === undefined) delete process.env.PRIVATE_OBJECT_DIR;
     else process.env.PRIVATE_OBJECT_DIR = previousPrivateDirectory;
     await db.delete(projects).where(eq(projects.id, id));
     await db.delete(appUsers).where(eq(appUsers.clerkUserId, ownerId));
+  }
+});
+
+test("unified project management lists pending records, ranks categories and archives without orphaning campaigns", async () => {
+  const adminId = `management_admin_${randomUUID()}`;
+  const ownerId = `management_owner_${randomUUID()}`;
+  const ids = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  const [projectA, projectB, pendingProject, rejectedProject] = ids;
+  const campaignId = randomUUID();
+  const existingProjectRanks = await db.select({
+    id: projects.id,
+    displayOrder: projects.displayOrder,
+    updatedAt: projects.updatedAt,
+  }).from(projects).where(and(eq(projects.status, "approved"), isNull(projects.deletedAt)));
+  const app = express();
+  app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
+  app.use(express.json());
+  app.use(authForTests());
+  app.use("/api", ownerProjectDeskRouter);
+  app.use("/api", adminProjectDeskRouter);
+  app.use("/api", publicProjectDeskRouter);
+  app.use("/api", discoveryProjectDeskRouter);
+  app.use(errorHandler);
+  const adminHeader = { "x-test-user-id": adminId };
+
+  try {
+    await db.insert(appUsers).values([
+      { clerkUserId: adminId, role: "admin" },
+      { clerkUserId: ownerId, role: "project_owner", email: `management-${randomUUID()}@example.test`, emailVerifiedAt: new Date() },
+    ]);
+    const makeProject = (id: string, name: string, status: Project["status"], extra: Partial<Project> = {}) => ({
+      id,
+      ownerUserId: ownerId,
+      name,
+      description: `${name} is an isolated fixture for the unified project management test.`,
+      tokenName: "Management Token",
+      tokenSymbol: "MGT",
+      tokenDetails: "A test token record.",
+      tokenContractAddress: null,
+      network: "Ethereum",
+      smartContractDetails: "No deployed contract.",
+      website: "https://management.example.test",
+      status,
+      isEnabled: false,
+      isPubliclyVisible: false,
+      ...extra,
+    });
+    await db.insert(projects).values([
+      makeProject(projectA, "Manual Ranking Project", "approved"),
+      makeProject(projectB, "Second Upcoming Project", "approved", { projectStatusOverride: "upcoming", displayOrder: 1 }),
+      makeProject(pendingProject, "Pending Must Stay Private", "review_pending", { isEnabled: true, isPubliclyVisible: true }),
+      makeProject(rejectedProject, "Rejected Must Stay Private", "rejected", { isEnabled: true, isPubliclyVisible: true }),
+    ]);
+    await db.insert(projectCampaigns).values({
+      id: campaignId,
+      projectId: projectA,
+      ownerUserId: ownerId,
+      name: "Schedule Fixture",
+      description: "A configured schedule used for project category resolution.",
+      startsAt: new Date("2030-01-01T00:00:00.000Z"),
+      endsAt: new Date("2030-02-01T00:00:00.000Z"),
+      network: "Ethereum",
+      tokenSymbol: "MGT",
+      tasks: [],
+      referralRewardAmount: "0",
+      tokenDistributionDetails: "No distribution in this test.",
+      gasPayer: "project_owner",
+      status: "draft",
+      isEnabled: false,
+    });
+
+    const pendingAdminList = await request(app).get("/api/admin/project-desk/projects").set(adminHeader).expect(200);
+    assert.equal(pendingAdminList.body.items.filter((item: { status: string }) => item.status === "review_pending").some((item: { id: string }) => item.id === pendingProject), true);
+    assert.equal(pendingAdminList.body.items.find((item: { id: string }) => item.id === projectA).projectStatus, "inactive");
+    const initialPublicList = await request(app).get("/api/projects").expect(200);
+    assert.ok(initialPublicList.body.items.some((item: { id: string }) => item.id === projectA));
+    assert.ok(initialPublicList.body.items.some((item: { id: string }) => item.id === projectB));
+    assert.ok(!initialPublicList.body.items.some((item: { id: string }) => ids.includes(item.id) && item.id !== projectA && item.id !== projectB));
+
+    const edited = await request(app)
+      .patch(`/api/admin/project-desk/projects/${projectA}`)
+      .set(adminHeader)
+      .send({
+        name: "Admin Edited Ranking Project",
+        description: "Admin edits update the approved profile without a second publication action.",
+        companyName: null,
+        category: null,
+        logoPath: null,
+        bannerPath: null,
+        projectImages: [],
+        projectDocuments: [],
+        tokenName: "Management Token",
+        tokenSymbol: "MGT",
+        tokenDetails: "A test token record.",
+        tokenDeployed: false,
+        tokenContractAddress: null,
+        network: "Ethereum",
+        smartContractDetails: "No deployed contract.",
+        website: "https://management.example.test",
+        documentationUrl: null,
+        socialLinks: [],
+        ownerRepresentativeName: null,
+        ownerContactEmail: null,
+        ownerTelegramHandle: null,
+        additionalInformation: null,
+      })
+      .expect(200);
+    assert.equal(edited.body.status, "approved");
+    const editedPublicList = await request(app).get("/api/projects").expect(200);
+    assert.ok(editedPublicList.body.items.some((item: { id: string; name: string }) => item.id === projectA && item.name === "Admin Edited Ranking Project"));
+
+    await request(app)
+      .patch(`/api/admin/project-desk/projects/${projectA}/management`)
+      .set(adminHeader)
+      .send({ projectStatusOverride: "upcoming", inactiveReason: null, displayOrder: 1 })
+      .expect(200);
+    const rankedList = await request(app).get("/api/projects").expect(200);
+    const rankedUpcoming = rankedList.body.items.filter((item: { id: string; projectStatus: string }) => [projectA, projectB].includes(item.id) && item.projectStatus === "upcoming");
+    assert.deepEqual(rankedUpcoming.map((item: { id: string }) => item.id), [projectA, projectB]);
+    assert.equal(rankedUpcoming[0]?.displayOrder, 1);
+    assert.ok((rankedUpcoming[1]?.displayOrder ?? 0) > (rankedUpcoming[0]?.displayOrder ?? 0));
+
+    const inactive = await request(app)
+      .patch(`/api/admin/project-desk/projects/${projectA}/management`)
+      .set(adminHeader)
+      .send({ projectStatusOverride: "inactive", inactiveReason: "Paused for a scheduled maintenance window.", displayOrder: 1 })
+      .expect(200);
+    assert.equal(inactive.body.projectStatus, "inactive");
+    assert.equal(inactive.body.inactiveReason, "Paused for a scheduled maintenance window.");
+    const publicAfterPause = await request(app).get("/api/projects").expect(200);
+    const publicInactive = publicAfterPause.body.items.find((item: { id: string }) => item.id === projectA);
+    assert.equal(publicInactive.projectStatus, "inactive");
+    assert.equal(publicInactive.inactiveReason, "Paused for a scheduled maintenance window.");
+    const projectHistory = await db.select().from(projectStatusHistory).where(eq(projectStatusHistory.projectId, projectA));
+    assert.equal(projectHistory.length, 2);
+    assert.deepEqual(projectHistory.map((item) => item.nextStatus), ["upcoming", "inactive"]);
+
+    await request(app)
+      .delete(`/api/admin/project-desk/projects/${projectA}/management`)
+      .set(adminHeader)
+      .expect(200);
+    const afterArchive = await request(app).get("/api/projects").expect(200);
+    assert.ok(!afterArchive.body.items.some((item: { id: string }) => item.id === projectA));
+    assert.equal((await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, campaignId))).length, 1);
+    assert.equal((await db.select().from(projectStatusHistory).where(eq(projectStatusHistory.projectId, projectA))).some((item) => item.nextStatus === "deleted"), true);
+    await request(app).get("/api/admin/project-desk/projects").set({ "x-test-user-id": ownerId }).expect(403);
+  } finally {
+    await db.delete(projectStatusHistory).where(inArray(projectStatusHistory.projectId, ids));
+    await db.delete(adminActivity).where(eq(adminActivity.actorUserId, adminId));
+    await db.delete(projectCampaigns).where(eq(projectCampaigns.id, campaignId));
+    await db.delete(projects).where(inArray(projects.id, ids));
+    for (const original of existingProjectRanks) {
+      await db.update(projects).set({ displayOrder: original.displayOrder, updatedAt: original.updatedAt })
+        .where(eq(projects.id, original.id));
+    }
+    await db.delete(appUsers).where(inArray(appUsers.clerkUserId, [adminId, ownerId]));
   }
 });
 
@@ -695,7 +862,7 @@ test("Admin campaign edits save sections independently, retain task IDs and prot
   }
 });
 
-test("published projects and campaign review controls stay consistent from Admin to public APIs", async () => {
+test("project approval controls visibility while status, rank and campaign review remain independent", async () => {
   const adminId = `visibility_admin_${randomUUID()}`;
   const ownerId = `visibility_owner_${randomUUID()}`;
   const ownerEmail = `visibility-owner-${randomUUID()}@example.test`;
@@ -742,8 +909,8 @@ test("published projects and campaign review controls stay consistent from Admin
       ownerUserId: ownerId,
       ...projectSnapshot,
       status: "approved",
-      isEnabled: true,
-      isPubliclyVisible: true,
+      isEnabled: false,
+      isPubliclyVisible: false,
       version: 1,
       approvedVersion: 1,
       publishedSnapshot: projectSnapshot,
@@ -755,7 +922,10 @@ test("published projects and campaign review controls stay consistent from Admin
       .expect(200);
     const adminProject = adminProjects.body.items.find((item: { id: string }) => item.id === projectId);
     assert.equal(adminProject.ownerEmail, ownerEmail);
-    assert.equal(adminProject.hasPublishedSnapshot, true);
+    assert.equal(adminProject.isArchived, false);
+    assert.equal("isEnabled" in adminProject, false);
+    assert.equal("isPubliclyVisible" in adminProject, false);
+    assert.equal("hasPublishedSnapshot" in adminProject, false);
     await request(app)
       .get("/api/admin/project-desk/projects")
       .set(ownerHeader)
@@ -773,21 +943,22 @@ test("published projects and campaign review controls stay consistent from Admin
     assert.equal(initialDetail.body.project.id, projectId);
     assert.deepEqual(initialDetail.body.campaigns, []);
 
-    const disabledProject = await request(app)
+    const managedProject = await request(app)
+      .patch(`/api/admin/project-desk/projects/${projectId}/management`)
+      .set(adminHeader)
+      .send({ projectStatusOverride: "upcoming", inactiveReason: null, displayOrder: 1 })
+      .expect(200);
+    assert.equal(managedProject.body.projectStatus, "upcoming");
+    const stillPublicProjectList = await request(app).get("/api/projects").expect(200);
+    assert.ok(stillPublicProjectList.body.items.some((item: { id: string; projectStatus: string }) => item.id === projectId && item.projectStatus === "upcoming"));
+    const stillPublicProjectDetail = await request(app).get(`/api/projects/${projectId}`).expect(200);
+    assert.equal(stillPublicProjectDetail.body.project.projectStatus, "upcoming");
+    assert.equal("isPubliclyVisible" in stillPublicProjectDetail.body.project, false);
+    await request(app)
       .patch(`/api/admin/project-desk/projects/${projectId}/controls`)
       .set(adminHeader)
       .send({ isEnabled: false })
-      .expect(200);
-    assert.equal(disabledProject.body.isEnabled, false);
-    const hiddenProjectList = await request(app).get("/api/projects").expect(200);
-    assert.ok(!hiddenProjectList.body.items.some((item: { id: string }) => item.id === projectId));
-    await request(app).get(`/api/projects/${projectId}`).expect(404);
-    const reenabledProject = await request(app)
-      .patch(`/api/admin/project-desk/projects/${projectId}/controls`)
-      .set(adminHeader)
-      .send({ isEnabled: true })
-      .expect(200);
-    assert.equal(reenabledProject.body.isEnabled, true);
+      .expect(404);
 
     const createdCampaign = await request(app)
       .post(`/api/project-desk/projects/${projectId}/campaigns`)
@@ -981,6 +1152,7 @@ test("published projects and campaign review controls stay consistent from Admin
       await db.delete(inAppNotifications).where(eq(inAppNotifications.clerkUserId, ownerId));
       await db.delete(projectCampaigns).where(inArray(projectCampaigns.id, campaignIds));
     }
+    await db.delete(projectStatusHistory).where(eq(projectStatusHistory.projectId, projectId));
     await db.delete(adminActivity).where(inArray(adminActivity.actorUserId, [adminId, ownerId]));
     await db.delete(projects).where(eq(projects.id, projectId));
     await db.delete(appUsers).where(inArray(appUsers.clerkUserId, [adminId, ownerId]));

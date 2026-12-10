@@ -72,10 +72,7 @@ function isCampaignPublic(row: PublicCampaignRow): boolean {
     && row.campaign.endsAt !== null
     && row.campaign.minimumParticipation !== null
     && row.project.status === "approved"
-    && row.project.isEnabled
-    && row.project.isPubliclyVisible
-    && !row.project.isLocked
-    && Boolean(row.project.publishedSnapshot)
+    && row.project.deletedAt === null
     && rewardCampaignIsPublic;
 }
 

@@ -8,14 +8,15 @@
 import type { ProjectCampaignPublic } from './projectCampaignPublic';
 import type { ProjectInput } from './projectInput';
 
-export type PublicProject = ProjectInput & {
+export type PublicProject = ProjectInput & ({
   id: string;
-  isFeatured: boolean;
-  isVerified: boolean;
+  projectStatus: 'upcoming' | 'running' | 'inactive' | 'completed';
   /**
-     * @maxItems 20
-     * @items.maxLength 40
+     * @maxLength 2000
+     * @nullable
      */
-  adminLabels: string[];
+  inactiveReason: string | null;
+  /** @minimum 0 */
+  displayOrder: number;
   campaigns: ProjectCampaignPublic[];
-};
+});

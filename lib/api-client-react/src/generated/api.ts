@@ -48,8 +48,6 @@ import type {
   AdminNewsletterSubscriberList,
   AdminNewsletterUnsubscribeList,
   AdminOverview,
-  AdminProjectDiscoverySettings,
-  AdminProjectDiscoverySettingsInput,
   AdminProjectOwnerRequests,
   AdminSafetyGuideDraft,
   AdminSafetyReport,
@@ -208,6 +206,7 @@ import type {
   PanelAccessRequest,
   PanelAccessResponse,
   PlatformAnalytics,
+  ProjectArchiveResponse,
   ProjectAssetUploadInput,
   ProjectAssetUploadResponse,
   ProjectCampaignList,
@@ -220,6 +219,7 @@ import type {
   ProjectLikeInput,
   ProjectLikeResponse,
   ProjectList,
+  ProjectManagementInput,
   ProjectOwnerAccess,
   ProjectOwnerAccessInput,
   ProjectOwnerDecisionInput,
@@ -11180,19 +11180,19 @@ export const useReviewProject = <TError = ErrorType<ApiError>,
       return useMutation(getReviewProjectMutationOptions(options), queryClient);
     }
 
-export const getUpdateProjectControlsUrl = (projectId: string,) => {
+export const getUpdateProjectManagementUrl = (projectId: string,) => {
 
 
 
 
-  return `/api/admin/project-desk/projects/${projectId}/controls`
+  return `/api/admin/project-desk/projects/${projectId}/management`
 }
 
 /**
- * @summary Enable, disable, lock or unlock a project
+ * @summary Set a project's public status and manual rank
  */
-export const updateProjectControls = async (projectId: string,
-    projectControlsInput: ProjectControlsInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectRecord> => {
+export const updateProjectManagement = async (projectId: string,
+    projectManagementInput: ProjectManagementInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectRecord> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -11208,12 +11208,12 @@ export const updateProjectControls = async (projectId: string,
     }
     return headers;
   };
-return customFetch<ProjectRecord>(getUpdateProjectControlsUrl(projectId),
+return customFetch<ProjectRecord>(getUpdateProjectManagementUrl(projectId),
   {
     ...options,
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(projectControlsInput)
+    body: JSON.stringify(projectManagementInput)
   }
 );}
 
@@ -11221,13 +11221,13 @@ return customFetch<ProjectRecord>(getUpdateProjectControlsUrl(projectId),
 
 
 
-export const getUpdateProjectControlsMutationKey = () => ['updateProjectControls'] as const;
+export const getUpdateProjectManagementMutationKey = () => ['updateProjectManagement'] as const;
 
-export const getUpdateProjectControlsMutationOptions = <TError = ErrorType<ApiError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProjectControls>>, TError,UpdateProjectControlsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateProjectControls>>, TError,UpdateProjectControlsMutationVariables, TContext> => {
+export const getUpdateProjectManagementMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProjectManagement>>, TError,UpdateProjectManagementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProjectManagement>>, TError,UpdateProjectManagementMutationVariables, TContext> => {
 
-const mutationKey = getUpdateProjectControlsMutationKey();
+const mutationKey = getUpdateProjectManagementMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -11237,10 +11237,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProjectControls>>, UpdateProjectControlsMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProjectManagement>>, UpdateProjectManagementMutationVariables> = (props) => {
           const {projectId,data} = props ?? {};
 
-          return  updateProjectControls(projectId,data,requestOptions)
+          return  updateProjectManagement(projectId,data,requestOptions)
         }
 
 
@@ -11250,23 +11250,97 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type UpdateProjectControlsMutationResult = NonNullable<Awaited<ReturnType<typeof updateProjectControls>>>
-    export type UpdateProjectControlsMutationBody = BodyType<ProjectControlsInput>
-    export type UpdateProjectControlsMutationError = ErrorType<ApiError>
-    export type UpdateProjectControlsMutationVariables = {projectId: string;data: BodyType<ProjectControlsInput>}
+    export type UpdateProjectManagementMutationResult = NonNullable<Awaited<ReturnType<typeof updateProjectManagement>>>
+    export type UpdateProjectManagementMutationBody = BodyType<ProjectManagementInput>
+    export type UpdateProjectManagementMutationError = ErrorType<ApiError>
+    export type UpdateProjectManagementMutationVariables = {projectId: string;data: BodyType<ProjectManagementInput>}
 
     /**
- * @summary Enable, disable, lock or unlock a project
+ * @summary Set a project's public status and manual rank
  */
-export const useUpdateProjectControls = <TError = ErrorType<ApiError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProjectControls>>, TError,UpdateProjectControlsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+export const useUpdateProjectManagement = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProjectManagement>>, TError,UpdateProjectManagementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updateProjectControls>>,
+        Awaited<ReturnType<typeof updateProjectManagement>>,
         TError,
-        UpdateProjectControlsMutationVariables,
+        UpdateProjectManagementMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateProjectControlsMutationOptions(options), queryClient);
+      return useMutation(getUpdateProjectManagementMutationOptions(options), queryClient);
+    }
+
+export const getArchiveProjectUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/admin/project-desk/projects/${projectId}/management`
+}
+
+/**
+ * @summary Remove a project from public and owner lists without deleting its history
+ */
+export const archiveProject = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProjectArchiveResponse> => {
+
+  return customFetch<ProjectArchiveResponse>(getArchiveProjectUrl(projectId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getArchiveProjectMutationKey = () => ['archiveProject'] as const;
+
+export const getArchiveProjectMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveProject>>, TError,ArchiveProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof archiveProject>>, TError,ArchiveProjectMutationVariables, TContext> => {
+
+const mutationKey = getArchiveProjectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof archiveProject>>, ArchiveProjectMutationVariables> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  archiveProject(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ArchiveProjectMutationResult = NonNullable<Awaited<ReturnType<typeof archiveProject>>>
+
+    export type ArchiveProjectMutationError = ErrorType<ApiError>
+    export type ArchiveProjectMutationVariables = {projectId: string}
+
+    /**
+ * @summary Remove a project from public and owner lists without deleting its history
+ */
+export const useArchiveProject = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveProject>>, TError,ArchiveProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof archiveProject>>,
+        TError,
+        ArchiveProjectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getArchiveProjectMutationOptions(options), queryClient);
     }
 
 export const getListAdminProjectCampaignsUrl = () => {
@@ -16447,95 +16521,6 @@ export const useUpdateAdminDiscoveryOrder = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getUpdateAdminDiscoveryOrderMutationOptions(options), queryClient);
-    }
-
-export const getUpdateAdminProjectDiscoverySettingsUrl = (projectId: string,) => {
-
-
-
-
-  return `/api/admin/project-desk/projects/${projectId}/discovery-settings`
-}
-
-/**
- * @summary Update Admin-controlled visibility, labels, and ranking controls
- */
-export const updateAdminProjectDiscoverySettings = async (projectId: string,
-    adminProjectDiscoverySettingsInput: AdminProjectDiscoverySettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminProjectDiscoverySettings> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<AdminProjectDiscoverySettings>(getUpdateAdminProjectDiscoverySettingsUrl(projectId),
-  {
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(adminProjectDiscoverySettingsInput)
-  }
-);}
-
-
-
-
-
-export const getUpdateAdminProjectDiscoverySettingsMutationKey = () => ['updateAdminProjectDiscoverySettings'] as const;
-
-export const getUpdateAdminProjectDiscoverySettingsMutationOptions = <TError = ErrorType<ApiError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>, TError,UpdateAdminProjectDiscoverySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>, TError,UpdateAdminProjectDiscoverySettingsMutationVariables, TContext> => {
-
-const mutationKey = getUpdateAdminProjectDiscoverySettingsMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>, UpdateAdminProjectDiscoverySettingsMutationVariables> = (props) => {
-          const {projectId,data} = props ?? {};
-
-          return  updateAdminProjectDiscoverySettings(projectId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateAdminProjectDiscoverySettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>>
-    export type UpdateAdminProjectDiscoverySettingsMutationBody = BodyType<AdminProjectDiscoverySettingsInput>
-    export type UpdateAdminProjectDiscoverySettingsMutationError = ErrorType<ApiError>
-    export type UpdateAdminProjectDiscoverySettingsMutationVariables = {projectId: string;data: BodyType<AdminProjectDiscoverySettingsInput>}
-
-    /**
- * @summary Update Admin-controlled visibility, labels, and ranking controls
- */
-export const useUpdateAdminProjectDiscoverySettings = <TError = ErrorType<ApiError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>, TError,UpdateAdminProjectDiscoverySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updateAdminProjectDiscoverySettings>>,
-        TError,
-        UpdateAdminProjectDiscoverySettingsMutationVariables,
-        TContext
-      > => {
-      return useMutation(getUpdateAdminProjectDiscoverySettingsMutationOptions(options), queryClient);
     }
 
 export const getUpdateAdminCampaignDiscoverySettingsUrl = (campaignId: string,) => {

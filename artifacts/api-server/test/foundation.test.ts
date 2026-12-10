@@ -156,7 +156,7 @@ test("Project Desk and Admin project-management endpoints require an authenticat
   const projectId = "00000000-0000-4000-8000-000000000000";
   const campaignId = "00000000-0000-4000-8000-000000000001";
   const taskId = "00000000-0000-4000-8000-000000000002";
-  const protectedRoutes: Array<["get" | "post" | "patch" | "put", string]> = [
+  const protectedRoutes: Array<["get" | "post" | "patch" | "put" | "delete", string]> = [
     ["get", "/api/project-desk/owner-access"],
     ["get", "/api/project-desk/projects"],
     ["post", "/api/project-desk/projects"],
@@ -176,7 +176,8 @@ test("Project Desk and Admin project-management endpoints require an authenticat
     ["get", `/api/support/conversations/${campaignId}/messages`],
     ["post", `/api/support/conversations/${campaignId}/messages`],
     ["patch", `/api/admin/support/conversations/${campaignId}/status`],
-    ["patch", `/api/admin/project-desk/projects/${projectId}/controls`],
+    ["patch", `/api/admin/project-desk/projects/${projectId}/management`],
+    ["delete", `/api/admin/project-desk/projects/${projectId}/management`],
     ["get", "/api/admin/official-campaign"],
     ["put", "/api/admin/official-campaign"],
     ["patch", "/api/admin/official-campaign/controls"],
@@ -190,7 +191,9 @@ test("Project Desk and Admin project-management endpoints require an authenticat
         ? await request(app).post(path).send({}).expect(401)
         : method === "put"
           ? await request(app).put(path).send({}).expect(401)
-          : await request(app).patch(path).send({ isLocked: true }).expect(401);
+          : method === "delete"
+            ? await request(app).delete(path).expect(401)
+            : await request(app).patch(path).send({}).expect(401);
     assert.equal(response.body.error.code, "AUTHENTICATION_REQUIRED");
   }
 });

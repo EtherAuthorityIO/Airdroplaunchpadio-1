@@ -87,6 +87,18 @@ export interface ProjectInput {
   /** @maxItems 20 */
   socialLinks: ProjectSocialLink[];
   /**
+     * @maxLength 120
+     * @nullable
+     */
+  ownerRepresentativeName?: string | null;
+  /** @nullable */
+  ownerContactEmail?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  ownerTelegramHandle?: string | null;
+  /**
      * @maxLength 5000
      * @nullable
      */

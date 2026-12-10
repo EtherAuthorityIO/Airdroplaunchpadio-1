@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@clerk/react';
-import { ArrowUpRight, Check, Heart, Layers3, Search, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpRight, Check, Heart, Layers3, Search, SlidersHorizontal } from 'lucide-react';
 import { useLocation } from 'wouter';
 import {
   getGetDiscoveryConfigQueryKey, getGetPublicProjectDetailQueryKey, getListDiscoveryCampaignsQueryKey, getListPublicProjectsQueryKey,
@@ -77,7 +77,6 @@ function CampaignTile({ item }: { item: DiscoveryCampaignItem }) {
      <div className="mt-5 flex flex-wrap gap-1.5">
        {project.category && <span className="rounded-full border border-border px-2.5 py-1 font-mono text-[9px] text-muted-foreground" data-testid={`badge-category-${project.id}`}>{project.category}</span>}
       <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[9px] uppercase text-secondary-foreground" data-testid={`status-discovery-${campaign.id}`}>{campaign.discoveryStatus}</span>
-      {project.isVerified && <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 font-mono text-[9px] text-primary" data-testid={`badge-verified-${project.id}`}><ShieldCheck className="h-3 w-3" />Verified</span>}
       {campaign.adminLabels.map((label) => <span key={label} className="rounded-full border border-border px-2.5 py-1 font-mono text-[9px] text-muted-foreground" data-testid={`label-${campaign.id}-${label}`}>{label}</span>)}
     </div>
      <h3 className="font-display mt-3 text-lg font-bold leading-tight" data-testid={`text-campaign-title-${campaign.id}`}><Link href={`/project/${project.id}`} className="hover:text-primary">{campaign.name}</Link></h3>
@@ -379,10 +378,11 @@ export function PublicProjectPage() {
             <div className="absolute inset-0 bg-gradient-to-t from-[#173f45] via-[#173f45]/60 to-transparent" />
             <div className="relative flex h-full min-h-44 items-end gap-4 px-5 py-6 text-white sm:min-h-60 sm:px-8">
               <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/25 bg-white/10 font-display text-2xl font-bold">{project.logoPath ? <img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/logo`} alt={`${project.name} logo`} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : project.name.slice(0, 1)}</div>
-              <div className="min-w-0"><div className="mb-2 flex flex-wrap gap-1.5">{project.isVerified && <span className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[9px]">Verified project</span>}{project.isFeatured && <span className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[9px]">Featured</span>}{project.adminLabels.map((label) => <span key={label} className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[9px]">{label}</span>)}</div><h1 className="font-display text-2xl font-bold sm:text-4xl" data-testid="heading-project-name">{project.name}</h1><p className="mt-1 text-xs text-white/75">{project.companyName || 'Project information'}{project.category ? ` · ${project.category}` : ''}</p></div>
+              <div className="min-w-0"><div className="mb-2 flex flex-wrap gap-1.5"><span className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[9px] capitalize" data-testid="badge-project-public-status">{project.projectStatus}</span></div><h1 className="font-display text-2xl font-bold sm:text-4xl" data-testid="heading-project-name">{project.name}</h1><p className="mt-1 text-xs text-white/75">{project.companyName || 'Project information'}{project.category ? ` · ${project.category}` : ''}</p></div>
             </div>
           </header>
           <div className="space-y-7 p-5 sm:p-8">
+            {project.projectStatus === 'inactive' && project.inactiveReason && <p className="rounded-xl border border-amber-300/50 bg-amber-50 px-4 py-3 text-sm text-amber-950" data-testid="text-project-inactive-reason">{project.inactiveReason}</p>}
             <section className="rounded-2xl border border-primary/20 bg-[#edf4ed] p-5 sm:p-7" data-testid="section-project-tasks">
               <p className="font-mono text-[11px] uppercase tracking-[.18em] text-primary">Campaign actions · verified progress</p>
               <h2 className="font-display mt-2 text-2xl font-bold sm:text-3xl">COMPLETE YOUR TASKS &amp; GET REWARDS!</h2>

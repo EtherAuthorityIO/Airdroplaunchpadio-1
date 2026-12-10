@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, max, sql } from "drizzle-orm";
 import {
   AdminUpdateProjectBody,
   AdminUpdateProjectParams,
@@ -7,6 +7,8 @@ import {
   AdminUpdateProjectCampaignBody,
   AdminUpdateProjectCampaignParams,
   AdminUpdateProjectCampaignResponse,
+  ArchiveProjectParams,
+  ArchiveProjectResponse,
   DecideProjectOwnerRequestBody,
   DecideProjectOwnerRequestParams,
   DecideProjectOwnerRequestResponse,
@@ -16,12 +18,12 @@ import {
   ReviewProjectBody,
   ReviewProjectParams,
   ReviewProjectResponse,
+  UpdateProjectManagementBody,
+  UpdateProjectManagementParams,
+  UpdateProjectManagementResponse,
   ReviewProjectCampaignBody,
   ReviewProjectCampaignParams,
   ReviewProjectCampaignResponse,
-  UpdateProjectControlsBody,
-  UpdateProjectControlsParams,
-  UpdateProjectControlsResponse,
   UpdateProjectCampaignControlsBody,
   UpdateProjectCampaignControlsParams,
   UpdateProjectCampaignControlsResponse,
@@ -36,9 +38,10 @@ import {
   platformSettings,
   projectCampaigns,
   projectOwnerRequests,
+  projectStatusHistory,
   projects,
 } from "@workspace/db";
-import { campaignRecord, campaignSnapshot, projectAssetPath, projectImagePathsValid, projectRecord, projectSnapshot } from "../../lib/project-desk";
+import { campaignRecord, campaignSnapshot, isCompleteProject, projectAssetPath, projectImagePathsValid, projectInputFromRow, projectRecord, projectSnapshot, resolvePublicProjectStatus } from "../../lib/project-desk";
 import { isValidProjectImage, verifyProjectAssetPdf } from "../../lib/project-asset-storage";
 import { requireAdmin } from "../../lib/authz";
 import {
@@ -50,6 +53,35 @@ import { getAdditionalNetworkForListing, getDiscoveryStatus, readDiscoverySettin
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
+
+async function projectRecordFor(project: typeof projects.$inferSelect) {
+  const campaigns = await db.select({
+    startsAt: projectCampaigns.startsAt,
+    endsAt: projectCampaigns.endsAt,
+    publishedSnapshot: projectCampaigns.publishedSnapshot,
+    statusOverride: projectCampaigns.statusOverride,
+    isEnabled: projectCampaigns.isEnabled,
+  }).from(projectCampaigns).where(eq(projectCampaigns.projectId, project.id));
+  return projectRecord(project, resolvePublicProjectStatus(project, campaigns));
+}
+
+async function projectRecordsFor(rows: typeof projects.$inferSelect[]) {
+  if (!rows.length) return [];
+  const campaigns = await db.select({
+    projectId: projectCampaigns.projectId,
+    startsAt: projectCampaigns.startsAt,
+    endsAt: projectCampaigns.endsAt,
+    publishedSnapshot: projectCampaigns.publishedSnapshot,
+    statusOverride: projectCampaigns.statusOverride,
+    isEnabled: projectCampaigns.isEnabled,
+  }).from(projectCampaigns).where(inArray(projectCampaigns.projectId, rows.map(({ id }) => id)));
+  const byProject = new Map<string, typeof campaigns>();
+  for (const campaign of campaigns) {
+    if (!campaign.projectId) continue;
+    byProject.set(campaign.projectId, [...(byProject.get(campaign.projectId) ?? []), campaign]);
+  }
+  return rows.map((project) => projectRecord(project, resolvePublicProjectStatus(project, byProject.get(project.id) ?? [])));
+}
 
 function snapshotDate(value: unknown, fallback: Date): Date {
   if (typeof value !== "string") return fallback;
@@ -150,13 +182,15 @@ router.get("/admin/project-desk/projects", async (req, res): Promise<void> => {
     ownerEmail: appUsers.email,
   }).from(projects)
     .leftJoin(appUsers, eq(projects.ownerUserId, appUsers.clerkUserId))
+    .where(isNull(projects.deletedAt))
     .orderBy(desc(projects.updatedAt))
     .limit(500);
+  const records = await projectRecordsFor(rows.map(({ project }) => project));
+  const recordById = new Map(records.map((record) => [record.id, record]));
   res.json(ListAdminProjectsResponse.parse({
     items: rows.map(({ project, ownerEmail }) => ({
-      ...projectRecord(project),
+      ...recordById.get(project.id)!,
       ownerEmail,
-      hasPublishedSnapshot: project.publishedSnapshot !== null,
     })),
   }));
 });
@@ -181,7 +215,10 @@ router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promis
     && !discoverySettings.categories.some((option) => option.toLocaleLowerCase() === category.toLocaleLowerCase())) {
     throw new HttpError(400, "INVALID_PROJECT_CATEGORY", "Choose a project category configured by Admin.");
   }
-  const [existing] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
+  const [existing] = await db.select().from(projects).where(and(
+    eq(projects.id, params.data.projectId),
+    isNull(projects.deletedAt),
+  )).limit(1);
   if (!existing) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   const projectDocuments = parsed.data.projectDocuments
     ? parsed.data.projectDocuments.map((document) => {
@@ -191,6 +228,7 @@ router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promis
         fileName: document.fileName,
         objectPath: document.objectPath,
         size: document.size,
+        role: document.role ?? "other",
       };
     })
     : existing.projectDocuments;
@@ -210,13 +248,18 @@ router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promis
     documentationUrl: parsed.data.documentationUrl?.trim() || null,
     additionalInformation: parsed.data.additionalInformation ?? null,
   };
+  const nextVersion = existing.version + 1;
   const updated = await db.transaction(async (tx) => {
     const [saved] = await tx.update(projects).set({
       ...next,
-      status: "review_pending",
-      reviewReason: null,
-      submittedAt: new Date(),
-      version: existing.version + 1,
+      status: existing.status,
+      reviewReason: existing.status === "approved" ? null : existing.reviewReason,
+      submittedAt: existing.submittedAt,
+      version: nextVersion,
+      approvedVersion: existing.status === "approved" ? nextVersion : existing.approvedVersion,
+      publishedSnapshot: existing.status === "approved"
+        ? projectInputFromRow({ ...existing, ...next, version: nextVersion })
+        : existing.publishedSnapshot,
       updatedAt: new Date(),
     }).where(and(
       eq(projects.id, existing.id),
@@ -232,7 +275,7 @@ router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promis
     return saved;
   });
   if (!updated) throw new HttpError(409, "PROJECT_UPDATE_CONFLICT", "The project changed while it was being edited. Refresh and try again.");
-  res.json(AdminUpdateProjectResponse.parse(projectRecord(updated)));
+  res.json(AdminUpdateProjectResponse.parse(await projectRecordFor(updated)));
 });
 
 router.post("/admin/project-desk/projects/:projectId/review", async (req, res): Promise<void> => {
@@ -240,15 +283,20 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
   const params = ReviewProjectParams.safeParse(req.params);
   const parsed = ReviewProjectBody.safeParse(req.body);
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
-  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_REVIEW", "Choose whether to approve, request changes, or reject the project.");
-  const reason = parsed.data.decision === "reject" || parsed.data.decision === "request_changes"
+  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_REVIEW", "Choose whether to approve or reject the project.");
+  const reason = parsed.data.decision === "reject"
     ? requireRejectionReason(parsed.data.reason)
     : parsed.data.reason?.trim() || null;
   const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
-  if (project.status !== "review_pending") throw new HttpError(409, "PROJECT_NOT_PENDING", "Only a submitted project can be reviewed.");
+  if (project.status !== "review_pending" && project.status !== "changes_requested") {
+    throw new HttpError(409, "PROJECT_NOT_PENDING", "Only a submitted project can be reviewed.");
+  }
   if (parsed.data.decision === "approve" && (!project.logoPath || !project.bannerPath)) {
     throw new HttpError(409, "PROJECT_INCOMPLETE", "The project needs both logo and banner before approval.");
+  }
+  if (parsed.data.decision === "approve" && !isCompleteProject(project)) {
+    throw new HttpError(409, "PROJECT_INCOMPLETE", "Add the required Whitepaper PDF, official links, owner contact details, and project information before approval.");
   }
   if (parsed.data.decision === "approve") {
     const mediaValid = await Promise.all([
@@ -263,21 +311,25 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
   }
   const updatedAt = new Date(Math.max(Date.now(), project.updatedAt.getTime() + 1));
   const updated = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('project_management_project_ranking'))`);
+    let initialRank = project.displayOrder;
+    if (parsed.data.decision === "approve" && initialRank < 1) {
+      const [rankRow] = await tx.select({ value: max(projects.displayOrder) }).from(projects).where(and(
+        eq(projects.status, "approved"),
+        isNull(projects.deletedAt),
+      ));
+      initialRank = Number(rankRow?.value ?? 0) + 1;
+    }
     const [saved] = await tx.update(projects).set(parsed.data.decision === "approve" ? {
       status: "approved",
       isEnabled: true,
+      isPubliclyVisible: true,
+      displayOrder: initialRank,
       reviewReason: null,
       reviewedBy: admin.clerkUserId,
       reviewedAt: updatedAt,
       publishedSnapshot: projectSnapshot(project),
       approvedVersion: project.version,
-      updatedAt,
-    } : parsed.data.decision === "request_changes" ? {
-      status: "changes_requested",
-      isEnabled: project.publishedSnapshot ? project.isEnabled : false,
-      reviewReason: reason,
-      reviewedBy: admin.clerkUserId,
-      reviewedAt: updatedAt,
       updatedAt,
     } : {
       status: "rejected",
@@ -288,62 +340,213 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
       updatedAt,
     }).where(and(
       eq(projects.id, project.id),
-      eq(projects.status, "review_pending"),
+      inArray(projects.status, ["review_pending", "changes_requested"]),
       eq(projects.version, project.version),
     )).returning();
     if (!saved) return null;
     await tx.insert(inAppNotifications).values({
       clerkUserId: project.ownerUserId,
-      subject: parsed.data.decision === "approve" ? "Project listing approved" : parsed.data.decision === "request_changes" ? "Project listing needs changes" : "Project listing not approved",
+      subject: parsed.data.decision === "approve" ? "Project listing approved" : "Project listing not approved",
       body: parsed.data.decision === "approve"
         ? `${project.name} has been approved and is eligible for public visibility.`
-        : parsed.data.decision === "request_changes"
-          ? `${project.name} needs changes before it can be approved. Admin note: ${reason}`
-          : `${project.name} was not approved. Reason: ${reason}`,
+        : `${project.name} was not approved. Reason: ${reason}`,
       kind: "service",
     });
     await tx.insert(adminActivity).values({
       actorUserId: admin.clerkUserId,
-      action: parsed.data.decision === "approve" ? "project_approved" : parsed.data.decision === "request_changes" ? "project_changes_requested" : "project_rejected",
+      action: parsed.data.decision === "approve" ? "project_approved" : "project_rejected",
       targetId: project.id,
     });
     return saved;
   });
   if (!updated) throw new HttpError(409, "PROJECT_REVIEW_CONFLICT", "The project changed during review. Refresh and try again.");
-  res.json(ReviewProjectResponse.parse(projectRecord(updated)));
+  res.json(ReviewProjectResponse.parse(await projectRecordFor(updated)));
 });
 
-router.patch("/admin/project-desk/projects/:projectId/controls", async (req, res): Promise<void> => {
+router.patch("/admin/project-desk/projects/:projectId/management", async (req, res): Promise<void> => {
   const admin = await requireAdmin(req);
-  const params = UpdateProjectControlsParams.safeParse(req.params);
-  const parsed = UpdateProjectControlsBody.safeParse(req.body);
+  const params = UpdateProjectManagementParams.safeParse(req.params);
+  const parsed = UpdateProjectManagementBody.safeParse(req.body);
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
-  if (!parsed.success || (parsed.data.isEnabled === undefined && parsed.data.isLocked === undefined)) {
-    throw new HttpError(400, "INVALID_PROJECT_CONTROLS", "Choose whether to enable, disable, lock or unlock the project.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_MANAGEMENT", "Choose a public status, reason if inactive, and rank.");
+  if (parsed.data.projectStatusOverride === "inactive" && !parsed.data.inactiveReason?.trim()) {
+    throw new HttpError(400, "INACTIVE_REASON_REQUIRED", "Add a reason when marking a project inactive.");
   }
-  const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
-  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
-  if (parsed.data.isEnabled === true && !project.publishedSnapshot) {
-    throw new HttpError(409, "PROJECT_NOT_APPROVED", "A project must be approved before it can be enabled.");
-  }
+  const [project] = await db.select().from(projects).where(and(
+    eq(projects.id, params.data.projectId),
+    isNull(projects.deletedAt),
+    eq(projects.status, "approved"),
+  )).limit(1);
+  if (!project) throw new HttpError(404, "APPROVED_PROJECT_NOT_FOUND", "Only an approved project can be placed in a public status.");
+
   const updatedAt = new Date(Math.max(Date.now(), project.updatedAt.getTime() + 1));
-  const updated = await db.transaction(async (tx) => {
-    const [saved] = await tx.update(projects).set({ ...parsed.data, updatedAt })
-      .where(and(
-        eq(projects.id, project.id),
-        eq(projects.version, project.version),
-        sql`${projects.updatedAt} >= ${project.updatedAt} AND ${projects.updatedAt} < ${new Date(project.updatedAt.getTime() + 1)}`,
-      )).returning();
-    if (!saved) return null;
+  const saved = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('project_management_project_ranking'))`);
+    const [current] = await tx.select().from(projects).where(and(
+      eq(projects.id, project.id),
+      eq(projects.version, project.version),
+      sql`${projects.updatedAt} >= ${project.updatedAt} AND ${projects.updatedAt} < ${new Date(project.updatedAt.getTime() + 1)}`,
+      isNull(projects.deletedAt),
+    )).limit(1);
+    if (!current) return null;
+    const allProjects = await tx.select().from(projects).where(and(
+      eq(projects.status, "approved"),
+      isNull(projects.deletedAt),
+    ));
+    const ids = allProjects.map(({ id }) => id);
+    const campaigns = ids.length ? await tx.select({
+      projectId: projectCampaigns.projectId,
+      startsAt: projectCampaigns.startsAt,
+      endsAt: projectCampaigns.endsAt,
+      publishedSnapshot: projectCampaigns.publishedSnapshot,
+      statusOverride: projectCampaigns.statusOverride,
+      isEnabled: projectCampaigns.isEnabled,
+    }).from(projectCampaigns).where(inArray(projectCampaigns.projectId, ids)) : [];
+    const byProject = new Map<string, typeof campaigns>();
+    for (const campaign of campaigns) {
+      if (!campaign.projectId) continue;
+      byProject.set(campaign.projectId, [...(byProject.get(campaign.projectId) ?? []), campaign]);
+    }
+    const previousStatus = resolvePublicProjectStatus(
+      current,
+      byProject.get(current.id) ?? [],
+    );
+    const nextProject = {
+      ...current,
+      projectStatusOverride: parsed.data.projectStatusOverride,
+      inactiveReason: parsed.data.projectStatusOverride === "inactive" ? parsed.data.inactiveReason?.trim() ?? null : null,
+    };
+    const nextStatus = resolvePublicProjectStatus(nextProject, byProject.get(current.id) ?? []);
+    const categories = new Map<"upcoming" | "running" | "inactive" | "completed", typeof allProjects>();
+    for (const key of ["upcoming", "running", "inactive", "completed"] as const) categories.set(key, []);
+    for (const item of allProjects) {
+      const effective = item.id === current.id ? nextProject : item;
+      const category = resolvePublicProjectStatus(effective, byProject.get(item.id) ?? []);
+      categories.get(category)?.push(item);
+    }
+    const oldCategory = categories.get(previousStatus)!;
+    const remainingOld = oldCategory.filter((item) => item.id !== current.id);
+    if (previousStatus !== nextStatus) {
+      const orderedOld = remainingOld.sort((a, b) => a.displayOrder - b.displayOrder || a.createdAt.getTime() - b.createdAt.getTime());
+      for (const [index, item] of orderedOld.entries()) {
+        await tx.update(projects).set({ displayOrder: index + 1 }).where(eq(projects.id, item.id));
+      }
+    }
+    const destination = (categories.get(nextStatus) ?? [])
+      .filter((item) => item.id !== current.id)
+      .sort((a, b) => a.displayOrder - b.displayOrder || a.createdAt.getTime() - b.createdAt.getTime());
+    const insertionIndex = Math.min(parsed.data.displayOrder - 1, destination.length);
+    destination.splice(insertionIndex, 0, current);
+    let updatedProject: typeof projects.$inferSelect | undefined;
+    for (const [index, item] of destination.entries()) {
+      const rank = index + 1;
+      if (item.id === current.id) {
+        [updatedProject] = await tx.update(projects).set({
+          projectStatusOverride: parsed.data.projectStatusOverride,
+          inactiveReason: nextProject.inactiveReason,
+          displayOrder: rank,
+          updatedAt,
+        }).where(and(
+          eq(projects.id, current.id),
+          eq(projects.version, current.version),
+          sql`${projects.updatedAt} >= ${current.updatedAt} AND ${projects.updatedAt} < ${new Date(current.updatedAt.getTime() + 1)}`,
+          isNull(projects.deletedAt),
+        )).returning();
+      } else if (item.displayOrder !== rank) {
+        await tx.update(projects).set({ displayOrder: rank, updatedAt }).where(eq(projects.id, item.id));
+      }
+    }
+    if (!updatedProject) return null;
+    if (previousStatus !== nextStatus) {
+      await tx.insert(projectStatusHistory).values({
+        projectId: current.id,
+        previousStatus,
+        nextStatus,
+        reason: nextProject.inactiveReason ?? `Admin changed project status to ${nextStatus}.`,
+        actorUserId: admin.clerkUserId,
+      });
+    }
     await tx.insert(adminActivity).values({
       actorUserId: admin.clerkUserId,
-      action: "project_controls_updated",
+      action: previousStatus !== nextStatus ? "project_status_updated" : "project_rank_updated",
+      targetId: current.id,
+    });
+    return updatedProject;
+  });
+  if (!saved) throw new HttpError(409, "PROJECT_MANAGEMENT_CONFLICT", "The project changed while its status or rank was being saved. Refresh and try again.");
+  res.json(UpdateProjectManagementResponse.parse(await projectRecordFor(saved)));
+});
+
+router.delete("/admin/project-desk/projects/:projectId/management", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = ArchiveProjectParams.safeParse(req.params);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  const [project] = await db.select().from(projects).where(and(
+    eq(projects.id, params.data.projectId),
+    isNull(projects.deletedAt),
+  )).limit(1);
+  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  const archivedAt = new Date(Math.max(Date.now(), project.updatedAt.getTime() + 1));
+  const [updated] = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('project_management_project_ranking'))`);
+    const approvedRows = await tx.select().from(projects).where(and(
+      eq(projects.status, "approved"),
+      isNull(projects.deletedAt),
+    ));
+    const campaignRows = approvedRows.length ? await tx.select({
+      projectId: projectCampaigns.projectId,
+      startsAt: projectCampaigns.startsAt,
+      endsAt: projectCampaigns.endsAt,
+      publishedSnapshot: projectCampaigns.publishedSnapshot,
+      statusOverride: projectCampaigns.statusOverride,
+      isEnabled: projectCampaigns.isEnabled,
+    }).from(projectCampaigns).where(inArray(projectCampaigns.projectId, approvedRows.map(({ id }) => id))) : [];
+    const byProject = new Map<string, typeof campaignRows>();
+    for (const campaign of campaignRows) {
+      if (!campaign.projectId) continue;
+      byProject.set(campaign.projectId, [...(byProject.get(campaign.projectId) ?? []), campaign]);
+    }
+    const previousStatus = resolvePublicProjectStatus(project, byProject.get(project.id) ?? []);
+    const result = await tx.update(projects).set({
+      deletedAt: archivedAt,
+      isEnabled: false,
+      isPubliclyVisible: false,
+      updatedAt: archivedAt,
+    }).where(and(
+      eq(projects.id, project.id),
+      eq(projects.version, project.version),
+      sql`${projects.updatedAt} >= ${project.updatedAt} AND ${projects.updatedAt} < ${new Date(project.updatedAt.getTime() + 1)}`,
+      isNull(projects.deletedAt),
+    )).returning({ id: projects.id, deletedAt: projects.deletedAt });
+    if (!result.length) return [];
+    const remaining = approvedRows
+      .filter((item) => item.id !== project.id && resolvePublicProjectStatus(item, byProject.get(item.id) ?? []) === previousStatus)
+      .sort((a, b) => a.displayOrder - b.displayOrder || a.createdAt.getTime() - b.createdAt.getTime());
+    for (const [index, item] of remaining.entries()) {
+      if (item.displayOrder !== index + 1) {
+        await tx.update(projects).set({ displayOrder: index + 1 }).where(eq(projects.id, item.id));
+      }
+    }
+    await tx.insert(projectStatusHistory).values({
+      projectId: project.id,
+      previousStatus,
+      nextStatus: "deleted",
+      reason: "Project removed by Admin; related records retained for audit and history.",
+      actorUserId: admin.clerkUserId,
+    });
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: "project_archived",
       targetId: project.id,
     });
-    return saved;
+    return result;
   });
-  if (!updated) throw new HttpError(409, "PROJECT_CONTROL_CONFLICT", "The project changed while controls were being updated. Refresh and try again.");
-  res.json(UpdateProjectControlsResponse.parse(projectRecord(updated)));
+  if (!updated) throw new HttpError(409, "PROJECT_ARCHIVE_CONFLICT", "The project changed while it was being removed. Refresh and try again.");
+  res.json(ArchiveProjectResponse.parse({
+    projectId: updated.id,
+    archivedAt: updated.deletedAt?.toISOString(),
+    archived: true,
+  }));
 });
 
 router.get("/admin/project-desk/campaigns", async (req, res): Promise<void> => {

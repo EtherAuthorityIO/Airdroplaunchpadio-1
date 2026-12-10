@@ -1068,6 +1068,16 @@ export interface ProjectSocialLink {
   url: string;
 }
 
+export type ProjectDocumentRole = typeof ProjectDocumentRole[keyof typeof ProjectDocumentRole];
+
+
+export const ProjectDocumentRole = {
+  whitepaper: 'whitepaper',
+  roadmap: 'roadmap',
+  audit: 'audit',
+  other: 'other',
+} as const;
+
 export interface ProjectDocument {
   id: string;
   /**
@@ -1085,6 +1095,7 @@ export interface ProjectDocument {
      * @maximum 20971520
      */
   size: number;
+  role?: ProjectDocumentRole;
 }
 
 export interface ProjectInput {
@@ -1166,6 +1177,18 @@ export interface ProjectInput {
   /** @maxItems 20 */
   socialLinks: ProjectSocialLink[];
   /**
+     * @maxLength 120
+     * @nullable
+     */
+  ownerRepresentativeName?: string | null;
+  /** @nullable */
+  ownerContactEmail?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  ownerTelegramHandle?: string | null;
+  /**
      * @maxLength 5000
      * @nullable
      */
@@ -1175,16 +1198,7 @@ export interface ProjectInput {
 export type ProjectRecord = ProjectInput & ({
   id: string;
   status: 'draft' | 'review_pending' | 'changes_requested' | 'approved' | 'rejected';
-  isEnabled: boolean;
   isLocked: boolean;
-  isPubliclyVisible: boolean;
-  isFeatured: boolean;
-  isVerified: boolean;
-  /**
-     * @maxItems 20
-     * @items.maxLength 40
-     */
-  adminLabels: string[];
   /** @nullable */
   reviewReason: string | null;
   version: number;
@@ -1197,7 +1211,17 @@ export type ProjectRecord = ProjectInput & ({
   updatedAt: string;
   /** @nullable */
   ownerEmail?: string | null;
-  hasPublishedSnapshot?: boolean;
+  projectStatus: 'upcoming' | 'running' | 'inactive' | 'completed';
+  /** @nullable */
+  projectStatusOverride: 'upcoming' | 'running' | 'inactive' | 'completed' | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  inactiveReason: string | null;
+  /** @minimum 0 */
+  displayOrder: number;
+  isArchived: boolean;
 });
 
 export interface ProjectList {
@@ -1296,17 +1320,18 @@ export interface ProjectCampaignPublic {
   displayOrder: number;
 }
 
-export type PublicProject = ProjectInput & {
+export type PublicProject = ProjectInput & ({
   id: string;
-  isFeatured: boolean;
-  isVerified: boolean;
+  projectStatus: 'upcoming' | 'running' | 'inactive' | 'completed';
   /**
-     * @maxItems 20
-     * @items.maxLength 40
+     * @maxLength 2000
+     * @nullable
      */
-  adminLabels: string[];
+  inactiveReason: string | null;
+  /** @minimum 0 */
+  displayOrder: number;
   campaigns: ProjectCampaignPublic[];
-};
+});
 
 export interface PublicProjectList {
   items: PublicProject[];
@@ -1451,6 +1476,16 @@ export interface DiscoveryConfig {
   labels: DiscoveryLabel[];
 }
 
+export type DiscoveryProjectSummaryProjectStatus = typeof DiscoveryProjectSummaryProjectStatus[keyof typeof DiscoveryProjectSummaryProjectStatus];
+
+
+export const DiscoveryProjectSummaryProjectStatus = {
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  completed: 'completed',
+} as const;
+
 export interface DiscoveryProjectSummary {
   id: string;
   name: string;
@@ -1478,9 +1513,11 @@ export interface DiscoveryProjectSummary {
   /** @nullable */
   documentationUrl: string | null;
   socialLinks: ProjectSocialLink[];
-  isFeatured: boolean;
-  isVerified: boolean;
-  adminLabels: string[];
+  projectStatus: DiscoveryProjectSummaryProjectStatus;
+  /** @nullable */
+  inactiveReason: string | null;
+  /** @minimum 0 */
+  displayOrder: number;
   likedByViewer: boolean;
   /** @minimum 0 */
   likeCount: number;
@@ -2402,7 +2439,6 @@ export type ProjectReviewInputDecision = typeof ProjectReviewInputDecision[keyof
 export const ProjectReviewInputDecision = {
   approve: 'approve',
   reject: 'reject',
-  request_changes: 'request_changes',
 } as const;
 
 export interface ProjectReviewInput {
@@ -2417,6 +2453,40 @@ export interface ProjectReviewInput {
 export interface ProjectControlsInput {
   isEnabled?: boolean;
   isLocked?: boolean;
+}
+
+/**
+ * @nullable
+ */
+export type ProjectManagementInputProjectStatusOverride = typeof ProjectManagementInputProjectStatusOverride[keyof typeof ProjectManagementInputProjectStatusOverride] | null;
+
+
+export const ProjectManagementInputProjectStatusOverride = {
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  completed: 'completed',
+} as const;
+
+export interface ProjectManagementInput {
+  /** @nullable */
+  projectStatusOverride: ProjectManagementInputProjectStatusOverride;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  inactiveReason: string | null;
+  /**
+     * @minimum 1
+     * @maximum 1000000
+     */
+  displayOrder: number;
+}
+
+export interface ProjectArchiveResponse {
+  projectId: string;
+  archivedAt: string;
+  archived: boolean;
 }
 
 export type NotificationItemKind = typeof NotificationItemKind[keyof typeof NotificationItemKind];
@@ -3785,22 +3855,6 @@ export interface AdminDiscoveryOrderInput {
   /** @maxItems 500 */
   pinnedProjectIds: string[];
 }
-
-export interface AdminProjectDiscoverySettingsInput {
-  isPubliclyVisible: boolean;
-  isFeatured: boolean;
-  isVerified: boolean;
-  /**
-     * @maxItems 20
-     * @items.minLength 1
-     * @items.maxLength 40
-     */
-  adminLabels: string[];
-}
-
-export type AdminProjectDiscoverySettings = AdminProjectDiscoverySettingsInput & {
-  projectId: string;
-};
 
 export type AdminCampaignDiscoverySettingsInputAirdropType = typeof AdminCampaignDiscoverySettingsInputAirdropType[keyof typeof AdminCampaignDiscoverySettingsInputAirdropType];
 

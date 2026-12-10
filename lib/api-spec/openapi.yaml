@@ -3287,11 +3287,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
-  /admin/project-desk/projects/{projectId}/controls:
+  /admin/project-desk/projects/{projectId}/management:
     patch:
-      operationId: updateProjectControls
+      operationId: updateProjectManagement
       tags: [projectDesk]
-      summary: Enable, disable, lock or unlock a project
+      summary: Set a project's public status and manual rank
       security:
         - ClerkSession: []
       parameters:
@@ -3306,14 +3306,52 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ProjectControlsInput"
+              $ref: "#/components/schemas/ProjectManagementInput"
       responses:
         "200":
-          description: Project controls updated
+          description: Project status and ranking updated
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProjectRecord"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: archiveProject
+      tags: [projectDesk]
+      summary: Remove a project from public and owner lists without deleting its history
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Project archived and preserved for audit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectArchiveResponse"
         "401":
           description: Sign-in required
           content:
@@ -5076,55 +5114,6 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "403":
           description: Admin access required
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-  /admin/project-desk/projects/{projectId}/discovery-settings:
-    patch:
-      operationId: updateAdminProjectDiscoverySettings
-      tags: [admin]
-      summary: Update Admin-controlled visibility, labels, and ranking controls
-      security:
-        - ClerkSession: []
-      parameters:
-        - name: projectId
-          in: path
-          required: true
-          schema: {type: string, format: uuid}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/AdminProjectDiscoverySettingsInput"
-      responses:
-        "200":
-          description: Updated Admin controls
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AdminProjectDiscoverySettings"
-        "400":
-          description: Invalid Admin controls
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "401":
-          description: Sign-in required
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "403":
-          description: Admin access required
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "404":
-          description: Project not found
           content:
             application/json:
               schema:
@@ -6968,6 +6957,7 @@ components:
         fileName: {type: string, minLength: 1, maxLength: 255}
         objectPath: {type: string, minLength: 1, maxLength: 512}
         size: {type: integer, minimum: 1, maximum: 20971520}
+        role: {type: string, enum: [whitepaper, roadmap, audit, other]}
     ProjectInput:
       type: object
       additionalProperties: false
@@ -7001,25 +6991,20 @@ components:
           maxItems: 20
           items:
             $ref: "#/components/schemas/ProjectSocialLink"
+        ownerRepresentativeName: {type: ["string", "null"], maxLength: 120}
+        ownerContactEmail: {type: ["string", "null"], format: email}
+        ownerTelegramHandle: {type: ["string", "null"], maxLength: 80}
         additionalInformation: {type: ["string", "null"], maxLength: 5000}
     ProjectRecord:
       allOf:
         - $ref: "#/components/schemas/ProjectInput"
         - type: object
           additionalProperties: false
-          required: [id, status, isEnabled, isLocked, isPubliclyVisible, isFeatured, isVerified, adminLabels, reviewReason, version, approvedVersion, submittedAt, reviewedAt, createdAt, updatedAt]
+          required: [id, status, isLocked, reviewReason, version, approvedVersion, submittedAt, reviewedAt, createdAt, updatedAt, projectStatus, projectStatusOverride, inactiveReason, displayOrder, isArchived]
           properties:
             id: {type: string, format: uuid}
             status: {type: string, enum: [draft, review_pending, changes_requested, approved, rejected]}
-            isEnabled: {type: boolean}
             isLocked: {type: boolean}
-            isPubliclyVisible: {type: boolean}
-            isFeatured: {type: boolean}
-            isVerified: {type: boolean}
-            adminLabels:
-              type: array
-              maxItems: 20
-              items: {type: string, maxLength: 40}
             reviewReason: {type: ["string", "null"]}
             version: {type: integer}
             approvedVersion: {type: integer}
@@ -7028,7 +7013,11 @@ components:
             createdAt: {type: string, format: date-time}
             updatedAt: {type: string, format: date-time}
             ownerEmail: {type: ["string", "null"], format: email}
-            hasPublishedSnapshot: {type: boolean}
+            projectStatus: {type: string, enum: [upcoming, running, inactive, completed]}
+            projectStatusOverride: {type: ["string", "null"], enum: [upcoming, running, inactive, completed, null]}
+            inactiveReason: {type: ["string", "null"], maxLength: 2000}
+            displayOrder: {type: integer, minimum: 0}
+            isArchived: {type: boolean}
     ProjectList:
       type: object
       additionalProperties: false
@@ -7042,15 +7031,12 @@ components:
         - $ref: "#/components/schemas/ProjectInput"
         - type: object
           additionalProperties: false
-          required: [id, isFeatured, isVerified, adminLabels, campaigns]
+          required: [id, projectStatus, inactiveReason, displayOrder, campaigns]
           properties:
             id: {type: string, format: uuid}
-            isFeatured: {type: boolean}
-            isVerified: {type: boolean}
-            adminLabels:
-              type: array
-              maxItems: 20
-              items: {type: string, maxLength: 40}
+            projectStatus: {type: string, enum: [upcoming, running, inactive, completed]}
+            inactiveReason: {type: ["string", "null"], maxLength: 2000}
+            displayOrder: {type: integer, minimum: 0}
             campaigns:
               type: array
               items: {$ref: "#/components/schemas/ProjectCampaignPublic"}
@@ -7122,7 +7108,7 @@ components:
     DiscoveryProjectSummary:
       type: object
       additionalProperties: false
-      required: [id, name, description, companyName, category, logoPath, bannerPath, projectImages, tokenName, tokenSymbol, tokenDetails, network, smartContractDetails, website, documentationUrl, socialLinks, isFeatured, isVerified, adminLabels, likedByViewer, likeCount, listedAt, updatedAt]
+      required: [id, name, description, companyName, category, logoPath, bannerPath, projectImages, tokenName, tokenSymbol, tokenDetails, network, smartContractDetails, website, documentationUrl, socialLinks, projectStatus, inactiveReason, displayOrder, likedByViewer, likeCount, listedAt, updatedAt]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
@@ -7150,11 +7136,9 @@ components:
         socialLinks:
           type: array
           items: {$ref: "#/components/schemas/ProjectSocialLink"}
-        isFeatured: {type: boolean}
-        isVerified: {type: boolean}
-        adminLabels:
-          type: array
-          items: {type: string}
+        projectStatus: {type: string, enum: [upcoming, running, inactive, completed]}
+        inactiveReason: {type: ["string", "null"]}
+        displayOrder: {type: integer, minimum: 0}
         likedByViewer: {type: boolean}
         likeCount: {type: integer, minimum: 0}
         listedAt: {type: string, format: date-time}
@@ -7761,7 +7745,7 @@ components:
       additionalProperties: false
       required: [decision]
       properties:
-        decision: {type: string, enum: [approve, reject, request_changes]}
+        decision: {type: string, enum: [approve, reject]}
         reason: {type: ["string", "null"], maxLength: 2000}
     ProjectControlsInput:
       type: object
@@ -7770,6 +7754,22 @@ components:
       properties:
         isEnabled: {type: boolean}
         isLocked: {type: boolean}
+    ProjectManagementInput:
+      type: object
+      additionalProperties: false
+      required: [projectStatusOverride, inactiveReason, displayOrder]
+      properties:
+        projectStatusOverride: {type: ["string", "null"], enum: [upcoming, running, inactive, completed, null]}
+        inactiveReason: {type: ["string", "null"], maxLength: 2000}
+        displayOrder: {type: integer, minimum: 1, maximum: 1000000}
+    ProjectArchiveResponse:
+      type: object
+      additionalProperties: false
+      required: [projectId, archivedAt, archived]
+      properties:
+        projectId: {type: string, format: uuid}
+        archivedAt: {type: string, format: date-time}
+        archived: {type: boolean}
     NotificationList:
       type: object
       additionalProperties: false
@@ -8886,27 +8886,6 @@ components:
           maxItems: 500
           uniqueItems: true
           items: {type: string, format: uuid}
-    AdminProjectDiscoverySettingsInput:
-      type: object
-      additionalProperties: false
-      required: [isPubliclyVisible, isFeatured, isVerified, adminLabels]
-      properties:
-        isPubliclyVisible: {type: boolean}
-        isFeatured: {type: boolean}
-        isVerified: {type: boolean}
-        adminLabels:
-          type: array
-          maxItems: 20
-          uniqueItems: true
-          items: {type: string, minLength: 1, maxLength: 40}
-    AdminProjectDiscoverySettings:
-      allOf:
-        - $ref: "#/components/schemas/AdminProjectDiscoverySettingsInput"
-        - type: object
-          additionalProperties: false
-          required: [projectId]
-          properties:
-            projectId: {type: string, format: uuid}
     AdminCampaignDiscoverySettingsInput:
       type: object
       additionalProperties: false

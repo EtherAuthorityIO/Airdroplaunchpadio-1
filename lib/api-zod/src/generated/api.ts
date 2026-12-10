@@ -3657,11 +3657,15 @@ export const listMyProjectsResponseItemsItemOneSocialLinksItemUrlMax = 2048;
 
 export const listMyProjectsResponseItemsItemOneSocialLinksMax = 20;
 
+export const listMyProjectsResponseItemsItemOneOwnerRepresentativeNameMax = 120;
+
+export const listMyProjectsResponseItemsItemOneOwnerTelegramHandleMax = 80;
+
 export const listMyProjectsResponseItemsItemOneAdditionalInformationMax = 5000;
 
-export const listMyProjectsResponseItemsItemTwoAdminLabelsItemMax = 40;
+export const listMyProjectsResponseItemsItemTwoInactiveReasonMax = 2000;
 
-export const listMyProjectsResponseItemsItemTwoAdminLabelsMax = 20;
+export const listMyProjectsResponseItemsItemTwoDisplayOrderMin = 0;
 
 
 
@@ -3678,7 +3682,8 @@ export const ListMyProjectsResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(listMyProjectsResponseItemsItemOneProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(listMyProjectsResponseItemsItemOneProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(listMyProjectsResponseItemsItemOneProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(listMyProjectsResponseItemsItemOneProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(listMyProjectsResponseItemsItemOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(listMyProjectsResponseItemsItemOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(listMyProjectsResponseItemsItemOneTokenSymbolMax),
@@ -3693,16 +3698,14 @@ export const ListMyProjectsResponse = zod.object({
   "label": zod.string().min(1).max(listMyProjectsResponseItemsItemOneSocialLinksItemLabelMax),
   "url": zod.url().max(listMyProjectsResponseItemsItemOneSocialLinksItemUrlMax)
 })).max(listMyProjectsResponseItemsItemOneSocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(listMyProjectsResponseItemsItemOneOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(listMyProjectsResponseItemsItemOneOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(listMyProjectsResponseItemsItemOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
-  "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().max(listMyProjectsResponseItemsItemTwoAdminLabelsItemMax)).max(listMyProjectsResponseItemsItemTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -3711,7 +3714,11 @@ export const ListMyProjectsResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "ownerEmail": zod.email().nullish(),
-  "hasPublishedSnapshot": zod.boolean().optional()
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "inactiveReason": zod.string().max(listMyProjectsResponseItemsItemTwoInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(listMyProjectsResponseItemsItemTwoDisplayOrderMin),
+  "isArchived": zod.boolean()
 })))
 })
 
@@ -3769,6 +3776,10 @@ export const createProjectBodySocialLinksItemUrlMax = 2048;
 
 export const createProjectBodySocialLinksMax = 20;
 
+export const createProjectBodyOwnerRepresentativeNameMax = 120;
+
+export const createProjectBodyOwnerTelegramHandleMax = 80;
+
 export const createProjectBodyAdditionalInformationMax = 5000;
 
 
@@ -3785,7 +3796,8 @@ export const CreateProjectBody = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(createProjectBodyProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(createProjectBodyProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(createProjectBodyProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(createProjectBodyProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(createProjectBodyProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(createProjectBodyTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(createProjectBodyTokenSymbolMax),
@@ -3800,6 +3812,9 @@ export const CreateProjectBody = zod.object({
   "label": zod.string().min(1).max(createProjectBodySocialLinksItemLabelMax),
   "url": zod.url().max(createProjectBodySocialLinksItemUrlMax)
 })).max(createProjectBodySocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(createProjectBodyOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(createProjectBodyOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(createProjectBodyAdditionalInformationMax).nullish()
 })
 
@@ -3853,11 +3868,15 @@ export const createProjectResponseOneSocialLinksItemUrlMax = 2048;
 
 export const createProjectResponseOneSocialLinksMax = 20;
 
+export const createProjectResponseOneOwnerRepresentativeNameMax = 120;
+
+export const createProjectResponseOneOwnerTelegramHandleMax = 80;
+
 export const createProjectResponseOneAdditionalInformationMax = 5000;
 
-export const createProjectResponseTwoAdminLabelsItemMax = 40;
+export const createProjectResponseTwoInactiveReasonMax = 2000;
 
-export const createProjectResponseTwoAdminLabelsMax = 20;
+export const createProjectResponseTwoDisplayOrderMin = 0;
 
 
 
@@ -3873,7 +3892,8 @@ export const CreateProjectResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(createProjectResponseOneProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(createProjectResponseOneProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(createProjectResponseOneProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(createProjectResponseOneProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(createProjectResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(createProjectResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(createProjectResponseOneTokenSymbolMax),
@@ -3888,16 +3908,14 @@ export const CreateProjectResponse = zod.object({
   "label": zod.string().min(1).max(createProjectResponseOneSocialLinksItemLabelMax),
   "url": zod.url().max(createProjectResponseOneSocialLinksItemUrlMax)
 })).max(createProjectResponseOneSocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(createProjectResponseOneOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(createProjectResponseOneOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(createProjectResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
-  "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().max(createProjectResponseTwoAdminLabelsItemMax)).max(createProjectResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -3906,7 +3924,11 @@ export const CreateProjectResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "ownerEmail": zod.email().nullish(),
-  "hasPublishedSnapshot": zod.boolean().optional()
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "inactiveReason": zod.string().max(createProjectResponseTwoInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(createProjectResponseTwoDisplayOrderMin),
+  "isArchived": zod.boolean()
 }))
 
 
@@ -3967,11 +3989,15 @@ export const getMyProjectResponseOneSocialLinksItemUrlMax = 2048;
 
 export const getMyProjectResponseOneSocialLinksMax = 20;
 
+export const getMyProjectResponseOneOwnerRepresentativeNameMax = 120;
+
+export const getMyProjectResponseOneOwnerTelegramHandleMax = 80;
+
 export const getMyProjectResponseOneAdditionalInformationMax = 5000;
 
-export const getMyProjectResponseTwoAdminLabelsItemMax = 40;
+export const getMyProjectResponseTwoInactiveReasonMax = 2000;
 
-export const getMyProjectResponseTwoAdminLabelsMax = 20;
+export const getMyProjectResponseTwoDisplayOrderMin = 0;
 
 
 
@@ -3987,7 +4013,8 @@ export const GetMyProjectResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(getMyProjectResponseOneProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(getMyProjectResponseOneProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(getMyProjectResponseOneProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(getMyProjectResponseOneProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(getMyProjectResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(getMyProjectResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(getMyProjectResponseOneTokenSymbolMax),
@@ -4002,16 +4029,14 @@ export const GetMyProjectResponse = zod.object({
   "label": zod.string().min(1).max(getMyProjectResponseOneSocialLinksItemLabelMax),
   "url": zod.url().max(getMyProjectResponseOneSocialLinksItemUrlMax)
 })).max(getMyProjectResponseOneSocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(getMyProjectResponseOneOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(getMyProjectResponseOneOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(getMyProjectResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
-  "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().max(getMyProjectResponseTwoAdminLabelsItemMax)).max(getMyProjectResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -4020,7 +4045,11 @@ export const GetMyProjectResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "ownerEmail": zod.email().nullish(),
-  "hasPublishedSnapshot": zod.boolean().optional()
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "inactiveReason": zod.string().max(getMyProjectResponseTwoInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(getMyProjectResponseTwoDisplayOrderMin),
+  "isArchived": zod.boolean()
 }))
 
 
@@ -4081,6 +4110,10 @@ export const updateMyProjectBodySocialLinksItemUrlMax = 2048;
 
 export const updateMyProjectBodySocialLinksMax = 20;
 
+export const updateMyProjectBodyOwnerRepresentativeNameMax = 120;
+
+export const updateMyProjectBodyOwnerTelegramHandleMax = 80;
+
 export const updateMyProjectBodyAdditionalInformationMax = 5000;
 
 
@@ -4097,7 +4130,8 @@ export const UpdateMyProjectBody = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(updateMyProjectBodyProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(updateMyProjectBodyProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(updateMyProjectBodyProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(updateMyProjectBodyProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(updateMyProjectBodyProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(updateMyProjectBodyTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(updateMyProjectBodyTokenSymbolMax),
@@ -4112,6 +4146,9 @@ export const UpdateMyProjectBody = zod.object({
   "label": zod.string().min(1).max(updateMyProjectBodySocialLinksItemLabelMax),
   "url": zod.url().max(updateMyProjectBodySocialLinksItemUrlMax)
 })).max(updateMyProjectBodySocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(updateMyProjectBodyOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(updateMyProjectBodyOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(updateMyProjectBodyAdditionalInformationMax).nullish()
 })
 
@@ -4165,11 +4202,15 @@ export const updateMyProjectResponseOneSocialLinksItemUrlMax = 2048;
 
 export const updateMyProjectResponseOneSocialLinksMax = 20;
 
+export const updateMyProjectResponseOneOwnerRepresentativeNameMax = 120;
+
+export const updateMyProjectResponseOneOwnerTelegramHandleMax = 80;
+
 export const updateMyProjectResponseOneAdditionalInformationMax = 5000;
 
-export const updateMyProjectResponseTwoAdminLabelsItemMax = 40;
+export const updateMyProjectResponseTwoInactiveReasonMax = 2000;
 
-export const updateMyProjectResponseTwoAdminLabelsMax = 20;
+export const updateMyProjectResponseTwoDisplayOrderMin = 0;
 
 
 
@@ -4185,7 +4226,8 @@ export const UpdateMyProjectResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(updateMyProjectResponseOneProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(updateMyProjectResponseOneProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(updateMyProjectResponseOneProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(updateMyProjectResponseOneProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(updateMyProjectResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(updateMyProjectResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(updateMyProjectResponseOneTokenSymbolMax),
@@ -4200,16 +4242,14 @@ export const UpdateMyProjectResponse = zod.object({
   "label": zod.string().min(1).max(updateMyProjectResponseOneSocialLinksItemLabelMax),
   "url": zod.url().max(updateMyProjectResponseOneSocialLinksItemUrlMax)
 })).max(updateMyProjectResponseOneSocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(updateMyProjectResponseOneOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(updateMyProjectResponseOneOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(updateMyProjectResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
-  "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().max(updateMyProjectResponseTwoAdminLabelsItemMax)).max(updateMyProjectResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -4218,7 +4258,11 @@ export const UpdateMyProjectResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "ownerEmail": zod.email().nullish(),
-  "hasPublishedSnapshot": zod.boolean().optional()
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "inactiveReason": zod.string().max(updateMyProjectResponseTwoInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(updateMyProjectResponseTwoDisplayOrderMin),
+  "isArchived": zod.boolean()
 }))
 
 
@@ -4279,11 +4323,15 @@ export const submitProjectForReviewResponseOneSocialLinksItemUrlMax = 2048;
 
 export const submitProjectForReviewResponseOneSocialLinksMax = 20;
 
+export const submitProjectForReviewResponseOneOwnerRepresentativeNameMax = 120;
+
+export const submitProjectForReviewResponseOneOwnerTelegramHandleMax = 80;
+
 export const submitProjectForReviewResponseOneAdditionalInformationMax = 5000;
 
-export const submitProjectForReviewResponseTwoAdminLabelsItemMax = 40;
+export const submitProjectForReviewResponseTwoInactiveReasonMax = 2000;
 
-export const submitProjectForReviewResponseTwoAdminLabelsMax = 20;
+export const submitProjectForReviewResponseTwoDisplayOrderMin = 0;
 
 
 
@@ -4299,7 +4347,8 @@ export const SubmitProjectForReviewResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(submitProjectForReviewResponseOneProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(submitProjectForReviewResponseOneProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(submitProjectForReviewResponseOneProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(submitProjectForReviewResponseOneProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(submitProjectForReviewResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(submitProjectForReviewResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(submitProjectForReviewResponseOneTokenSymbolMax),
@@ -4314,16 +4363,14 @@ export const SubmitProjectForReviewResponse = zod.object({
   "label": zod.string().min(1).max(submitProjectForReviewResponseOneSocialLinksItemLabelMax),
   "url": zod.url().max(submitProjectForReviewResponseOneSocialLinksItemUrlMax)
 })).max(submitProjectForReviewResponseOneSocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(submitProjectForReviewResponseOneOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(submitProjectForReviewResponseOneOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(submitProjectForReviewResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
-  "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().max(submitProjectForReviewResponseTwoAdminLabelsItemMax)).max(submitProjectForReviewResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -4332,7 +4379,11 @@ export const SubmitProjectForReviewResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "ownerEmail": zod.email().nullish(),
-  "hasPublishedSnapshot": zod.boolean().optional()
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "inactiveReason": zod.string().max(submitProjectForReviewResponseTwoInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(submitProjectForReviewResponseTwoDisplayOrderMin),
+  "isArchived": zod.boolean()
 }))
 
 
@@ -5532,11 +5583,15 @@ export const listAdminProjectsResponseItemsItemOneSocialLinksItemUrlMax = 2048;
 
 export const listAdminProjectsResponseItemsItemOneSocialLinksMax = 20;
 
+export const listAdminProjectsResponseItemsItemOneOwnerRepresentativeNameMax = 120;
+
+export const listAdminProjectsResponseItemsItemOneOwnerTelegramHandleMax = 80;
+
 export const listAdminProjectsResponseItemsItemOneAdditionalInformationMax = 5000;
 
-export const listAdminProjectsResponseItemsItemTwoAdminLabelsItemMax = 40;
+export const listAdminProjectsResponseItemsItemTwoInactiveReasonMax = 2000;
 
-export const listAdminProjectsResponseItemsItemTwoAdminLabelsMax = 20;
+export const listAdminProjectsResponseItemsItemTwoDisplayOrderMin = 0;
 
 
 
@@ -5553,7 +5608,8 @@ export const ListAdminProjectsResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(listAdminProjectsResponseItemsItemOneProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(listAdminProjectsResponseItemsItemOneProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(listAdminProjectsResponseItemsItemOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneTokenSymbolMax),
@@ -5568,16 +5624,14 @@ export const ListAdminProjectsResponse = zod.object({
   "label": zod.string().min(1).max(listAdminProjectsResponseItemsItemOneSocialLinksItemLabelMax),
   "url": zod.url().max(listAdminProjectsResponseItemsItemOneSocialLinksItemUrlMax)
 })).max(listAdminProjectsResponseItemsItemOneSocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(listAdminProjectsResponseItemsItemOneOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(listAdminProjectsResponseItemsItemOneOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(listAdminProjectsResponseItemsItemOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
-  "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().max(listAdminProjectsResponseItemsItemTwoAdminLabelsItemMax)).max(listAdminProjectsResponseItemsItemTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -5586,7 +5640,11 @@ export const ListAdminProjectsResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "ownerEmail": zod.email().nullish(),
-  "hasPublishedSnapshot": zod.boolean().optional()
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "inactiveReason": zod.string().max(listAdminProjectsResponseItemsItemTwoInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(listAdminProjectsResponseItemsItemTwoDisplayOrderMin),
+  "isArchived": zod.boolean()
 })))
 })
 
@@ -5648,6 +5706,10 @@ export const adminUpdateProjectBodySocialLinksItemUrlMax = 2048;
 
 export const adminUpdateProjectBodySocialLinksMax = 20;
 
+export const adminUpdateProjectBodyOwnerRepresentativeNameMax = 120;
+
+export const adminUpdateProjectBodyOwnerTelegramHandleMax = 80;
+
 export const adminUpdateProjectBodyAdditionalInformationMax = 5000;
 
 
@@ -5664,7 +5726,8 @@ export const AdminUpdateProjectBody = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(adminUpdateProjectBodyProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(adminUpdateProjectBodyProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(adminUpdateProjectBodyProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(adminUpdateProjectBodyProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(adminUpdateProjectBodyProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(adminUpdateProjectBodyTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(adminUpdateProjectBodyTokenSymbolMax),
@@ -5679,6 +5742,9 @@ export const AdminUpdateProjectBody = zod.object({
   "label": zod.string().min(1).max(adminUpdateProjectBodySocialLinksItemLabelMax),
   "url": zod.url().max(adminUpdateProjectBodySocialLinksItemUrlMax)
 })).max(adminUpdateProjectBodySocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(adminUpdateProjectBodyOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(adminUpdateProjectBodyOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(adminUpdateProjectBodyAdditionalInformationMax).nullish()
 })
 
@@ -5732,11 +5798,15 @@ export const adminUpdateProjectResponseOneSocialLinksItemUrlMax = 2048;
 
 export const adminUpdateProjectResponseOneSocialLinksMax = 20;
 
+export const adminUpdateProjectResponseOneOwnerRepresentativeNameMax = 120;
+
+export const adminUpdateProjectResponseOneOwnerTelegramHandleMax = 80;
+
 export const adminUpdateProjectResponseOneAdditionalInformationMax = 5000;
 
-export const adminUpdateProjectResponseTwoAdminLabelsItemMax = 40;
+export const adminUpdateProjectResponseTwoInactiveReasonMax = 2000;
 
-export const adminUpdateProjectResponseTwoAdminLabelsMax = 20;
+export const adminUpdateProjectResponseTwoDisplayOrderMin = 0;
 
 
 
@@ -5752,7 +5822,8 @@ export const AdminUpdateProjectResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(adminUpdateProjectResponseOneProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(adminUpdateProjectResponseOneProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(adminUpdateProjectResponseOneProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(adminUpdateProjectResponseOneProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(adminUpdateProjectResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(adminUpdateProjectResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(adminUpdateProjectResponseOneTokenSymbolMax),
@@ -5767,16 +5838,14 @@ export const AdminUpdateProjectResponse = zod.object({
   "label": zod.string().min(1).max(adminUpdateProjectResponseOneSocialLinksItemLabelMax),
   "url": zod.url().max(adminUpdateProjectResponseOneSocialLinksItemUrlMax)
 })).max(adminUpdateProjectResponseOneSocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(adminUpdateProjectResponseOneOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(adminUpdateProjectResponseOneOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(adminUpdateProjectResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
-  "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().max(adminUpdateProjectResponseTwoAdminLabelsItemMax)).max(adminUpdateProjectResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -5785,7 +5854,11 @@ export const AdminUpdateProjectResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "ownerEmail": zod.email().nullish(),
-  "hasPublishedSnapshot": zod.boolean().optional()
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "inactiveReason": zod.string().max(adminUpdateProjectResponseTwoInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(adminUpdateProjectResponseTwoDisplayOrderMin),
+  "isArchived": zod.boolean()
 }))
 
 
@@ -5801,7 +5874,7 @@ export const reviewProjectBodyReasonMax = 2000;
 
 
 export const ReviewProjectBody = zod.object({
-  "decision": zod.enum(['approve', 'reject', 'request_changes']),
+  "decision": zod.enum(['approve', 'reject']),
   "reason": zod.string().max(reviewProjectBodyReasonMax).nullish()
 })
 
@@ -5855,11 +5928,15 @@ export const reviewProjectResponseOneSocialLinksItemUrlMax = 2048;
 
 export const reviewProjectResponseOneSocialLinksMax = 20;
 
+export const reviewProjectResponseOneOwnerRepresentativeNameMax = 120;
+
+export const reviewProjectResponseOneOwnerTelegramHandleMax = 80;
+
 export const reviewProjectResponseOneAdditionalInformationMax = 5000;
 
-export const reviewProjectResponseTwoAdminLabelsItemMax = 40;
+export const reviewProjectResponseTwoInactiveReasonMax = 2000;
 
-export const reviewProjectResponseTwoAdminLabelsMax = 20;
+export const reviewProjectResponseTwoDisplayOrderMin = 0;
 
 
 
@@ -5875,7 +5952,8 @@ export const ReviewProjectResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(reviewProjectResponseOneProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(reviewProjectResponseOneProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(reviewProjectResponseOneProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(reviewProjectResponseOneProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(reviewProjectResponseOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(reviewProjectResponseOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(reviewProjectResponseOneTokenSymbolMax),
@@ -5890,16 +5968,14 @@ export const ReviewProjectResponse = zod.object({
   "label": zod.string().min(1).max(reviewProjectResponseOneSocialLinksItemLabelMax),
   "url": zod.url().max(reviewProjectResponseOneSocialLinksItemUrlMax)
 })).max(reviewProjectResponseOneSocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(reviewProjectResponseOneOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(reviewProjectResponseOneOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(reviewProjectResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
-  "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().max(reviewProjectResponseTwoAdminLabelsItemMax)).max(reviewProjectResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -5908,117 +5984,131 @@ export const ReviewProjectResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "ownerEmail": zod.email().nullish(),
-  "hasPublishedSnapshot": zod.boolean().optional()
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "inactiveReason": zod.string().max(reviewProjectResponseTwoInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(reviewProjectResponseTwoDisplayOrderMin),
+  "isArchived": zod.boolean()
 }))
 
 
 /**
- * @summary Enable, disable, lock or unlock a project
+ * @summary Set a project's public status and manual rank
  */
-export const UpdateProjectControlsParams = zod.object({
+export const UpdateProjectManagementParams = zod.object({
   "projectId": zod.uuid()
 })
 
-export const UpdateProjectControlsBody = zod.object({
-  "isEnabled": zod.boolean().optional(),
-  "isLocked": zod.boolean().optional()
+export const updateProjectManagementBodyInactiveReasonMax = 2000;
+
+export const updateProjectManagementBodyDisplayOrderMax = 1000000;
+
+
+
+export const UpdateProjectManagementBody = zod.object({
+  "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "inactiveReason": zod.string().max(updateProjectManagementBodyInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(1).max(updateProjectManagementBodyDisplayOrderMax)
 })
 
-export const updateProjectControlsResponseOneNameMin = 2;
-export const updateProjectControlsResponseOneNameMax = 120;
+export const updateProjectManagementResponseOneNameMin = 2;
+export const updateProjectManagementResponseOneNameMax = 120;
 
-export const updateProjectControlsResponseOneDescriptionMin = 20;
-export const updateProjectControlsResponseOneDescriptionMax = 10000;
+export const updateProjectManagementResponseOneDescriptionMin = 20;
+export const updateProjectManagementResponseOneDescriptionMax = 10000;
 
-export const updateProjectControlsResponseOneCompanyNameMax = 120;
+export const updateProjectManagementResponseOneCompanyNameMax = 120;
 
-export const updateProjectControlsResponseOneCategoryMax = 100;
+export const updateProjectManagementResponseOneCategoryMax = 100;
 
-export const updateProjectControlsResponseOneLogoPathMax = 512;
+export const updateProjectManagementResponseOneLogoPathMax = 512;
 
-export const updateProjectControlsResponseOneBannerPathMax = 512;
+export const updateProjectManagementResponseOneBannerPathMax = 512;
 
-export const updateProjectControlsResponseOneProjectImagesItemMax = 512;
+export const updateProjectManagementResponseOneProjectImagesItemMax = 512;
 
-export const updateProjectControlsResponseOneProjectImagesMax = 8;
+export const updateProjectManagementResponseOneProjectImagesMax = 8;
 
-export const updateProjectControlsResponseOneProjectDocumentsItemFileNameMax = 255;
+export const updateProjectManagementResponseOneProjectDocumentsItemFileNameMax = 255;
 
-export const updateProjectControlsResponseOneProjectDocumentsItemObjectPathMax = 512;
+export const updateProjectManagementResponseOneProjectDocumentsItemObjectPathMax = 512;
 
-export const updateProjectControlsResponseOneProjectDocumentsItemSizeMax = 20971520;
+export const updateProjectManagementResponseOneProjectDocumentsItemSizeMax = 20971520;
 
-export const updateProjectControlsResponseOneProjectDocumentsMax = 5;
+export const updateProjectManagementResponseOneProjectDocumentsMax = 5;
 
-export const updateProjectControlsResponseOneTokenNameMax = 120;
+export const updateProjectManagementResponseOneTokenNameMax = 120;
 
-export const updateProjectControlsResponseOneTokenSymbolMax = 24;
+export const updateProjectManagementResponseOneTokenSymbolMax = 24;
 
-export const updateProjectControlsResponseOneTokenDetailsMin = 10;
-export const updateProjectControlsResponseOneTokenDetailsMax = 10000;
+export const updateProjectManagementResponseOneTokenDetailsMin = 10;
+export const updateProjectManagementResponseOneTokenDetailsMax = 10000;
 
-export const updateProjectControlsResponseOneTokenContractAddressMax = 256;
+export const updateProjectManagementResponseOneTokenContractAddressMax = 256;
 
-export const updateProjectControlsResponseOneNetworkMax = 100;
+export const updateProjectManagementResponseOneNetworkMax = 100;
 
-export const updateProjectControlsResponseOneSmartContractDetailsMin = 10;
-export const updateProjectControlsResponseOneSmartContractDetailsMax = 10000;
+export const updateProjectManagementResponseOneSmartContractDetailsMin = 10;
+export const updateProjectManagementResponseOneSmartContractDetailsMax = 10000;
 
-export const updateProjectControlsResponseOneWebsiteMax = 2048;
+export const updateProjectManagementResponseOneWebsiteMax = 2048;
 
-export const updateProjectControlsResponseOneDocumentationUrlMax = 2048;
+export const updateProjectManagementResponseOneDocumentationUrlMax = 2048;
 
-export const updateProjectControlsResponseOneSocialLinksItemLabelMax = 60;
+export const updateProjectManagementResponseOneSocialLinksItemLabelMax = 60;
 
-export const updateProjectControlsResponseOneSocialLinksItemUrlMax = 2048;
+export const updateProjectManagementResponseOneSocialLinksItemUrlMax = 2048;
 
-export const updateProjectControlsResponseOneSocialLinksMax = 20;
+export const updateProjectManagementResponseOneSocialLinksMax = 20;
 
-export const updateProjectControlsResponseOneAdditionalInformationMax = 5000;
+export const updateProjectManagementResponseOneOwnerRepresentativeNameMax = 120;
 
-export const updateProjectControlsResponseTwoAdminLabelsItemMax = 40;
+export const updateProjectManagementResponseOneOwnerTelegramHandleMax = 80;
 
-export const updateProjectControlsResponseTwoAdminLabelsMax = 20;
+export const updateProjectManagementResponseOneAdditionalInformationMax = 5000;
+
+export const updateProjectManagementResponseTwoInactiveReasonMax = 2000;
+
+export const updateProjectManagementResponseTwoDisplayOrderMin = 0;
 
 
 
-export const UpdateProjectControlsResponse = zod.object({
-  "name": zod.string().min(updateProjectControlsResponseOneNameMin).max(updateProjectControlsResponseOneNameMax),
-  "description": zod.string().min(updateProjectControlsResponseOneDescriptionMin).max(updateProjectControlsResponseOneDescriptionMax),
-  "companyName": zod.string().max(updateProjectControlsResponseOneCompanyNameMax).nullish(),
-  "category": zod.string().max(updateProjectControlsResponseOneCategoryMax).nullish(),
-  "logoPath": zod.string().max(updateProjectControlsResponseOneLogoPathMax).nullish(),
-  "bannerPath": zod.string().max(updateProjectControlsResponseOneBannerPathMax).nullish(),
-  "projectImages": zod.array(zod.string().max(updateProjectControlsResponseOneProjectImagesItemMax)).max(updateProjectControlsResponseOneProjectImagesMax).optional(),
+export const UpdateProjectManagementResponse = zod.object({
+  "name": zod.string().min(updateProjectManagementResponseOneNameMin).max(updateProjectManagementResponseOneNameMax),
+  "description": zod.string().min(updateProjectManagementResponseOneDescriptionMin).max(updateProjectManagementResponseOneDescriptionMax),
+  "companyName": zod.string().max(updateProjectManagementResponseOneCompanyNameMax).nullish(),
+  "category": zod.string().max(updateProjectManagementResponseOneCategoryMax).nullish(),
+  "logoPath": zod.string().max(updateProjectManagementResponseOneLogoPathMax).nullish(),
+  "bannerPath": zod.string().max(updateProjectManagementResponseOneBannerPathMax).nullish(),
+  "projectImages": zod.array(zod.string().max(updateProjectManagementResponseOneProjectImagesItemMax)).max(updateProjectManagementResponseOneProjectImagesMax).optional(),
   "projectDocuments": zod.array(zod.object({
   "id": zod.uuid(),
-  "fileName": zod.string().min(1).max(updateProjectControlsResponseOneProjectDocumentsItemFileNameMax),
-  "objectPath": zod.string().min(1).max(updateProjectControlsResponseOneProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(updateProjectControlsResponseOneProjectDocumentsItemSizeMax)
-})).max(updateProjectControlsResponseOneProjectDocumentsMax).optional(),
-  "tokenName": zod.string().min(1).max(updateProjectControlsResponseOneTokenNameMax),
-  "tokenSymbol": zod.string().min(1).max(updateProjectControlsResponseOneTokenSymbolMax),
-  "tokenDetails": zod.string().min(updateProjectControlsResponseOneTokenDetailsMin).max(updateProjectControlsResponseOneTokenDetailsMax),
+  "fileName": zod.string().min(1).max(updateProjectManagementResponseOneProjectDocumentsItemFileNameMax),
+  "objectPath": zod.string().min(1).max(updateProjectManagementResponseOneProjectDocumentsItemObjectPathMax).optional(),
+  "size": zod.int().min(1).max(updateProjectManagementResponseOneProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
+})).max(updateProjectManagementResponseOneProjectDocumentsMax).optional(),
+  "tokenName": zod.string().min(1).max(updateProjectManagementResponseOneTokenNameMax),
+  "tokenSymbol": zod.string().min(1).max(updateProjectManagementResponseOneTokenSymbolMax),
+  "tokenDetails": zod.string().min(updateProjectManagementResponseOneTokenDetailsMin).max(updateProjectManagementResponseOneTokenDetailsMax),
   "tokenDeployed": zod.boolean().optional(),
-  "tokenContractAddress": zod.string().max(updateProjectControlsResponseOneTokenContractAddressMax).nullish(),
-  "network": zod.string().min(1).max(updateProjectControlsResponseOneNetworkMax),
-  "smartContractDetails": zod.string().min(updateProjectControlsResponseOneSmartContractDetailsMin).max(updateProjectControlsResponseOneSmartContractDetailsMax),
-  "website": zod.url().max(updateProjectControlsResponseOneWebsiteMax),
-  "documentationUrl": zod.url().max(updateProjectControlsResponseOneDocumentationUrlMax).nullish(),
+  "tokenContractAddress": zod.string().max(updateProjectManagementResponseOneTokenContractAddressMax).nullish(),
+  "network": zod.string().min(1).max(updateProjectManagementResponseOneNetworkMax),
+  "smartContractDetails": zod.string().min(updateProjectManagementResponseOneSmartContractDetailsMin).max(updateProjectManagementResponseOneSmartContractDetailsMax),
+  "website": zod.url().max(updateProjectManagementResponseOneWebsiteMax),
+  "documentationUrl": zod.url().max(updateProjectManagementResponseOneDocumentationUrlMax).nullish(),
   "socialLinks": zod.array(zod.object({
-  "label": zod.string().min(1).max(updateProjectControlsResponseOneSocialLinksItemLabelMax),
-  "url": zod.url().max(updateProjectControlsResponseOneSocialLinksItemUrlMax)
-})).max(updateProjectControlsResponseOneSocialLinksMax),
-  "additionalInformation": zod.string().max(updateProjectControlsResponseOneAdditionalInformationMax).nullish()
+  "label": zod.string().min(1).max(updateProjectManagementResponseOneSocialLinksItemLabelMax),
+  "url": zod.url().max(updateProjectManagementResponseOneSocialLinksItemUrlMax)
+})).max(updateProjectManagementResponseOneSocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(updateProjectManagementResponseOneOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(updateProjectManagementResponseOneOwnerTelegramHandleMax).nullish(),
+  "additionalInformation": zod.string().max(updateProjectManagementResponseOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
-  "isEnabled": zod.boolean(),
   "isLocked": zod.boolean(),
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().max(updateProjectControlsResponseTwoAdminLabelsItemMax)).max(updateProjectControlsResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -6027,8 +6117,26 @@ export const UpdateProjectControlsResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "ownerEmail": zod.email().nullish(),
-  "hasPublishedSnapshot": zod.boolean().optional()
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "inactiveReason": zod.string().max(updateProjectManagementResponseTwoInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(updateProjectManagementResponseTwoDisplayOrderMin),
+  "isArchived": zod.boolean()
 }))
+
+
+/**
+ * @summary Remove a project from public and owner lists without deleting its history
+ */
+export const ArchiveProjectParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const ArchiveProjectResponse = zod.object({
+  "projectId": zod.uuid(),
+  "archivedAt": zod.coerce.date(),
+  "archived": zod.boolean()
+})
 
 
 /**
@@ -6272,7 +6380,7 @@ export const reviewProjectCampaignBodyReasonMax = 2000;
 
 
 export const ReviewProjectCampaignBody = zod.object({
-  "decision": zod.enum(['approve', 'reject', 'request_changes']),
+  "decision": zod.enum(['approve', 'reject']),
   "reason": zod.string().max(reviewProjectCampaignBodyReasonMax).nullish()
 })
 
@@ -7784,11 +7892,15 @@ export const listPublicProjectsResponseItemsItemOneSocialLinksItemUrlMax = 2048;
 
 export const listPublicProjectsResponseItemsItemOneSocialLinksMax = 20;
 
+export const listPublicProjectsResponseItemsItemOneOwnerRepresentativeNameMax = 120;
+
+export const listPublicProjectsResponseItemsItemOneOwnerTelegramHandleMax = 80;
+
 export const listPublicProjectsResponseItemsItemOneAdditionalInformationMax = 5000;
 
-export const listPublicProjectsResponseItemsItemTwoAdminLabelsItemMax = 40;
+export const listPublicProjectsResponseItemsItemTwoInactiveReasonMax = 2000;
 
-export const listPublicProjectsResponseItemsItemTwoAdminLabelsMax = 20;
+export const listPublicProjectsResponseItemsItemTwoDisplayOrderMin = 0;
 
 export const listPublicProjectsResponseItemsItemTwoCampaignsItemTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const listPublicProjectsResponseItemsItemTwoCampaignsItemReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
@@ -7809,7 +7921,8 @@ export const ListPublicProjectsResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(listPublicProjectsResponseItemsItemOneProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(listPublicProjectsResponseItemsItemOneProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(listPublicProjectsResponseItemsItemOneProjectDocumentsMax).optional(),
   "tokenName": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneTokenNameMax),
   "tokenSymbol": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneTokenSymbolMax),
@@ -7824,12 +7937,15 @@ export const ListPublicProjectsResponse = zod.object({
   "label": zod.string().min(1).max(listPublicProjectsResponseItemsItemOneSocialLinksItemLabelMax),
   "url": zod.url().max(listPublicProjectsResponseItemsItemOneSocialLinksItemUrlMax)
 })).max(listPublicProjectsResponseItemsItemOneSocialLinksMax),
+  "ownerRepresentativeName": zod.string().max(listPublicProjectsResponseItemsItemOneOwnerRepresentativeNameMax).nullish(),
+  "ownerContactEmail": zod.email().nullish(),
+  "ownerTelegramHandle": zod.string().max(listPublicProjectsResponseItemsItemOneOwnerTelegramHandleMax).nullish(),
   "additionalInformation": zod.string().max(listPublicProjectsResponseItemsItemOneAdditionalInformationMax).nullish()
 }).and(zod.object({
   "id": zod.uuid(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().max(listPublicProjectsResponseItemsItemTwoAdminLabelsItemMax)).max(listPublicProjectsResponseItemsItemTwoAdminLabelsMax),
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "inactiveReason": zod.string().max(listPublicProjectsResponseItemsItemTwoInactiveReasonMax).nullable(),
+  "displayOrder": zod.int().min(listPublicProjectsResponseItemsItemTwoDisplayOrderMin),
   "campaigns": zod.array(zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
@@ -7976,6 +8092,8 @@ export const listDiscoveryCampaignsResponseItemsItemProjectSocialLinksItemLabelM
 
 export const listDiscoveryCampaignsResponseItemsItemProjectSocialLinksItemUrlMax = 2048;
 
+export const listDiscoveryCampaignsResponseItemsItemProjectDisplayOrderMin = 0;
+
 export const listDiscoveryCampaignsResponseItemsItemProjectLikeCountMin = 0;
 
 export const listDiscoveryCampaignsResponseItemsItemCampaignTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
@@ -8017,7 +8135,8 @@ export const ListDiscoveryCampaignsResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(listDiscoveryCampaignsResponseItemsItemProjectProjectDocumentsMax).optional(),
   "tokenName": zod.string(),
   "tokenSymbol": zod.string(),
@@ -8032,9 +8151,9 @@ export const ListDiscoveryCampaignsResponse = zod.object({
   "label": zod.string().min(1).max(listDiscoveryCampaignsResponseItemsItemProjectSocialLinksItemLabelMax),
   "url": zod.url().max(listDiscoveryCampaignsResponseItemsItemProjectSocialLinksItemUrlMax)
 })),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string()),
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "inactiveReason": zod.string().nullable(),
+  "displayOrder": zod.int().min(listDiscoveryCampaignsResponseItemsItemProjectDisplayOrderMin),
   "likedByViewer": zod.boolean(),
   "likeCount": zod.int().min(listDiscoveryCampaignsResponseItemsItemProjectLikeCountMin),
   "listedAt": zod.coerce.date(),
@@ -8108,6 +8227,8 @@ export const getPublicProjectDetailResponseProjectSocialLinksItemLabelMax = 60;
 
 export const getPublicProjectDetailResponseProjectSocialLinksItemUrlMax = 2048;
 
+export const getPublicProjectDetailResponseProjectDisplayOrderMin = 0;
+
 export const getPublicProjectDetailResponseProjectLikeCountMin = 0;
 
 export const getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemFileNameMax = 255;
@@ -8121,6 +8242,8 @@ export const getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsM
 export const getPublicProjectDetailResponseCampaignsItemProjectSocialLinksItemLabelMax = 60;
 
 export const getPublicProjectDetailResponseCampaignsItemProjectSocialLinksItemUrlMax = 2048;
+
+export const getPublicProjectDetailResponseCampaignsItemProjectDisplayOrderMin = 0;
 
 export const getPublicProjectDetailResponseCampaignsItemProjectLikeCountMin = 0;
 
@@ -8169,7 +8292,8 @@ export const GetPublicProjectDetailResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(getPublicProjectDetailResponseProjectProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(getPublicProjectDetailResponseProjectProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(getPublicProjectDetailResponseProjectProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(getPublicProjectDetailResponseProjectProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(getPublicProjectDetailResponseProjectProjectDocumentsMax).optional(),
   "tokenName": zod.string(),
   "tokenSymbol": zod.string(),
@@ -8184,9 +8308,9 @@ export const GetPublicProjectDetailResponse = zod.object({
   "label": zod.string().min(1).max(getPublicProjectDetailResponseProjectSocialLinksItemLabelMax),
   "url": zod.url().max(getPublicProjectDetailResponseProjectSocialLinksItemUrlMax)
 })),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string()),
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "inactiveReason": zod.string().nullable(),
+  "displayOrder": zod.int().min(getPublicProjectDetailResponseProjectDisplayOrderMin),
   "likedByViewer": zod.boolean(),
   "likeCount": zod.int().min(getPublicProjectDetailResponseProjectLikeCountMin),
   "listedAt": zod.coerce.date(),
@@ -8206,7 +8330,8 @@ export const GetPublicProjectDetailResponse = zod.object({
   "id": zod.uuid(),
   "fileName": zod.string().min(1).max(getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemFileNameMax),
   "objectPath": zod.string().min(1).max(getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemObjectPathMax).optional(),
-  "size": zod.int().min(1).max(getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemSizeMax)
+  "size": zod.int().min(1).max(getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsItemSizeMax),
+  "role": zod.enum(['whitepaper', 'roadmap', 'audit', 'other']).optional()
 })).max(getPublicProjectDetailResponseCampaignsItemProjectProjectDocumentsMax).optional(),
   "tokenName": zod.string(),
   "tokenSymbol": zod.string(),
@@ -8221,9 +8346,9 @@ export const GetPublicProjectDetailResponse = zod.object({
   "label": zod.string().min(1).max(getPublicProjectDetailResponseCampaignsItemProjectSocialLinksItemLabelMax),
   "url": zod.url().max(getPublicProjectDetailResponseCampaignsItemProjectSocialLinksItemUrlMax)
 })),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string()),
+  "projectStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed']),
+  "inactiveReason": zod.string().nullable(),
+  "displayOrder": zod.int().min(getPublicProjectDetailResponseCampaignsItemProjectDisplayOrderMin),
   "likedByViewer": zod.boolean(),
   "likeCount": zod.int().min(getPublicProjectDetailResponseCampaignsItemProjectLikeCountMin),
   "listedAt": zod.coerce.date(),
@@ -9101,42 +9226,6 @@ export const UpdateAdminDiscoveryOrderResponse = zod.object({
   "verified": zod.boolean()
 }))
 })
-
-
-/**
- * @summary Update Admin-controlled visibility, labels, and ranking controls
- */
-export const UpdateAdminProjectDiscoverySettingsParams = zod.object({
-  "projectId": zod.uuid()
-})
-
-export const updateAdminProjectDiscoverySettingsBodyAdminLabelsItemMax = 40;
-
-export const updateAdminProjectDiscoverySettingsBodyAdminLabelsMax = 20;
-
-
-
-export const UpdateAdminProjectDiscoverySettingsBody = zod.object({
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().min(1).max(updateAdminProjectDiscoverySettingsBodyAdminLabelsItemMax)).max(updateAdminProjectDiscoverySettingsBodyAdminLabelsMax)
-})
-
-export const updateAdminProjectDiscoverySettingsResponseOneAdminLabelsItemMax = 40;
-
-export const updateAdminProjectDiscoverySettingsResponseOneAdminLabelsMax = 20;
-
-
-
-export const UpdateAdminProjectDiscoverySettingsResponse = zod.object({
-  "isPubliclyVisible": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isVerified": zod.boolean(),
-  "adminLabels": zod.array(zod.string().min(1).max(updateAdminProjectDiscoverySettingsResponseOneAdminLabelsItemMax)).max(updateAdminProjectDiscoverySettingsResponseOneAdminLabelsMax)
-}).and(zod.object({
-  "projectId": zod.uuid()
-}))
 
 
 /**

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   GetCampaignFundingParams,
   GetCampaignFundingResponse,
@@ -55,6 +55,7 @@ import {
   projectAssetPath,
   projectImagePathsValid,
   projectRecord,
+  resolvePublicProjectStatus,
 } from "../../lib/project-desk";
 import { normalizeCampaignTasks } from "../../lib/campaign-tasks";
 import { publishedCampaignTasks, sumTokenAmounts } from "../../lib/campaign-tasks";
@@ -89,6 +90,35 @@ function requiredCampaign(campaign: typeof projectCampaigns.$inferSelect | undef
   return campaign;
 }
 
+async function projectRecordFor(project: typeof projects.$inferSelect) {
+  const campaigns = await db.select({
+    startsAt: projectCampaigns.startsAt,
+    endsAt: projectCampaigns.endsAt,
+    publishedSnapshot: projectCampaigns.publishedSnapshot,
+    statusOverride: projectCampaigns.statusOverride,
+    isEnabled: projectCampaigns.isEnabled,
+  }).from(projectCampaigns).where(eq(projectCampaigns.projectId, project.id));
+  return projectRecord(project, resolvePublicProjectStatus(project, campaigns));
+}
+
+async function projectRecordsFor(rows: typeof projects.$inferSelect[]) {
+  if (!rows.length) return [];
+  const campaigns = await db.select({
+    projectId: projectCampaigns.projectId,
+    startsAt: projectCampaigns.startsAt,
+    endsAt: projectCampaigns.endsAt,
+    publishedSnapshot: projectCampaigns.publishedSnapshot,
+    statusOverride: projectCampaigns.statusOverride,
+    isEnabled: projectCampaigns.isEnabled,
+  }).from(projectCampaigns).where(inArray(projectCampaigns.projectId, rows.map(({ id }) => id)));
+  const byProject = new Map<string, typeof campaigns>();
+  for (const campaign of campaigns) {
+    if (!campaign.projectId) continue;
+    byProject.set(campaign.projectId, [...(byProject.get(campaign.projectId) ?? []), campaign]);
+  }
+  return rows.map((project) => projectRecord(project, resolvePublicProjectStatus(project, byProject.get(project.id) ?? [])));
+}
+
 async function projectValues(
   input: ReturnType<typeof CreateProjectBody.parse>,
   existingProject?: typeof projects.$inferSelect,
@@ -117,12 +147,16 @@ async function projectValues(
       fileName: document.fileName,
       objectPath: document.objectPath!,
       size: document.size,
+      role: document.role ?? "other",
     })),
     tokenDeployed: input.tokenDeployed ?? existingProject?.tokenDeployed ?? Boolean(input.tokenContractAddress?.trim()),
     tokenContractAddress: input.tokenContractAddress === undefined
       ? existingProject?.tokenContractAddress ?? null
       : input.tokenContractAddress?.trim() || null,
     documentationUrl: input.documentationUrl?.trim() || null,
+    ownerRepresentativeName: input.ownerRepresentativeName?.trim() || null,
+    ownerContactEmail: input.ownerContactEmail?.trim().toLowerCase() || null,
+    ownerTelegramHandle: input.ownerTelegramHandle?.trim() || null,
     additionalInformation: input.additionalInformation ?? null,
   };
 }
@@ -222,11 +256,11 @@ router.post("/project-desk/owner-access", async (req, res): Promise<void> => {
 router.get("/project-desk/projects", async (req, res): Promise<void> => {
   const account = await requireProjectDesk(req);
   const rows = account.role === "super_admin"
-    ? await db.select().from(projects).orderBy(desc(projects.updatedAt))
+    ? await db.select().from(projects).where(isNull(projects.deletedAt)).orderBy(desc(projects.updatedAt))
     : await db.select().from(projects)
-      .where(eq(projects.ownerUserId, account.clerkUserId))
+      .where(and(eq(projects.ownerUserId, account.clerkUserId), isNull(projects.deletedAt)))
       .orderBy(desc(projects.updatedAt));
-  res.json(ListMyProjectsResponse.parse({ items: rows.map(projectRecord) }));
+  res.json(ListMyProjectsResponse.parse({ items: await projectRecordsFor(rows) }));
 });
 
 router.post("/project-desk/projects", async (req, res): Promise<void> => {
@@ -256,7 +290,7 @@ router.post("/project-desk/projects", async (req, res): Promise<void> => {
     });
     return created;
   });
-  res.status(201).json(CreateProjectResponse.parse(projectRecord(project)));
+  res.status(201).json(CreateProjectResponse.parse(await projectRecordFor(project)));
 });
 
 router.get("/project-desk/projects/:projectId", async (req, res): Promise<void> => {
@@ -264,12 +298,13 @@ router.get("/project-desk/projects/:projectId", async (req, res): Promise<void> 
   const params = GetMyProjectParams.safeParse(req.params);
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   const [project] = account.role === "super_admin"
-    ? await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1)
+    ? await db.select().from(projects).where(and(eq(projects.id, params.data.projectId), isNull(projects.deletedAt))).limit(1)
     : await db.select().from(projects).where(and(
       eq(projects.id, params.data.projectId),
       eq(projects.ownerUserId, account.clerkUserId),
+      isNull(projects.deletedAt),
     )).limit(1);
-  res.json(GetMyProjectResponse.parse(projectRecord(requiredProject(project))));
+  res.json(GetMyProjectResponse.parse(await projectRecordFor(requiredProject(project))));
 });
 
 router.patch("/project-desk/projects/:projectId", async (req, res): Promise<void> => {
@@ -283,17 +318,18 @@ router.patch("/project-desk/projects/:projectId", async (req, res): Promise<void
   if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT", "Complete the required project fields.");
   validateProjectAssets(params.data.projectId, parsed.data);
   const [existing] = account.role === "super_admin"
-    ? await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1)
+    ? await db.select().from(projects).where(and(eq(projects.id, params.data.projectId), isNull(projects.deletedAt))).limit(1)
     : await db.select().from(projects).where(and(
       eq(projects.id, params.data.projectId),
       eq(projects.ownerUserId, account.clerkUserId),
+      isNull(projects.deletedAt),
     )).limit(1);
   const project = requiredProject(existing);
   if (project.isLocked && account.role !== "super_admin") throw new HttpError(403, "PROJECT_LOCKED", "This project is locked by Admin.");
   const now = new Date();
   const status = project.status === "changes_requested"
     ? "draft"
-    : project.publishedSnapshot ? "review_pending" : "draft";
+    : project.status === "approved" || project.publishedSnapshot ? "review_pending" : "draft";
   const updateValues = {
     ...await projectValues(parsed.data, project),
     status,
@@ -307,6 +343,8 @@ router.patch("/project-desk/projects/:projectId", async (req, res): Promise<void
       eq(projects.id, project.id),
       eq(projects.version, project.version),
       eq(projects.status, project.status),
+          isNull(projects.deletedAt),
+      isNull(projects.deletedAt),
     )).returning()
     : await db.update(projects).set(updateValues).where(and(
       eq(projects.id, project.id),
@@ -314,9 +352,10 @@ router.patch("/project-desk/projects/:projectId", async (req, res): Promise<void
       eq(projects.isLocked, false),
       eq(projects.version, project.version),
       eq(projects.status, project.status),
+      isNull(projects.deletedAt),
     )).returning();
   if (!updated) throw new HttpError(409, "PROJECT_UPDATE_CONFLICT", "The project changed or was locked before the update could be saved. Refresh and try again.");
-  res.json(UpdateMyProjectResponse.parse(projectRecord(updated)));
+  res.json(UpdateMyProjectResponse.parse(await projectRecordFor(updated)));
 });
 
 router.post("/project-desk/projects/:projectId/submit", async (req, res): Promise<void> => {
@@ -327,10 +366,11 @@ router.post("/project-desk/projects/:projectId/submit", async (req, res): Promis
   const params = SubmitProjectForReviewParams.safeParse(req.params);
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   const [existing] = account.role === "super_admin"
-    ? await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1)
+    ? await db.select().from(projects).where(and(eq(projects.id, params.data.projectId), isNull(projects.deletedAt))).limit(1)
     : await db.select().from(projects).where(and(
       eq(projects.id, params.data.projectId),
       eq(projects.ownerUserId, account.clerkUserId),
+      isNull(projects.deletedAt),
     )).limit(1);
   const project = requiredProject(existing);
   if (project.isLocked && account.role !== "super_admin") throw new HttpError(403, "PROJECT_LOCKED", "This project is locked by Admin.");
@@ -338,7 +378,7 @@ router.post("/project-desk/projects/:projectId/submit", async (req, res): Promis
     throw new HttpError(409, "PROJECT_CHANGES_NOT_SAVED", "Save the requested project corrections before resubmitting.");
   }
   if (!isCompleteProject(project)) {
-    throw new HttpError(409, "PROJECT_INCOMPLETE", "Add both project images and complete all required listing details before submitting.");
+    throw new HttpError(409, "PROJECT_INCOMPLETE", "Add the required project images, Whitepaper PDF, official links, owner contact details, and project information before submitting.");
   }
   const mediaValid = await Promise.all([
     isValidProjectImage(project.logoPath, project.id),
@@ -366,6 +406,7 @@ router.post("/project-desk/projects/:projectId/submit", async (req, res): Promis
         eq(projects.isLocked, false),
         eq(projects.version, project.version),
         eq(projects.status, project.status),
+          isNull(projects.deletedAt),
       );
     const [saved] = await tx.update(projects).set({
       status: "review_pending",
@@ -382,7 +423,7 @@ router.post("/project-desk/projects/:projectId/submit", async (req, res): Promis
     return saved;
   });
   if (!updated) throw new HttpError(409, "PROJECT_SUBMIT_CONFLICT", "The project changed or was locked before submission. Refresh and try again.");
-  res.json(SubmitProjectForReviewResponse.parse(projectRecord(updated)));
+  res.json(SubmitProjectForReviewResponse.parse(await projectRecordFor(updated)));
 });
 
 router.get("/project-desk/projects/:projectId/campaigns", async (req, res): Promise<void> => {

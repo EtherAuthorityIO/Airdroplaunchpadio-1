@@ -45,10 +45,10 @@ test("calendar APIs synchronize approved shared records, enforce access, filter,
       { clerkUserId: "calendar-user", role: "user" },
     ]);
     const [project] = await database.insert(projects).values({
-      ownerUserId: "calendar-owner", name: "Unapproved draft name", description: "Existing campaign for isolated calendar tests.",
+      ownerUserId: "calendar-owner", name: "Calendar Project", description: "Existing campaign for isolated calendar tests.",
       tokenName: "Test Token", tokenSymbol: "TEST", tokenDetails: "Testing only",
       tokenContractAddress: "", network: "Ethereum", smartContractDetails: "Not attached",
-      website: "https://example.org", isEnabled: true, status: "review_pending",
+      website: "https://example.org", isEnabled: false, isPubliclyVisible: false, status: "approved",
       publishedSnapshot: {
         name: "Calendar Project", companyName: "Calendar Company", description: "Approved public project description.",
         website: "https://example.org", category: null, logoPath: null, bannerPath: null, projectImages: [],
@@ -159,8 +159,12 @@ test("calendar APIs synchronize approved shared records, enforce access, filter,
     assert.equal((await database.select().from(projectCampaigns).where(eq(projectCampaigns.id, id))).length, 1);
     await request(app).put(`${adminPath}/${id}`).set(admin).send(data).expect(200);
     assert.equal((await request(app).get(publicList).query({ from, to }).expect(200)).body.total, 26);
-    // A disabled/locked parent never leaks through its approved snapshot.
+    // Legacy project visibility flags do not gate approved project records.
     await database.update(projects).set({ isPubliclyVisible: false }).where(eq(projects.id, project!.id));
+    assert.equal((await request(app).get(eventsPath).query({ from, to }).expect(200)).body.items.length, 51);
+    assert.equal((await request(app).get(publicList).query({ from, to }).expect(200)).body.total, 26);
+    // Pending projects stay hidden even when they retain an older snapshot.
+    await database.update(projects).set({ status: "review_pending" }).where(eq(projects.id, project!.id));
     assert.equal((await request(app).get(eventsPath).query({ from, to }).expect(200)).body.items.length, 0);
     assert.equal((await request(app).get(publicList).query({ from, to }).expect(200)).body.total, 0);
     assert.ok((await fixture.pool.query("SELECT * FROM admin_activity")).rowCount! >= 5);

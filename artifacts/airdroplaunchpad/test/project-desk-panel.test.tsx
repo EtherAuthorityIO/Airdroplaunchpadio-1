@@ -52,7 +52,7 @@ test.each(['New project listing', 'Create first listing'])('%s opens the new pro
   expect(screen.queryByTestId('button-save-project')).not.toBeInTheDocument();
 });
 
-test('project listing wizard validates each step and preserves entered values through review', () => {
+test('project listing wizard validates each step and submits one complete listing', () => {
   const onSubmit = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><ProjectListingForm onSubmit={onSubmit} /></QueryClientProvider>);
@@ -63,6 +63,9 @@ test('project listing wizard validates each step and preserves entered values th
 
   fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Meridian Protocol' } });
   fireEvent.change(screen.getByLabelText('Project description'), { target: { value: 'A clear project description that is long enough for review.' } });
+  fireEvent.change(screen.getByLabelText('Representative name'), { target: { value: 'Project Representative' } });
+  fireEvent.change(screen.getByLabelText('Official contact email'), { target: { value: 'team@meridian.example' } });
+  fireEvent.change(screen.getByLabelText('Telegram handle'), { target: { value: '@meridian' } });
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
   expect(screen.getByRole('heading', { name: 'Branding and images' })).toBeVisible();
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
@@ -81,11 +84,13 @@ test('project listing wizard validates each step and preserves entered values th
   fireEvent.change(screen.getByTestId('input-project-documents'), { target: { files: [whitepaper] } });
   expect(screen.getByText('whitepaper.pdf')).toBeVisible();
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
-  expect(screen.getByRole('heading', { name: 'Official links' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Official links and submit' })).toBeVisible();
 
   fireEvent.change(screen.getByLabelText('Official website'), { target: { value: 'https://meridian.example' } });
-  fireEvent.click(screen.getByTestId('button-project-step-continue'));
-  expect(screen.getByRole('heading', { name: 'Review and submit' })).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Social link 1 URL'), { target: { value: 'https://t.me/meridian' } });
+  fireEvent.change(screen.getByLabelText('Social link 2 URL'), { target: { value: 'https://x.com/meridian' } });
+  fireEvent.change(screen.getByLabelText('Social link 3 URL'), { target: { value: 'https://youtube.com/@meridian' } });
+  fireEvent.change(screen.getByLabelText('Social link 4 URL'), { target: { value: 'https://meridian.example/blog' } });
   expect(screen.getByText('Meridian Protocol')).toBeVisible();
   expect(screen.getByText('https://meridian.example')).toBeVisible();
   expect(screen.getByTestId('button-save-project')).toBeVisible();
@@ -97,7 +102,10 @@ test('project listing wizard validates each step and preserves entered values th
     website: 'https://meridian.example',
     tokenSymbol: 'MRD',
     network: 'Ethereum',
-  }), { logo: null, banner: null, gallery: [], documents: [whitepaper] });
+    ownerRepresentativeName: 'Project Representative',
+    ownerContactEmail: 'team@meridian.example',
+    ownerTelegramHandle: '@meridian',
+  }), { logo: null, banner: null, gallery: [], documents: [{ file: whitepaper, role: 'whitepaper' }] });
 });
 
 test('a pre-launch project can continue without a deployed contract address', () => {
@@ -105,6 +113,9 @@ test('a pre-launch project can continue without a deployed contract address', ()
   render(<QueryClientProvider client={client}><ProjectListingForm onSubmit={vi.fn()} /></QueryClientProvider>);
   fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Prelaunch Project' } });
   fireEvent.change(screen.getByLabelText('Project description'), { target: { value: 'Project details are long enough to pass review validation.' } });
+  fireEvent.change(screen.getByLabelText('Representative name'), { target: { value: 'Project Representative' } });
+  fireEvent.change(screen.getByLabelText('Official contact email'), { target: { value: 'team@prelaunch.example' } });
+  fireEvent.change(screen.getByLabelText('Telegram handle'), { target: { value: '@prelaunch' } });
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
   fireEvent.change(screen.getByLabelText('Token name'), { target: { value: 'Launch Token' } });

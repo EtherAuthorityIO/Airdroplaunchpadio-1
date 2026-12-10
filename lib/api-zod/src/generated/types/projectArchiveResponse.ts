@@ -5,8 +5,9 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
-import type { AdminProjectDiscoverySettingsInput } from './adminProjectDiscoverySettingsInput';
 
-export type AdminProjectDiscoverySettings = AdminProjectDiscoverySettingsInput & {
+export interface ProjectArchiveResponse {
   projectId: string;
-};
+  archivedAt: Date;
+  archived: boolean;
+}

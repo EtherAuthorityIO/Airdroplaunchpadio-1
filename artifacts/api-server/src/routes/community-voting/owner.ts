@@ -156,8 +156,8 @@ router.post("/project-desk/projects/:projectId/community-voting/submit", async (
   const { account, project } = await requireOwnedProject(req, projectId);
   const campaign = await ensureCommunityVotingDraft(project.id, project.ownerUserId);
   if (project.isLocked) throw new HttpError(423, "PROJECT_LOCKED", "This project is locked and cannot be submitted.");
-  if (project.status !== "approved" || !project.isEnabled || !project.isPubliclyVisible || !project.publishedSnapshot) {
-    throw new HttpError(409, "PROJECT_NOT_PUBLIC", "The project listing must be approved and public before its voting draft can be submitted.");
+  if (project.status !== "approved" || project.deletedAt !== null) {
+    throw new HttpError(409, "PROJECT_NOT_PUBLIC", "The project listing must be approved before its voting draft can be submitted.");
   }
   if (!["draft", "changes_requested"].includes(campaign.status)) {
     throw new HttpError(409, "COMMUNITY_VOTING_DRAFT_NOT_SUBMITTABLE", "Only a draft or a draft returned for changes can be submitted.");

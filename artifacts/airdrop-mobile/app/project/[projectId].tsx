@@ -45,7 +45,7 @@ export default function MobileProjectDetail() {
         <View style={styles.brand}><Text style={[styles.brandTitle, { color: colors.foreground }]}>AIRdrop LAUNCHPAD</Text><Text style={[styles.brandSub, { color: colors.mutedForeground }]}>Published project detail</Text></View>
       </View>
       {query.isLoading ? <View style={[styles.stateCard, { borderColor: colors.cardBorder, backgroundColor: colors.card }]} testID="status-mobile-project-loading"><ActivityIndicator color={colors.primary} /><Text style={[styles.body, { color: colors.mutedForeground }]}>Loading published project…</Text></View>
-        : query.isError || !project ? <View style={[styles.stateCard, { borderColor: colors.cardBorder, backgroundColor: colors.card }]} testID="alert-mobile-project-detail"><Ionicons name="cloud-offline-outline" size={24} color={colors.destructive} /><Text style={[styles.sectionTitle, { color: colors.foreground }]}>Project detail unavailable</Text><Text style={[styles.body, { color: colors.mutedForeground }]}>This listing may be unpublished, or the detail service could not load it.</Text><Pressable onPress={() => void query.refetch()} style={[styles.actionButton, { backgroundColor: colors.primary }]} testID="button-retry-mobile-project"><Text style={[styles.actionText, { color: colors.primaryForeground }]}>Try again</Text></Pressable></View>
+        : query.isError || !project ? <View style={[styles.stateCard, { borderColor: colors.cardBorder, backgroundColor: colors.card }]} testID="alert-mobile-project-detail"><Ionicons name="cloud-offline-outline" size={24} color={colors.destructive} /><Text style={[styles.sectionTitle, { color: colors.foreground }]}>Project detail unavailable</Text><Text style={[styles.body, { color: colors.mutedForeground }]}>This project may not be approved yet, or the detail service could not load it.</Text><Pressable onPress={() => void query.refetch()} style={[styles.actionButton, { backgroundColor: colors.primary }]} testID="button-retry-mobile-project"><Text style={[styles.actionText, { color: colors.primaryForeground }]}>Try again</Text></Pressable></View>
           : <ScrollView contentContainerStyle={styles.content}>
             <View style={[styles.hero, { backgroundColor: colors.primary, borderRadius: colors.radius + 8 }]}>
               {project.bannerPath ? <Image source={{ uri: `${domain}/api/projects/${project.id}/assets/banner` }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
@@ -53,16 +53,16 @@ export default function MobileProjectDetail() {
               <View style={styles.heroBrand}>
                 <View style={[styles.logo, { backgroundColor: colors.primaryForeground }]}>{project.logoPath ? <Image source={{ uri: `${domain}/api/projects/${project.id}/assets/logo` }} style={styles.logoImage} /> : <Text style={[styles.logoFallback, { color: colors.primary }]}>{project.name.slice(0, 1).toUpperCase()}</Text>}</View>
                 <View style={styles.heroCopy}>
-                  <View style={styles.badges}>{project.isVerified ? <Text style={[styles.badge, { backgroundColor: colors.primaryForeground, color: colors.primary }]}>Verified</Text> : null}{project.isFeatured ? <Text style={[styles.badge, { backgroundColor: colors.primaryForeground, color: colors.primary }]}>Featured</Text> : null}</View>
+                  <View style={styles.badges}><Text style={[styles.badge, { backgroundColor: colors.primaryForeground, color: colors.primary }]} testID="mobile-project-status">{project.projectStatus.charAt(0).toUpperCase() + project.projectStatus.slice(1)}</Text></View>
                   <Text style={[styles.projectTitle, { color: colors.primaryForeground }]}>{project.name}</Text>
                   <Text style={[styles.company, { color: colors.primaryForeground }]}>{project.companyName || 'Project information'}{project.category ? ` · ${project.category}` : ''}</Text>
                 </View>
               </View>
-              {project.adminLabels.length ? <View style={styles.badges}>{project.adminLabels.map((item) => <Text key={item} style={[styles.badge, { backgroundColor: colors.primaryForeground, color: colors.primary }]} testID={`mobile-project-label-${item}`}>{item}</Text>)}</View> : null}
             </View>
             <View style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
               <Text style={[styles.sectionTitle, { color: colors.foreground }]}>About the project</Text>
               <Text style={[styles.body, { color: colors.mutedForeground }]} testID="text-mobile-project-description">{project.description}</Text>
+              {project.projectStatus === 'inactive' && project.inactiveReason ? <Text style={[styles.body, { color: colors.foreground, backgroundColor: colors.secondary, padding: 10, borderRadius: colors.radius }]} testID="mobile-project-inactive-reason">{project.inactiveReason}</Text> : null}
               <View style={styles.metaGrid}>
                 <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Token</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{project.tokenName} ({project.tokenSymbol})</Text></View>
                 <View style={[styles.metaCell, { backgroundColor: colors.background }]}><Text style={[styles.metaLabel, { color: colors.mutedForeground }]}>Network</Text><Text style={[styles.metaValue, { color: colors.foreground }]}>{project.network}</Text></View>

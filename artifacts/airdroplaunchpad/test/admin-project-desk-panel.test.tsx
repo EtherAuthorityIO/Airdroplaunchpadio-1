@@ -100,7 +100,7 @@ test('Admin blocks enabling unpublished drafts but permits campaigns with an app
   expect(screen.queryByText('This submitted campaign must be approved before enabling it.')).not.toBeInTheDocument();
 });
 
-test('Admin can request project corrections with a required note instead of rejecting the listing', async () => {
+test('the inline Admin editor contains project details without duplicate project controls', async () => {
   const project = {
     id: 'project-1',
     name: 'Meridian Protocol',
@@ -125,24 +125,7 @@ test('Admin can request project corrections with a required note instead of reje
   };
   mocks.projects.mockReturnValue({ data: { items: [project] }, isLoading: false, isError: false, refetch: vi.fn() });
   mocks.mutateAsync.mockResolvedValue({});
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-  render(<AdminProjectDeskPanel />);
-
-  fireEvent.click(screen.getByRole('button', { name: /Project listings/i }));
-  expect(screen.getByRole('heading', { name: 'Meridian Protocol' })).toBeVisible();
-  expect(screen.getByText('owner@meridian.test')).toBeVisible();
-  expect(screen.getByText(/Submitted/)).toBeVisible();
-  expect(screen.getByAltText('Meridian Protocol logo')).toHaveAttribute('src', '/api/projects/project-1/assets/logo');
-  expect(screen.getByText('review pending')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Request changes' }));
-  expect(screen.getByRole('heading', { name: 'Request corrections' })).toBeVisible();
-  expect(screen.getByText('A review note is required for this decision.')).toBeVisible();
-  fireEvent.change(screen.getByLabelText(/Review note/i), { target: { value: 'Add a link to the audit report.' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm changes requested' }));
-
-  expect(mocks.mutateAsync).toHaveBeenCalledWith({
-    projectId: 'project-1',
-    data: { decision: 'request_changes', reason: 'Add a link to the audit report.' },
-  });
-  confirm.mockRestore();
+  render(<AdminProjectDeskPanel projectId="project-1" initialTab="projects" allowedTabs={['projects']} startEditing />);
+  expect(await screen.findByText('Pending listings stay Pending. Admin edits to an approved project update its public details immediately.')).toBeVisible();
+  expect(screen.queryByText(/enabled|visibility|publication snapshot/i)).not.toBeInTheDocument();
 });
