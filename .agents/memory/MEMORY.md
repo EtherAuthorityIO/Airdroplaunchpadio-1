@@ -13,7 +13,7 @@
 - [Safety report access](safety-report-access-policy.md) — the Stay Safe guide is public; submitting reports and uploading evidence requires sign-in.
 - [Community rating eligibility](community-rating-policy.md) — registered users may rate without participation, claims or wallets; one editable rating per user/project.
 - [Airdrop Launchpad tagline](airdrop-launchpad-tagline.md) — use the official punchline, “By the Crypto Community, For the Crypto Community.”
-- [Community E-Voting governance](community-e-voting-governance.md) — create one linked draft from each project listing; keep Admin final authority, rewards distinct from funding, and BSC Testnet as the first release gate.
+- [E-Voting retirement](community-e-voting-governance.md) — remove operational E-Voting under the user's latest direction; preserve historical voting records pending dependency and retention review.
 - [Campaign timestamp concurrency](campaign-timestamp-concurrency.md) — PostgreSQL timestamps retain microseconds that JavaScript Dates lose; preserve optimistic checks at millisecond precision.
 - [Official campaign visibility](official-campaign-visibility.md) — keep the platform-owned campaign separate and first; public configuration is distinct from signed-in progress and claim data.
 - [Telegram live verification claims](telegram-live-verification-policy.md) — never report the Telegram integration as activated until the published app passes real webhook, membership, identity-linking, task, reward, and referral checks.
