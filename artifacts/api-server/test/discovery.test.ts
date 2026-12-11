@@ -4,17 +4,25 @@ import {
   DEFAULT_DISCOVERY_LABELS,
   DEFAULT_DISCOVERY_SECTIONS,
   DEFAULT_DISCOVERY_WEIGHTS,
+  DEFAULT_PROJECT_CATEGORIES,
   discoveryTextPreview,
   getAdditionalNetworkForListing,
   getDiscoveryStatus,
   isUniqueAdditionalNetworkList,
   isValidRankingWeights,
   normalizeName,
+  resolveProjectCategories,
   toDiscoverySort,
 } from "../src/lib/discovery";
 import { GetAdminDiscoverySettingsResponse, ListDiscoveryCampaignsQueryParams } from "@workspace/api-zod";
 
 const now = new Date("2026-12-05T00:00:00.000Z");
+
+test("project categories default to the selectable owner-listing set when none are configured", () => {
+  assert.equal(DEFAULT_PROJECT_CATEGORIES.length, 25);
+  assert.deepEqual(resolveProjectCategories([]), [...DEFAULT_PROJECT_CATEGORIES]);
+  assert.deepEqual(resolveProjectCategories(["Custom Category"]), ["Custom Category"]);
+});
 
 test("campaign discovery status respects manual overrides, funding completion, and campaign dates", () => {
   const base = {

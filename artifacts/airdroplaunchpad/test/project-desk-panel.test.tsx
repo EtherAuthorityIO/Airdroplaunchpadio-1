@@ -21,7 +21,7 @@ vi.mock('@workspace/api-client-react', () => ({
     isError: false,
     refetch: vi.fn(),
   }),
-  useGetDiscoveryConfig: () => ({ data: { categories: [] }, isPending: false, isError: false, refetch: vi.fn() }),
+  useGetDiscoveryConfig: () => ({ data: { categories: ['DeFi', 'Other'] }, isPending: false, isError: false, refetch: vi.fn() }),
   useGetMyProjectAnalytics: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
   useRequestProjectAssetUploadUrl: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useRequestProjectOwnerAccess: () => ({ isPending: false, mutate: vi.fn() }),
@@ -57,6 +57,8 @@ test('project listing wizard validates each step and submits one complete listin
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><ProjectListingForm onSubmit={onSubmit} /></QueryClientProvider>);
 
+  expect(screen.getByRole('option', { name: 'DeFi' })).toBeInTheDocument();
+  fireEvent.change(screen.getByTestId('select-project-category'), { target: { value: 'DeFi' } });
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
   expect(screen.getByTestId('alert-project-form')).toBeVisible();
   expect(screen.getByLabelText('Project name')).toHaveFocus();
@@ -99,6 +101,7 @@ test('project listing wizard validates each step and submits one complete listin
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
     name: 'Meridian Protocol',
     description: 'A clear project description that is long enough for review.',
+    category: 'DeFi',
     website: 'https://meridian.example',
     tokenSymbol: 'MRD',
     network: 'Ethereum',

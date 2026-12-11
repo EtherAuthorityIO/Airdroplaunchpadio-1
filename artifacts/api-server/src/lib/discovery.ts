@@ -27,6 +27,38 @@ export const DEFAULT_DISCOVERY_LABELS: DiscoveryLabelSetting[] = [
   { key: "mainnet", title: "Mainnet", enabled: true, assignment: "automatic" },
 ];
 
+export const DEFAULT_PROJECT_CATEGORIES = [
+  "DeFi",
+  "DEX & Trading",
+  "Layer 1 Blockchain",
+  "Layer 2 & Scaling",
+  "Infrastructure",
+  "AI & Blockchain",
+  "Gaming & GameFi",
+  "NFT",
+  "Metaverse",
+  "RWA",
+  "Payments",
+  "Wallet",
+  "Staking & Restaking",
+  "Cross-Chain & Bridges",
+  "Oracle",
+  "DAO & Governance",
+  "SocialFi",
+  "Meme Coins",
+  "Exchange & CEX",
+  "Stablecoin",
+  "Privacy & Security",
+  "Identity & Authentication",
+  "Launchpad",
+  "Developer Tools",
+  "Other",
+] as const;
+
+export function resolveProjectCategories(configured?: readonly string[] | null): string[] {
+  return configured?.length ? [...configured] : [...DEFAULT_PROJECT_CATEGORIES];
+}
+
 export const DEFAULT_DISCOVERY_WEIGHTS: DiscoveryRankingWeights = {
   participants: 20,
   likes: 15,
@@ -120,7 +152,7 @@ export async function readDiscoverySettings(database: typeof db = db) {
     : DEFAULT_DISCOVERY_LABELS;
 
   return {
-    categories: settings?.categories ?? [],
+    categories: resolveProjectCategories(settings?.categories),
     sections: [...sections].sort((a, b) => a.displayOrder - b.displayOrder),
     labels,
     additionalNetworks: settings?.additionalNetworks ?? [],
