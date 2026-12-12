@@ -1,11 +1,18 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   CheckTelegramOnboardingVerificationResponse,
   ConfirmAccountOnboardingResponse,
+  CorrectAdminUserSponsorBody,
+  CorrectAdminUserSponsorParams,
+  CorrectAdminUserSponsorResponse,
+  CorrectAdminUserTelegramIdentityBody,
+  CorrectAdminUserTelegramIdentityParams,
+  CorrectAdminUserTelegramIdentityResponse,
   GetAccountOnboardingStateResponse,
   GetAdminTelegramOnboardingSettingsResponse,
   HandleTelegramOnboardingWebhookResponse,
+  ListAdminReferralAuditResponse,
   ListAdminTelegramOnboardingUsersQueryParams,
   ListAdminTelegramOnboardingUsersResponse,
   RecoverAdminTelegramOnboardingUserBody,
@@ -20,13 +27,27 @@ import {
   adminActivity,
   appUsers,
   db,
+  referralLinks,
+  referralRelationships,
+  referralSponsorAuditLogs,
   telegramOnboardingAuditLogs,
   telegramOnboardingSettings,
   telegramVerificationTokens,
+  userTelegramHandleHistory,
   userTelegramOnboarding,
+  type AppUser,
+  type TelegramOnboardingSettings,
 } from "@workspace/db";
 import { requireAccount, requireAdmin } from "../lib/authz";
-import { ensureReferralLink } from "../lib/referral-profile";
+import {
+  ensureReferralLink,
+  normalizeTelegramHandle,
+  normalizedTelegramHandleKey,
+  recordTelegramHandleChange,
+  resolveReferralSponsor,
+  wouldCreateReferralCycle,
+} from "../lib/referral-profile";
+import { normalizeEmailAddress } from "../lib/email-address";
 import {
   buildAccountOnboardingState,
   checkTelegramGroupMembership,
@@ -51,15 +72,153 @@ import { HttpError } from "../middlewares/errors";
 const router: IRouter = Router();
 const ADMIN_USERS_PAGE_SIZE = 25;
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function buildAdminSponsorSummary(clerkUserId: string | null | undefined) {
+  if (!clerkUserId) return null;
+  const [user] = await db.select({
+    clerkUserId: appUsers.clerkUserId,
+    internalUserId: appUsers.internalUserId,
+    email: appUsers.email,
+  }).from(appUsers)
+    .where(eq(appUsers.clerkUserId, clerkUserId))
+    .limit(1);
+  if (!user) return null;
+  const [[tg], [link]] = await Promise.all([
+    db.select({ telegramUsername: userTelegramOnboarding.telegramUsername })
+      .from(userTelegramOnboarding)
+      .where(eq(userTelegramOnboarding.clerkUserId, clerkUserId))
+      .limit(1),
+    db.select({ code: referralLinks.code })
+      .from(referralLinks)
+      .where(eq(referralLinks.ownerUserId, clerkUserId))
+      .limit(1),
+  ]);
+  return {
+    clerkUserId: user.clerkUserId,
+    internalUserId: user.internalUserId,
+    email: user.email,
+    telegramUsername: tg?.telegramUsername ?? null,
+    referralCode: link?.code ?? null,
+  };
+}
+
+async function findActiveUserByIdentifier(rawIdentifier: string): Promise<AppUser | null> {
+  const trimmed = rawIdentifier.trim();
+  if (!trimmed) return null;
+
+  const [byClerk] = await db.select().from(appUsers)
+    .where(and(eq(appUsers.clerkUserId, trimmed), eq(appUsers.status, "active")))
+    .limit(1);
+  if (byClerk) return byClerk;
+
+  if (UUID_PATTERN.test(trimmed)) {
+    const [byInternal] = await db.select().from(appUsers)
+      .where(and(eq(appUsers.internalUserId, trimmed), eq(appUsers.status, "active")))
+      .limit(1);
+    if (byInternal) return byInternal;
+  }
+
+  if (trimmed.includes("@") && !trimmed.startsWith("@")) {
+    const [byEmail] = await db.select().from(appUsers)
+      .where(and(eq(appUsers.normalizedEmail, normalizeEmailAddress(trimmed)), eq(appUsers.status, "active")))
+      .limit(1);
+    if (byEmail) return byEmail;
+  }
+
+  const resolvedSponsor = await resolveReferralSponsor(db, trimmed);
+  if (resolvedSponsor) {
+    const [byRef] = await db.select().from(appUsers)
+      .where(and(eq(appUsers.clerkUserId, resolvedSponsor.clerkUserId), eq(appUsers.status, "active")))
+      .limit(1);
+    if (byRef) return byRef;
+  }
+
+  return null;
+}
+
+async function buildAdminUserItem(
+  user: AppUser,
+  settings: TelegramOnboardingSettings,
+  prefetchedState?: typeof userTelegramOnboarding.$inferSelect | null,
+) {
+  const state = prefetchedState !== undefined
+    ? prefetchedState
+    : (await db.select().from(userTelegramOnboarding)
+      .where(eq(userTelegramOnboarding.clerkUserId, user.clerkUserId))
+      .limit(1))[0] ?? null;
+
+  const [
+    [link],
+    [sponsorRel],
+    [directCount],
+    historyRows,
+    recentLogs,
+  ] = await Promise.all([
+    db.select({ code: referralLinks.code })
+      .from(referralLinks)
+      .where(eq(referralLinks.ownerUserId, user.clerkUserId))
+      .limit(1),
+    db.select({ referrerUserId: referralRelationships.referrerUserId })
+      .from(referralRelationships)
+      .where(eq(referralRelationships.referredUserId, user.clerkUserId))
+      .limit(1),
+    db.select({ total: count() })
+      .from(referralRelationships)
+      .where(eq(referralRelationships.referrerUserId, user.clerkUserId)),
+    db.select().from(userTelegramHandleHistory)
+      .where(eq(userTelegramHandleHistory.clerkUserId, user.clerkUserId))
+      .orderBy(desc(userTelegramHandleHistory.activeFrom))
+      .limit(20),
+    getRecentAuditLogsForUser(user.clerkUserId),
+  ]);
+
+  const sponsor = sponsorRel ? await buildAdminSponsorSummary(sponsorRel.referrerUserId) : null;
+  const gateStatus = evaluateOnboardingGate(user, settings, state);
+  const verificationStatus = state?.telegramVerificationStatus ?? "unverified";
+
+  return {
+    clerkUserId: user.clerkUserId,
+    internalUserId: user.internalUserId,
+    email: user.email,
+    role: user.role,
+    registeredAt: user.createdAt.toISOString(),
+    gateStatus,
+    telegramVerificationStatus: verificationStatus,
+    telegramUserId: state?.telegramUserId ?? null,
+    telegramUsername: state?.telegramUsername ?? null,
+    telegramVerifiedAt: state?.telegramVerifiedAt?.toISOString() ?? null,
+    telegramMembershipStatus: state?.telegramMembershipStatus ?? null,
+    accountConfirmedAt: state?.accountConfirmedAt?.toISOString() ?? null,
+    onboardingCompletedAt: state?.onboardingCompletedAt?.toISOString() ?? null,
+    grandfatheredAt: state?.grandfatheredAt?.toISOString() ?? null,
+    lastFailureReason: state?.lastFailureReason ?? null,
+    referralCode: link?.code ?? null,
+    directReferralsCount: Number(directCount?.total ?? 0),
+    sponsor,
+    handleHistory: historyRows.map((row) => ({
+      id: row.id,
+      telegramUsername: row.telegramUsername,
+      telegramUserId: row.telegramUserId,
+      changeSource: row.changeSource,
+      reason: row.reason,
+      activeFrom: row.activeFrom.toISOString(),
+      activeUntil: row.activeUntil?.toISOString() ?? null,
+    })),
+    recentLogs,
+  };
+}
+
 async function buildAdminSettingsResponse() {
   const settings = await requireTelegramOnboardingSettings();
-  const [users, states] = await Promise.all([
+  const [users, states, defaultSponsor] = await Promise.all([
     db.select({
       clerkUserId: appUsers.clerkUserId,
       role: appUsers.role,
       createdAt: appUsers.createdAt,
     }).from(appUsers),
     db.select().from(userTelegramOnboarding),
+    buildAdminSponsorSummary(settings.defaultSponsorUserId),
   ]);
   const stateByUser = new Map(states.map((row) => [row.clerkUserId, row]));
   let completed = 0;
@@ -90,6 +249,10 @@ async function buildAdminSettingsResponse() {
     officialGroupUrl: settings.officialGroupUrl,
     officialGroupChatId: settings.officialGroupChatId,
     botUsername: normalizeBotUsername(settings.botUsername),
+    companyTelegramHandle: normalizeBotUsername(settings.companyTelegramHandle),
+    qrCodeEnabled: settings.qrCodeEnabled,
+    defaultSponsorUserId: settings.defaultSponsorUserId,
+    defaultSponsor,
     welcomeHeadline: settings.welcomeHeadline,
     welcomeMessage: settings.welcomeMessage,
     instructions: settings.instructions,
@@ -350,11 +513,32 @@ router.put("/admin/telegram-onboarding/settings", async (req, res): Promise<void
   if (botUsername && !/^[A-Za-z0-9_]{3,64}$/.test(botUsername)) {
     throw new HttpError(400, "INVALID_TELEGRAM_BOT_USERNAME", "Enter a valid Telegram bot username without spaces or @.");
   }
+  const companyTelegramHandle = normalizeBotUsername(parsed.data.companyTelegramHandle ?? "");
+  if (companyTelegramHandle && !/^[A-Za-z0-9_]{3,64}$/.test(companyTelegramHandle)) {
+    throw new HttpError(400, "INVALID_COMPANY_TELEGRAM_HANDLE", "Enter a valid company Telegram handle without spaces.");
+  }
   const officialGroupChatId = parsed.data.officialGroupChatId?.trim() || null;
+
+  let resolvedDefaultSponsorId: string | null | undefined = undefined;
+  if (parsed.data.defaultSponsorUserId !== undefined) {
+    const rawDefault = parsed.data.defaultSponsorUserId?.trim() ?? "";
+    if (!rawDefault) {
+      resolvedDefaultSponsorId = null;
+    } else {
+      const matchedSponsor = await findActiveUserByIdentifier(rawDefault);
+      if (!matchedSponsor) {
+        throw new HttpError(400, "INVALID_DEFAULT_SPONSOR", "Default sponsor must match an active user account (by email, Telegram handle, referral code, or user ID).");
+      }
+      resolvedDefaultSponsorId = matchedSponsor.clerkUserId;
+    }
+  }
 
   await requireTelegramOnboardingSettings();
   const now = new Date();
   await db.transaction(async (tx) => {
+    if (resolvedDefaultSponsorId) {
+      await ensureReferralLink(tx, resolvedDefaultSponsorId);
+    }
     await tx.update(telegramOnboardingSettings).set({
       onboardingEnabled: parsed.data.onboardingEnabled,
       telegramVerificationRequired: parsed.data.telegramVerificationRequired,
@@ -364,6 +548,9 @@ router.put("/admin/telegram-onboarding/settings", async (req, res): Promise<void
       officialGroupUrl,
       officialGroupChatId,
       botUsername,
+      ...(parsed.data.companyTelegramHandle !== undefined ? { companyTelegramHandle } : {}),
+      ...(parsed.data.qrCodeEnabled !== undefined ? { qrCodeEnabled: parsed.data.qrCodeEnabled } : {}),
+      ...(resolvedDefaultSponsorId !== undefined ? { defaultSponsorUserId: resolvedDefaultSponsorId } : {}),
       welcomeHeadline: parsed.data.welcomeHeadline.trim(),
       welcomeMessage: parsed.data.welcomeMessage.trim(),
       instructions: parsed.data.instructions.trim(),
@@ -420,6 +607,7 @@ router.get("/admin/telegram-onboarding/users", async (req, res): Promise<void> =
       if (search) {
         const haystack = [
           user.clerkUserId,
+          user.internalUserId,
           user.email ?? "",
           state?.telegramUsername ?? "",
           state?.telegramUserId ?? "",
@@ -432,23 +620,7 @@ router.get("/admin/telegram-onboarding/users", async (req, res): Promise<void> =
   const page = parsed.data.page ?? 1;
   const start = (page - 1) * ADMIN_USERS_PAGE_SIZE;
   const slice = filtered.slice(start, start + ADMIN_USERS_PAGE_SIZE);
-  const items = await Promise.all(slice.map(async ({ user, state, gateStatus, verificationStatus }) => ({
-    clerkUserId: user.clerkUserId,
-    email: user.email,
-    role: user.role,
-    registeredAt: user.createdAt.toISOString(),
-    gateStatus,
-    telegramVerificationStatus: verificationStatus,
-    telegramUserId: state?.telegramUserId ?? null,
-    telegramUsername: state?.telegramUsername ?? null,
-    telegramVerifiedAt: state?.telegramVerifiedAt?.toISOString() ?? null,
-    telegramMembershipStatus: state?.telegramMembershipStatus ?? null,
-    accountConfirmedAt: state?.accountConfirmedAt?.toISOString() ?? null,
-    onboardingCompletedAt: state?.onboardingCompletedAt?.toISOString() ?? null,
-    grandfatheredAt: state?.grandfatheredAt?.toISOString() ?? null,
-    lastFailureReason: state?.lastFailureReason ?? null,
-    recentLogs: await getRecentAuditLogsForUser(user.clerkUserId),
-  })));
+  const items = await Promise.all(slice.map(({ user, state }) => buildAdminUserItem(user, settings, state)));
 
   res.json(ListAdminTelegramOnboardingUsersResponse.parse({
     items,
@@ -499,6 +671,7 @@ router.post("/admin/telegram-onboarding/users/:userId/recover", async (req, res)
         clerkUserId: targetUser.clerkUserId,
         telegramUserId: null,
         telegramUsername: null,
+        normalizedTelegramUsername: null,
         telegramFirstName: null,
         telegramLastName: null,
         telegramVerificationStatus: "unverified",
@@ -540,6 +713,7 @@ router.post("/admin/telegram-onboarding/users/:userId/recover", async (req, res)
         clerkUserId: targetUser.clerkUserId,
         telegramUserId: null,
         telegramUsername: null,
+        normalizedTelegramUsername: null,
         telegramFirstName: null,
         telegramLastName: null,
         telegramVerificationStatus: "revoked",
@@ -603,23 +777,242 @@ router.post("/admin/telegram-onboarding/users/:userId/recover", async (req, res)
     return saved;
   });
 
-  const gateStatus = evaluateOnboardingGate(targetUser, settings, updatedState);
-  res.json(RecoverAdminTelegramOnboardingUserResponse.parse({
-    clerkUserId: targetUser.clerkUserId,
-    email: targetUser.email,
-    role: targetUser.role,
-    registeredAt: targetUser.createdAt.toISOString(),
-    gateStatus,
-    telegramVerificationStatus: updatedState.telegramVerificationStatus,
-    telegramUserId: updatedState.telegramUserId,
-    telegramUsername: updatedState.telegramUsername,
-    telegramVerifiedAt: updatedState.telegramVerifiedAt?.toISOString() ?? null,
-    telegramMembershipStatus: updatedState.telegramMembershipStatus,
-    accountConfirmedAt: updatedState.accountConfirmedAt?.toISOString() ?? null,
-    onboardingCompletedAt: updatedState.onboardingCompletedAt?.toISOString() ?? null,
-    grandfatheredAt: updatedState.grandfatheredAt?.toISOString() ?? null,
-    lastFailureReason: updatedState.lastFailureReason,
-    recentLogs: await getRecentAuditLogsForUser(targetUser.clerkUserId),
+  res.json(RecoverAdminTelegramOnboardingUserResponse.parse(
+    await buildAdminUserItem(targetUser, settings, updatedState),
+  ));
+});
+
+router.post("/admin/telegram-onboarding/users/:userId/correct-identity", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = CorrectAdminUserTelegramIdentityParams.safeParse(req.params);
+  const parsed = CorrectAdminUserTelegramIdentityBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "USER_NOT_FOUND", "User account not found.");
+  if (!parsed.success) {
+    throw new HttpError(400, "INVALID_IDENTITY_CORRECTION", "Provide a valid Telegram handle and an audit reason (at least 5 characters).");
+  }
+
+  const cleanUsername = normalizeTelegramHandle(parsed.data.telegramUsername);
+  if (!cleanUsername) {
+    throw new HttpError(400, "INVALID_TELEGRAM_HANDLE", "Enter a valid Telegram username (3–64 letters, numbers, or underscores).");
+  }
+  const normUsername = normalizedTelegramHandleKey(cleanUsername);
+  const explicitTelegramUserId = parsed.data.telegramUserId === undefined
+    ? undefined
+    : (parsed.data.telegramUserId?.trim() || null);
+  if (explicitTelegramUserId && !/^[0-9]{1,32}$/.test(explicitTelegramUserId)) {
+    throw new HttpError(400, "INVALID_TELEGRAM_USER_ID", "Telegram User ID must be a positive numeric ID.");
+  }
+
+  const [targetUser] = await db.select().from(appUsers)
+    .where(eq(appUsers.clerkUserId, params.data.userId))
+    .limit(1);
+  if (!targetUser) throw new HttpError(404, "USER_NOT_FOUND", "User account not found.");
+
+  const settings = await requireTelegramOnboardingSettings();
+  const now = new Date();
+  const reason = parsed.data.reason.trim();
+
+  const updatedState = await db.transaction(async (tx) => {
+    const [existing] = await tx.select().from(userTelegramOnboarding)
+      .where(eq(userTelegramOnboarding.clerkUserId, targetUser.clerkUserId))
+      .for("update")
+      .limit(1);
+
+    const nextTelegramUserId = explicitTelegramUserId !== undefined
+      ? explicitTelegramUserId
+      : (existing?.telegramUserId ?? null);
+
+    if (nextTelegramUserId) {
+      const [conflict] = await tx.select({ clerkUserId: userTelegramOnboarding.clerkUserId })
+        .from(userTelegramOnboarding)
+        .where(eq(userTelegramOnboarding.telegramUserId, nextTelegramUserId))
+        .limit(1);
+      if (conflict && conflict.clerkUserId !== targetUser.clerkUserId) {
+        throw new HttpError(409, "DUPLICATE_TELEGRAM_USER_ID", "That Telegram User ID is already linked to another account.");
+      }
+    }
+
+    const [saved] = await tx.insert(userTelegramOnboarding).values({
+      clerkUserId: targetUser.clerkUserId,
+      telegramUserId: nextTelegramUserId,
+      telegramUsername: cleanUsername,
+      normalizedTelegramUsername: normUsername,
+      telegramVerificationStatus: existing?.telegramVerificationStatus ?? "verified",
+      telegramVerifiedAt: existing?.telegramVerifiedAt ?? now,
+      updatedAt: now,
+    }).onConflictDoUpdate({
+      target: userTelegramOnboarding.clerkUserId,
+      set: {
+        telegramUserId: nextTelegramUserId,
+        telegramUsername: cleanUsername,
+        normalizedTelegramUsername: normUsername,
+        updatedAt: now,
+      },
+    }).returning();
+
+    const change = await recordTelegramHandleChange(tx, {
+      clerkUserId: targetUser.clerkUserId,
+      telegramUserId: nextTelegramUserId,
+      newUsername: cleanUsername,
+      changeSource: "admin_correction",
+      changedByUserId: admin.clerkUserId,
+      reason,
+      now,
+    });
+
+    await tx.insert(telegramOnboardingAuditLogs).values({
+      targetUserId: targetUser.clerkUserId,
+      actorUserId: admin.clerkUserId,
+      action: "admin_correct_telegram_identity",
+      telegramUserId: nextTelegramUserId,
+      details: change.previousUsername
+        ? `Admin updated handle from @${change.previousUsername} to @${cleanUsername}. Reason: ${reason}`
+        : `Admin set handle to @${cleanUsername}. Reason: ${reason}`,
+    });
+
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: "telegram_identity_corrected",
+      targetId: targetUser.clerkUserId,
+    });
+
+    return saved;
+  });
+
+  res.json(CorrectAdminUserTelegramIdentityResponse.parse(
+    await buildAdminUserItem(targetUser, settings, updatedState),
+  ));
+});
+
+router.post("/admin/telegram-onboarding/users/:userId/correct-sponsor", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = CorrectAdminUserSponsorParams.safeParse(req.params);
+  const parsed = CorrectAdminUserSponsorBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "USER_NOT_FOUND", "User account not found.");
+  if (!parsed.success) {
+    throw new HttpError(400, "INVALID_SPONSOR_CORRECTION", "Provide a valid sponsor identifier and an audit reason (at least 5 characters).");
+  }
+
+  const [targetUser] = await db.select().from(appUsers)
+    .where(eq(appUsers.clerkUserId, params.data.userId))
+    .limit(1);
+  if (!targetUser) throw new HttpError(404, "USER_NOT_FOUND", "User account not found.");
+
+  const newSponsor = await findActiveUserByIdentifier(parsed.data.sponsorIdentifier);
+  if (!newSponsor) {
+    throw new HttpError(404, "SPONSOR_NOT_FOUND", "No active sponsor account matched that email, Telegram handle, referral code, or user ID.");
+  }
+
+  const settings = await requireTelegramOnboardingSettings();
+  const reason = parsed.data.reason.trim();
+
+  await db.transaction(async (tx) => {
+    if (await wouldCreateReferralCycle(tx, targetUser.clerkUserId, newSponsor.clerkUserId)) {
+      throw new HttpError(409, "REFERRAL_CYCLE_FORBIDDEN", "Cannot assign a user as their own sponsor or create a referral loop.");
+    }
+
+    const [existingRel] = await tx.select().from(referralRelationships)
+      .where(eq(referralRelationships.referredUserId, targetUser.clerkUserId))
+      .for("update")
+      .limit(1);
+
+    const sponsorLink = await ensureReferralLink(tx, newSponsor.clerkUserId);
+    const [sponsorTg] = await tx.select({ telegramUsername: userTelegramOnboarding.telegramUsername })
+      .from(userTelegramOnboarding)
+      .where(eq(userTelegramOnboarding.clerkUserId, newSponsor.clerkUserId))
+      .limit(1);
+    const codeUsed = sponsorTg?.telegramUsername
+      ? `@${normalizeTelegramHandle(sponsorTg.telegramUsername)}`
+      : sponsorLink.code;
+
+    if (existingRel) {
+      await tx.update(referralRelationships).set({
+        referrerUserId: newSponsor.clerkUserId,
+        referralCode: codeUsed,
+      }).where(eq(referralRelationships.referredUserId, targetUser.clerkUserId));
+    } else {
+      await tx.insert(referralRelationships).values({
+        referredUserId: targetUser.clerkUserId,
+        referrerUserId: newSponsor.clerkUserId,
+        referralCode: codeUsed,
+      });
+    }
+
+    await tx.insert(referralSponsorAuditLogs).values({
+      referredUserId: targetUser.clerkUserId,
+      previousReferrerUserId: existingRel?.referrerUserId ?? null,
+      newReferrerUserId: newSponsor.clerkUserId,
+      referralCodeUsed: codeUsed,
+      assignmentSource: "admin_correction",
+      actorUserId: admin.clerkUserId,
+      reason,
+    });
+
+    await tx.insert(adminActivity).values({
+      actorUserId: admin.clerkUserId,
+      action: "referral_sponsor_corrected",
+      targetId: targetUser.clerkUserId,
+    });
+  });
+
+  res.json(CorrectAdminUserSponsorResponse.parse(
+    await buildAdminUserItem(targetUser, settings),
+  ));
+});
+
+router.get("/admin/referrals/audit", async (req, res): Promise<void> => {
+  await requireAdmin(req);
+  const [sponsorRows, handleRows, allUsers, allTg] = await Promise.all([
+    db.select().from(referralSponsorAuditLogs)
+      .orderBy(desc(referralSponsorAuditLogs.createdAt))
+      .limit(50),
+    db.select().from(userTelegramHandleHistory)
+      .orderBy(desc(userTelegramHandleHistory.activeFrom))
+      .limit(50),
+    db.select({ clerkUserId: appUsers.clerkUserId, email: appUsers.email }).from(appUsers),
+    db.select({ clerkUserId: userTelegramOnboarding.clerkUserId, telegramUsername: userTelegramOnboarding.telegramUsername })
+      .from(userTelegramOnboarding),
+  ]);
+
+  const emailMap = new Map(allUsers.map((u) => [u.clerkUserId, u.email]));
+  const tgMap = new Map(allTg.map((t) => [t.clerkUserId, t.telegramUsername]));
+  const labelFor = (userId: string | null) => {
+    if (!userId) return null;
+    const handle = tgMap.get(userId);
+    const email = emailMap.get(userId);
+    if (handle && email) return `@${handle} (${email})`;
+    if (handle) return `@${handle}`;
+    return email ?? userId;
+  };
+
+  res.json(ListAdminReferralAuditResponse.parse({
+    sponsorLogs: sponsorRows.map((row) => ({
+      id: row.id,
+      referredUserId: row.referredUserId,
+      referredEmail: emailMap.get(row.referredUserId) ?? null,
+      referredTelegramUsername: tgMap.get(row.referredUserId) ?? null,
+      previousReferrerUserId: row.previousReferrerUserId,
+      previousSponsorLabel: labelFor(row.previousReferrerUserId),
+      newReferrerUserId: row.newReferrerUserId,
+      newSponsorLabel: labelFor(row.newReferrerUserId),
+      referralCodeUsed: row.referralCodeUsed,
+      assignmentSource: row.assignmentSource,
+      actorUserId: row.actorUserId,
+      reason: row.reason,
+      createdAt: row.createdAt.toISOString(),
+    })),
+    handleChanges: handleRows.map((row) => ({
+      id: row.id,
+      clerkUserId: row.clerkUserId,
+      email: emailMap.get(row.clerkUserId) ?? null,
+      telegramUsername: row.telegramUsername,
+      telegramUserId: row.telegramUserId,
+      changeSource: row.changeSource,
+      changedByUserId: row.changedByUserId,
+      reason: row.reason,
+      activeFrom: row.activeFrom.toISOString(),
+      activeUntil: row.activeUntil?.toISOString() ?? null,
+    })),
   }));
 });
 

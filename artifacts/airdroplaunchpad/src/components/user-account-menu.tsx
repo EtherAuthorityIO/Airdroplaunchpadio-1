@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useClerk, useUser } from '@clerk/react';
+import { getGetAccountProfileQueryKey, useGetAccountProfile } from '@workspace/api-client-react';
 import { ChevronDown, CircleUserRound, LoaderCircle, LogOut } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import {
@@ -19,6 +20,13 @@ export default function UserAccountMenu() {
   const { signOut } = useClerk();
   const [location] = useLocation();
   const [signingOut, setSigningOut] = useState(false);
+  const profile = useGetAccountProfile({
+    query: {
+      enabled: Boolean(user),
+      queryKey: getGetAccountProfileQueryKey(),
+      retry: false,
+    },
+  });
   if (!user) return null;
 
   const inUserPanel = location === '/panel/user' || location === '/panel/user/';
@@ -32,7 +40,8 @@ export default function UserAccountMenu() {
       emitGlobalActionError(error);
     }
   };
-  const displayName = user.fullName || user.firstName || user.primaryEmailAddress?.emailAddress || 'Your account';
+  const telegramDisplay = profile.data?.telegramUsername ? `@${profile.data.telegramUsername}` : null;
+  const displayName = telegramDisplay || user.fullName || user.firstName || user.primaryEmailAddress?.emailAddress || 'Your account';
 
   return <DropdownMenu>
     <DropdownMenuTrigger asChild>

@@ -34,7 +34,12 @@ router.post("/auth/panel-access", async (req, res): Promise<void> => {
     return;
   }
 
-  const synced = await syncRegisteredAccount(userId, parsed.data.referralCode, parsed.data.countryCode);
+  const synced = await syncRegisteredAccount(
+    userId,
+    parsed.data.referralCode,
+    parsed.data.countryCode,
+    parsed.data.referralSource,
+  );
   const appUser = synced.account;
 
   if (appUser.status !== "active" || !panelAccessForUser(appUser, parsed.data.panel)) {

@@ -12,10 +12,19 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => {
   };
 });
 
-test('Airdrop Panelist shows the five levels, live invite link, and truthful reward ledger', () => {
+test('Airdrop Launchpad shows Your Referral Details, sponsor, five levels, share panel, and truthful reward ledger', () => {
   referralQuery.value = {
     data: {
       referralCode: 'airdroplaunchpadref01',
+      referralId: '@alice_tg',
+      referralHandle: 'alice_tg',
+      telegramUsername: 'alice_tg',
+      directReferrals: 1,
+      sponsor: {
+        referralId: '@official_sponsor',
+        telegramUsername: 'official_sponsor',
+        isDefaultSponsor: true,
+      },
       totalReferrals: 2,
       levels: [
         { level: 1, referralCount: 1 },
@@ -24,7 +33,7 @@ test('Airdrop Panelist shows the five levels, live invite link, and truthful rew
         { level: 4, referralCount: 0 },
         { level: 5, referralCount: 0 },
       ],
-      members: [{ memberCode: 'member-ref-code-01', level: 1, joinedAt: '2026-11-28T00:00:00.000Z' }],
+      members: [{ memberCode: 'member-ref-code-01', telegramUsername: 'bob_tg', level: 1, joinedAt: '2026-11-28T00:00:00.000Z' }],
       membersTotal: 2,
       membersHasMore: false,
       rewards: [{
@@ -48,13 +57,23 @@ test('Airdrop Panelist shows the five levels, live invite link, and truthful rew
   };
 
   render(<ReferralDashboard />);
-  expect(screen.getByText('Airdrop Panelist · referral network')).toBeInTheDocument();
+  expect(screen.getByText('Your Referral Details')).toBeInTheDocument();
+  expect(screen.getByTestId('text-referral-id')).toHaveTextContent('@alice_tg');
+  expect(screen.getByTestId('text-sponsor-details')).toHaveTextContent('@official_sponsor (Default)');
+  expect(screen.getByTestId('text-direct-referrals')).toHaveTextContent('1');
   expect((screen.getByTestId('input-referral-link') as HTMLInputElement).value)
-    .toContain('ref=airdroplaunchpadref01');
+    .toContain('ref=alice_tg');
   expect(screen.getByText('50 ALC')).toBeInTheDocument();
   expect(screen.getByText('Not yet transferred')).toBeInTheDocument();
   expect(screen.getByText(/not been paid or transferred/i)).toBeInTheDocument();
   expect(screen.getByText('Level 5')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId('button-share-referral-link'));
+  expect(screen.getByTestId('panel-referral-share')).toBeInTheDocument();
+  expect(screen.getByTestId('link-share-whatsapp')).toHaveAttribute('href', expect.stringContaining('wa.me'));
+  expect(screen.getByTestId('link-share-telegram')).toHaveAttribute('href', expect.stringContaining('t.me/share/url'));
+  expect(screen.getByTestId('link-share-x')).toHaveAttribute('href', expect.stringContaining('twitter.com/intent/tweet'));
+  expect(screen.getByTestId('link-share-facebook')).toHaveAttribute('href', expect.stringContaining('facebook.com/sharer'));
 });
 
 test('referral dashboard exposes loading and retry feedback', () => {
@@ -74,6 +93,11 @@ test('copy invite action reports its result', async () => {
   referralQuery.value = {
     data: {
       referralCode: 'airdroplaunchpadref01',
+      referralId: 'airdroplaunchpadref01',
+      referralHandle: null,
+      telegramUsername: null,
+      directReferrals: 0,
+      sponsor: null,
       totalReferrals: 0,
       levels: [1, 2, 3, 4, 5].map((level) => ({ level, referralCount: 0 })),
       members: [],

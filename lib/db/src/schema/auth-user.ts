@@ -1,4 +1,4 @@
-import { boolean, check, index, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, check, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
@@ -9,6 +9,7 @@ export const appUserStatuses = ["active", "suspended"] as const;
 /** Application-owned authorization state. Clerk remains the identity provider. */
 export const appUsers = pgTable("app_users", {
   clerkUserId: text("clerk_user_id").primaryKey(),
+  internalUserId: uuid("internal_user_id").notNull().defaultRandom(),
   email: text("email"),
   normalizedEmail: text("normalized_email"),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
@@ -25,12 +26,13 @@ export const appUsers = pgTable("app_users", {
   check("app_users_role_valid", sql`${table.role} IN ('user', 'project_owner', 'admin', 'super_admin')`),
   check("app_users_status_valid", sql`${table.status} IN ('active', 'suspended')`),
   check("app_users_country_code_valid", sql`${table.countryCode} IS NULL OR ${table.countryCode} ~ '^[A-Z]{2}$'`),
+  uniqueIndex("app_users_internal_user_id_unique").on(table.internalUserId),
   uniqueIndex("app_users_normalized_email_unique")
     .on(table.normalizedEmail)
     .where(sql`${table.normalizedEmail} IS NOT NULL`),
   index("app_users_verified_created_idx").on(table.createdAt).where(sql`${table.emailVerifiedAt} IS NOT NULL`),
 ]);
 
-export const insertAppUserSchema = createInsertSchema(appUsers).omit({ createdAt: true, updatedAt: true });
+export const insertAppUserSchema = createInsertSchema(appUsers).omit({ internalUserId: true, createdAt: true, updatedAt: true });
 export type InsertAppUser = z.infer<typeof insertAppUserSchema>;
 export type AppUser = typeof appUsers.$inferSelect;

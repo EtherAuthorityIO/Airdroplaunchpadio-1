@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { createHmac } from "node:crypto";
 import {
   ListAccountWalletsResponse,
@@ -12,6 +12,8 @@ import {
   GetAccountProfileResponse,
   UpdateEmailPreferencesResponse,
   UpdateEmailPreferencesBody,
+  StartTelegramHandleUpdateResponse,
+  SyncTelegramHandleUpdateResponse,
 } from "@workspace/api-zod";
 import {
   appUsers,
@@ -22,11 +24,29 @@ import {
   newsletterSubscribers,
   newsletterSubscriptionEvents,
   newsletterSuppressions,
+  telegramOnboardingAuditLogs,
+  telegramVerificationTokens,
+  userTelegramHandleHistory,
+  userTelegramOnboarding,
 } from "@workspace/db";
 import { getBlockchainNetwork } from "../lib/blockchain";
 import { isValidWalletAddress, walletAddressIdentity, walletAddressesEqual } from "../lib/wallet-address";
-import { requireAccount } from "../lib/authz";
-import { requireCompletedOnboarding } from "../lib/telegram-onboarding";
+import {
+  checkTelegramGroupMembership,
+  generateTelegramVerificationToken,
+  getTelegramBotReadiness,
+  normalizeBotUsername,
+  requireCompletedOnboarding,
+  requireTelegramOnboardingSettings,
+  TELEGRAM_TOKEN_TTL_MS,
+  TELEGRAM_VERIFY_MAX_ATTEMPTS,
+  TELEGRAM_VERIFY_WINDOW_MS,
+} from "../lib/telegram-onboarding";
+import {
+  normalizeTelegramHandle,
+  normalizedTelegramHandleKey,
+  recordTelegramHandleChange,
+} from "../lib/referral-profile";
 import { HttpError } from "../middlewares/errors";
 import { generateEmailOtp, safeEqualHex } from "../lib/email-address";
 import { sendWalletAddressChangeOtpEmail } from "../lib/email-delivery";
@@ -75,17 +95,186 @@ function requireNetwork(networkId: string) {
   return network;
 }
 
-router.get("/account/profile", async (req, res): Promise<void> => {
-  const user = await requireCompletedOnboarding(req);
+async function buildAccountProfilePayload(user: typeof appUsers.$inferSelect) {
   if (!user.email || !user.emailVerifiedAt) {
     throw new HttpError(409, "VERIFIED_EMAIL_REQUIRED", "A verified email address is required.");
   }
-  res.json(GetAccountProfileResponse.parse({
+  const [settings, onboarding, historyRows] = await Promise.all([
+    requireTelegramOnboardingSettings(db),
+    db.select().from(userTelegramOnboarding)
+      .where(eq(userTelegramOnboarding.clerkUserId, user.clerkUserId))
+      .limit(1)
+      .then((rows) => rows[0] ?? null),
+    db.select().from(userTelegramHandleHistory)
+      .where(eq(userTelegramHandleHistory.clerkUserId, user.clerkUserId))
+      .orderBy(desc(userTelegramHandleHistory.activeFrom))
+      .limit(20),
+  ]);
+  return {
     email: user.email,
     emailVerifiedAt: user.emailVerifiedAt.toISOString(),
     marketingSubscribed: user.marketingSubscribed,
     registeredAt: user.createdAt.toISOString(),
+    telegramUsername: onboarding?.telegramUsername ?? null,
+    telegramUserId: onboarding?.telegramUserId ?? null,
+    telegramVerificationStatus: onboarding?.telegramVerificationStatus ?? "unverified",
+    telegramVerifiedAt: onboarding?.telegramVerifiedAt?.toISOString() ?? null,
+    telegramHandleHistory: historyRows.map((row) => ({
+      id: row.id,
+      telegramUsername: row.telegramUsername,
+      telegramUserId: row.telegramUserId,
+      changeSource: row.changeSource,
+      reason: row.reason,
+      activeFrom: row.activeFrom.toISOString(),
+      activeUntil: row.activeUntil?.toISOString() ?? null,
+    })),
+    telegramBotReadiness: getTelegramBotReadiness(settings),
+  };
+}
+
+router.get("/account/profile", async (req, res): Promise<void> => {
+  const user = await requireCompletedOnboarding(req);
+  res.json(GetAccountProfileResponse.parse(await buildAccountProfilePayload(user)));
+});
+
+router.post("/account/telegram/update-start", async (req, res): Promise<void> => {
+  const user = await requireCompletedOnboarding(req);
+  const settings = await requireTelegramOnboardingSettings(db);
+  const readiness = getTelegramBotReadiness(settings);
+  if (!readiness.readyForLiveVerification) {
+    throw new HttpError(
+      503,
+      "TELEGRAM_BOT_NOT_CONFIGURED",
+      "Telegram identity verification is awaiting Admin bot configuration. Your current Telegram handle has not changed.",
+    );
+  }
+
+  const now = new Date();
+  const { rawToken, tokenHash, tokenHint } = generateTelegramVerificationToken();
+  const expiresAt = new Date(now.getTime() + TELEGRAM_TOKEN_TTL_MS);
+
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`telegram-start:${user.clerkUserId}`}))`);
+    const [existing] = await tx.select().from(userTelegramOnboarding)
+      .where(eq(userTelegramOnboarding.clerkUserId, user.clerkUserId))
+      .for("update")
+      .limit(1);
+
+    const windowOpen = existing?.verificationWindowStartedAt
+      && now.getTime() - existing.verificationWindowStartedAt.getTime() < TELEGRAM_VERIFY_WINDOW_MS;
+    const attempts = windowOpen ? (existing?.verificationAttemptsInWindow ?? 0) : 0;
+    if (attempts >= TELEGRAM_VERIFY_MAX_ATTEMPTS) {
+      throw new HttpError(
+        429,
+        "TELEGRAM_VERIFICATION_RATE_LIMITED",
+        "Too many Telegram verification attempts. Wait 15 minutes before trying again.",
+      );
+    }
+
+    await tx.update(telegramVerificationTokens)
+      .set({ consumedAt: now })
+      .where(and(
+        eq(telegramVerificationTokens.clerkUserId, user.clerkUserId),
+        isNull(telegramVerificationTokens.consumedAt),
+      ));
+
+    await tx.insert(userTelegramOnboarding).values({
+      clerkUserId: user.clerkUserId,
+      telegramVerificationStatus: existing?.telegramVerificationStatus ?? "pending",
+      verificationAttemptsInWindow: attempts + 1,
+      verificationWindowStartedAt: windowOpen ? existing?.verificationWindowStartedAt ?? now : now,
+      updatedAt: now,
+    }).onConflictDoUpdate({
+      target: userTelegramOnboarding.clerkUserId,
+      set: {
+        verificationAttemptsInWindow: attempts + 1,
+        verificationWindowStartedAt: windowOpen ? existing?.verificationWindowStartedAt ?? now : now,
+        updatedAt: now,
+      },
+    });
+
+    await tx.insert(telegramVerificationTokens).values({
+      clerkUserId: user.clerkUserId,
+      tokenHash,
+      expiresAt,
+    });
+
+    await tx.insert(telegramOnboardingAuditLogs).values({
+      targetUserId: user.clerkUserId,
+      actorUserId: user.clerkUserId,
+      action: "telegram_handle_update_started",
+      telegramUserId: existing?.telegramUserId ?? null,
+      details: "User initiated verified Telegram handle update from profile.",
+    });
+  });
+
+  const botUsername = normalizeBotUsername(settings.botUsername);
+  res.json(StartTelegramHandleUpdateResponse.parse({
+    botDeepLink: `https://t.me/${encodeURIComponent(botUsername)}?start=${encodeURIComponent(rawToken)}`,
+    expiresAt: expiresAt.toISOString(),
+    tokenHint,
   }));
+});
+
+router.post("/account/telegram/update-sync", async (req, res): Promise<void> => {
+  const user = await requireCompletedOnboarding(req);
+  const settings = await requireTelegramOnboardingSettings(db);
+  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
+  const chatId = settings.officialGroupChatId?.trim() ?? "";
+
+  const [existing] = await db.select().from(userTelegramOnboarding)
+    .where(eq(userTelegramOnboarding.clerkUserId, user.clerkUserId))
+    .limit(1);
+
+  if (existing?.telegramUserId && botToken && chatId) {
+    const membership = await checkTelegramGroupMembership(botToken, chatId, existing.telegramUserId);
+    if (!membership.ok) {
+      throw new HttpError(503, "TELEGRAM_SYNC_UNAVAILABLE", membership.errorMessage ?? "Could not verify your Telegram handle right now.");
+    }
+    if (!membership.isMember) {
+      throw new HttpError(409, "TELEGRAM_MEMBERSHIP_REQUIRED", "Join the official Telegram group before updating your verified Telegram handle.");
+    }
+
+    const now = new Date();
+    const fetchedUsername = normalizeTelegramHandle(membership.telegramUser?.username) || null;
+    if (fetchedUsername) {
+      await db.transaction(async (tx) => {
+        await tx.update(userTelegramOnboarding).set({
+          telegramUsername: fetchedUsername,
+          normalizedTelegramUsername: normalizedTelegramHandleKey(fetchedUsername),
+          telegramFirstName: membership.telegramUser?.firstName ?? existing.telegramFirstName,
+          telegramLastName: membership.telegramUser?.lastName ?? existing.telegramLastName,
+          telegramMembershipCheckedAt: now,
+          telegramMembershipStatus: membership.status,
+          updatedAt: now,
+        }).where(eq(userTelegramOnboarding.clerkUserId, user.clerkUserId));
+
+        const change = await recordTelegramHandleChange(tx, {
+          clerkUserId: user.clerkUserId,
+          telegramUserId: existing.telegramUserId,
+          newUsername: fetchedUsername,
+          changeSource: "user_profile_update",
+          changedByUserId: user.clerkUserId,
+          reason: "Synced verified Telegram handle via Telegram Bot API.",
+          now,
+        });
+
+        if (change.changed) {
+          await tx.insert(telegramOnboardingAuditLogs).values({
+            targetUserId: user.clerkUserId,
+            actorUserId: user.clerkUserId,
+            action: "telegram_handle_synced",
+            telegramUserId: existing.telegramUserId,
+            details: change.previousUsername
+              ? `Synced Telegram handle from @${change.previousUsername} to @${fetchedUsername}.`
+              : `Synced Telegram handle @${fetchedUsername}.`,
+          });
+        }
+      });
+    }
+  }
+
+  res.json(SyncTelegramHandleUpdateResponse.parse(await buildAccountProfilePayload(user)));
 });
 
 router.patch("/account/profile", async (req, res): Promise<void> => {

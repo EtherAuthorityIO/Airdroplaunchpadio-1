@@ -60,6 +60,33 @@ export const campaignReferralRewards = pgTable("campaign_referral_rewards", {
   index("campaign_referral_reward_campaign_idx").on(table.campaignId, table.createdAt),
 ]);
 
+export const referralSponsorAssignmentSources = [
+  "referral_link",
+  "user_edited",
+  "default_sponsor",
+  "admin_correction",
+] as const;
+
+export const referralSponsorAuditLogs = pgTable("referral_sponsor_audit_logs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  referredUserId: text("referred_user_id").notNull().references(() => appUsers.clerkUserId, { onDelete: "cascade" }),
+  previousReferrerUserId: text("previous_referrer_user_id").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
+  newReferrerUserId: text("new_referrer_user_id").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
+  referralCodeUsed: text("referral_code_used"),
+  assignmentSource: text("assignment_source", { enum: referralSponsorAssignmentSources }).notNull(),
+  actorUserId: text("actor_user_id").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
+  reason: text("reason"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check(
+    "referral_sponsor_audit_source_valid",
+    sql`${table.assignmentSource} IN ('referral_link', 'user_edited', 'default_sponsor', 'admin_correction')`,
+  ),
+  index("referral_sponsor_audit_referred_idx").on(table.referredUserId, table.createdAt),
+  index("referral_sponsor_audit_created_idx").on(table.createdAt),
+]);
+
 export type ReferralLink = typeof referralLinks.$inferSelect;
 export type ReferralRelationship = typeof referralRelationships.$inferSelect;
 export type CampaignReferralReward = typeof campaignReferralRewards.$inferSelect;
+export type ReferralSponsorAuditLog = typeof referralSponsorAuditLogs.$inferSelect;

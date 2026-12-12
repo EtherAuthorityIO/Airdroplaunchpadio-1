@@ -6,9 +6,21 @@ import { countryOptions } from '../src/lib/country-options';
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
   verify: vi.fn(),
+  sponsorLookup: {
+    data: {
+      found: false,
+      isDefaultSponsor: false,
+      referralId: null,
+      telegramUsername: null,
+      canonicalCode: null,
+    },
+    isLoading: false,
+  },
 }));
 
 vi.mock('@workspace/api-client-react', () => ({
+  getResolveReferralSponsorQueryKey: (params?: { ref?: string }) => ['/api/referrals/resolve', params],
+  useResolveReferralSponsor: () => mocks.sponsorLookup,
   useRequestSignupEmailOtp: () => ({ mutate: mocks.request, isPending: false }),
   useVerifySignupEmailOtp: () => ({ mutate: mocks.verify, isPending: false }),
 }));
@@ -168,7 +180,7 @@ test('requires six numeric digits and calls onVerified only after server verific
   }, expect.any(Object));
   expect(onVerified).not.toHaveBeenCalled();
   act(() => resolveVerification?.({ email: 'member@example.com', verified: true }));
-  expect(onVerified).toHaveBeenCalledExactlyOnceWith('member@example.com', 'IN');
+  expect(onVerified).toHaveBeenCalledExactlyOnceWith('member@example.com', 'IN', '', false);
 });
 
 test('does not continue when the server rejects a code and hides provider error details', () => {

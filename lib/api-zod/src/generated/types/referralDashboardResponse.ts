@@ -9,9 +9,18 @@ import type { ReferralLevelSummary } from './referralLevelSummary';
 import type { ReferralNetworkMember } from './referralNetworkMember';
 import type { ReferralRewardRecord } from './referralRewardRecord';
 import type { ReferralRewardTotal } from './referralRewardTotal';
+import type { ReferralSponsorSummary } from './referralSponsorSummary';
 
 export interface ReferralDashboardResponse {
   referralCode: string;
+  referralId: string;
+  /** @nullable */
+  referralHandle: string | null;
+  /** @nullable */
+  telegramUsername: string | null;
+  /** @minimum 0 */
+  directReferrals: number;
+  sponsor: ReferralSponsorSummary | null;
   /** @minimum 0 */
   totalReferrals: number;
   /**

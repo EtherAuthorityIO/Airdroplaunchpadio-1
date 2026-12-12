@@ -44,9 +44,11 @@ import { createFeedbackQueryClient } from '@/lib/query-client';
 
 type PanelKey = 'user' | 'project_desk' | 'admin';
 const referralStorageKey = 'airdrop-launchpad-referral-code';
+const referralSourceStorageKey = 'airdrop-launchpad-referral-source';
 const registrationCountryStorageKey = 'airdrop-launchpad-registration-country';
 const legacyReferralStorageKey = 'drop-connect-referral-code';
 const legacyRegistrationCountryStorageKey = 'drop-connect-registration-country';
+const referralInputPattern = /^@?[A-Za-z0-9_-]{3,64}$/;
 
 function storedRegistrationCountry(): string | undefined {
   try {
@@ -82,11 +84,36 @@ function readPanel(value: string | null): PanelKey | null {
 
 function storedReferralCode(): string | undefined {
   try {
-    const value = window.sessionStorage.getItem(referralStorageKey)
-      ?? window.sessionStorage.getItem(legacyReferralStorageKey);
-    return value && /^[A-Za-z0-9_-]{12,32}$/.test(value) ? value : undefined;
+    const value = (window.sessionStorage.getItem(referralStorageKey)
+      ?? window.sessionStorage.getItem(legacyReferralStorageKey))?.trim();
+    return value && referralInputPattern.test(value) ? value : undefined;
   } catch {
     return undefined;
+  }
+}
+
+function storedReferralSource(): 'referral_link' | 'user_edited' | undefined {
+  try {
+    const value = window.sessionStorage.getItem(referralSourceStorageKey);
+    return value === 'user_edited' || value === 'referral_link' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function persistConfirmedReferral(referralCode: string, edited: boolean) {
+  try {
+    const trimmed = referralCode.trim();
+    if (trimmed && referralInputPattern.test(trimmed)) {
+      window.sessionStorage.setItem(referralStorageKey, trimmed);
+      window.sessionStorage.setItem(referralSourceStorageKey, edited ? 'user_edited' : 'referral_link');
+    } else {
+      window.sessionStorage.removeItem(referralStorageKey);
+      window.sessionStorage.removeItem(referralSourceStorageKey);
+      window.sessionStorage.removeItem(legacyReferralStorageKey);
+    }
+  } catch {
+    // Storage may be disabled; backend still applies default sponsor if blank.
   }
 }
 
@@ -94,9 +121,10 @@ function ReferralCodeCapture() {
   const [location] = useLocation();
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('ref')?.trim();
-    if (!code || !/^[A-Za-z0-9_-]{12,32}$/.test(code)) return;
+    if (!code || !referralInputPattern.test(code)) return;
     try {
       window.sessionStorage.setItem(referralStorageKey, code);
+      window.sessionStorage.setItem(referralSourceStorageKey, 'referral_link');
     } catch {
       // Referral attribution is optional; registration remains available without storage.
     }
@@ -190,14 +218,18 @@ function SignUpPage() {
         />
       ) : (
         <>
-          <SignupOtpGate onVerified={(email, countryCode) => {
-            try {
-              window.sessionStorage.setItem(registrationCountryStorageKey, countryCode);
-            } catch {
-              // Server-side registration still rejects a missing country rather than silently recording a guess.
-            }
-            setVerifiedSignup({ email, countryCode });
-          }} />
+          <SignupOtpGate
+            initialReferralCode={storedReferralCode() ?? ''}
+            onVerified={(email, countryCode, confirmedReferralCode, referralEdited) => {
+              try {
+                window.sessionStorage.setItem(registrationCountryStorageKey, countryCode);
+              } catch {
+                // Server-side registration still rejects a missing country rather than silently recording a guess.
+              }
+              persistConfirmedReferral(confirmedReferralCode, referralEdited);
+              setVerifiedSignup({ email, countryCode });
+            }}
+          />
           <p className="mt-5 text-center text-sm text-muted-foreground">
             Already registered?{' '}
             <Link href={`/sign-in?panel=${panel}`} className="font-semibold text-primary underline-offset-4 hover:underline">
@@ -310,15 +342,17 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
     if (started.current) return;
     started.current = true;
     const referralCode = storedReferralCode();
+    const referralSource = storedReferralSource();
     const countryCode = storedRegistrationCountry();
     access.mutate({ data: {
       panel,
-      ...(referralCode ? { referralCode } : {}),
+      ...(referralCode ? { referralCode, ...(referralSource ? { referralSource } : {}) } : {}),
       ...(countryCode ? { countryCode } : {}),
     } }, {
       onSuccess: (result) => {
         try {
           window.sessionStorage.removeItem(referralStorageKey);
+          window.sessionStorage.removeItem(referralSourceStorageKey);
           window.sessionStorage.removeItem(registrationCountryStorageKey);
           window.sessionStorage.removeItem(legacyReferralStorageKey);
           window.sessionStorage.removeItem(legacyRegistrationCountryStorageKey);
@@ -368,13 +402,15 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           </div>
           <SignupOtpGate
             initialEmail={user?.primaryEmailAddress?.emailAddress ?? ''}
+            initialReferralCode={storedReferralCode() ?? ''}
             readOnlyEmail
-            onVerified={(_email, countryCode) => {
+            onVerified={(_email, countryCode, confirmedReferralCode, referralEdited) => {
               try {
                 window.sessionStorage.setItem(registrationCountryStorageKey, countryCode);
               } catch {
                 // The country remains required by the backend if storage is unavailable.
               }
+              persistConfirmedReferral(confirmedReferralCode, referralEdited);
               started.current = false;
               setAllowed(false);
               setFailure(null);

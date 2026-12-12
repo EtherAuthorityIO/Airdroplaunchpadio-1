@@ -1,12 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useRequestSignupEmailOtp, useVerifySignupEmailOtp } from '@workspace/api-client-react';
-import { ArrowLeft, CheckCircle2, Copy, KeyRound, LoaderCircle, Mail, ShieldCheck } from 'lucide-react';
+import {
+  getResolveReferralSponsorQueryKey,
+  useRequestSignupEmailOtp,
+  useResolveReferralSponsor,
+  useVerifySignupEmailOtp,
+} from '@workspace/api-client-react';
+import { ArrowLeft, CheckCircle2, Copy, KeyRound, LoaderCircle, Mail, Pencil, ShieldCheck, UserCheck } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { countryOptions } from '@/lib/country-options';
 
 type SignupOtpGateProps = {
-  onVerified: (email: string, countryCode: string) => void;
+  onVerified: (email: string, countryCode: string, confirmedReferralCode: string, referralEdited: boolean) => void;
   initialEmail?: string;
+  initialReferralCode?: string;
   readOnlyEmail?: boolean;
 };
 
@@ -27,12 +33,20 @@ function safeSignupFeedback(error: unknown, fallback: string) {
   return fallback;
 }
 
-export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyEmail = false }: SignupOtpGateProps) {
+export default function SignupOtpGate({
+  onVerified,
+  initialEmail = '',
+  initialReferralCode = '',
+  readOnlyEmail = false,
+}: SignupOtpGateProps) {
   const privacySafeMutation = { meta: { suppressGlobalError: true } };
   const requestOtp = useRequestSignupEmailOtp({ mutation: privacySafeMutation });
   const verifyOtp = useVerifySignupEmailOtp({ mutation: privacySafeMutation });
   const [email, setEmail] = useState(initialEmail);
   const [countryCode, setCountryCode] = useState('');
+  const [referralInput, setReferralInput] = useState(initialReferralCode);
+  const [editingReferral, setEditingReferral] = useState(false);
+  const [referralEdited, setReferralEdited] = useState(false);
   const [code, setCode] = useState('');
   const [stage, setStage] = useState<'email' | 'code'>('email');
   const [message, setMessage] = useState('');
@@ -42,6 +56,18 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
   const [copied, setCopied] = useState(false);
   const [resendAvailableAt, setResendAvailableAt] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
+
+  const trimmedReferral = referralInput.trim();
+  const resolveParams = trimmedReferral ? { ref: trimmedReferral } : undefined;
+  const sponsorLookup = useResolveReferralSponsor(resolveParams, {
+    query: {
+      queryKey: getResolveReferralSponsorQueryKey(resolveParams),
+      retry: false,
+    },
+  });
+  const invalidExplicitReferral = Boolean(trimmedReferral)
+    && !sponsorLookup.isLoading
+    && sponsorLookup.data?.found === false;
 
   useEffect(() => {
     const update = () => setRemainingSeconds(Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000)));
@@ -101,7 +127,10 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
       onSuccess: (result) => {
         if (result.verified === true) {
           setMessage('Email confirmed. Continue to secure account setup.');
-          onVerified(result.email, countryCode);
+          const finalReferral = trimmedReferral
+            ? (sponsorLookup.data?.found ? (sponsorLookup.data.canonicalCode ?? trimmedReferral) : trimmedReferral)
+            : '';
+          onVerified(result.email, countryCode, finalReferral, referralEdited);
           return;
         }
         setVerificationFailed(true);
@@ -188,7 +217,65 @@ export default function SignupOtpGate({ onVerified, initialEmail = '', readOnlyE
               />
             </span>
           </label>
-          <button type="submit" disabled={!normalizedEmail || !countryCode || requestOtp.isPending} data-testid="button-request-signup-otp" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55">
+          <div className="rounded-xl border border-border/80 bg-background/70 p-3.5 space-y-2.5" data-testid="section-signup-sponsor">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 min-w-0">
+                <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-foreground">Sponsor / Referral ID</p>
+                  {sponsorLookup.isLoading ? (
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">Checking Referral ID…</p>
+                  ) : sponsorLookup.data?.found && sponsorLookup.data.referralId ? (
+                    <p className="mt-0.5 text-[11px] leading-5 text-primary font-medium" data-testid="text-sponsor-confirmation">
+                      {sponsorLookup.data.isDefaultSponsor
+                        ? `No referral ID entered. You will join through default sponsor: ${sponsorLookup.data.referralId}.`
+                        : `You are joining through Referral ID: ${sponsorLookup.data.referralId}.`}
+                    </p>
+                  ) : invalidExplicitReferral ? (
+                    <p role="alert" className="mt-0.5 text-[11px] leading-5 text-destructive" data-testid="text-sponsor-invalid">
+                      Referral ID “{trimmedReferral}” was not found. Enter a valid Referral ID or leave blank to use the official default sponsor.
+                    </p>
+                  ) : (
+                    <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground" data-testid="text-sponsor-none">
+                      Optional. Leave blank to join under the official default sponsor.
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingReferral((prev) => !prev)}
+                data-testid="button-toggle-edit-referral"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-secondary"
+              >
+                <Pencil className="h-3 w-3" aria-hidden="true" />
+                {editingReferral ? 'Done' : 'Edit'}
+              </button>
+            </div>
+            {editingReferral && (
+              <div className="space-y-1.5 pt-1">
+                <label htmlFor="signup-referral-id" className="sr-only">Referral ID</label>
+                <Input
+                  id="signup-referral-id"
+                  name="referralCode"
+                  type="text"
+                  maxLength={64}
+                  value={referralInput}
+                  onChange={(event) => {
+                    setReferralInput(event.target.value);
+                    setReferralEdited(true);
+                  }}
+                  placeholder="@telegram_handle or referral code (optional)"
+                  data-testid="input-signup-referral-id"
+                  className="h-10 bg-background text-xs font-mono"
+                />
+                <p className="text-[10px] leading-4 text-muted-foreground">
+                  Review your sponsor before completing registration. Your sponsor becomes fixed once your account is created.
+                </p>
+              </div>
+            )}
+          </div>
+          <button type="submit" disabled={!normalizedEmail || !countryCode || invalidExplicitReferral || requestOtp.isPending} data-testid="button-request-signup-otp" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55">
             {requestOtp.isPending ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Requesting code</> : <>Email me a code<Mail className="h-4 w-4" aria-hidden="true" /></>}
           </button>
           {message && <div role={hasError ? 'alert' : 'status'} data-testid="status-signup-otp" className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2.5 text-xs leading-5 ${hasError ? 'border-destructive/20 bg-destructive/[.04] text-destructive' : 'border-border bg-background text-muted-foreground'}`}><span className="min-w-0 flex-1">{message}</span>{hasError && <button type="button" onClick={() => void copyFeedback()} className="inline-flex items-center gap-1 rounded-md border border-current/20 px-2 py-1 font-semibold"><Copy className="h-3 w-3" />{copied ? 'Copied' : 'Copy details'}</button>}</div>}

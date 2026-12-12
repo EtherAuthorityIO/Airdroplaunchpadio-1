@@ -5,6 +5,7 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminSponsorUserSummary } from './adminSponsorUserSummary';
 import type { AdminTelegramOnboardingSummaryCounts } from './adminTelegramOnboardingSummaryCounts';
 import type { TelegramBotReadiness } from './telegramBotReadiness';
 import type { TelegramExistingUserPolicy } from './telegramExistingUserPolicy';
@@ -20,6 +21,11 @@ export interface AdminTelegramOnboardingSettingsData {
   /** @nullable */
   officialGroupChatId: string | null;
   botUsername: string;
+  companyTelegramHandle: string;
+  qrCodeEnabled: boolean;
+  /** @nullable */
+  defaultSponsorUserId: string | null;
+  defaultSponsor: AdminSponsorUserSummary | null;
   welcomeHeadline: string;
   welcomeMessage: string;
   instructions: string;

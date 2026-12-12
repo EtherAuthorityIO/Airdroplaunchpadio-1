@@ -2389,13 +2389,14 @@ export const HealthCheckResponse = zod.object({
  * Syncs the verified Clerk email, requires an unexpired pre-signup email OTP challenge for new accounts, then checks the requested panel against the server-owned role. The panel selection itself never grants access.
  * @summary Authenticate and authorize a selected panel
  */
-export const checkPanelAccessBodyReferralCodeRegExp = new RegExp('^[A-Za-z0-9_-]{12,32}$');
+export const checkPanelAccessBodyReferralCodeRegExp = new RegExp('^@?[A-Za-z0-9_-]{3,64}$');
 export const checkPanelAccessBodyCountryCodeRegExp = new RegExp('^[A-Za-z]{2}$');
 
 
 export const CheckPanelAccessBody = zod.object({
   "panel": zod.enum(['user', 'project_desk', 'admin']),
   "referralCode": zod.string().regex(checkPanelAccessBodyReferralCodeRegExp).optional(),
+  "referralSource": zod.enum(['referral_link', 'user_edited']).optional(),
   "countryCode": zod.string().regex(checkPanelAccessBodyCountryCodeRegExp).optional()
 })
 
@@ -2452,13 +2453,36 @@ export const GetAccountProfileResponse = zod.object({
   "email": zod.email(),
   "emailVerifiedAt": zod.coerce.date(),
   "marketingSubscribed": zod.boolean(),
-  "registeredAt": zod.coerce.date()
+  "registeredAt": zod.coerce.date(),
+  "telegramUsername": zod.string().nullable(),
+  "telegramUserId": zod.string().nullable(),
+  "telegramVerificationStatus": zod.enum(['unverified', 'pending', 'verified', 'failed', 'revoked']),
+  "telegramVerifiedAt": zod.coerce.date().nullable(),
+  "telegramHandleHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "telegramUsername": zod.string(),
+  "telegramUserId": zod.string().nullable(),
+  "changeSource": zod.enum(['telegram_verification', 'user_profile_update', 'admin_correction']),
+  "reason": zod.string().nullable(),
+  "activeFrom": zod.coerce.date(),
+  "activeUntil": zod.coerce.date().nullable()
+})),
+  "telegramBotReadiness": zod.object({
+  "botTokenConfigured": zod.boolean(),
+  "webhookSecretConfigured": zod.boolean(),
+  "webhookUrlConfigured": zod.boolean(),
+  "officialGroupConfigured": zod.boolean(),
+  "botUsernameConfigured": zod.boolean(),
+  "readyForLiveVerification": zod.boolean()
+})
 })
 
 
 /**
  * @summary Get the signed-in user's referral network and reward history
  */
+export const getReferralDashboardResponseDirectReferralsMin = 0;
+
 export const getReferralDashboardResponseTotalReferralsMin = 0;
 
 export const getReferralDashboardResponseLevelsItemLevelMax = 5;
@@ -2486,6 +2510,15 @@ export const getReferralDashboardResponseTotalsItemAccruedAmountRegExp = new Reg
 
 export const GetReferralDashboardResponse = zod.object({
   "referralCode": zod.string(),
+  "referralId": zod.string(),
+  "referralHandle": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "directReferrals": zod.int().min(getReferralDashboardResponseDirectReferralsMin),
+  "sponsor": zod.union([zod.object({
+  "referralId": zod.string(),
+  "telegramUsername": zod.string().nullable(),
+  "isDefaultSponsor": zod.boolean()
+}),zod.null()]),
   "totalReferrals": zod.int().min(getReferralDashboardResponseTotalReferralsMin),
   "levels": zod.array(zod.object({
   "level": zod.int().min(1).max(getReferralDashboardResponseLevelsItemLevelMax),
@@ -2493,6 +2526,7 @@ export const GetReferralDashboardResponse = zod.object({
 })).min(getReferralDashboardResponseLevelsMin).max(getReferralDashboardResponseLevelsMax),
   "members": zod.array(zod.object({
   "memberCode": zod.string(),
+  "telegramUsername": zod.string().nullable(),
   "level": zod.int().min(1).max(getReferralDashboardResponseMembersItemLevelMax),
   "joinedAt": zod.coerce.date()
 })).max(getReferralDashboardResponseMembersMax),
@@ -2515,6 +2549,68 @@ export const GetReferralDashboardResponse = zod.object({
   "tokenSymbol": zod.string(),
   "accruedAmount": zod.string().regex(getReferralDashboardResponseTotalsItemAccruedAmountRegExp)
 }))
+})
+
+
+/**
+ * @summary Resolve a referral handle or code to public sponsor details before registration
+ */
+export const resolveReferralSponsorQueryRefMax = 80;
+
+
+
+export const ResolveReferralSponsorQueryParams = zod.object({
+  "ref": zod.coerce.string().max(resolveReferralSponsorQueryRefMax).optional()
+})
+
+export const ResolveReferralSponsorResponse = zod.object({
+  "found": zod.boolean(),
+  "isDefaultSponsor": zod.boolean(),
+  "referralId": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "canonicalCode": zod.string().nullable()
+})
+
+
+/**
+ * @summary Start verified Telegram handle or account update from the user profile
+ */
+export const StartTelegramHandleUpdateResponse = zod.object({
+  "botDeepLink": zod.url(),
+  "expiresAt": zod.coerce.date(),
+  "tokenHint": zod.string()
+})
+
+
+/**
+ * @summary Re-verify current Telegram identity and sync any updated Telegram username
+ */
+export const SyncTelegramHandleUpdateResponse = zod.object({
+  "email": zod.email(),
+  "emailVerifiedAt": zod.coerce.date(),
+  "marketingSubscribed": zod.boolean(),
+  "registeredAt": zod.coerce.date(),
+  "telegramUsername": zod.string().nullable(),
+  "telegramUserId": zod.string().nullable(),
+  "telegramVerificationStatus": zod.enum(['unverified', 'pending', 'verified', 'failed', 'revoked']),
+  "telegramVerifiedAt": zod.coerce.date().nullable(),
+  "telegramHandleHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "telegramUsername": zod.string(),
+  "telegramUserId": zod.string().nullable(),
+  "changeSource": zod.enum(['telegram_verification', 'user_profile_update', 'admin_correction']),
+  "reason": zod.string().nullable(),
+  "activeFrom": zod.coerce.date(),
+  "activeUntil": zod.coerce.date().nullable()
+})),
+  "telegramBotReadiness": zod.object({
+  "botTokenConfigured": zod.boolean(),
+  "webhookSecretConfigured": zod.boolean(),
+  "webhookUrlConfigured": zod.boolean(),
+  "officialGroupConfigured": zod.boolean(),
+  "botUsernameConfigured": zod.boolean(),
+  "readyForLiveVerification": zod.boolean()
+})
 })
 
 
@@ -11198,6 +11294,8 @@ export const GetAccountOnboardingStateResponse = zod.object({
   "officialGroupTitle": zod.string(),
   "officialGroupUrl": zod.string(),
   "botUsername": zod.string(),
+  "companyTelegramHandle": zod.string(),
+  "qrCodeEnabled": zod.boolean(),
   "welcomeHeadline": zod.string(),
   "welcomeMessage": zod.string(),
   "instructions": zod.string(),
@@ -11248,6 +11346,8 @@ export const CheckTelegramOnboardingVerificationResponse = zod.object({
   "officialGroupTitle": zod.string(),
   "officialGroupUrl": zod.string(),
   "botUsername": zod.string(),
+  "companyTelegramHandle": zod.string(),
+  "qrCodeEnabled": zod.boolean(),
   "welcomeHeadline": zod.string(),
   "welcomeMessage": zod.string(),
   "instructions": zod.string(),
@@ -11289,6 +11389,8 @@ export const ConfirmAccountOnboardingResponse = zod.object({
   "officialGroupTitle": zod.string(),
   "officialGroupUrl": zod.string(),
   "botUsername": zod.string(),
+  "companyTelegramHandle": zod.string(),
+  "qrCodeEnabled": zod.boolean(),
   "welcomeHeadline": zod.string(),
   "welcomeMessage": zod.string(),
   "instructions": zod.string(),
@@ -11340,6 +11442,16 @@ export const GetAdminTelegramOnboardingSettingsResponse = zod.object({
   "officialGroupUrl": zod.string(),
   "officialGroupChatId": zod.string().nullable(),
   "botUsername": zod.string(),
+  "companyTelegramHandle": zod.string(),
+  "qrCodeEnabled": zod.boolean(),
+  "defaultSponsorUserId": zod.string().nullable(),
+  "defaultSponsor": zod.union([zod.object({
+  "clerkUserId": zod.string(),
+  "internalUserId": zod.uuid(),
+  "email": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "referralCode": zod.string().nullable()
+}),zod.null()]),
   "welcomeHeadline": zod.string(),
   "welcomeMessage": zod.string(),
   "instructions": zod.string(),
@@ -11375,6 +11487,10 @@ export const updateAdminTelegramOnboardingSettingsBodyOfficialGroupChatIdMax = 1
 
 export const updateAdminTelegramOnboardingSettingsBodyBotUsernameMax = 80;
 
+export const updateAdminTelegramOnboardingSettingsBodyCompanyTelegramHandleMax = 80;
+
+export const updateAdminTelegramOnboardingSettingsBodyDefaultSponsorUserIdMax = 160;
+
 export const updateAdminTelegramOnboardingSettingsBodyWelcomeHeadlineMax = 160;
 
 export const updateAdminTelegramOnboardingSettingsBodyWelcomeMessageMax = 1200;
@@ -11392,6 +11508,9 @@ export const UpdateAdminTelegramOnboardingSettingsBody = zod.object({
   "officialGroupUrl": zod.string().max(updateAdminTelegramOnboardingSettingsBodyOfficialGroupUrlMax),
   "officialGroupChatId": zod.string().max(updateAdminTelegramOnboardingSettingsBodyOfficialGroupChatIdMax).nullish(),
   "botUsername": zod.string().max(updateAdminTelegramOnboardingSettingsBodyBotUsernameMax),
+  "companyTelegramHandle": zod.string().max(updateAdminTelegramOnboardingSettingsBodyCompanyTelegramHandleMax).optional(),
+  "qrCodeEnabled": zod.boolean().optional(),
+  "defaultSponsorUserId": zod.string().max(updateAdminTelegramOnboardingSettingsBodyDefaultSponsorUserIdMax).nullish(),
   "welcomeHeadline": zod.string().min(1).max(updateAdminTelegramOnboardingSettingsBodyWelcomeHeadlineMax),
   "welcomeMessage": zod.string().min(1).max(updateAdminTelegramOnboardingSettingsBodyWelcomeMessageMax),
   "instructions": zod.string().min(1).max(updateAdminTelegramOnboardingSettingsBodyInstructionsMax)
@@ -11407,6 +11526,16 @@ export const UpdateAdminTelegramOnboardingSettingsResponse = zod.object({
   "officialGroupUrl": zod.string(),
   "officialGroupChatId": zod.string().nullable(),
   "botUsername": zod.string(),
+  "companyTelegramHandle": zod.string(),
+  "qrCodeEnabled": zod.boolean(),
+  "defaultSponsorUserId": zod.string().nullable(),
+  "defaultSponsor": zod.union([zod.object({
+  "clerkUserId": zod.string(),
+  "internalUserId": zod.uuid(),
+  "email": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "referralCode": zod.string().nullable()
+}),zod.null()]),
   "welcomeHeadline": zod.string(),
   "welcomeMessage": zod.string(),
   "instructions": zod.string(),
@@ -11456,9 +11585,14 @@ export const ListAdminTelegramOnboardingUsersQueryParams = zod.object({
   "page": zod.coerce.number().int().min(1).default(listAdminTelegramOnboardingUsersQueryPageDefault)
 })
 
+export const listAdminTelegramOnboardingUsersResponseItemsItemDirectReferralsCountMin = 0;
+
+
+
 export const ListAdminTelegramOnboardingUsersResponse = zod.object({
   "items": zod.array(zod.object({
   "clerkUserId": zod.string(),
+  "internalUserId": zod.uuid(),
   "email": zod.string().nullable(),
   "role": zod.string(),
   "registeredAt": zod.coerce.date(),
@@ -11472,6 +11606,24 @@ export const ListAdminTelegramOnboardingUsersResponse = zod.object({
   "onboardingCompletedAt": zod.coerce.date().nullable(),
   "grandfatheredAt": zod.coerce.date().nullable(),
   "lastFailureReason": zod.string().nullable(),
+  "referralCode": zod.string().nullable(),
+  "directReferralsCount": zod.int().min(listAdminTelegramOnboardingUsersResponseItemsItemDirectReferralsCountMin),
+  "sponsor": zod.union([zod.object({
+  "clerkUserId": zod.string(),
+  "internalUserId": zod.uuid(),
+  "email": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "referralCode": zod.string().nullable()
+}),zod.null()]),
+  "handleHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "telegramUsername": zod.string(),
+  "telegramUserId": zod.string().nullable(),
+  "changeSource": zod.enum(['telegram_verification', 'user_profile_update', 'admin_correction']),
+  "reason": zod.string().nullable(),
+  "activeFrom": zod.coerce.date(),
+  "activeUntil": zod.coerce.date().nullable()
+})),
   "recentLogs": zod.array(zod.object({
   "id": zod.uuid(),
   "action": zod.string(),
@@ -11507,8 +11659,13 @@ export const RecoverAdminTelegramOnboardingUserBody = zod.object({
   "reason": zod.string().min(recoverAdminTelegramOnboardingUserBodyReasonMin).max(recoverAdminTelegramOnboardingUserBodyReasonMax)
 })
 
+export const recoverAdminTelegramOnboardingUserResponseDirectReferralsCountMin = 0;
+
+
+
 export const RecoverAdminTelegramOnboardingUserResponse = zod.object({
   "clerkUserId": zod.string(),
+  "internalUserId": zod.uuid(),
   "email": zod.string().nullable(),
   "role": zod.string(),
   "registeredAt": zod.coerce.date(),
@@ -11522,6 +11679,24 @@ export const RecoverAdminTelegramOnboardingUserResponse = zod.object({
   "onboardingCompletedAt": zod.coerce.date().nullable(),
   "grandfatheredAt": zod.coerce.date().nullable(),
   "lastFailureReason": zod.string().nullable(),
+  "referralCode": zod.string().nullable(),
+  "directReferralsCount": zod.int().min(recoverAdminTelegramOnboardingUserResponseDirectReferralsCountMin),
+  "sponsor": zod.union([zod.object({
+  "clerkUserId": zod.string(),
+  "internalUserId": zod.uuid(),
+  "email": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "referralCode": zod.string().nullable()
+}),zod.null()]),
+  "handleHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "telegramUsername": zod.string(),
+  "telegramUserId": zod.string().nullable(),
+  "changeSource": zod.enum(['telegram_verification', 'user_profile_update', 'admin_correction']),
+  "reason": zod.string().nullable(),
+  "activeFrom": zod.coerce.date(),
+  "activeUntil": zod.coerce.date().nullable()
+})),
   "recentLogs": zod.array(zod.object({
   "id": zod.uuid(),
   "action": zod.string(),
@@ -11529,6 +11704,186 @@ export const RecoverAdminTelegramOnboardingUserResponse = zod.object({
   "telegramUserId": zod.string().nullable(),
   "details": zod.string().nullable(),
   "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Update a user's Telegram identity in exceptional cases with audit history
+ */
+
+
+
+export const CorrectAdminUserTelegramIdentityParams = zod.object({
+  "userId": zod.coerce.string().min(1)
+})
+
+export const correctAdminUserTelegramIdentityBodyTelegramUsernameMin = 3;
+export const correctAdminUserTelegramIdentityBodyTelegramUsernameMax = 64;
+
+export const correctAdminUserTelegramIdentityBodyTelegramUserIdMax = 64;
+
+export const correctAdminUserTelegramIdentityBodyReasonMin = 5;
+export const correctAdminUserTelegramIdentityBodyReasonMax = 500;
+
+
+
+export const CorrectAdminUserTelegramIdentityBody = zod.object({
+  "telegramUsername": zod.string().min(correctAdminUserTelegramIdentityBodyTelegramUsernameMin).max(correctAdminUserTelegramIdentityBodyTelegramUsernameMax),
+  "telegramUserId": zod.string().max(correctAdminUserTelegramIdentityBodyTelegramUserIdMax).nullish(),
+  "reason": zod.string().min(correctAdminUserTelegramIdentityBodyReasonMin).max(correctAdminUserTelegramIdentityBodyReasonMax)
+})
+
+export const correctAdminUserTelegramIdentityResponseDirectReferralsCountMin = 0;
+
+
+
+export const CorrectAdminUserTelegramIdentityResponse = zod.object({
+  "clerkUserId": zod.string(),
+  "internalUserId": zod.uuid(),
+  "email": zod.string().nullable(),
+  "role": zod.string(),
+  "registeredAt": zod.coerce.date(),
+  "gateStatus": zod.enum(['required', 'completed', 'grandfathered', 'disabled']),
+  "telegramVerificationStatus": zod.enum(['unverified', 'pending', 'verified', 'failed', 'revoked']),
+  "telegramUserId": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "telegramVerifiedAt": zod.coerce.date().nullable(),
+  "telegramMembershipStatus": zod.string().nullable(),
+  "accountConfirmedAt": zod.coerce.date().nullable(),
+  "onboardingCompletedAt": zod.coerce.date().nullable(),
+  "grandfatheredAt": zod.coerce.date().nullable(),
+  "lastFailureReason": zod.string().nullable(),
+  "referralCode": zod.string().nullable(),
+  "directReferralsCount": zod.int().min(correctAdminUserTelegramIdentityResponseDirectReferralsCountMin),
+  "sponsor": zod.union([zod.object({
+  "clerkUserId": zod.string(),
+  "internalUserId": zod.uuid(),
+  "email": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "referralCode": zod.string().nullable()
+}),zod.null()]),
+  "handleHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "telegramUsername": zod.string(),
+  "telegramUserId": zod.string().nullable(),
+  "changeSource": zod.enum(['telegram_verification', 'user_profile_update', 'admin_correction']),
+  "reason": zod.string().nullable(),
+  "activeFrom": zod.coerce.date(),
+  "activeUntil": zod.coerce.date().nullable()
+})),
+  "recentLogs": zod.array(zod.object({
+  "id": zod.uuid(),
+  "action": zod.string(),
+  "actorUserId": zod.string().nullable(),
+  "telegramUserId": zod.string().nullable(),
+  "details": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Correct a user's sponsor relationship with a recorded reason and audit log
+ */
+
+
+
+export const CorrectAdminUserSponsorParams = zod.object({
+  "userId": zod.coerce.string().min(1)
+})
+
+export const correctAdminUserSponsorBodySponsorIdentifierMax = 160;
+
+export const correctAdminUserSponsorBodyReasonMin = 5;
+export const correctAdminUserSponsorBodyReasonMax = 500;
+
+
+
+export const CorrectAdminUserSponsorBody = zod.object({
+  "sponsorIdentifier": zod.string().min(1).max(correctAdminUserSponsorBodySponsorIdentifierMax),
+  "reason": zod.string().min(correctAdminUserSponsorBodyReasonMin).max(correctAdminUserSponsorBodyReasonMax)
+})
+
+export const correctAdminUserSponsorResponseDirectReferralsCountMin = 0;
+
+
+
+export const CorrectAdminUserSponsorResponse = zod.object({
+  "clerkUserId": zod.string(),
+  "internalUserId": zod.uuid(),
+  "email": zod.string().nullable(),
+  "role": zod.string(),
+  "registeredAt": zod.coerce.date(),
+  "gateStatus": zod.enum(['required', 'completed', 'grandfathered', 'disabled']),
+  "telegramVerificationStatus": zod.enum(['unverified', 'pending', 'verified', 'failed', 'revoked']),
+  "telegramUserId": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "telegramVerifiedAt": zod.coerce.date().nullable(),
+  "telegramMembershipStatus": zod.string().nullable(),
+  "accountConfirmedAt": zod.coerce.date().nullable(),
+  "onboardingCompletedAt": zod.coerce.date().nullable(),
+  "grandfatheredAt": zod.coerce.date().nullable(),
+  "lastFailureReason": zod.string().nullable(),
+  "referralCode": zod.string().nullable(),
+  "directReferralsCount": zod.int().min(correctAdminUserSponsorResponseDirectReferralsCountMin),
+  "sponsor": zod.union([zod.object({
+  "clerkUserId": zod.string(),
+  "internalUserId": zod.uuid(),
+  "email": zod.string().nullable(),
+  "telegramUsername": zod.string().nullable(),
+  "referralCode": zod.string().nullable()
+}),zod.null()]),
+  "handleHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "telegramUsername": zod.string(),
+  "telegramUserId": zod.string().nullable(),
+  "changeSource": zod.enum(['telegram_verification', 'user_profile_update', 'admin_correction']),
+  "reason": zod.string().nullable(),
+  "activeFrom": zod.coerce.date(),
+  "activeUntil": zod.coerce.date().nullable()
+})),
+  "recentLogs": zod.array(zod.object({
+  "id": zod.uuid(),
+  "action": zod.string(),
+  "actorUserId": zod.string().nullable(),
+  "telegramUserId": zod.string().nullable(),
+  "details": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Inspect referral registration records, sponsor changes, and Telegram handle history audit logs
+ */
+export const ListAdminReferralAuditResponse = zod.object({
+  "sponsorLogs": zod.array(zod.object({
+  "id": zod.uuid(),
+  "referredUserId": zod.string(),
+  "referredEmail": zod.string().nullable(),
+  "referredTelegramUsername": zod.string().nullable(),
+  "previousReferrerUserId": zod.string().nullable(),
+  "previousSponsorLabel": zod.string().nullable(),
+  "newReferrerUserId": zod.string().nullable(),
+  "newSponsorLabel": zod.string().nullable(),
+  "referralCodeUsed": zod.string().nullable(),
+  "assignmentSource": zod.enum(['referral_link', 'user_edited', 'default_sponsor', 'admin_correction']),
+  "actorUserId": zod.string().nullable(),
+  "reason": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "handleChanges": zod.array(zod.object({
+  "id": zod.uuid(),
+  "clerkUserId": zod.string(),
+  "email": zod.string().nullable(),
+  "telegramUsername": zod.string(),
+  "telegramUserId": zod.string().nullable(),
+  "changeSource": zod.enum(['telegram_verification', 'user_profile_update', 'admin_correction']),
+  "changedByUserId": zod.string().nullable(),
+  "reason": zod.string().nullable(),
+  "activeFrom": zod.coerce.date(),
+  "activeUntil": zod.coerce.date().nullable()
 }))
 })
 

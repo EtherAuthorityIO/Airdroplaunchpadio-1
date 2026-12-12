@@ -799,6 +799,53 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /referrals/resolve:
+    get:
+      operationId: resolveReferralSponsor
+      tags: [account]
+      summary: Resolve a referral handle or code to public sponsor details before registration
+      parameters:
+        - name: ref
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+      responses:
+        "200":
+          description: Public sponsor resolution result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferralSponsorResolution"
+  /account/telegram/update-start:
+    post:
+      operationId: startTelegramHandleUpdate
+      tags: [account]
+      summary: Start verified Telegram handle or account update from the user profile
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: One-time Telegram verification link created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramVerificationStartResponse"
+  /account/telegram/update-sync:
+    post:
+      operationId: syncTelegramHandleUpdate
+      tags: [account]
+      summary: Re-verify current Telegram identity and sync any updated Telegram username
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Updated account profile with current Telegram handle and history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountProfile"
     patch:
       operationId: updateEmailPreferences
       tags: [account]
@@ -6280,6 +6327,74 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminTelegramOnboardingUserItem"
+  /admin/telegram-onboarding/users/{userId}/correct-identity:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    post:
+      operationId: correctAdminUserTelegramIdentity
+      tags: [adminEmail]
+      summary: Update a user's Telegram identity in exceptional cases with audit history
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCorrectTelegramIdentityBody"
+      responses:
+        "200":
+          description: Updated user record with handle history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTelegramOnboardingUserItem"
+  /admin/telegram-onboarding/users/{userId}/correct-sponsor:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    post:
+      operationId: correctAdminUserSponsor
+      tags: [adminEmail]
+      summary: Correct a user's sponsor relationship with a recorded reason and audit log
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCorrectSponsorBody"
+      responses:
+        "200":
+          description: Updated user record with new sponsor details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTelegramOnboardingUserItem"
+  /admin/referrals/audit:
+    get:
+      operationId: listAdminReferralAudit
+      tags: [adminEmail]
+      summary: Inspect referral registration records, sponsor changes, and Telegram handle history audit logs
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Recent referral sponsor and handle audit records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminReferralAuditResponse"
 components:
   parameters:
     AnalyticsPeriod:
@@ -6720,7 +6835,10 @@ components:
           enum: [user, project_desk, admin]
         referralCode:
           type: string
-          pattern: "^[A-Za-z0-9_-]{12,32}$"
+          pattern: "^@?[A-Za-z0-9_-]{3,64}$"
+        referralSource:
+          type: string
+          enum: [referral_link, user_edited]
         countryCode:
           type: string
           pattern: "^[A-Za-z]{2}$"
@@ -6753,11 +6871,30 @@ components:
     ReferralNetworkMember:
       type: object
       additionalProperties: false
-      required: [memberCode, level, joinedAt]
+      required: [memberCode, telegramUsername, level, joinedAt]
       properties:
         memberCode: {type: string}
+        telegramUsername: {type: [string, "null"]}
         level: {type: integer, minimum: 1, maximum: 5}
         joinedAt: {type: string, format: date-time}
+    ReferralSponsorSummary:
+      type: object
+      additionalProperties: false
+      required: [referralId, telegramUsername, isDefaultSponsor]
+      properties:
+        referralId: {type: string}
+        telegramUsername: {type: [string, "null"]}
+        isDefaultSponsor: {type: boolean}
+    ReferralSponsorResolution:
+      type: object
+      additionalProperties: false
+      required: [found, isDefaultSponsor, referralId, telegramUsername, canonicalCode]
+      properties:
+        found: {type: boolean}
+        isDefaultSponsor: {type: boolean}
+        referralId: {type: [string, "null"]}
+        telegramUsername: {type: [string, "null"]}
+        canonicalCode: {type: [string, "null"]}
     ReferralRewardRecord:
       type: object
       additionalProperties: false
@@ -6782,9 +6919,17 @@ components:
     ReferralDashboardResponse:
       type: object
       additionalProperties: false
-      required: [referralCode, totalReferrals, levels, members, membersTotal, membersHasMore, rewards, rewardsTotal, rewardsHasMore, totals]
+      required: [referralCode, referralId, referralHandle, telegramUsername, directReferrals, sponsor, totalReferrals, levels, members, membersTotal, membersHasMore, rewards, rewardsTotal, rewardsHasMore, totals]
       properties:
         referralCode: {type: string}
+        referralId: {type: string}
+        referralHandle: {type: [string, "null"]}
+        telegramUsername: {type: [string, "null"]}
+        directReferrals: {type: integer, minimum: 0}
+        sponsor:
+          oneOf:
+            - $ref: "#/components/schemas/ReferralSponsorSummary"
+            - type: "null"
         totalReferrals: {type: integer, minimum: 0}
         levels:
           type: array
@@ -6806,10 +6951,22 @@ components:
         totals:
           type: array
           items: {$ref: "#/components/schemas/ReferralRewardTotal"}
+    TelegramHandleHistoryItem:
+      type: object
+      additionalProperties: false
+      required: [id, telegramUsername, telegramUserId, changeSource, reason, activeFrom, activeUntil]
+      properties:
+        id: {type: string, format: uuid}
+        telegramUsername: {type: string}
+        telegramUserId: {type: [string, "null"]}
+        changeSource: {type: string, enum: [telegram_verification, user_profile_update, admin_correction]}
+        reason: {type: [string, "null"]}
+        activeFrom: {type: string, format: date-time}
+        activeUntil: {type: [string, "null"], format: date-time}
     AccountProfile:
       type: object
       additionalProperties: false
-      required: [email, emailVerifiedAt, marketingSubscribed, registeredAt]
+      required: [email, emailVerifiedAt, marketingSubscribed, registeredAt, telegramUsername, telegramUserId, telegramVerificationStatus, telegramVerifiedAt, telegramHandleHistory, telegramBotReadiness]
       properties:
         email:
           type: string
@@ -6822,6 +6979,20 @@ components:
         registeredAt:
           type: string
           format: date-time
+        telegramUsername:
+          type: [string, "null"]
+        telegramUserId:
+          type: [string, "null"]
+        telegramVerificationStatus:
+          $ref: "#/components/schemas/TelegramVerificationStatus"
+        telegramVerifiedAt:
+          type: [string, "null"]
+          format: date-time
+        telegramHandleHistory:
+          type: array
+          items: {$ref: "#/components/schemas/TelegramHandleHistoryItem"}
+        telegramBotReadiness:
+          $ref: "#/components/schemas/TelegramBotReadiness"
     AccountWallet:
       type: object
       additionalProperties: false
@@ -9594,6 +9765,8 @@ components:
         - officialGroupTitle
         - officialGroupUrl
         - botUsername
+        - companyTelegramHandle
+        - qrCodeEnabled
         - welcomeHeadline
         - welcomeMessage
         - instructions
@@ -9621,6 +9794,8 @@ components:
         officialGroupTitle: { type: string }
         officialGroupUrl: { type: string }
         botUsername: { type: string }
+        companyTelegramHandle: { type: string }
+        qrCodeEnabled: { type: boolean }
         welcomeHeadline: { type: string }
         welcomeMessage: { type: string }
         instructions: { type: string }
@@ -9667,6 +9842,16 @@ components:
         pending: { type: integer }
         unverified: { type: integer }
         failed: { type: integer }
+    AdminSponsorUserSummary:
+      type: object
+      additionalProperties: false
+      required: [clerkUserId, internalUserId, email, telegramUsername, referralCode]
+      properties:
+        clerkUserId: { type: string }
+        internalUserId: { type: string, format: uuid }
+        email: { type: [string, "null"] }
+        telegramUsername: { type: [string, "null"] }
+        referralCode: { type: [string, "null"] }
     AdminTelegramOnboardingSettingsData:
       type: object
       additionalProperties: false
@@ -9680,6 +9865,10 @@ components:
         - officialGroupUrl
         - officialGroupChatId
         - botUsername
+        - companyTelegramHandle
+        - qrCodeEnabled
+        - defaultSponsorUserId
+        - defaultSponsor
         - welcomeHeadline
         - welcomeMessage
         - instructions
@@ -9696,6 +9885,13 @@ components:
         officialGroupUrl: { type: string }
         officialGroupChatId: { type: [string, "null"] }
         botUsername: { type: string }
+        companyTelegramHandle: { type: string }
+        qrCodeEnabled: { type: boolean }
+        defaultSponsorUserId: { type: [string, "null"] }
+        defaultSponsor:
+          oneOf:
+            - $ref: "#/components/schemas/AdminSponsorUserSummary"
+            - type: "null"
         welcomeHeadline: { type: string }
         welcomeMessage: { type: string }
         instructions: { type: string }
@@ -9725,6 +9921,9 @@ components:
         officialGroupUrl: { type: string, maxLength: 500 }
         officialGroupChatId: { type: [string, "null"], maxLength: 120 }
         botUsername: { type: string, maxLength: 80 }
+        companyTelegramHandle: { type: string, maxLength: 80 }
+        qrCodeEnabled: { type: boolean }
+        defaultSponsorUserId: { type: [string, "null"], maxLength: 160 }
         welcomeHeadline: { type: string, minLength: 1, maxLength: 160 }
         welcomeMessage: { type: string, minLength: 1, maxLength: 1200 }
         instructions: { type: string, minLength: 1, maxLength: 2000 }
@@ -9744,6 +9943,7 @@ components:
       additionalProperties: false
       required:
         - clerkUserId
+        - internalUserId
         - email
         - role
         - registeredAt
@@ -9757,9 +9957,14 @@ components:
         - onboardingCompletedAt
         - grandfatheredAt
         - lastFailureReason
+        - referralCode
+        - directReferralsCount
+        - sponsor
+        - handleHistory
         - recentLogs
       properties:
         clerkUserId: { type: string }
+        internalUserId: { type: string, format: uuid }
         email: { type: [string, "null"] }
         role: { type: string }
         registeredAt: { type: string, format: date-time }
@@ -9773,6 +9978,15 @@ components:
         onboardingCompletedAt: { type: [string, "null"], format: date-time }
         grandfatheredAt: { type: [string, "null"], format: date-time }
         lastFailureReason: { type: [string, "null"] }
+        referralCode: { type: [string, "null"] }
+        directReferralsCount: { type: integer, minimum: 0 }
+        sponsor:
+          oneOf:
+            - $ref: "#/components/schemas/AdminSponsorUserSummary"
+            - type: "null"
+        handleHistory:
+          type: array
+          items: { $ref: "#/components/schemas/TelegramHandleHistoryItem" }
         recentLogs:
           type: array
           items: { $ref: "#/components/schemas/TelegramOnboardingAuditEntry" }
@@ -9796,6 +10010,64 @@ components:
           type: string
           enum: [reset_onboarding, unlink_telegram, grant_grandfather]
         reason: { type: string, minLength: 5, maxLength: 500 }
+    AdminCorrectTelegramIdentityBody:
+      type: object
+      additionalProperties: false
+      required: [telegramUsername, reason]
+      properties:
+        telegramUsername: { type: string, minLength: 3, maxLength: 64 }
+        telegramUserId: { type: [string, "null"], maxLength: 64 }
+        reason: { type: string, minLength: 5, maxLength: 500 }
+    AdminCorrectSponsorBody:
+      type: object
+      additionalProperties: false
+      required: [sponsorIdentifier, reason]
+      properties:
+        sponsorIdentifier: { type: string, minLength: 1, maxLength: 160 }
+        reason: { type: string, minLength: 5, maxLength: 500 }
+    AdminReferralSponsorAuditItem:
+      type: object
+      additionalProperties: false
+      required: [id, referredUserId, referredEmail, referredTelegramUsername, previousReferrerUserId, previousSponsorLabel, newReferrerUserId, newSponsorLabel, referralCodeUsed, assignmentSource, actorUserId, reason, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        referredUserId: { type: string }
+        referredEmail: { type: [string, "null"] }
+        referredTelegramUsername: { type: [string, "null"] }
+        previousReferrerUserId: { type: [string, "null"] }
+        previousSponsorLabel: { type: [string, "null"] }
+        newReferrerUserId: { type: [string, "null"] }
+        newSponsorLabel: { type: [string, "null"] }
+        referralCodeUsed: { type: [string, "null"] }
+        assignmentSource: { type: string, enum: [referral_link, user_edited, default_sponsor, admin_correction] }
+        actorUserId: { type: [string, "null"] }
+        reason: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+    AdminReferralAuditResponse:
+      type: object
+      additionalProperties: false
+      required: [sponsorLogs, handleChanges]
+      properties:
+        sponsorLogs:
+          type: array
+          items: { $ref: "#/components/schemas/AdminReferralSponsorAuditItem" }
+        handleChanges:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, clerkUserId, email, telegramUsername, telegramUserId, changeSource, changedByUserId, reason, activeFrom, activeUntil]
+            properties:
+              id: { type: string, format: uuid }
+              clerkUserId: { type: string }
+              email: { type: [string, "null"] }
+              telegramUsername: { type: string }
+              telegramUserId: { type: [string, "null"] }
+              changeSource: { type: string, enum: [telegram_verification, user_profile_update, admin_correction] }
+              changedByUserId: { type: [string, "null"] }
+              reason: { type: [string, "null"] }
+              activeFrom: { type: string, format: date-time }
+              activeUntil: { type: [string, "null"], format: date-time }
     CommunityVotingChoice:
       type: string
       enum: [yes, no]

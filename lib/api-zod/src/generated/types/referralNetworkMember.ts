@@ -8,6 +8,8 @@
 
 export interface ReferralNetworkMember {
   memberCode: string;
+  /** @nullable */
+  telegramUsername: string | null;
   /**
      * @minimum 1
      * @maximum 5

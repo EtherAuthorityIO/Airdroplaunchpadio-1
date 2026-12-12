@@ -20,7 +20,12 @@ import { HttpError } from "../middlewares/errors";
 import { requireAccount } from "./authz";
 import { publishedCampaignTasks } from "./campaign-tasks";
 import { accrueReferralRewardsForTaskCompletion } from "./referral-rewards";
-import { ensureReferralLink } from "./referral-profile";
+import {
+  ensureReferralLink,
+  normalizeTelegramHandle,
+  normalizedTelegramHandleKey,
+  recordTelegramHandleChange,
+} from "./referral-profile";
 
 export const TELEGRAM_ONBOARDING_SETTINGS_ID = "primary";
 export const TELEGRAM_TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -43,6 +48,11 @@ export interface TelegramMembershipCheckResult {
   isMember: boolean;
   status: string;
   errorMessage?: string;
+  telegramUser?: {
+    username: string | null;
+    firstName: string | null;
+    lastName: string | null;
+  };
 }
 
 export type TelegramFetchFn = (
@@ -250,7 +260,15 @@ export async function checkTelegramGroupMembership(
     const payload = await response.json() as {
       ok?: boolean;
       description?: string;
-      result?: { status?: string; is_member?: boolean };
+      result?: {
+        status?: string;
+        is_member?: boolean;
+        user?: {
+          username?: string;
+          first_name?: string;
+          last_name?: string;
+        };
+      };
     };
     if (!response.ok || !payload.ok || !payload.result?.status) {
       return {
@@ -265,6 +283,15 @@ export async function checkTelegramGroupMembership(
       ok: true,
       isMember: isActiveTelegramMemberStatus(status, payload.result.is_member),
       status,
+      ...(payload.result.user
+        ? {
+            telegramUser: {
+              username: normalizeTelegramHandle(payload.result.user.username) || null,
+              firstName: payload.result.user.first_name?.trim() || null,
+              lastName: payload.result.user.last_name?.trim() || null,
+            },
+          }
+        : {}),
     };
   } catch {
     return {
@@ -521,6 +548,8 @@ export async function buildAccountOnboardingState(
     officialGroupTitle: settings.officialGroupTitle,
     officialGroupUrl: settings.officialGroupUrl,
     botUsername: normalizeBotUsername(settings.botUsername),
+    companyTelegramHandle: normalizeBotUsername(settings.companyTelegramHandle),
+    qrCodeEnabled: settings.qrCodeEnabled,
     welcomeHeadline: settings.welcomeHeadline,
     welcomeMessage: settings.welcomeMessage,
     instructions: settings.instructions,
@@ -719,6 +748,17 @@ export async function processTelegramWebhookUpdate(
       return { outcome: "duplicate_telegram" as const, officialTaskAutoVerified: false };
     }
 
+    const [previousOnboarding] = await tx.select({
+      onboardingCompletedAt: userTelegramOnboarding.onboardingCompletedAt,
+      telegramUsername: userTelegramOnboarding.telegramUsername,
+      telegramUserId: userTelegramOnboarding.telegramUserId,
+    }).from(userTelegramOnboarding)
+      .where(eq(userTelegramOnboarding.clerkUserId, tokenRow.clerkUserId))
+      .limit(1);
+
+    const cleanUsername = normalizeTelegramHandle(from.username) || null;
+    const normUsername = normalizedTelegramHandleKey(cleanUsername);
+
     await tx.update(telegramVerificationTokens)
       .set({ consumedAt: now, telegramUserId })
       .where(eq(telegramVerificationTokens.id, tokenRow.id));
@@ -726,7 +766,8 @@ export async function processTelegramWebhookUpdate(
     await tx.insert(userTelegramOnboarding).values({
       clerkUserId: tokenRow.clerkUserId,
       telegramUserId,
-      telegramUsername: from.username?.trim() || null,
+      telegramUsername: cleanUsername,
+      normalizedTelegramUsername: normUsername,
       telegramFirstName: from.first_name?.trim() || null,
       telegramLastName: from.last_name?.trim() || null,
       telegramVerificationStatus: "verified",
@@ -739,7 +780,8 @@ export async function processTelegramWebhookUpdate(
       target: userTelegramOnboarding.clerkUserId,
       set: {
         telegramUserId,
-        telegramUsername: from.username?.trim() || null,
+        telegramUsername: cleanUsername,
+        normalizedTelegramUsername: normUsername,
         telegramFirstName: from.first_name?.trim() || null,
         telegramLastName: from.last_name?.trim() || null,
         telegramVerificationStatus: "verified",
@@ -751,12 +793,27 @@ export async function processTelegramWebhookUpdate(
       },
     });
 
+    const isProfileUpdate = Boolean(previousOnboarding?.onboardingCompletedAt);
+    const handleChange = await recordTelegramHandleChange(tx, {
+      clerkUserId: tokenRow.clerkUserId,
+      telegramUserId,
+      newUsername: cleanUsername,
+      changeSource: isProfileUpdate ? "user_profile_update" : "telegram_verification",
+      changedByUserId: tokenRow.clerkUserId,
+      reason: isProfileUpdate
+        ? "Verified Telegram identity updated by user from profile."
+        : "Captured during Telegram bot verification.",
+      now,
+    });
+
     await tx.insert(telegramOnboardingAuditLogs).values({
       targetUserId: tokenRow.clerkUserId,
-      actorUserId: null,
-      action: "telegram_verified",
+      actorUserId: isProfileUpdate ? tokenRow.clerkUserId : null,
+      action: isProfileUpdate ? "telegram_identity_updated" : "telegram_verified",
       telegramUserId,
-      details: `Verified Telegram group membership (${membership.status}).`,
+      details: handleChange.changed && handleChange.previousUsername
+        ? `Verified Telegram identity updated from @${handleChange.previousUsername} to @${handleChange.currentUsername} (${membership.status}).`
+        : `Verified Telegram group membership (${membership.status}).`,
     });
 
     const autoTask = await autoVerifyOfficialTelegramTask(

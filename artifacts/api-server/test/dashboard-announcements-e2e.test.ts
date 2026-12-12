@@ -40,6 +40,7 @@ test("Admin announcements publish, synchronize edits, preserve user reads, and d
     await fixture.pool.query(`
       CREATE TABLE app_users (
         clerk_user_id text PRIMARY KEY,
+        internal_user_id uuid NOT NULL DEFAULT gen_random_uuid(),
         email text,
         normalized_email text,
         email_verified_at timestamptz,
@@ -64,6 +65,9 @@ test("Admin announcements publish, synchronize edits, preserve user reads, and d
         official_group_url text NOT NULL DEFAULT '',
         official_group_chat_id text,
         bot_username text NOT NULL DEFAULT '',
+        company_telegram_handle text NOT NULL DEFAULT '',
+        qr_code_enabled boolean NOT NULL DEFAULT true,
+        default_sponsor_user_id text,
         welcome_headline text NOT NULL DEFAULT 'Welcome to Airdrop Launchpad!',
         welcome_message text NOT NULL DEFAULT '',
         instructions text NOT NULL DEFAULT '',
@@ -75,6 +79,7 @@ test("Admin announcements publish, synchronize edits, preserve user reads, and d
         clerk_user_id text PRIMARY KEY REFERENCES app_users(clerk_user_id) ON DELETE CASCADE,
         telegram_user_id text,
         telegram_username text,
+        normalized_telegram_username text,
         telegram_first_name text,
         telegram_last_name text,
         telegram_verification_status text NOT NULL DEFAULT 'unverified',

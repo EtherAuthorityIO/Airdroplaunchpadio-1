@@ -54,7 +54,7 @@ export default function TelegramOnboardingGate({ children }: { children: ReactNo
 
   useEffect(() => {
     const groupUrl = state?.officialGroupUrl?.trim();
-    if (!groupUrl) {
+    if (!groupUrl || state?.qrCodeEnabled === false) {
       setInlineQrUrl(null);
       return;
     }
@@ -75,7 +75,7 @@ export default function TelegramOnboardingGate({ children }: { children: ReactNo
     return () => {
       active = false;
     };
-  }, [state?.officialGroupUrl]);
+  }, [state?.officialGroupUrl, state?.qrCodeEnabled]);
 
   useEffect(() => {
     if (!state?.onboardingRequired || state.telegramVerificationStatus !== 'pending') return;
@@ -264,15 +264,17 @@ export default function TelegramOnboardingGate({ children }: { children: ReactNo
                   Join Telegram
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
-                <button
-                  type="button"
-                  onClick={() => setQrModalOpen(true)}
-                  data-testid="button-onboarding-open-qr"
-                  className="ml-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold hover:border-primary/40"
-                >
-                  <QrCode className="h-3.5 w-3.5 text-primary" />
-                  Scan QR
-                </button>
+                {state.qrCodeEnabled !== false && (
+                  <button
+                    type="button"
+                    onClick={() => setQrModalOpen(true)}
+                    data-testid="button-onboarding-open-qr"
+                    className="ml-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold hover:border-primary/40"
+                  >
+                    <QrCode className="h-3.5 w-3.5 text-primary" />
+                    Scan QR
+                  </button>
+                )}
                 <p className="text-[11px] leading-5 text-muted-foreground">
                   Both the Join Telegram button and QR code open the exact Admin-configured official group. Joining or scanning alone does not complete verification.
                 </p>

@@ -16,6 +16,7 @@ import { appUsers } from "./auth-user";
 
 export const telegramExistingUserPolicies = ["grandfathered", "require_onboarding"] as const;
 export const telegramVerificationStatuses = ["unverified", "pending", "verified", "failed", "revoked"] as const;
+export const telegramHandleChangeSources = ["telegram_verification", "user_profile_update", "admin_correction"] as const;
 
 export const telegramOnboardingSettings = pgTable("telegram_onboarding_settings", {
   id: text("id").primaryKey().default("primary"),
@@ -30,6 +31,9 @@ export const telegramOnboardingSettings = pgTable("telegram_onboarding_settings"
   officialGroupUrl: text("official_group_url").notNull().default(""),
   officialGroupChatId: text("official_group_chat_id"),
   botUsername: text("bot_username").notNull().default(""),
+  companyTelegramHandle: text("company_telegram_handle").notNull().default(""),
+  qrCodeEnabled: boolean("qr_code_enabled").notNull().default(true),
+  defaultSponsorUserId: text("default_sponsor_user_id").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
   welcomeHeadline: text("welcome_headline").notNull().default("Welcome to Airdrop Launchpad!"),
   welcomeMessage: text("welcome_message")
     .notNull()
@@ -49,6 +53,7 @@ export const userTelegramOnboarding = pgTable("user_telegram_onboarding", {
   clerkUserId: text("clerk_user_id").primaryKey().references(() => appUsers.clerkUserId, { onDelete: "cascade" }),
   telegramUserId: text("telegram_user_id"),
   telegramUsername: text("telegram_username"),
+  normalizedTelegramUsername: text("normalized_telegram_username"),
   telegramFirstName: text("telegram_first_name"),
   telegramLastName: text("telegram_last_name"),
   telegramVerificationStatus: text("telegram_verification_status", { enum: telegramVerificationStatuses })
@@ -74,8 +79,33 @@ export const userTelegramOnboarding = pgTable("user_telegram_onboarding", {
   uniqueIndex("user_telegram_onboarding_telegram_user_id_unique")
     .on(table.telegramUserId)
     .where(sql`${table.telegramUserId} IS NOT NULL`),
+  index("user_telegram_onboarding_norm_username_idx")
+    .on(table.normalizedTelegramUsername)
+    .where(sql`${table.normalizedTelegramUsername} IS NOT NULL`),
   index("user_telegram_onboarding_status_idx").on(table.telegramVerificationStatus, table.updatedAt),
   index("user_telegram_onboarding_completed_idx").on(table.onboardingCompletedAt),
+]);
+
+export const userTelegramHandleHistory = pgTable("user_telegram_handle_history", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clerkUserId: text("clerk_user_id").notNull().references(() => appUsers.clerkUserId, { onDelete: "cascade" }),
+  telegramUserId: text("telegram_user_id"),
+  telegramUsername: text("telegram_username").notNull(),
+  normalizedUsername: text("normalized_username").notNull(),
+  changeSource: text("change_source", { enum: telegramHandleChangeSources })
+    .notNull()
+    .default("telegram_verification"),
+  changedByUserId: text("changed_by_user_id").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
+  reason: text("reason"),
+  activeFrom: timestamp("active_from", { withTimezone: true }).notNull().defaultNow(),
+  activeUntil: timestamp("active_until", { withTimezone: true }),
+}, (table) => [
+  check(
+    "user_telegram_handle_history_source_valid",
+    sql`${table.changeSource} IN ('telegram_verification', 'user_profile_update', 'admin_correction')`,
+  ),
+  index("user_telegram_handle_history_user_idx").on(table.clerkUserId, table.activeFrom),
+  index("user_telegram_handle_history_norm_idx").on(table.normalizedUsername, table.activeFrom),
 ]);
 
 export const telegramVerificationTokens = pgTable("telegram_verification_tokens", {
@@ -111,5 +141,6 @@ export const insertUserTelegramOnboardingSchema = createInsertSchema(userTelegra
 
 export type TelegramOnboardingSettings = typeof telegramOnboardingSettings.$inferSelect;
 export type UserTelegramOnboarding = typeof userTelegramOnboarding.$inferSelect;
+export type UserTelegramHandleHistory = typeof userTelegramHandleHistory.$inferSelect;
 export type TelegramVerificationToken = typeof telegramVerificationTokens.$inferSelect;
 export type TelegramOnboardingAuditLog = typeof telegramOnboardingAuditLogs.$inferSelect;

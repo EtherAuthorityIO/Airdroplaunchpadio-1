@@ -26,6 +26,14 @@ export interface AdminTelegramOnboardingSettingsInput {
   officialGroupChatId?: string | null;
   /** @maxLength 80 */
   botUsername: string;
+  /** @maxLength 80 */
+  companyTelegramHandle?: string;
+  qrCodeEnabled?: boolean;
+  /**
+     * @maxLength 160
+     * @nullable
+     */
+  defaultSponsorUserId?: string | null;
   /**
      * @minLength 1
      * @maxLength 160

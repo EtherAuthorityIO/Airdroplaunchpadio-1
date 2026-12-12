@@ -808,10 +808,19 @@ export const PanelAccessRequestPanel = {
   admin: 'admin',
 } as const;
 
+export type PanelAccessRequestReferralSource = typeof PanelAccessRequestReferralSource[keyof typeof PanelAccessRequestReferralSource];
+
+
+export const PanelAccessRequestReferralSource = {
+  referral_link: 'referral_link',
+  user_edited: 'user_edited',
+} as const;
+
 export interface PanelAccessRequest {
   panel: PanelAccessRequestPanel;
-  /** @pattern ^[A-Za-z0-9_-]{12,32}$ */
+  /** @pattern ^@?[A-Za-z0-9_-]{3,64}$ */
   referralCode?: string;
+  referralSource?: PanelAccessRequestReferralSource;
   /** @pattern ^[A-Za-z]{2}$ */
   countryCode?: string;
 }
@@ -872,12 +881,32 @@ export interface ReferralLevelSummary {
 
 export interface ReferralNetworkMember {
   memberCode: string;
+  /** @nullable */
+  telegramUsername: string | null;
   /**
      * @minimum 1
      * @maximum 5
      */
   level: number;
   joinedAt: string;
+}
+
+export interface ReferralSponsorSummary {
+  referralId: string;
+  /** @nullable */
+  telegramUsername: string | null;
+  isDefaultSponsor: boolean;
+}
+
+export interface ReferralSponsorResolution {
+  found: boolean;
+  isDefaultSponsor: boolean;
+  /** @nullable */
+  referralId: string | null;
+  /** @nullable */
+  telegramUsername: string | null;
+  /** @nullable */
+  canonicalCode: string | null;
 }
 
 export type ReferralRewardRecordStatus = typeof ReferralRewardRecordStatus[keyof typeof ReferralRewardRecordStatus];
@@ -912,6 +941,14 @@ export interface ReferralRewardTotal {
 
 export interface ReferralDashboardResponse {
   referralCode: string;
+  referralId: string;
+  /** @nullable */
+  referralHandle: string | null;
+  /** @nullable */
+  telegramUsername: string | null;
+  /** @minimum 0 */
+  directReferrals: number;
+  sponsor: ReferralSponsorSummary | null;
   /** @minimum 0 */
   totalReferrals: number;
   /**
@@ -932,11 +969,62 @@ export interface ReferralDashboardResponse {
   totals: ReferralRewardTotal[];
 }
 
+export type TelegramHandleHistoryItemChangeSource = typeof TelegramHandleHistoryItemChangeSource[keyof typeof TelegramHandleHistoryItemChangeSource];
+
+
+export const TelegramHandleHistoryItemChangeSource = {
+  telegram_verification: 'telegram_verification',
+  user_profile_update: 'user_profile_update',
+  admin_correction: 'admin_correction',
+} as const;
+
+export interface TelegramHandleHistoryItem {
+  id: string;
+  telegramUsername: string;
+  /** @nullable */
+  telegramUserId: string | null;
+  changeSource: TelegramHandleHistoryItemChangeSource;
+  /** @nullable */
+  reason: string | null;
+  activeFrom: string;
+  /** @nullable */
+  activeUntil: string | null;
+}
+
+export type TelegramVerificationStatus = typeof TelegramVerificationStatus[keyof typeof TelegramVerificationStatus];
+
+
+export const TelegramVerificationStatus = {
+  unverified: 'unverified',
+  pending: 'pending',
+  verified: 'verified',
+  failed: 'failed',
+  revoked: 'revoked',
+} as const;
+
+export interface TelegramBotReadiness {
+  botTokenConfigured: boolean;
+  webhookSecretConfigured: boolean;
+  webhookUrlConfigured: boolean;
+  officialGroupConfigured: boolean;
+  botUsernameConfigured: boolean;
+  readyForLiveVerification: boolean;
+}
+
 export interface AccountProfile {
   email: string;
   emailVerifiedAt: string;
   marketingSubscribed: boolean;
   registeredAt: string;
+  /** @nullable */
+  telegramUsername: string | null;
+  /** @nullable */
+  telegramUserId: string | null;
+  telegramVerificationStatus: TelegramVerificationStatus;
+  /** @nullable */
+  telegramVerifiedAt: string | null;
+  telegramHandleHistory: TelegramHandleHistoryItem[];
+  telegramBotReadiness: TelegramBotReadiness;
 }
 
 export interface AccountWallet {
@@ -4835,17 +4923,6 @@ export const TelegramExistingUserPolicy = {
   require_onboarding: 'require_onboarding',
 } as const;
 
-export type TelegramVerificationStatus = typeof TelegramVerificationStatus[keyof typeof TelegramVerificationStatus];
-
-
-export const TelegramVerificationStatus = {
-  unverified: 'unverified',
-  pending: 'pending',
-  verified: 'verified',
-  failed: 'failed',
-  revoked: 'revoked',
-} as const;
-
 export type AccountOnboardingGateStatus = typeof AccountOnboardingGateStatus[keyof typeof AccountOnboardingGateStatus];
 
 
@@ -4855,15 +4932,6 @@ export const AccountOnboardingGateStatus = {
   grandfathered: 'grandfathered',
   disabled: 'disabled',
 } as const;
-
-export interface TelegramBotReadiness {
-  botTokenConfigured: boolean;
-  webhookSecretConfigured: boolean;
-  webhookUrlConfigured: boolean;
-  officialGroupConfigured: boolean;
-  botUsernameConfigured: boolean;
-  readyForLiveVerification: boolean;
-}
 
 export interface RegisterTelegramOnboardingWebhookResult {
   registered: boolean;
@@ -4882,6 +4950,8 @@ export interface AccountOnboardingState {
   officialGroupTitle: string;
   officialGroupUrl: string;
   botUsername: string;
+  companyTelegramHandle: string;
+  qrCodeEnabled: boolean;
   welcomeHeadline: string;
   welcomeMessage: string;
   instructions: string;
@@ -4933,6 +5003,17 @@ export interface AdminTelegramOnboardingSummaryCounts {
   failed: number;
 }
 
+export interface AdminSponsorUserSummary {
+  clerkUserId: string;
+  internalUserId: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  telegramUsername: string | null;
+  /** @nullable */
+  referralCode: string | null;
+}
+
 export interface AdminTelegramOnboardingSettingsData {
   onboardingEnabled: boolean;
   telegramVerificationRequired: boolean;
@@ -4944,6 +5025,11 @@ export interface AdminTelegramOnboardingSettingsData {
   /** @nullable */
   officialGroupChatId: string | null;
   botUsername: string;
+  companyTelegramHandle: string;
+  qrCodeEnabled: boolean;
+  /** @nullable */
+  defaultSponsorUserId: string | null;
+  defaultSponsor: AdminSponsorUserSummary | null;
   welcomeHeadline: string;
   welcomeMessage: string;
   instructions: string;
@@ -4971,6 +5057,14 @@ export interface AdminTelegramOnboardingSettingsInput {
   officialGroupChatId?: string | null;
   /** @maxLength 80 */
   botUsername: string;
+  /** @maxLength 80 */
+  companyTelegramHandle?: string;
+  qrCodeEnabled?: boolean;
+  /**
+     * @maxLength 160
+     * @nullable
+     */
+  defaultSponsorUserId?: string | null;
   /**
      * @minLength 1
      * @maxLength 160
@@ -5002,6 +5096,7 @@ export interface TelegramOnboardingAuditEntry {
 
 export interface AdminTelegramOnboardingUserItem {
   clerkUserId: string;
+  internalUserId: string;
   /** @nullable */
   email: string | null;
   role: string;
@@ -5024,6 +5119,12 @@ export interface AdminTelegramOnboardingUserItem {
   grandfatheredAt: string | null;
   /** @nullable */
   lastFailureReason: string | null;
+  /** @nullable */
+  referralCode: string | null;
+  /** @minimum 0 */
+  directReferralsCount: number;
+  sponsor: AdminSponsorUserSummary | null;
+  handleHistory: TelegramHandleHistoryItem[];
   recentLogs: TelegramOnboardingAuditEntry[];
 }
 
@@ -5050,6 +5151,104 @@ export interface AdminTelegramOnboardingRecoveryBody {
      * @maxLength 500
      */
   reason: string;
+}
+
+export interface AdminCorrectTelegramIdentityBody {
+  /**
+     * @minLength 3
+     * @maxLength 64
+     */
+  telegramUsername: string;
+  /**
+     * @maxLength 64
+     * @nullable
+     */
+  telegramUserId?: string | null;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface AdminCorrectSponsorBody {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  sponsorIdentifier: string;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export type AdminReferralSponsorAuditItemAssignmentSource = typeof AdminReferralSponsorAuditItemAssignmentSource[keyof typeof AdminReferralSponsorAuditItemAssignmentSource];
+
+
+export const AdminReferralSponsorAuditItemAssignmentSource = {
+  referral_link: 'referral_link',
+  user_edited: 'user_edited',
+  default_sponsor: 'default_sponsor',
+  admin_correction: 'admin_correction',
+} as const;
+
+export interface AdminReferralSponsorAuditItem {
+  id: string;
+  referredUserId: string;
+  /** @nullable */
+  referredEmail: string | null;
+  /** @nullable */
+  referredTelegramUsername: string | null;
+  /** @nullable */
+  previousReferrerUserId: string | null;
+  /** @nullable */
+  previousSponsorLabel: string | null;
+  /** @nullable */
+  newReferrerUserId: string | null;
+  /** @nullable */
+  newSponsorLabel: string | null;
+  /** @nullable */
+  referralCodeUsed: string | null;
+  assignmentSource: AdminReferralSponsorAuditItemAssignmentSource;
+  /** @nullable */
+  actorUserId: string | null;
+  /** @nullable */
+  reason: string | null;
+  createdAt: string;
+}
+
+export type AdminReferralAuditResponseHandleChangesItemChangeSource = typeof AdminReferralAuditResponseHandleChangesItemChangeSource[keyof typeof AdminReferralAuditResponseHandleChangesItemChangeSource];
+
+
+export const AdminReferralAuditResponseHandleChangesItemChangeSource = {
+  telegram_verification: 'telegram_verification',
+  user_profile_update: 'user_profile_update',
+  admin_correction: 'admin_correction',
+} as const;
+
+export type AdminReferralAuditResponseHandleChangesItem = {
+  id: string;
+  clerkUserId: string;
+  /** @nullable */
+  email: string | null;
+  telegramUsername: string;
+  /** @nullable */
+  telegramUserId: string | null;
+  changeSource: AdminReferralAuditResponseHandleChangesItemChangeSource;
+  /** @nullable */
+  changedByUserId: string | null;
+  /** @nullable */
+  reason: string | null;
+  activeFrom: string;
+  /** @nullable */
+  activeUntil: string | null;
+};
+
+export interface AdminReferralAuditResponse {
+  sponsorLogs: AdminReferralSponsorAuditItem[];
+  handleChanges: AdminReferralAuditResponseHandleChangesItem[];
 }
 
 export type CommunityVotingChoice = typeof CommunityVotingChoice[keyof typeof CommunityVotingChoice];
@@ -5635,6 +5834,13 @@ export const GetAdminPlatformAnalyticsInterval = {
   week: 'week',
   month: 'month',
 } as const;
+
+export type ResolveReferralSponsorParams = {
+/**
+ * @maxLength 80
+ */
+ref?: string;
+};
 
 export type ViewNewsletterConfirmationParams = {
 subscriberId: string;

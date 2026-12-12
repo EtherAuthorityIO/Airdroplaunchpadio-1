@@ -45,6 +45,7 @@ test("Admin API settings persist and control database-backed popup dispatch", as
     await fixture.pool.query(`
       CREATE TABLE app_users (
         clerk_user_id text PRIMARY KEY,
+        internal_user_id uuid NOT NULL DEFAULT gen_random_uuid(),
         email text,
         normalized_email text,
         email_verified_at timestamptz,

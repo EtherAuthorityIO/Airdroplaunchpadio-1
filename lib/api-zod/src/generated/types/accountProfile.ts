@@ -5,10 +5,22 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { TelegramBotReadiness } from './telegramBotReadiness';
+import type { TelegramHandleHistoryItem } from './telegramHandleHistoryItem';
+import type { TelegramVerificationStatus } from './telegramVerificationStatus';
 
 export interface AccountProfile {
   email: string;
   emailVerifiedAt: Date;
   marketingSubscribed: boolean;
   registeredAt: Date;
+  /** @nullable */
+  telegramUsername: string | null;
+  /** @nullable */
+  telegramUserId: string | null;
+  telegramVerificationStatus: TelegramVerificationStatus;
+  /** @nullable */
+  telegramVerifiedAt: Date | null;
+  telegramHandleHistory: TelegramHandleHistoryItem[];
+  telegramBotReadiness: TelegramBotReadiness;
 }

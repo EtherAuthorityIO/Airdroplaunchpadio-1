@@ -36,7 +36,7 @@ async function withSafetyDatabase(run: (database: ReturnType<typeof createDataba
   try {
     await fixture.pool.query(`
       CREATE TABLE app_users (
-        clerk_user_id text PRIMARY KEY, email text, normalized_email text,
+        clerk_user_id text PRIMARY KEY, internal_user_id uuid NOT NULL DEFAULT gen_random_uuid(), email text, normalized_email text,
         email_verified_at timestamptz, country_name text, country_code text,
         marketing_subscribed boolean NOT NULL DEFAULT false,
         marketing_subscribed_at timestamptz, role text NOT NULL DEFAULT 'user',

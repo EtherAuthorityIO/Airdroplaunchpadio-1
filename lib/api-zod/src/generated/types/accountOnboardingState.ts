@@ -21,6 +21,8 @@ export interface AccountOnboardingState {
   officialGroupTitle: string;
   officialGroupUrl: string;
   botUsername: string;
+  companyTelegramHandle: string;
+  qrCodeEnabled: boolean;
   welcomeHeadline: string;
   welcomeMessage: string;
   instructions: string;

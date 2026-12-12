@@ -38,6 +38,8 @@ import type {
   AdminCampaignOrderInput,
   AdminCampaignReport,
   AdminCommunityActivitySettings,
+  AdminCorrectSponsorBody,
+  AdminCorrectTelegramIdentityBody,
   AdminDiscoveryAnalytics,
   AdminDiscoveryOrder,
   AdminDiscoveryOrderInput,
@@ -49,6 +51,7 @@ import type {
   AdminNewsletterUnsubscribeList,
   AdminOverview,
   AdminProjectOwnerRequests,
+  AdminReferralAuditResponse,
   AdminSafetyGuideDraft,
   AdminSafetyReport,
   AdminSafetyReportList,
@@ -235,9 +238,11 @@ import type {
   PublicProjectList,
   RecordBrowserPushReceipt200,
   ReferralDashboardResponse,
+  ReferralSponsorResolution,
   RegisterTelegramOnboardingWebhookResult,
   RequestAdminBlogMediaUpload201,
   RequestAdminBrowserPushMediaUpload200,
+  ResolveReferralSponsorParams,
   RunningNewsInput,
   RunningNewsItem,
   RunningNewsList,
@@ -4808,12 +4813,268 @@ export function useGetReferralDashboard<TData = Awaited<ReturnType<typeof getRef
 
 
 
+export const getResolveReferralSponsorUrl = (params?: ResolveReferralSponsorParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/referrals/resolve?${stringifiedParams}` : `/api/referrals/resolve`
+}
+
+/**
+ * @summary Resolve a referral handle or code to public sponsor details before registration
+ */
+export const resolveReferralSponsor = async (params?: ResolveReferralSponsorParams, options?: Parameters<typeof customFetch>[1]): Promise<ReferralSponsorResolution> => {
+
+  return customFetch<ReferralSponsorResolution>(getResolveReferralSponsorUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getResolveReferralSponsorQueryKey = (params?: ResolveReferralSponsorParams,) => {
+    return [
+    `/api/referrals/resolve`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getResolveReferralSponsorQueryOptions = <TData = Awaited<ReturnType<typeof resolveReferralSponsor>>, TError = ErrorType<unknown>>(params?: ResolveReferralSponsorParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveReferralSponsor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getResolveReferralSponsorQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof resolveReferralSponsor>>> = ({ signal }) => resolveReferralSponsor(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof resolveReferralSponsor>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ResolveReferralSponsorQueryResult = NonNullable<Awaited<ReturnType<typeof resolveReferralSponsor>>>
+export type ResolveReferralSponsorQueryError = ErrorType<unknown>
+
+
+export function useResolveReferralSponsor<TData = Awaited<ReturnType<typeof resolveReferralSponsor>>, TError = ErrorType<unknown>>(
+ params: undefined |  ResolveReferralSponsorParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveReferralSponsor>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resolveReferralSponsor>>,
+          TError,
+          Awaited<ReturnType<typeof resolveReferralSponsor>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useResolveReferralSponsor<TData = Awaited<ReturnType<typeof resolveReferralSponsor>>, TError = ErrorType<unknown>>(
+ params?: ResolveReferralSponsorParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveReferralSponsor>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resolveReferralSponsor>>,
+          TError,
+          Awaited<ReturnType<typeof resolveReferralSponsor>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useResolveReferralSponsor<TData = Awaited<ReturnType<typeof resolveReferralSponsor>>, TError = ErrorType<unknown>>(
+ params?: ResolveReferralSponsorParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveReferralSponsor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Resolve a referral handle or code to public sponsor details before registration
+ */
+
+export function useResolveReferralSponsor<TData = Awaited<ReturnType<typeof resolveReferralSponsor>>, TError = ErrorType<unknown>>(
+ params?: ResolveReferralSponsorParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveReferralSponsor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getResolveReferralSponsorQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartTelegramHandleUpdateUrl = () => {
+
+
+
+
+  return `/api/account/telegram/update-start`
+}
+
+/**
+ * @summary Start verified Telegram handle or account update from the user profile
+ */
+export const startTelegramHandleUpdate = async ( options?: Parameters<typeof customFetch>[1]): Promise<TelegramVerificationStartResponse> => {
+
+  return customFetch<TelegramVerificationStartResponse>(getStartTelegramHandleUpdateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartTelegramHandleUpdateMutationKey = () => ['startTelegramHandleUpdate'] as const;
+
+export const getStartTelegramHandleUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTelegramHandleUpdate>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startTelegramHandleUpdate>>, TError,void, TContext> => {
+
+const mutationKey = getStartTelegramHandleUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startTelegramHandleUpdate>>, void> = () => {
+
+
+          return  startTelegramHandleUpdate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartTelegramHandleUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof startTelegramHandleUpdate>>>
+
+    export type StartTelegramHandleUpdateMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Start verified Telegram handle or account update from the user profile
+ */
+export const useStartTelegramHandleUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTelegramHandleUpdate>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startTelegramHandleUpdate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getStartTelegramHandleUpdateMutationOptions(options), queryClient);
+    }
+
+export const getSyncTelegramHandleUpdateUrl = () => {
+
+
+
+
+  return `/api/account/telegram/update-sync`
+}
+
+/**
+ * @summary Re-verify current Telegram identity and sync any updated Telegram username
+ */
+export const syncTelegramHandleUpdate = async ( options?: Parameters<typeof customFetch>[1]): Promise<AccountProfile> => {
+
+  return customFetch<AccountProfile>(getSyncTelegramHandleUpdateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncTelegramHandleUpdateMutationKey = () => ['syncTelegramHandleUpdate'] as const;
+
+export const getSyncTelegramHandleUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncTelegramHandleUpdate>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncTelegramHandleUpdate>>, TError,void, TContext> => {
+
+const mutationKey = getSyncTelegramHandleUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncTelegramHandleUpdate>>, void> = () => {
+
+
+          return  syncTelegramHandleUpdate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncTelegramHandleUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof syncTelegramHandleUpdate>>>
+
+    export type SyncTelegramHandleUpdateMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Re-verify current Telegram identity and sync any updated Telegram username
+ */
+export const useSyncTelegramHandleUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncTelegramHandleUpdate>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof syncTelegramHandleUpdate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSyncTelegramHandleUpdateMutationOptions(options), queryClient);
+    }
+
 export const getUpdateEmailPreferencesUrl = () => {
 
 
 
 
-  return `/api/account/referrals`
+  return `/api/account/telegram/update-sync`
 }
 
 /**
@@ -21592,4 +21853,283 @@ export const useRecoverAdminTelegramOnboardingUser = <TError = ErrorType<unknown
       > => {
       return useMutation(getRecoverAdminTelegramOnboardingUserMutationOptions(options), queryClient);
     }
+
+export const getCorrectAdminUserTelegramIdentityUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/telegram-onboarding/users/${userId}/correct-identity`
+}
+
+/**
+ * @summary Update a user's Telegram identity in exceptional cases with audit history
+ */
+export const correctAdminUserTelegramIdentity = async (userId: string,
+    adminCorrectTelegramIdentityBody: AdminCorrectTelegramIdentityBody, options?: Parameters<typeof customFetch>[1]): Promise<AdminTelegramOnboardingUserItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminTelegramOnboardingUserItem>(getCorrectAdminUserTelegramIdentityUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminCorrectTelegramIdentityBody)
+  }
+);}
+
+
+
+
+
+export const getCorrectAdminUserTelegramIdentityMutationKey = () => ['correctAdminUserTelegramIdentity'] as const;
+
+export const getCorrectAdminUserTelegramIdentityMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctAdminUserTelegramIdentity>>, TError,CorrectAdminUserTelegramIdentityMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof correctAdminUserTelegramIdentity>>, TError,CorrectAdminUserTelegramIdentityMutationVariables, TContext> => {
+
+const mutationKey = getCorrectAdminUserTelegramIdentityMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof correctAdminUserTelegramIdentity>>, CorrectAdminUserTelegramIdentityMutationVariables> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  correctAdminUserTelegramIdentity(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CorrectAdminUserTelegramIdentityMutationResult = NonNullable<Awaited<ReturnType<typeof correctAdminUserTelegramIdentity>>>
+    export type CorrectAdminUserTelegramIdentityMutationBody = BodyType<AdminCorrectTelegramIdentityBody>
+    export type CorrectAdminUserTelegramIdentityMutationError = ErrorType<unknown>
+    export type CorrectAdminUserTelegramIdentityMutationVariables = {userId: string;data: BodyType<AdminCorrectTelegramIdentityBody>}
+
+    /**
+ * @summary Update a user's Telegram identity in exceptional cases with audit history
+ */
+export const useCorrectAdminUserTelegramIdentity = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctAdminUserTelegramIdentity>>, TError,CorrectAdminUserTelegramIdentityMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof correctAdminUserTelegramIdentity>>,
+        TError,
+        CorrectAdminUserTelegramIdentityMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCorrectAdminUserTelegramIdentityMutationOptions(options), queryClient);
+    }
+
+export const getCorrectAdminUserSponsorUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/telegram-onboarding/users/${userId}/correct-sponsor`
+}
+
+/**
+ * @summary Correct a user's sponsor relationship with a recorded reason and audit log
+ */
+export const correctAdminUserSponsor = async (userId: string,
+    adminCorrectSponsorBody: AdminCorrectSponsorBody, options?: Parameters<typeof customFetch>[1]): Promise<AdminTelegramOnboardingUserItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminTelegramOnboardingUserItem>(getCorrectAdminUserSponsorUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminCorrectSponsorBody)
+  }
+);}
+
+
+
+
+
+export const getCorrectAdminUserSponsorMutationKey = () => ['correctAdminUserSponsor'] as const;
+
+export const getCorrectAdminUserSponsorMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctAdminUserSponsor>>, TError,CorrectAdminUserSponsorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof correctAdminUserSponsor>>, TError,CorrectAdminUserSponsorMutationVariables, TContext> => {
+
+const mutationKey = getCorrectAdminUserSponsorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof correctAdminUserSponsor>>, CorrectAdminUserSponsorMutationVariables> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  correctAdminUserSponsor(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CorrectAdminUserSponsorMutationResult = NonNullable<Awaited<ReturnType<typeof correctAdminUserSponsor>>>
+    export type CorrectAdminUserSponsorMutationBody = BodyType<AdminCorrectSponsorBody>
+    export type CorrectAdminUserSponsorMutationError = ErrorType<unknown>
+    export type CorrectAdminUserSponsorMutationVariables = {userId: string;data: BodyType<AdminCorrectSponsorBody>}
+
+    /**
+ * @summary Correct a user's sponsor relationship with a recorded reason and audit log
+ */
+export const useCorrectAdminUserSponsor = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctAdminUserSponsor>>, TError,CorrectAdminUserSponsorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof correctAdminUserSponsor>>,
+        TError,
+        CorrectAdminUserSponsorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCorrectAdminUserSponsorMutationOptions(options), queryClient);
+    }
+
+export const getListAdminReferralAuditUrl = () => {
+
+
+
+
+  return `/api/admin/referrals/audit`
+}
+
+/**
+ * @summary Inspect referral registration records, sponsor changes, and Telegram handle history audit logs
+ */
+export const listAdminReferralAudit = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminReferralAuditResponse> => {
+
+  return customFetch<AdminReferralAuditResponse>(getListAdminReferralAuditUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminReferralAuditQueryKey = () => {
+    return [
+    `/api/admin/referrals/audit`
+    ] as const;
+    }
+
+
+export const getListAdminReferralAuditQueryOptions = <TData = Awaited<ReturnType<typeof listAdminReferralAudit>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReferralAudit>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminReferralAuditQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminReferralAudit>>> = ({ signal }) => listAdminReferralAudit({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminReferralAudit>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminReferralAuditQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminReferralAudit>>>
+export type ListAdminReferralAuditQueryError = ErrorType<unknown>
+
+
+export function useListAdminReferralAudit<TData = Awaited<ReturnType<typeof listAdminReferralAudit>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReferralAudit>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminReferralAudit>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminReferralAudit>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminReferralAudit<TData = Awaited<ReturnType<typeof listAdminReferralAudit>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReferralAudit>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminReferralAudit>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminReferralAudit>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminReferralAudit<TData = Awaited<ReturnType<typeof listAdminReferralAudit>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReferralAudit>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Inspect referral registration records, sponsor changes, and Telegram handle history audit logs
+ */
+
+export function useListAdminReferralAudit<TData = Awaited<ReturnType<typeof listAdminReferralAudit>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminReferralAudit>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminReferralAuditQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 

@@ -6,11 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AccountOnboardingGateStatus } from './accountOnboardingGateStatus';
+import type { AdminSponsorUserSummary } from './adminSponsorUserSummary';
+import type { TelegramHandleHistoryItem } from './telegramHandleHistoryItem';
 import type { TelegramOnboardingAuditEntry } from './telegramOnboardingAuditEntry';
 import type { TelegramVerificationStatus } from './telegramVerificationStatus';
 
 export interface AdminTelegramOnboardingUserItem {
   clerkUserId: string;
+  internalUserId: string;
   /** @nullable */
   email: string | null;
   role: string;
@@ -33,5 +36,11 @@ export interface AdminTelegramOnboardingUserItem {
   grandfatheredAt: Date | null;
   /** @nullable */
   lastFailureReason: string | null;
+  /** @nullable */
+  referralCode: string | null;
+  /** @minimum 0 */
+  directReferralsCount: number;
+  sponsor: AdminSponsorUserSummary | null;
+  handleHistory: TelegramHandleHistoryItem[];
   recentLogs: TelegramOnboardingAuditEntry[];
 }

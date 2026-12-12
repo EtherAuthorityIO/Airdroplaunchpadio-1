@@ -6,11 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PanelAccessRequestPanel } from './panelAccessRequestPanel';
+import type { PanelAccessRequestReferralSource } from './panelAccessRequestReferralSource';
 
 export interface PanelAccessRequest {
   panel: PanelAccessRequestPanel;
-  /** @pattern ^[A-Za-z0-9_-]{12,32}$ */
+  /** @pattern ^@?[A-Za-z0-9_-]{3,64}$ */
   referralCode?: string;
+  referralSource?: PanelAccessRequestReferralSource;
   /** @pattern ^[A-Za-z]{2}$ */
   countryCode?: string;
 }

@@ -41,6 +41,7 @@ export async function syncRegisteredAccount(
   userId: string,
   referralCode?: string,
   countryCode?: string,
+  referralSource?: "referral_link" | "user_edited",
 ): Promise<{ account: AppUser; referralAttribution: "none" | "attached" | "not_applied" }> {
   const verified = await getVerifiedPrimaryEmail(userId);
   const normalizedCountryCode = countryCode === undefined ? null : normalizeCountryCode(countryCode);
@@ -127,7 +128,7 @@ export async function syncRegisteredAccount(
         tokenSymbol: null,
         amount: null,
       });
-      const referralAttribution = await attachReferralAttribution(tx, userId, referralCode);
+      const referralAttribution = await attachReferralAttribution(tx, userId, referralCode, referralSource);
       await tx.update(signupEmailOtpChallenges)
         .set({ consumedAt: new Date() })
         .where(eq(signupEmailOtpChallenges.id, challenge.id));

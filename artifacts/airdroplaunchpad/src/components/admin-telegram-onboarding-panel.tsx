@@ -3,17 +3,32 @@ import QRCode from 'qrcode';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetAdminTelegramOnboardingSettingsQueryKey,
+  getListAdminReferralAuditQueryKey,
   getListAdminTelegramOnboardingUsersQueryKey,
+  useCorrectAdminUserSponsor,
+  useCorrectAdminUserTelegramIdentity,
   useGetAdminTelegramOnboardingSettings,
+  useListAdminReferralAudit,
   useListAdminTelegramOnboardingUsers,
-  useRegisterTelegramOnboardingWebhook,
   useRecoverAdminTelegramOnboardingUser,
+  useRegisterTelegramOnboardingWebhook,
   useUpdateAdminTelegramOnboardingSettings,
   type AdminTelegramOnboardingRecoveryBodyAction,
   type ListAdminTelegramOnboardingUsersStatus,
   type TelegramExistingUserPolicy,
 } from '@workspace/api-client-react';
-import { CheckCircle2, LoaderCircle, QrCode, RefreshCw, Save, Search, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
+import {
+  CheckCircle2,
+  History,
+  LoaderCircle,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
 
 function dateLabel(value: string | null) {
@@ -23,7 +38,7 @@ function dateLabel(value: string | null) {
 
 export default function AdminTelegramOnboardingPanel() {
   const client = useQueryClient();
-  const [subTab, setSubTab] = useState<'settings' | 'users'>('settings');
+  const [subTab, setSubTab] = useState<'settings' | 'users' | 'audit'>('settings');
 
   const settingsQuery = useGetAdminTelegramOnboardingSettings({
     query: { queryKey: getGetAdminTelegramOnboardingSettingsQueryKey() },
@@ -38,6 +53,9 @@ export default function AdminTelegramOnboardingPanel() {
   const [officialGroupUrl, setOfficialGroupUrl] = useState('');
   const [officialGroupChatId, setOfficialGroupChatId] = useState('');
   const [botUsername, setBotUsername] = useState('');
+  const [companyTelegramHandle, setCompanyTelegramHandle] = useState('');
+  const [qrCodeEnabled, setQrCodeEnabled] = useState(true);
+  const [defaultSponsorInput, setDefaultSponsorInput] = useState('');
   const [welcomeHeadline, setWelcomeHeadline] = useState('');
   const [welcomeMessage, setWelcomeMessage] = useState('');
   const [instructions, setInstructions] = useState('');
@@ -51,11 +69,18 @@ export default function AdminTelegramOnboardingPanel() {
   const [statusFilter, setStatusFilter] = useState<ListAdminTelegramOnboardingUsersStatus>('all');
   const [searchInput, setSearchInput] = useState('');
   const [page, setPage] = useState(1);
-  const [recoveryTargetId, setRecoveryTargetId] = useState<string | null>(null);
+
+  const [activeActionUserId, setActiveActionUserId] = useState<string | null>(null);
+  const [activeActionMode, setActiveActionMode] = useState<'recovery' | 'identity' | 'sponsor'>('recovery');
   const [recoveryAction, setRecoveryAction] = useState<AdminTelegramOnboardingRecoveryBodyAction>('reset_onboarding');
   const [recoveryReason, setRecoveryReason] = useState('');
-  const [recoveryNotice, setRecoveryNotice] = useState('');
-  const [recoveryError, setRecoveryError] = useState('');
+  const [identityHandle, setIdentityHandle] = useState('');
+  const [identityTelegramUserId, setIdentityTelegramUserId] = useState('');
+  const [identityReason, setIdentityReason] = useState('');
+  const [sponsorIdentifier, setSponsorIdentifier] = useState('');
+  const [sponsorReason, setSponsorReason] = useState('');
+  const [userActionNotice, setUserActionNotice] = useState('');
+  const [userActionError, setUserActionError] = useState('');
 
   const usersParams = { status: statusFilter, search: searchInput.trim() || undefined, page };
   const usersQuery = useListAdminTelegramOnboardingUsers(usersParams, {
@@ -64,7 +89,16 @@ export default function AdminTelegramOnboardingPanel() {
       queryKey: getListAdminTelegramOnboardingUsersQueryKey(usersParams),
     },
   });
+  const auditQuery = useListAdminReferralAudit({
+    query: {
+      enabled: subTab === 'audit',
+      queryKey: getListAdminReferralAuditQueryKey(),
+    },
+  });
+
   const recoverUser = useRecoverAdminTelegramOnboardingUser();
+  const correctIdentity = useCorrectAdminUserTelegramIdentity();
+  const correctSponsor = useCorrectAdminUserSponsor();
   const registerWebhook = useRegisterTelegramOnboardingWebhook();
 
   useEffect(() => {
@@ -78,6 +112,9 @@ export default function AdminTelegramOnboardingPanel() {
     setOfficialGroupUrl(data.officialGroupUrl);
     setOfficialGroupChatId(data.officialGroupChatId ?? '');
     setBotUsername(data.botUsername);
+    setCompanyTelegramHandle(data.companyTelegramHandle ?? '');
+    setQrCodeEnabled(data.qrCodeEnabled);
+    setDefaultSponsorInput(data.defaultSponsorUserId ?? '');
     setWelcomeHeadline(data.welcomeHeadline);
     setWelcomeMessage(data.welcomeMessage);
     setInstructions(data.instructions);
@@ -85,7 +122,7 @@ export default function AdminTelegramOnboardingPanel() {
 
   useEffect(() => {
     const url = officialGroupUrl.trim();
-    if (!url) {
+    if (!url || !qrCodeEnabled) {
       setQrPreview(null);
       return;
     }
@@ -106,7 +143,7 @@ export default function AdminTelegramOnboardingPanel() {
     return () => {
       active = false;
     };
-  }, [officialGroupUrl, qrNonce]);
+  }, [officialGroupUrl, qrCodeEnabled, qrNonce]);
 
   const handleSaveSettings = (event: React.FormEvent) => {
     event.preventDefault();
@@ -122,6 +159,9 @@ export default function AdminTelegramOnboardingPanel() {
         officialGroupUrl,
         officialGroupChatId: officialGroupChatId.trim() || null,
         botUsername,
+        companyTelegramHandle,
+        qrCodeEnabled,
+        defaultSponsorUserId: defaultSponsorInput.trim() || null,
         welcomeHeadline,
         welcomeMessage,
         instructions,
@@ -129,7 +169,7 @@ export default function AdminTelegramOnboardingPanel() {
     }, {
       onSuccess: async (updated) => {
         client.setQueryData(getGetAdminTelegramOnboardingSettingsQueryKey(), updated);
-        setSaveNotice('Community & Onboarding settings saved.');
+        setSaveNotice('Community, Telegram & Default Sponsor settings saved.');
       },
       onError: (error) => {
         setSaveError(safeErrorDetails(error));
@@ -137,25 +177,72 @@ export default function AdminTelegramOnboardingPanel() {
     });
   };
 
+  const invalidateUserViews = async () => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: getListAdminTelegramOnboardingUsersQueryKey(usersParams) }),
+      client.invalidateQueries({ queryKey: getGetAdminTelegramOnboardingSettingsQueryKey() }),
+      client.invalidateQueries({ queryKey: getListAdminReferralAuditQueryKey() }),
+    ]);
+  };
+
   const handleRunRecovery = (userId: string) => {
-    setRecoveryNotice('');
-    setRecoveryError('');
+    setUserActionNotice('');
+    setUserActionError('');
     recoverUser.mutate({
       userId,
       data: { action: recoveryAction, reason: recoveryReason.trim() },
     }, {
       onSuccess: async () => {
-        setRecoveryNotice('Recovery action recorded in the audit log.');
-        setRecoveryTargetId(null);
+        setUserActionNotice('Recovery action recorded in the audit log.');
+        setActiveActionUserId(null);
         setRecoveryReason('');
-        await Promise.all([
-          client.invalidateQueries({ queryKey: getListAdminTelegramOnboardingUsersQueryKey(usersParams) }),
-          client.invalidateQueries({ queryKey: getGetAdminTelegramOnboardingSettingsQueryKey() }),
-        ]);
+        await invalidateUserViews();
       },
-      onError: (error) => {
-        setRecoveryError(safeErrorDetails(error));
+      onError: (error) => setUserActionError(safeErrorDetails(error)),
+    });
+  };
+
+  const handleCorrectIdentity = (userId: string) => {
+    setUserActionNotice('');
+    setUserActionError('');
+    correctIdentity.mutate({
+      userId,
+      data: {
+        telegramUsername: identityHandle.trim(),
+        ...(identityTelegramUserId.trim() ? { telegramUserId: identityTelegramUserId.trim() } : {}),
+        reason: identityReason.trim(),
       },
+    }, {
+      onSuccess: async () => {
+        setUserActionNotice('Telegram identity updated and previous handle recorded in audit history.');
+        setActiveActionUserId(null);
+        setIdentityHandle('');
+        setIdentityTelegramUserId('');
+        setIdentityReason('');
+        await invalidateUserViews();
+      },
+      onError: (error) => setUserActionError(safeErrorDetails(error)),
+    });
+  };
+
+  const handleCorrectSponsor = (userId: string) => {
+    setUserActionNotice('');
+    setUserActionError('');
+    correctSponsor.mutate({
+      userId,
+      data: {
+        sponsorIdentifier: sponsorIdentifier.trim(),
+        reason: sponsorReason.trim(),
+      },
+    }, {
+      onSuccess: async () => {
+        setUserActionNotice('Sponsor relationship updated and recorded in the referral audit log.');
+        setActiveActionUserId(null);
+        setSponsorIdentifier('');
+        setSponsorReason('');
+        await invalidateUserViews();
+      },
+      onError: (error) => setUserActionError(safeErrorDetails(error)),
     });
   };
 
@@ -173,27 +260,50 @@ export default function AdminTelegramOnboardingPanel() {
     });
   };
 
+  const openActionPanel = (
+    userId: string,
+    mode: 'recovery' | 'identity' | 'sponsor',
+    prefillHandle?: string | null,
+    prefillTgId?: string | null,
+  ) => {
+    if (activeActionUserId === userId && activeActionMode === mode) {
+      setActiveActionUserId(null);
+      return;
+    }
+    setActiveActionUserId(userId);
+    setActiveActionMode(mode);
+    setUserActionError('');
+    setUserActionNotice('');
+    setRecoveryReason('');
+    setIdentityHandle(prefillHandle ?? '');
+    setIdentityTelegramUserId(prefillTgId ?? '');
+    setIdentityReason('');
+    setSponsorIdentifier('');
+    setSponsorReason('');
+  };
+
   const readiness = settingsQuery.data?.botReadiness;
   const summary = settingsQuery.data?.summary;
+  const defaultSponsor = settingsQuery.data?.defaultSponsor;
 
   return (
     <section className="space-y-6" data-testid="section-admin-telegram-onboarding">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Community &amp; Onboarding</p>
-          <h2 className="font-display mt-1 text-2xl font-bold">Mandatory Telegram Onboarding</h2>
+          <p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Community, Telegram &amp; Referrals</p>
+          <h2 className="font-display mt-1 text-2xl font-bold">Telegram Onboarding &amp; Referral Identity</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Configure the official Telegram group, bot verification readiness, existing-user migration policy, and user verification recovery.
+            Configure the official Telegram group, QR code, company main handle, default sponsor account, and audited user identity &amp; sponsor corrections.
           </p>
         </div>
-        <div className="inline-flex rounded-xl border border-border bg-background p-1">
+        <div className="inline-flex flex-wrap rounded-xl border border-border bg-background p-1">
           <button
             type="button"
             onClick={() => setSubTab('settings')}
             data-testid="tab-admin-onboarding-settings"
             className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${subTab === 'settings' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
           >
-            Community &amp; Onboarding Settings
+            Settings &amp; Default Sponsor
           </button>
           <button
             type="button"
@@ -201,7 +311,15 @@ export default function AdminTelegramOnboardingPanel() {
             data-testid="tab-admin-onboarding-users"
             className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${subTab === 'users' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
           >
-            User Verification Management
+            Users &amp; Referrals
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('audit')}
+            data-testid="tab-admin-referral-audit"
+            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${subTab === 'audit' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Referral &amp; Identity Audit
           </button>
         </div>
       </div>
@@ -233,7 +351,7 @@ export default function AdminTelegramOnboardingPanel() {
       {subTab === 'settings' ? (
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <form onSubmit={handleSaveSettings} className="space-y-5 rounded-2xl border border-card-border bg-card p-5 sm:p-6" data-testid="form-admin-onboarding-settings">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <label className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/60 p-3 text-xs font-semibold">
                 <span>Onboarding gate enabled</span>
                 <input
@@ -261,6 +379,56 @@ export default function AdminTelegramOnboardingPanel() {
                   data-testid="checkbox-account-confirmation-required"
                 />
               </label>
+              <label className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/60 p-3 text-xs font-semibold">
+                <span>Show Telegram QR code</span>
+                <input
+                  type="checkbox"
+                  checked={qrCodeEnabled}
+                  onChange={(e) => setQrCodeEnabled(e.target.checked)}
+                  data-testid="checkbox-qr-code-enabled"
+                />
+              </label>
+            </div>
+
+            <div className="rounded-xl border border-primary/20 bg-primary/[.03] p-4 space-y-3" data-testid="section-admin-default-sponsor">
+              <div className="flex items-center gap-2 text-primary">
+                <UserCheck className="h-4 w-4" />
+                <h3 className="text-xs font-bold uppercase tracking-wide">Company Main Telegram &amp; Default Sponsor</h3>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block space-y-1.5 text-xs">
+                  <span className="font-semibold">Company Main Telegram Handle</span>
+                  <input
+                    type="text"
+                    value={companyTelegramHandle}
+                    onChange={(e) => setCompanyTelegramHandle(e.target.value)}
+                    placeholder="airdroplaunchpad"
+                    data-testid="input-company-telegram-handle"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono"
+                  />
+                </label>
+                <label className="block space-y-1.5 text-xs">
+                  <span className="font-semibold">Default Sponsor Account</span>
+                  <input
+                    type="text"
+                    value={defaultSponsorInput}
+                    onChange={(e) => setDefaultSponsorInput(e.target.value)}
+                    placeholder="Email, @handle, referral code, or user ID"
+                    data-testid="input-default-sponsor"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono"
+                  />
+                </label>
+              </div>
+              {defaultSponsor ? (
+                <p className="text-[11px] leading-5 text-muted-foreground" data-testid="text-configured-default-sponsor">
+                  Active default sponsor: <strong>{defaultSponsor.telegramUsername ? `@${defaultSponsor.telegramUsername}` : (defaultSponsor.email ?? defaultSponsor.clerkUserId)}</strong>
+                  {defaultSponsor.email ? ` (${defaultSponsor.email})` : ''} · Permanent Internal ID: <span className="font-mono">{defaultSponsor.internalUserId}</span>
+                </p>
+              ) : (
+                <p className="text-[11px] text-amber-800">
+                  No default sponsor is configured yet. Users who register without a referral link will not be auto-assigned a sponsor until one is saved here.
+                </p>
+              )}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -431,14 +599,17 @@ export default function AdminTelegramOnboardingPanel() {
                 <button
                   type="button"
                   onClick={() => setQrNonce((n) => n + 1)}
+                  disabled={!qrCodeEnabled}
                   data-testid="button-regenerate-admin-qr"
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-semibold hover:bg-secondary"
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-semibold hover:bg-secondary disabled:opacity-50"
                 >
                   <RefreshCw className="h-3 w-3" /> Regenerate
                 </button>
               </div>
               <div className="mx-auto mt-4 grid h-48 w-48 place-items-center rounded-xl border border-border bg-white p-2">
-                {qrPreview ? (
+                {!qrCodeEnabled ? (
+                  <p className="px-3 text-xs text-muted-foreground">QR code display is turned off.</p>
+                ) : qrPreview ? (
                   <img src={qrPreview} alt="Official Telegram group QR preview" className="h-44 w-44" data-testid="img-admin-group-qr-preview" />
                 ) : (
                   <p className="px-3 text-xs text-muted-foreground">Enter an Official Telegram Group URL to preview its QR code.</p>
@@ -450,7 +621,7 @@ export default function AdminTelegramOnboardingPanel() {
             </div>
           </aside>
         </div>
-      ) : (
+      ) : subTab === 'users' ? (
         <div className="space-y-4 rounded-2xl border border-card-border bg-card p-5 sm:p-6" data-testid="section-admin-onboarding-users">
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[220px]">
@@ -459,7 +630,7 @@ export default function AdminTelegramOnboardingPanel() {
                 type="search"
                 value={searchInput}
                 onChange={(e) => { setSearchInput(e.target.value); setPage(1); }}
-                placeholder="Search email, user ID, Telegram username or ID…"
+                placeholder="Search email, internal ID, user ID, Telegram handle or ID…"
                 data-testid="input-search-onboarding-users"
                 className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs"
               />
@@ -480,35 +651,46 @@ export default function AdminTelegramOnboardingPanel() {
             </select>
           </div>
 
-          {(recoveryNotice || recoveryError) && (
-            <p role={recoveryError ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-xs ${recoveryError ? 'border-destructive/30 bg-destructive/5 text-destructive' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
-              {recoveryError || recoveryNotice}
+          {(userActionNotice || userActionError) && (
+            <p role={userActionError ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-xs ${userActionError ? 'border-destructive/30 bg-destructive/5 text-destructive' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+              {userActionError || userActionNotice}
             </p>
           )}
 
           {usersQuery.isLoading ? (
-            <p role="status" className="py-8 text-center text-xs text-muted-foreground">Loading user onboarding records…</p>
+            <p role="status" className="py-8 text-center text-xs text-muted-foreground">Loading user identity &amp; referral records…</p>
           ) : !usersQuery.data?.items.length ? (
             <div className="py-8 text-center text-xs text-muted-foreground">
               <Users className="mx-auto h-6 w-6 opacity-50" />
-              <p className="mt-2">No users match this onboarding filter.</p>
+              <p className="mt-2">No users match this filter.</p>
             </div>
           ) : (
             <div className="divide-y divide-border/70 rounded-xl border border-border">
               {usersQuery.data.items.map((item) => (
                 <article key={item.clerkUserId} className="p-4 space-y-3" data-testid={`admin-onboarding-user-${item.clerkUserId}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="min-w-0 space-y-1">
                       <p className="text-sm font-semibold">{item.email ?? item.clerkUserId}</p>
-                      <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                        ID: {item.clerkUserId} · Registered {dateLabel(item.registeredAt)}
+                      <p className="font-mono text-[11px] text-muted-foreground">
+                        Internal ID: {item.internalUserId} · Registered {dateLabel(item.registeredAt)}
                       </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Telegram: <strong>{item.telegramUsername ? `@${item.telegramUsername}` : item.telegramUserId ? `ID ${item.telegramUserId}` : 'Not linked'}</strong>
+                        {item.telegramUserId ? ` (TG ID: ${item.telegramUserId})` : ''}
                         {item.telegramVerifiedAt ? ` · Verified ${dateLabel(item.telegramVerifiedAt)}` : ''}
                       </p>
+                      <p className="text-xs text-muted-foreground">
+                        Sponsor:{' '}
+                        <strong>
+                          {item.sponsor
+                            ? `${item.sponsor.telegramUsername ? `@${item.sponsor.telegramUsername}` : (item.sponsor.email ?? item.sponsor.clerkUserId)}`
+                            : 'None'}
+                        </strong>
+                        {' · '}Direct referrals: <strong>{item.directReferralsCount}</strong>
+                        {item.referralCode ? ` · Code: ${item.referralCode}` : ''}
+                      </p>
                       {item.lastFailureReason && (
-                        <p className="mt-1 text-xs text-destructive">{item.lastFailureReason}</p>
+                        <p className="text-xs text-destructive">{item.lastFailureReason}</p>
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -520,12 +702,23 @@ export default function AdminTelegramOnboardingPanel() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => {
-                          setRecoveryTargetId(recoveryTargetId === item.clerkUserId ? null : item.clerkUserId);
-                          setRecoveryReason('');
-                          setRecoveryError('');
-                          setRecoveryNotice('');
-                        }}
+                        onClick={() => openActionPanel(item.clerkUserId, 'identity', item.telegramUsername, item.telegramUserId)}
+                        data-testid={`button-open-correct-identity-${item.clerkUserId}`}
+                        className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-secondary"
+                      >
+                        Edit Telegram
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openActionPanel(item.clerkUserId, 'sponsor')}
+                        data-testid={`button-open-correct-sponsor-${item.clerkUserId}`}
+                        className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-secondary"
+                      >
+                        Edit Sponsor
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openActionPanel(item.clerkUserId, 'recovery')}
                         data-testid={`button-open-recovery-${item.clerkUserId}`}
                         className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-secondary"
                       >
@@ -534,7 +727,83 @@ export default function AdminTelegramOnboardingPanel() {
                     </div>
                   </div>
 
-                  {recoveryTargetId === item.clerkUserId && (
+                  {activeActionUserId === item.clerkUserId && activeActionMode === 'identity' && (
+                    <div className="rounded-xl border border-primary/25 bg-background/70 p-3.5 space-y-3" data-testid={`panel-correct-identity-${item.clerkUserId}`}>
+                      <p className="text-xs font-bold">Correct Telegram Identity (Audited)</p>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <input
+                          type="text"
+                          value={identityHandle}
+                          onChange={(e) => setIdentityHandle(e.target.value)}
+                          placeholder="New Telegram handle (without @)"
+                          data-testid="input-correct-telegram-handle"
+                          className="rounded-lg border border-border bg-card px-3 py-2 text-xs font-mono"
+                        />
+                        <input
+                          type="text"
+                          value={identityTelegramUserId}
+                          onChange={(e) => setIdentityTelegramUserId(e.target.value)}
+                          placeholder="Telegram User ID (optional)"
+                          data-testid="input-correct-telegram-user-id"
+                          className="rounded-lg border border-border bg-card px-3 py-2 text-xs font-mono"
+                        />
+                        <input
+                          type="text"
+                          value={identityReason}
+                          onChange={(e) => setIdentityReason(e.target.value)}
+                          placeholder="Audit reason (required, min 5 chars)"
+                          data-testid="input-correct-identity-reason"
+                          className="rounded-lg border border-border bg-card px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={correctIdentity.isPending || identityHandle.trim().length < 3 || identityReason.trim().length < 5}
+                        onClick={() => handleCorrectIdentity(item.clerkUserId)}
+                        data-testid="button-submit-correct-identity"
+                        className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Save Telegram Identity Correction
+                      </button>
+                    </div>
+                  )}
+
+                  {activeActionUserId === item.clerkUserId && activeActionMode === 'sponsor' && (
+                    <div className="rounded-xl border border-primary/25 bg-background/70 p-3.5 space-y-3" data-testid={`panel-correct-sponsor-${item.clerkUserId}`}>
+                      <p className="text-xs font-bold">Correct Sponsor Relationship (Audited)</p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <input
+                          type="text"
+                          value={sponsorIdentifier}
+                          onChange={(e) => setSponsorIdentifier(e.target.value)}
+                          placeholder="New sponsor email, @handle, referral code, or user ID"
+                          data-testid="input-correct-sponsor-identifier"
+                          className="rounded-lg border border-border bg-card px-3 py-2 text-xs font-mono"
+                        />
+                        <input
+                          type="text"
+                          value={sponsorReason}
+                          onChange={(e) => setSponsorReason(e.target.value)}
+                          placeholder="Audit reason (required, min 5 chars)"
+                          data-testid="input-correct-sponsor-reason"
+                          className="rounded-lg border border-border bg-card px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={correctSponsor.isPending || !sponsorIdentifier.trim() || sponsorReason.trim().length < 5}
+                        onClick={() => handleCorrectSponsor(item.clerkUserId)}
+                        data-testid="button-submit-correct-sponsor"
+                        className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
+                      >
+                        <UserCheck className="h-3.5 w-3.5" />
+                        Save Sponsor Correction
+                      </button>
+                    </div>
+                  )}
+
+                  {activeActionUserId === item.clerkUserId && activeActionMode === 'recovery' && (
                     <div className="rounded-xl border border-primary/25 bg-background/70 p-3.5 space-y-3" data-testid={`panel-recovery-${item.clerkUserId}`}>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <select
@@ -569,15 +838,34 @@ export default function AdminTelegramOnboardingPanel() {
                     </div>
                   )}
 
+                  {item.handleHistory.length > 0 && (
+                    <details className="text-xs">
+                      <summary className="cursor-pointer font-semibold text-primary">
+                        Telegram handle history ({item.handleHistory.length})
+                      </summary>
+                      <ul className="mt-2 space-y-1 pl-3 text-[11px] text-muted-foreground">
+                        {item.handleHistory.map((h) => (
+                          <li key={h.id}>
+                            <span className="font-mono font-semibold text-foreground">@{h.telegramUsername}</span>
+                            {' · '}{h.changeSource} · {dateLabel(h.activeFrom)}
+                            {h.activeUntil ? ` – ${dateLabel(h.activeUntil)}` : ' (current)'}
+                            {h.reason ? ` — ${h.reason}` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+
                   {item.recentLogs.length > 0 && (
                     <details className="text-xs">
                       <summary className="cursor-pointer font-semibold text-primary">
                         Recent audit log ({item.recentLogs.length})
                       </summary>
-                      <ul className="mt-2 space-y-1 font-mono text-[11px] text-muted-foreground">
+                      <ul className="mt-2 space-y-1 pl-3 text-[11px] text-muted-foreground">
                         {item.recentLogs.map((log) => (
                           <li key={log.id}>
-                            [{dateLabel(log.createdAt)}] {log.action}{log.details ? ` — ${log.details}` : ''}
+                            <span className="font-mono">{dateLabel(log.createdAt)}</span> — <strong>{log.action}</strong>
+                            {log.details ? `: ${log.details}` : ''}
                           </li>
                         ))}
                       </ul>
@@ -587,6 +875,95 @@ export default function AdminTelegramOnboardingPanel() {
               ))}
             </div>
           )}
+
+          {usersQuery.data && usersQuery.data.total > usersQuery.data.pageSize && (
+            <div className="flex items-center justify-between pt-2 text-xs">
+              <span className="text-muted-foreground">
+                Showing page {usersQuery.data.page} of {Math.ceil(usersQuery.data.total / usersQuery.data.pageSize)} ({usersQuery.data.total} users)
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={page * usersQuery.data.pageSize >= usersQuery.data.total}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2" data-testid="section-admin-referral-audit">
+          <div className="rounded-2xl border border-card-border bg-card p-5 space-y-3">
+            <div className="flex items-center gap-2 text-primary">
+              <UserCheck className="h-4 w-4" />
+              <h3 className="font-display text-base font-bold">Referral Sponsor Registrations &amp; Changes</h3>
+            </div>
+            {auditQuery.isLoading ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">Loading sponsor audit logs…</p>
+            ) : !auditQuery.data?.sponsorLogs.length ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">No sponsor assignment or correction logs recorded yet.</p>
+            ) : (
+              <div className="divide-y divide-border/70 rounded-xl border border-border">
+                {auditQuery.data.sponsorLogs.map((log) => (
+                  <article key={log.id} className="p-3 text-xs space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold">{log.referredTelegramUsername ? `@${log.referredTelegramUsername}` : (log.referredEmail ?? log.referredUserId)}</span>
+                      <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[10px] uppercase">{log.assignmentSource}</span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      {log.previousSponsorLabel ? `${log.previousSponsorLabel} → ` : 'Assigned: '}
+                      <strong>{log.newSponsorLabel ?? 'None'}</strong>
+                      {log.referralCodeUsed ? ` (via ${log.referralCodeUsed})` : ''}
+                    </p>
+                    {log.reason && <p className="text-[11px] text-muted-foreground">{log.reason}</p>}
+                    <p className="font-mono text-[10px] text-muted-foreground">{dateLabel(log.createdAt)}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-card-border bg-card p-5 space-y-3">
+            <div className="flex items-center gap-2 text-primary">
+              <History className="h-4 w-4" />
+              <h3 className="font-display text-base font-bold">Telegram Handle Change History</h3>
+            </div>
+            {auditQuery.isLoading ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">Loading handle history…</p>
+            ) : !auditQuery.data?.handleChanges.length ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">No Telegram handle history entries recorded yet.</p>
+            ) : (
+              <div className="divide-y divide-border/70 rounded-xl border border-border">
+                {auditQuery.data.handleChanges.map((entry) => (
+                  <article key={entry.id} className="p-3 text-xs space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono font-bold">@{entry.telegramUsername}</span>
+                      <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase">{entry.changeSource}</span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Account: {entry.email ?? entry.clerkUserId}
+                      {entry.telegramUserId ? ` · TG ID ${entry.telegramUserId}` : ''}
+                    </p>
+                    {entry.reason && <p className="text-[11px] text-muted-foreground">{entry.reason}</p>}
+                    <p className="font-mono text-[10px] text-muted-foreground">
+                      Active {dateLabel(entry.activeFrom)}{entry.activeUntil ? ` – ${dateLabel(entry.activeUntil)}` : ' (current)'}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </section>
