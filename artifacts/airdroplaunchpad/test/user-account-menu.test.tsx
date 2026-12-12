@@ -13,7 +13,7 @@ vi.mock('@workspace/api-client-react', () => ({
   useGetAccountProfile: () => mocks.profile,
 }));
 
-vi.mock('@clerk/react', () => ({
+vi.mock('@/lib/app-auth', () => ({
   useUser: () => ({
     user: {
       id: 'user-1',

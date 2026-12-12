@@ -105,6 +105,10 @@ export async function sendSignupOtpEmail(settings: EmailSenderSettings | undefin
   return sendApplicationEmail(settings, { email, ...renderOtpEmail("registration", code) });
 }
 
+export async function sendPasswordResetOtpEmail(settings: EmailSenderSettings | undefined, email: string, code: string) {
+  return sendApplicationEmail(settings, { email, ...renderOtpEmail("password_reset", code) });
+}
+
 export async function sendWalletAddressChangeOtpEmail(
   settings: EmailSenderSettings | undefined, email: string, code: string, network: string, address: string,
 ) {

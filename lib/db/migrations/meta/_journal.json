@@ -344,6 +344,13 @@
       "when": 1797052059400,
       "tag": "0048_romantic_tinkerer",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797064110419,
+      "tag": "0049_aberrant_weapon_omega",
+      "breakpoints": true
     }
   ]
 }

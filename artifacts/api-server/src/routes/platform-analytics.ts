@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { getAuth } from "@clerk/express";
+import { getRequestAuth } from "../lib/session-auth";
 import { createHash } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { analyticsSettings, analyticsTrackingPauses, analyticsVisitors, analyticsVisitorDays, analyticsUserDays, appUsers, adminActivity, db } from "@workspace/db";
@@ -39,7 +39,7 @@ export function createPlatformAnalyticsRouter(database: typeof db = db, clock = 
     if (!settings.enabled) { res.json(RecordPlatformVisitResponse.parse({ recorded: false, reason: "disabled" })); return; }
     const raw = /(?:^|;\s*)alp_visitor=([^;]+)/.exec(req.get("cookie") ?? "")?.[1];
     const candidate = raw && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw) ? raw : null;
-    const authId = getAuth(req).userId;
+    const authId = getRequestAuth(req).userId;
     const [user] = authId ? await database.select({ id: appUsers.clerkUserId }).from(appUsers)
       .where(and(eq(appUsers.clerkUserId, authId), eq(appUsers.status, "active"))).limit(1) : [];
     const visitorId = await database.transaction(async (tx) => {

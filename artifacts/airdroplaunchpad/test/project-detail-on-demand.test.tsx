@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   complete: vi.fn(), invalidate: vi.fn(), user: null as { id: string; primaryEmailAddress?: { verification: { status: string } } } | null,
 }));
 
-vi.mock('@clerk/react', () => ({ useUser: () => ({ user: mocks.user }) }));
+vi.mock('@/lib/app-auth', () => ({ useUser: () => ({ user: mocks.user }) }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: mocks.invalidate }) }));
 vi.mock('../src/components/wallet-management-panel', () => ({ default: () => <div data-testid="wallet-management-test-stub" /> }));
 vi.mock('wouter', async (importOriginal) => {

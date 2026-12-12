@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '@/lib/app-auth';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, FileImage, RefreshCw, ShieldAlert, Trash2 } from 'lucide-react';
 import {

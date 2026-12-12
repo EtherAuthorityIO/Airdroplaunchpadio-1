@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import SessionRecovery from '../src/components/session-recovery';
 
 const mocks = vi.hoisted(() => ({ signOut: vi.fn(), cancelQueries: vi.fn(), clear: vi.fn() }));
-vi.mock('@clerk/react', () => ({ useClerk: () => ({ signOut: mocks.signOut }) }));
+vi.mock('@/lib/app-auth', () => ({ useClerk: () => ({ signOut: mocks.signOut }) }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ cancelQueries: mocks.cancelQueries, clear: mocks.clear }) }));
 
 beforeEach(() => {

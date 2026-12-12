@@ -18,6 +18,7 @@ import {
   clerkProxyMiddleware,
   getClerkProxyHost,
 } from "./middlewares/clerkProxyMiddleware";
+import { sessionAuthMiddleware } from "./lib/session-auth";
 
 function isSameHostOrigin(req: Request, origin: string): boolean {
   try {
@@ -73,6 +74,7 @@ export function createApp(options: {
       ),
     })),
   );
+  app.use(sessionAuthMiddleware());
   app.use((_req, res, next) => {
     res.setHeader("X-Request-Id", String(_req.id));
     res.setHeader("Cache-Control", "no-store");

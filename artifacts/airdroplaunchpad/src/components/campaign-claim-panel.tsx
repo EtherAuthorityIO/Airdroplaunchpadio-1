@@ -1,7 +1,7 @@
 import { getGetCampaignClaimStatusQueryKey, useGetCampaignClaimStatus } from "@workspace/api-client-react";
 import { AlertCircle, CheckCircle2, Copy, Gift, LoaderCircle, ShieldAlert, WalletCards } from "lucide-react";
 import { useState } from "react";
-import { useUser } from "@clerk/react";
+import { useUser } from '@/lib/app-auth';
 import { safeErrorDetails } from "@/lib/error-feedback";
 
 const statusLabel = (status: string) => ({

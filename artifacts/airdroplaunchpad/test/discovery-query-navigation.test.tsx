@@ -4,7 +4,7 @@ import { Router } from 'wouter';
 import { DiscoveryPage, HomeDiscovery } from '../src/components/discovery';
 
 const mocks = vi.hoisted(() => ({ list: vi.fn(), projects: vi.fn(), official: vi.fn() }));
-vi.mock('@clerk/react', () => ({ useUser: () => ({ user: null }) }));
+vi.mock('@/lib/app-auth', () => ({ useUser: () => ({ user: null }) }));
 vi.mock('@workspace/api-client-react', () => ({
   getGetDiscoveryConfigQueryKey: () => ['discovery-config'],
   getGetBlockchainNetworksQueryKey: () => ['blockchain-networks'],

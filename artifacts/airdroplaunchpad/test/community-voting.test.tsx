@@ -39,7 +39,7 @@ const mocks = vi.hoisted(() => ({
   refetch: vi.fn(),
 }));
 
-vi.mock('@clerk/react', () => ({
+vi.mock('@/lib/app-auth', () => ({
   useUser: () => ({ isSignedIn: mocks.signedIn }),
 }));
 

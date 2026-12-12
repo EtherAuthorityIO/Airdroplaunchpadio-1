@@ -22,6 +22,22 @@ export interface VerifiedPrimaryEmail {
 }
 
 export async function getVerifiedPrimaryEmail(userId: string): Promise<VerifiedPrimaryEmail> {
+  const [localUser] = await db.select({
+    email: appUsers.email,
+    normalizedEmail: appUsers.normalizedEmail,
+    emailVerifiedAt: appUsers.emailVerifiedAt,
+  }).from(appUsers)
+    .where(eq(appUsers.clerkUserId, userId))
+    .limit(1);
+
+  if (localUser?.email && localUser.normalizedEmail && localUser.emailVerifiedAt) {
+    return {
+      email: localUser.email,
+      normalizedEmail: localUser.normalizedEmail,
+      verifiedAt: localUser.emailVerifiedAt,
+    };
+  }
+
   const clerkUser = await clerkClient.users.getUser(userId);
   const primary = clerkUser.emailAddresses.find(
     (email) => email.id === clerkUser.primaryEmailAddressId,

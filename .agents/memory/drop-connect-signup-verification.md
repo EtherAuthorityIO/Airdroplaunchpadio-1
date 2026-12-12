@@ -1,19 +1,13 @@
 ---
 name: Airdrop Launchpad signup verification
-description: Product decision for how Airdrop Launchpad verifies new email registrations.
+description: Product decision for how Airdrop Launchpad verifies new email registrations and manages passwords.
 ---
 
-Airdrop Launchpad keeps Clerk for sign-in and requires a separate app-level email OTP before a new Clerk registration. Clerk's own email verification link still follows signup; this OTP is not an email-OTP login factor.
+Airdrop Launchpad uses app-owned PostgreSQL email/password authentication with a **minimum 6-character password** and `HttpOnly` sessions, while preserving the separate app-level Hostinger SMTP email OTP before registration.
 
-**Why:** the user selected "Add OTP before Clerk signup" after learning Clerk's managed flow does not provide email OTP sign-in or registration.
+**Why:** On 2026-12-12 the user explicitly requested changing the minimum password length from 15 characters to 6 characters and chose app-owned PostgreSQL auth (over Clerk's 8-character minimum floor), while instructing that the existing email OTP system remain untouched.
 
-**How to apply:** preserve this pre-signup OTP flow when changing registration. Do not silently move it to every login or replace Clerk; ask before changing the identity provider or verification policy.
-
-Use Hostinger SMTP for application-controlled email (including the pre-signup and wallet-change OTPs), but keep Clerk-owned sign-in, recovery and email verification on Clerk's managed delivery.
-
-**Why:** the user selected “Preserve Clerk; use partial SMTP” after being told that Replit-managed Clerk authentication mail cannot be redirected to Hostinger through application code.
-
-**How to apply:** do not claim that adding SMTP changes Clerk delivery or introduces an OTP login factor. Any identity-provider migration needs separate approval.
+**How to apply:** preserve the pre-signup Hostinger SMTP OTP flow and 6-character minimum password policy; keep `app_users.clerk_user_id` as the primary key column for compatibility with existing accounts and foreign keys. Password resets also use Hostinger SMTP 6-digit OTPs and revoke existing sessions.
 
 Remove all temporary OTP display, code logging and verification fallbacks, including in development.
 
@@ -25,4 +19,4 @@ Application-owned email verification must allow at least 10 code requests and 10
 
 **Why:** The user requested a minimum of 10 requests/attempts throughout the application's OTP flows after encountering the earlier limit.
 
-**How to apply:** Apply the limit consistently to registration and wallet-change OTPs, including mobile clients calling the shared backend. Clerk-owned sign-in and recovery limits are managed separately; do not claim application code changes those provider limits.
+**How to apply:** Apply the limit consistently to registration and wallet-change OTPs, including mobile clients calling the shared backend.

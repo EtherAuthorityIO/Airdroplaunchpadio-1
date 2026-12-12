@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useClerk, useUser } from '@clerk/react';
+import { useClerk, useUser } from '@/lib/app-auth';
 import { getGetAccountProfileQueryKey, useGetAccountProfile } from '@workspace/api-client-react';
 import { ChevronDown, CircleUserRound, LoaderCircle, LogOut } from 'lucide-react';
 import { Link, useLocation } from 'wouter';

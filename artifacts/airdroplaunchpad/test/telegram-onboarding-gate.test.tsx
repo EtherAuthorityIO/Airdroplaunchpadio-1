@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
 }));
 
-vi.mock('@clerk/react', () => ({
+vi.mock('@/lib/app-auth', () => ({
   useClerk: () => ({ signOut: mocks.signOut }),
 }));
 

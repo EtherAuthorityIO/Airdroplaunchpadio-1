@@ -1,11 +1,11 @@
-import { getAuth } from "@clerk/express";
 import { eq } from "drizzle-orm";
 import type { Request } from "express";
 import { appUsers, db, type AppUser } from "@workspace/db";
 import { HttpError } from "../middlewares/errors";
+import { getRequestAuth } from "./session-auth";
 
 export async function requireAccount(req: Request, database: typeof db = db): Promise<AppUser> {
-  const { userId } = getAuth(req);
+  const { userId } = getRequestAuth(req);
   if (!userId) {
     throw new HttpError(401, "AUTHENTICATION_REQUIRED", "Sign in to continue.");
   }

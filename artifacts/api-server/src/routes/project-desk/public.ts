@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { getAuth } from "@clerk/express";
+import { getRequestAuth } from "../../lib/session-auth";
 import {
   GetProjectAssetParams,
   GetProjectDocumentParams,
@@ -156,7 +156,7 @@ router.get("/projects/:projectId/assets/:assetKind", async (req, res): Promise<v
   if (isPublicProject(project) && publishedPath) {
     objectPath = publishedPath;
     isPublic = true;
-  } else if (getAuth(req).userId) {
+  } else if (getRequestAuth(req).userId) {
     const account = await requireAccount(req);
     if (
       account.clerkUserId === project.ownerUserId
@@ -183,7 +183,7 @@ router.get("/projects/:projectId/gallery/:index", async (req, res): Promise<void
   if (isPublicProject(project) && publishedImages[params.data.index]) {
     objectPath = publishedImages[params.data.index];
     isPublic = true;
-  } else if (getAuth(req).userId) {
+  } else if (getRequestAuth(req).userId) {
     const account = await requireAccount(req);
     if (
       account.clerkUserId === project.ownerUserId
@@ -210,7 +210,7 @@ router.get("/projects/:projectId/documents/:index", async (req, res): Promise<vo
   if (isPublicProject(project) && publishedDocuments[params.data.index]) {
     objectPath = publishedDocuments[params.data.index].objectPath;
     isPublic = true;
-  } else if (getAuth(req).userId) {
+  } else if (getRequestAuth(req).userId) {
     const account = await requireAccount(req);
     if (account.clerkUserId === project.ownerUserId || account.role === "admin" || account.role === "super_admin") {
       objectPath = project.projectDocuments[params.data.index]?.objectPath ?? null;

@@ -1,8 +1,5 @@
 import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
-import { ClerkLoading, ClerkProvider, Show, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react';
-import { publishableKeyFromHost } from '@clerk/react/internal';
-import { shadcn } from '@clerk/themes';
-import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { CircleAlert, Copy, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-mark';
 import PublicFooter from '@/components/public-footer';
@@ -11,6 +8,8 @@ import { useCheckPanelAccess } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { AppAuthProvider, useAuth, useClerk, useUser } from '@/lib/app-auth';
+import { ForgotPasswordForm, LocalPasswordSignUpForm, LocalSignInForm } from '@/components/auth-forms';
 import NotFound from '@/pages/not-found';
 import Home from '@/pages/launchpad-home';
 import LoginPage from '@/pages/login';
@@ -62,21 +61,6 @@ function storedRegistrationCountry(): string | undefined {
 
 const queryClient = createFeedbackQueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
-const clerkPubKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
-
-if (!clerkPubKey) {
-  throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY in the workspace secrets.');
-}
-
-function stripBase(path: string): string {
-  return basePath && path.startsWith(basePath)
-    ? path.slice(basePath.length) || '/'
-    : path;
-}
 
 function readPanel(value: string | null): PanelKey | null {
   return value === 'user' || value === 'project_desk' || value === 'admin' ? value : null;
@@ -140,25 +124,6 @@ function panelPath(panel: PanelKey): string {
   return `/panel/${panel}`;
 }
 
-function ClerkQueryClientCacheInvalidator() {
-  const { addListener } = useClerk();
-  const client = useQueryClient();
-  const previousUserId = useRef<string | null | undefined>(undefined);
-
-  useEffect(() => {
-    const unsubscribe = addListener(({ user }) => {
-      const userId = user?.id ?? null;
-      if (previousUserId.current !== undefined && previousUserId.current !== userId) {
-        client.clear();
-      }
-      previousUserId.current = userId;
-    });
-    return unsubscribe;
-  }, [addListener, client]);
-
-  return null;
-}
-
 function HomeRedirect() {
   return <Home />;
 }
@@ -178,7 +143,7 @@ function AuthPageFrame({ children }: { children: ReactNode }) {
           </Link>
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary" data-testid="text-auth-secure">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            Managed sign-in
+            Secure sign-in
           </span>
         </div>
         {children}
@@ -187,38 +152,57 @@ function AuthPageFrame({ children }: { children: ReactNode }) {
   );
 }
 
+function clearStoredSignupStorage() {
+  try {
+    window.sessionStorage.removeItem(referralStorageKey);
+    window.sessionStorage.removeItem(referralSourceStorageKey);
+    window.sessionStorage.removeItem(registrationCountryStorageKey);
+    window.sessionStorage.removeItem(legacyReferralStorageKey);
+    window.sessionStorage.removeItem(legacyRegistrationCountryStorageKey);
+  } catch {
+    // Storage may be disabled.
+  }
+}
+
 function SignInPage() {
   const panel = readPanel(new URLSearchParams(window.location.search).get('panel')) ?? 'user';
-  const redirectUrl = `${basePath}/auth/continue?panel=${panel}`;
 
   return (
     <AuthPageFrame>
-      <SignIn
-        routing="path"
-        path={`${basePath}/sign-in`}
-        signUpUrl={`${basePath}/sign-up?panel=${panel}`}
-        forceRedirectUrl={redirectUrl}
-        appearance={clerkAppearance}
-      />
+      <LocalSignInForm panel={panel} />
+    </AuthPageFrame>
+  );
+}
+
+function ForgotPasswordPage() {
+  const panel = readPanel(new URLSearchParams(window.location.search).get('panel')) ?? 'user';
+
+  return (
+    <AuthPageFrame>
+      <ForgotPasswordForm panel={panel} />
     </AuthPageFrame>
   );
 }
 
 function SignUpPage() {
   const panel = readPanel(new URLSearchParams(window.location.search).get('panel')) ?? 'user';
-  const redirectUrl = `${basePath}/auth/continue?panel=${panel}`;
-  const [verifiedSignup, setVerifiedSignup] = useState<{ email: string; countryCode: string } | null>(null);
+  const [verifiedSignup, setVerifiedSignup] = useState<{
+    email: string;
+    countryCode: string;
+    referralCode: string;
+    referralSource?: 'referral_link' | 'user_edited';
+  } | null>(null);
 
   return (
     <AuthPageFrame>
       {verifiedSignup ? (
-        <SignUp
-          routing="path"
-          path={`${basePath}/sign-up`}
-          signInUrl={`${basePath}/sign-in?panel=${panel}`}
-          forceRedirectUrl={redirectUrl}
-          initialValues={{ emailAddress: verifiedSignup.email }}
-          appearance={clerkAppearance}
+        <LocalPasswordSignUpForm
+          email={verifiedSignup.email}
+          countryCode={verifiedSignup.countryCode}
+          referralCode={verifiedSignup.referralCode || undefined}
+          referralSource={verifiedSignup.referralSource}
+          panel={panel}
+          onClearStoredSignup={clearStoredSignupStorage}
         />
       ) : (
         <>
@@ -231,7 +215,12 @@ function SignUpPage() {
                 // Server-side registration still rejects a missing country rather than silently recording a guess.
               }
               persistConfirmedReferral(confirmedReferralCode, referralEdited);
-              setVerifiedSignup({ email, countryCode });
+              setVerifiedSignup({
+                email,
+                countryCode,
+                referralCode: confirmedReferralCode,
+                referralSource: confirmedReferralCode ? (referralEdited ? 'user_edited' : 'referral_link') : undefined,
+              });
             }}
           />
           <p className="mt-5 text-center text-sm text-muted-foreground">
@@ -540,137 +529,59 @@ function UserCampaignRoute({ params }: { params: { campaignId: string } }) {
   return <PanelAccessRoute panel="user" campaignId={params.campaignId} />;
 }
 
-const clerkAppearance = {
-  theme: shadcn,
-  cssLayerName: 'clerk',
-  options: {
-    logoPlacement: 'inside' as const,
-    logoLinkUrl: basePath || '/',
-    logoImageUrl: `${window.location.origin}${basePath}/brand/logo-full-colour.png`,
-  },
-  variables: {
-    colorPrimary: '#367069',
-    colorForeground: '#1F2E31',
-    colorMutedForeground: '#5C6E70',
-    colorDanger: '#b63545',
-    colorBackground: '#ffffff',
-    colorInput: '#F6F9F8',
-    colorInputForeground: '#1F2E31',
-    colorNeutral: '#1F2E31',
-    fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-    borderRadius: '0.8rem',
-  },
-  elements: {
-    rootBox: 'w-full flex justify-center',
-    cardBox: 'bg-white rounded-2xl w-[440px] max-w-full overflow-hidden border border-[#d8e5e2] shadow-[0_20px_60px_-36px_rgba(20,67,66,.38)]',
-    card: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    headerTitle: 'text-[#1F2E31] font-bold',
-    headerSubtitle: 'text-[#60747b]',
-    socialButtonsBlockButtonText: 'text-[#182d35]',
-    formFieldLabel: 'text-[#31494f]',
-    footerActionLink: 'text-[#367069] font-semibold',
-    footerActionText: 'text-[#60747b]',
-    dividerText: 'text-[#60747b]',
-    identityPreviewEditButton: 'text-[#176b64]',
-    formFieldSuccessText: 'text-[#176b64]',
-    alertText: 'text-[#8e2635]',
-    logoBox: 'mb-3',
-    logoImage: 'h-auto w-56 min-w-[120px] max-h-none object-contain',
-    socialButtonsBlockButton: 'border-[#d8e5e2] bg-white hover:bg-[#f4f9f7]',
-    formButtonPrimary: 'bg-[#367069] hover:bg-[#223E44] text-white',
-    formFieldInput: 'border-[#cfddda] bg-[#f6faf9] text-[#182d35]',
-    footerAction: 'pt-4',
-    dividerLine: 'bg-[#d8e5e2]',
-    alert: 'border-[#ecc3c7] bg-[#fff4f4]',
-    otpCodeFieldInput: 'border-[#cfddda] bg-[#f6faf9] text-[#182d35]',
-    formFieldRow: 'gap-2',
-    main: 'gap-5',
-  },
-};
-
-function ClerkRoutes() {
-  const [path, setLocation] = useLocation();
-  const showGlobalFooter = !/^\/(sign-in|sign-up|auth|login)(\/|$)/.test(path);
+function AuthSwitchRoutes() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const [path] = useLocation();
+  const showGlobalFooter = !/^\/(sign-in|sign-up|forgot-password|auth|login)(\/|$)/.test(path);
 
   return (
     <>
-    <ReferralCodeCapture />
-    <ClerkProvider
-      publishableKey={clerkPubKey}
-      proxyUrl={clerkProxyUrl}
-      appearance={clerkAppearance}
-      signInUrl={`${basePath}/sign-in`}
-      signUpUrl={`${basePath}/sign-up`}
-      localization={{
-        signIn: { start: { title: 'Welcome back', subtitle: 'Sign in to access your Airdrop Launchpad account' } },
-        signUp: { start: { title: 'Create your account', subtitle: 'Join Airdrop Launchpad with one secure account' } },
-      }}
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
-    >
+      <PublicRouteActivity />
+      <BrowserPushPreferences />
+      <GlobalActionFeedback />
+      <PlatformVisitTracker />
+      {!isLoaded ? (
+        <Home />
+      ) : (
+        <Suspense fallback={<RouteLoading />}>
+          <Switch>
+            <Route path="/" component={isSignedIn ? HomeRedirect : Home} />
+            <Route path="/discover" component={DiscoveryRoute} />
+            <Route path="/project/:projectId" component={ProjectDetailRoute} />
+            <Route path="/community" component={CommunityPage} />
+            <Route path="/community-voting" component={CommunityVotingPage} />
+            <Route path="/community-voting/:campaignId" component={CommunityVotingPage} />
+            <Route path="/calendar" component={CalendarPage} />
+            <Route path="/stay-safe" component={StaySafePage} />
+            <Route path="/about" component={AboutPage} />
+            <Route path="/stay-safe/preview" component={StaySafePage} />
+            <Route path="/official-info" component={OfficialInformationPage} />
+            <Route path="/login" component={LoginChooserRoute} />
+            <Route path="/support" component={isSignedIn ? SupportPage : () => <Redirect to="/login" />} />
+            <Route path="/sign-in/*?" component={SignInPage} />
+            <Route path="/sign-up/*?" component={SignUpPage} />
+            <Route path="/forgot-password" component={ForgotPasswordPage} />
+            <Route path="/auth/continue" component={ContinueAfterSignIn} />
+            <Route path="/panel/user/campaign/:campaignId" component={UserCampaignRoute} />
+            <Route path="/panel/:panel" component={PanelRoute} />
+            <Route component={NotFound} />
+          </Switch>
+        </Suspense>
+      )}
+      {showGlobalFooter && <div className="mx-auto max-w-7xl px-5 sm:px-8"><PublicFooter /></div>}
+    </>
+  );
+}
+
+function AppRoutes() {
+  return (
+    <>
+      <ReferralCodeCapture />
       <QueryClientProvider client={queryClient}>
-        <PublicRouteActivity />
-        <BrowserPushPreferences />
-        <GlobalActionFeedback />
-        <ClerkQueryClientCacheInvalidator />
-        <PlatformVisitTracker />
-        <ClerkLoading>
-          <Home />
-        </ClerkLoading>
-        <Show when="signed-in">
-          <Suspense fallback={<RouteLoading />}>
-          <Switch>
-            <Route path="/" component={HomeRedirect} />
-            <Route path="/discover" component={DiscoveryRoute} />
-            <Route path="/project/:projectId" component={ProjectDetailRoute} />
-            <Route path="/community" component={CommunityPage} />
-            <Route path="/community-voting" component={CommunityVotingPage} />
-            <Route path="/community-voting/:campaignId" component={CommunityVotingPage} />
-            <Route path="/calendar" component={CalendarPage} />
-            <Route path="/stay-safe" component={StaySafePage} />
-            <Route path="/about" component={AboutPage} />
-            <Route path="/stay-safe/preview" component={StaySafePage} />
-            <Route path="/official-info" component={OfficialInformationPage} />
-            <Route path="/login" component={LoginChooserRoute} />
-            <Route path="/support" component={SupportPage} />
-            <Route path="/sign-in/*?" component={SignInPage} />
-            <Route path="/sign-up/*?" component={SignUpPage} />
-            <Route path="/auth/continue" component={ContinueAfterSignIn} />
-            <Route path="/panel/user/campaign/:campaignId" component={UserCampaignRoute} />
-            <Route path="/panel/:panel" component={PanelRoute} />
-            <Route component={NotFound} />
-          </Switch>
-          </Suspense>
-        </Show>
-        <Show when="signed-out">
-          <Suspense fallback={<RouteLoading />}>
-          <Switch>
-            <Route path="/" component={Home} />
-            <Route path="/discover" component={DiscoveryRoute} />
-            <Route path="/project/:projectId" component={ProjectDetailRoute} />
-            <Route path="/community" component={CommunityPage} />
-            <Route path="/community-voting" component={CommunityVotingPage} />
-            <Route path="/community-voting/:campaignId" component={CommunityVotingPage} />
-            <Route path="/calendar" component={CalendarPage} />
-            <Route path="/stay-safe" component={StaySafePage} />
-            <Route path="/about" component={AboutPage} />
-            <Route path="/stay-safe/preview" component={StaySafePage} />
-            <Route path="/official-info" component={OfficialInformationPage} />
-            <Route path="/login" component={LoginChooserRoute} />
-            <Route path="/support" component={() => <Redirect to="/login" />} />
-            <Route path="/sign-in/*?" component={SignInPage} />
-            <Route path="/sign-up/*?" component={SignUpPage} />
-            <Route path="/auth/continue" component={ContinueAfterSignIn} />
-            <Route path="/panel/user/campaign/:campaignId" component={UserCampaignRoute} />
-            <Route path="/panel/:panel" component={PanelRoute} />
-            <Route component={NotFound} />
-          </Switch>
-          </Suspense>
-        </Show>
-        {showGlobalFooter && <div className="mx-auto max-w-7xl px-5 sm:px-8"><PublicFooter /></div>}
+        <AppAuthProvider>
+          <AuthSwitchRoutes />
+        </AppAuthProvider>
       </QueryClientProvider>
-    </ClerkProvider>
     </>
   );
 }
@@ -688,7 +599,7 @@ function App() {
     <TooltipProvider>
       <WouterRouter base={basePath}>
         <RoutedErrorBoundary>
-          <ClerkRoutes />
+          <AppRoutes />
         </RoutedErrorBoundary>
       </WouterRouter>
       <Toaster />
@@ -718,7 +629,7 @@ function PublicRouteActivity() {
   const { isLoaded } = useAuth();
   // Home, User Panel and Community already mount this same component.
   return isLoaded && path !== '/' && path !== '/community'
-    && !/^\/(panel|auth|login|sign-in|sign-up|admin|project-desk)(\/|$)/.test(path)
+    && !/^\/(panel|auth|login|sign-in|sign-up|forgot-password|admin|project-desk)(\/|$)/.test(path)
     ? <CommunityActivityStream /> : null;
 }
 

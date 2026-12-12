@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { useClerk } from '@clerk/react';
+import { useClerk } from '@/lib/app-auth';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetAccountOnboardingStateQueryKey,

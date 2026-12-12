@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Activity, ArrowRight, ArrowUpRight, BellRing, CalendarDays, Compass, FileSearch, ListChecks, Menu, Radar, ShieldCheck, X } from 'lucide-react';
 import { Link } from 'wouter';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/app-auth';
 import { BrandLogo } from '@/components/brand-mark';
 import { HomeDiscovery } from '@/components/discovery';
 import CommunityActivityStream from '@/components/community-activity-stream';

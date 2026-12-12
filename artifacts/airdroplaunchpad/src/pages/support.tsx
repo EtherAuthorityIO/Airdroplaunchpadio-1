@@ -1,4 +1,4 @@
-import { useAuth } from '@clerk/react';
+import { useAuth } from '@/lib/app-auth';
 import { Redirect, useLocation } from 'wouter';
 import { LifeBuoy, MoveLeft } from 'lucide-react';
 import { Link } from 'wouter';

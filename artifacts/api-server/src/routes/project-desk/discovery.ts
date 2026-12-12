@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { getAuth } from "@clerk/express";
+import { getRequestAuth } from "../../lib/session-auth";
 import { canRecordCommunityPageVisit, recordCommunityPageVisit } from "../../lib/community-page-activity";
 import {
   and,
@@ -704,7 +704,7 @@ router.get("/discover/campaigns", async (req, res): Promise<void> => {
     }));
     return;
   }
-  const authUserId = getAuth(req).userId ?? undefined;
+  const authUserId = getRequestAuth(req).userId ?? undefined;
   const result = await queryDiscoveryRows(parsed.data, settings, { viewerId: authUserId });
   res.json(ListDiscoveryCampaignsResponse.parse({
     items: result.rows.flatMap((row) => {
@@ -737,7 +737,7 @@ router.get("/projects/:projectId", async (req, res): Promise<void> => {
   }).from(projectCampaigns).where(eq(projectCampaigns.projectId, project.id));
   const projectStatus = resolvePublicProjectStatus(project, projectStatusCampaigns);
   const paramsForRows = ListDiscoveryCampaignsQueryParams.parse({ page: 1, pageSize: 50 });
-  const userId = getAuth(req).userId ?? undefined;
+  const userId = getRequestAuth(req).userId ?? undefined;
   const result = await queryDiscoveryRows(paramsForRows, settings, { projectId: project.id, viewerId: userId, all: true });
   const summary = publicProjectSummary(project, result.likedIds.has(project.id), result.rows[0]?.likes ?? 0, true, projectStatus);
   if (!summary) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");

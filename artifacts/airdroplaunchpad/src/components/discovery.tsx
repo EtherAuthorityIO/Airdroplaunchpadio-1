@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/app-auth';
 import { ArrowUpRight, Check, Heart, Layers3, Search, SlidersHorizontal } from 'lucide-react';
 import { useLocation } from 'wouter';
 import {

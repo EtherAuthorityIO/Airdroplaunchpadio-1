@@ -2,7 +2,7 @@ import { BrandMark } from '@/components/brand-mark';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/app-auth';
 import {
   getGetCampaignClaimStatusQueryKey,
   getGetCampaignTaskProgressQueryKey,

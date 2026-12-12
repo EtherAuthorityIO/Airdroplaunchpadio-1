@@ -1,4 +1,4 @@
-- [Airdrop Launchpad signup verification](drop-connect-signup-verification.md) — preserve Clerk; use Hostinger for app-owned OTPs and never expose temporary codes, including in development.
+- [Airdrop Launchpad signup verification](drop-connect-signup-verification.md) — use app-owned PostgreSQL auth (min 6-char passwords) with untouched Hostinger pre-signup OTPs; never expose temporary codes.
 - [Project Desk approval policy](project-desk-approval.md) — owner access requires Admin approval; edits to approved listings return for review while the prior approved version stays public.
 - [Project lifecycle categories](project-lifecycle-categories.md) — project status uses Admin override first, then enabled campaign dates; rank is manual within each category.
 - [Wallet address case rules](wallet-address-case-rules.md) — compare EVM and Bitcoin bech32 case-insensitively; keep Base58 and Stellar StrKey addresses case-sensitive.

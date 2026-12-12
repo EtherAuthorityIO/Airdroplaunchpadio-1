@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BarChart3, ExternalLink, Newspaper, PenSquare, Tags } from 'lucide-react';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/app-auth';
 import { getListAdminBlogCategoriesQueryKey, useListAdminBlogCategories } from '@workspace/api-client-react';
 import PostList from './post-list';
 import PostEditor from './post-editor';

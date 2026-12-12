@@ -59,7 +59,7 @@ vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
 }));
 
-vi.mock('@clerk/react', () => ({
+vi.mock('@/lib/app-auth', () => ({
   useUser: () => ({ user: { id: 'test-user' } }),
 }));
 

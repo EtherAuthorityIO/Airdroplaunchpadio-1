@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useClerk } from '@clerk/react';
+import { useClerk } from '@/lib/app-auth';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, ExternalLink, LoaderCircle, LogIn, ShieldCheck } from 'lucide-react';
 import { safeErrorDetails } from '@/lib/error-feedback';

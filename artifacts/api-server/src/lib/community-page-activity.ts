@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import { getAuth } from "@clerk/express";
+import { getRequestAuth } from "./session-auth";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { appUsers, db } from "@workspace/db";
 import { recordCommunityActivity } from "./community-activity";
@@ -17,7 +17,7 @@ export async function recordCommunityPageVisit(
   tx: Transaction, req: Request, eventType: "project_viewed" | "blog_viewed",
 ): Promise<void> {
   if (!canRecordCommunityPageVisit(req)) return;
-  const userId = typeof (req as Request & { auth?: unknown }).auth === "function" ? getAuth(req).userId : null;
+  const userId = getRequestAuth(req).userId;
   const [profile] = userId ? await tx.select().from(appUsers).where(and(
     eq(appUsers.clerkUserId, userId), eq(appUsers.status, "active"), isNotNull(appUsers.emailVerifiedAt),
   )).limit(1) : [];

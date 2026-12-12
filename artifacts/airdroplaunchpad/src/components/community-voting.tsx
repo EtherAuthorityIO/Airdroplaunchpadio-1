@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'wouter';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/app-auth';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetCommunityVotingVoteHistoryQueryKey,

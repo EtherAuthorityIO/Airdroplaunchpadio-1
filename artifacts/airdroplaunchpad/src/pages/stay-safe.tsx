@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '@/lib/app-auth';
 import {
   AlertTriangle, ArrowUpRight, CheckCircle2, CircleHelp, ClipboardCheck, Copy, FileCheck,
   FileImage, Fingerprint, Globe2, KeyRound, Layers3, LifeBuoy, Link as LinkIcon, Link2Off,
