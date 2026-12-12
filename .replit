@@ -30,6 +30,9 @@ SMTP_USER = "contact@airdroplaunchpad.com"
 
 [userenv.development]
 
+[userenv.production]
+ALLOWED_ORIGINS = "https://airdroplaunchpadio-1.replit.app"
+
 [nix]
 channel = "stable-25_05"
 
