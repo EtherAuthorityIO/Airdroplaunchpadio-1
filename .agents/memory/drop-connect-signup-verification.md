@@ -15,6 +15,12 @@ The user chose to keep Clerk sign-in for existing accounts alongside app-owned P
 
 **How to apply:** keep Clerk sign-in available for existing accounts, send new registrations through the unchanged Hostinger OTP and 6-character PostgreSQL password flow, and point the Clerk sign-up link to the app's OTP route rather than Clerk registration. Clerk users without an `app_users` record must still complete the existing app OTP/onboarding gate before their app account is provisioned; do not claim their old Clerk password works in local password login.
 
+When a verified Google/Clerk identity uses an email already attached to a verified app account, link that identity to the existing canonical app user instead of creating or replacing the account.
+
+**Why:** On 2026-12-12 the user required Google sign-in to avoid duplicate accounts and preserve existing User IDs, referral IDs, sponsor links, Telegram details, wallets, and reward history.
+
+**How to apply:** store new identity aliases separately, keep `app_users.clerk_user_id` and all existing foreign-key relationships unchanged, require a verified exact normalized email match, and continue requiring the existing Hostinger OTP before creating a brand-new app account.
+
 Remove all temporary OTP display, code logging and verification fallbacks, including in development.
 
 **Why:** the user replaced the earlier temporary-testing request with real email-only verification.

@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { ClerkProvider, SignIn as ClerkSignIn } from '@clerk/react';
+import { ClerkProvider, HandleSSOCallback, SignIn as ClerkSignIn } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import { CircleAlert, Copy, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
@@ -207,6 +207,7 @@ function SignInPage() {
           routing="path"
           path={`${basePath}/sign-in`}
           signUpUrl={`${basePath}/sign-up?panel=${panel}`}
+          forceRedirectUrl={`${basePath}/auth/continue?panel=${panel}`}
         />
         <p className="mt-4 text-center text-sm text-muted-foreground">
           Already set a 6-character password?{' '}
@@ -219,6 +220,30 @@ function SignInPage() {
           </Link>
         </p>
       </section>
+    </AuthPageFrame>
+  );
+}
+
+function GoogleOAuthCallbackPage() {
+  const panel = readPanel(new URLSearchParams(window.location.search).get('panel')) ?? 'user';
+
+  return (
+    <AuthPageFrame>
+      <div className="flex min-h-32 flex-col items-center justify-center gap-3 text-center" role="status">
+        <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+        <p className="text-sm text-muted-foreground">Finishing Google sign-in…</p>
+      </div>
+      <HandleSSOCallback
+        navigateToApp={({ decorateUrl }) => {
+          window.location.assign(decorateUrl(`${basePath}/auth/continue?panel=${panel}`));
+        }}
+        navigateToSignIn={() => {
+          window.location.assign(`${basePath}/sign-in?panel=${panel}`);
+        }}
+        navigateToSignUp={() => {
+          window.location.assign(`${basePath}/sign-up?panel=${panel}`);
+        }}
+      />
     </AuthPageFrame>
   );
 }
@@ -266,6 +291,8 @@ function SignUpPage() {
       ) : (
         <>
           <SignupOtpGate
+            panel={panel}
+            showGoogleOption
             initialReferralCode={storedReferralCode() ?? ''}
             onVerified={(email, countryCode, confirmedReferralCode, referralEdited) => {
               try {
@@ -373,7 +400,7 @@ function AccessCheckFailed({ onRetry, details }: { onRetry: () => void; details:
 }
 
 function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { panel: PanelKey; redirectOnSuccess?: boolean; campaignId?: string }) {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, refreshSession } = useAuth();
   const [, setLocation] = useLocation();
   const access = useCheckPanelAccess({ mutation: { meta: { suppressGlobalError: true } } });
   const started = useRef(false);
@@ -401,7 +428,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
       ...(referralCode ? { referralCode, ...(referralSource ? { referralSource } : {}) } : {}),
       ...(countryCode ? { countryCode } : {}),
     } }, {
-      onSuccess: (result) => {
+      onSuccess: async (result) => {
         try {
           window.sessionStorage.removeItem(referralStorageKey);
           window.sessionStorage.removeItem(referralSourceStorageKey);
@@ -415,6 +442,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
           setFailure('denied');
           return;
         }
+        await refreshSession();
         setAllowed(true);
         setFailure(null);
         if (redirectOnSuccess) setLocation(panelPath(panel));
@@ -433,7 +461,7 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
         setFailure(accessFailure);
       },
     });
-  }, [access.mutate, attempt, isLoaded, isSignedIn, panel, redirectOnSuccess, setLocation]);
+  }, [access.mutate, attempt, isLoaded, isSignedIn, panel, redirectOnSuccess, refreshSession, setLocation]);
 
   if (!isLoaded || access.isPending || (!allowed && !failure)) {
     return <AuthLoading label="Checking your account access…" />;
@@ -617,6 +645,7 @@ function AuthSwitchRoutes() {
             <Route path="/official-info" component={OfficialInformationPage} />
             <Route path="/login" component={LoginChooserRoute} />
             <Route path="/support" component={isSignedIn ? SupportPage : () => <Redirect to="/login" />} />
+            <Route path="/sign-in/sso-callback" component={GoogleOAuthCallbackPage} />
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/password-sign-in" component={PasswordSignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />

@@ -1,6 +1,7 @@
 import { clerkClient } from "@clerk/express";
 import { and, desc, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import {
+  appAuthIdentities,
   appUsers,
   db,
   signupEmailOtpChallenges,
@@ -58,8 +59,9 @@ export async function syncRegisteredAccount(
   referralCode?: string,
   countryCode?: string,
   referralSource?: "referral_link" | "user_edited",
+  readVerifiedEmail: (id: string) => Promise<VerifiedPrimaryEmail> = getVerifiedPrimaryEmail,
 ): Promise<{ account: AppUser; referralAttribution: "none" | "attached" | "not_applied" }> {
-  const verified = await getVerifiedPrimaryEmail(userId);
+  const verified = await readVerifiedEmail(userId);
   const normalizedCountryCode = countryCode === undefined ? null : normalizeCountryCode(countryCode);
   const countryName = countryCode === undefined ? null : countryNameFromCode(normalizedCountryCode);
   if (countryCode !== undefined && !countryName) {
@@ -67,35 +69,75 @@ export async function syncRegisteredAccount(
   }
   try {
     return await db.transaction(async (tx) => {
-      const [existing] = await tx.select().from(appUsers)
-        .where(eq(appUsers.clerkUserId, userId))
+      const [identityLink] = await tx.select().from(appAuthIdentities)
+        .where(eq(appAuthIdentities.clerkUserId, userId))
+        .for("update")
+        .limit(1);
+      const canonicalUserId = identityLink?.appUserId ?? userId;
+      let [existing] = await tx.select().from(appUsers)
+        .where(eq(appUsers.clerkUserId, canonicalUserId))
         .for("update")
         .limit(1);
 
+      if (!existing && !identityLink) {
+        const [emailMatch] = await tx.select().from(appUsers)
+          .where(eq(appUsers.normalizedEmail, verified.normalizedEmail))
+          .for("update")
+          .limit(1);
+        if (emailMatch) {
+          if (!emailMatch.emailVerifiedAt) {
+            throw new HttpError(409, "EMAIL_ALREADY_REGISTERED", "An account already exists for this email. Sign in using its original method.");
+          }
+
+          if (emailMatch.clerkUserId !== userId) {
+            const [createdLink] = await tx.insert(appAuthIdentities).values({
+              clerkUserId: userId,
+              appUserId: emailMatch.clerkUserId,
+            }).onConflictDoNothing().returning({ appUserId: appAuthIdentities.appUserId });
+            const [storedLink] = createdLink
+              ? [createdLink]
+              : await tx.select({ appUserId: appAuthIdentities.appUserId })
+                .from(appAuthIdentities)
+                .where(eq(appAuthIdentities.clerkUserId, userId))
+                .limit(1);
+            if (!storedLink || storedLink.appUserId !== emailMatch.clerkUserId) {
+              throw new HttpError(409, "IDENTITY_ALREADY_LINKED", "This sign-in identity is already connected to another account.");
+            }
+          }
+          existing = emailMatch;
+        }
+      }
+
       if (existing) {
-        const isBootstrapAccount = isConfiguredSuperAdminEmail(verified.normalizedEmail);
-        const [updated] = await tx.update(appUsers)
-          .set({
+        const isCanonicalIdentity = existing.clerkUserId === userId;
+        const isBootstrapAccount = isCanonicalIdentity && isConfiguredSuperAdminEmail(verified.normalizedEmail);
+        const accountUpdates = {
+          ...(isCanonicalIdentity ? {
             email: verified.email,
             normalizedEmail: verified.normalizedEmail,
             emailVerifiedAt: existing.emailVerifiedAt ?? verified.verifiedAt,
-            ...(existing.countryName === null && countryName ? { countryName } : {}),
-            ...(existing.countryCode === null && (countryCodeFromName(existing.countryName) ?? normalizedCountryCode)
-              ? { countryCode: countryCodeFromName(existing.countryName) ?? normalizedCountryCode }
-              : {}),
-            ...(isBootstrapAccount ? { role: "super_admin" as const } : {}),
-          })
-          .where(eq(appUsers.clerkUserId, userId))
-          .returning();
+          } : {}),
+          ...(existing.countryName === null && countryName ? { countryName } : {}),
+          ...(existing.countryCode === null && (countryCodeFromName(existing.countryName) ?? normalizedCountryCode)
+            ? { countryCode: countryCodeFromName(existing.countryName) ?? normalizedCountryCode }
+            : {}),
+          ...(isBootstrapAccount ? { role: "super_admin" as const } : {}),
+        };
+        const [updated] = Object.keys(accountUpdates).length
+          ? await tx.update(appUsers)
+            .set(accountUpdates)
+            .where(eq(appUsers.clerkUserId, existing.clerkUserId))
+            .returning()
+          : [existing];
         if (!updated) throw new HttpError(500, "ACCOUNT_UNAVAILABLE", "Your account could not be opened.");
         const [onboardingSettings] = await tx.select().from(telegramOnboardingSettings)
           .where(eq(telegramOnboardingSettings.id, "primary"))
           .limit(1);
         const [onboardingState] = await tx.select().from(userTelegramOnboarding)
-          .where(eq(userTelegramOnboarding.clerkUserId, userId))
+          .where(eq(userTelegramOnboarding.clerkUserId, updated.clerkUserId))
           .limit(1);
         if (evaluateOnboardingGate(updated, onboardingSettings ?? null, onboardingState ?? null) !== "required") {
-          await ensureReferralLink(tx, userId);
+          await ensureReferralLink(tx, updated.clerkUserId);
         }
         return {
           account: updated,

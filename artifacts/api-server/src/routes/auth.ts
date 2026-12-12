@@ -515,6 +515,10 @@ router.post("/auth/panel-access", async (req, res): Promise<void> => {
     return;
   }
 
+  if (req.appSessionUserId !== appUser.clerkUserId) {
+    await createAppSession(req, res, appUser.clerkUserId);
+  }
+
   res.json(CheckPanelAccessResponse.parse({
     panel: parsed.data.panel,
     role: appUser.role,

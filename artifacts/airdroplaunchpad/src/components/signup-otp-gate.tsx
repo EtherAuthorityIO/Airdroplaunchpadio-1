@@ -6,6 +6,7 @@ import {
   useVerifySignupEmailOtp,
 } from '@workspace/api-client-react';
 import { ArrowLeft, CheckCircle2, Copy, KeyRound, LoaderCircle, Mail, Pencil, ShieldCheck, UserCheck } from 'lucide-react';
+import GoogleOAuthButton from '@/components/google-oauth-button';
 import { Input } from '@/components/ui/input';
 import { countryOptions } from '@/lib/country-options';
 
@@ -14,6 +15,8 @@ type SignupOtpGateProps = {
   initialEmail?: string;
   initialReferralCode?: string;
   readOnlyEmail?: boolean;
+  panel?: 'user' | 'project_desk' | 'admin';
+  showGoogleOption?: boolean;
 };
 
 const GENERIC_REQUEST_SUCCESS = 'If this email can be used to create an account, a code will be sent shortly.';
@@ -38,6 +41,8 @@ export default function SignupOtpGate({
   initialEmail = '',
   initialReferralCode = '',
   readOnlyEmail = false,
+  panel = 'user',
+  showGoogleOption = false,
 }: SignupOtpGateProps) {
   const privacySafeMutation = { meta: { suppressGlobalError: true } };
   const requestOtp = useRequestSignupEmailOtp({ mutation: privacySafeMutation });
@@ -182,6 +187,16 @@ export default function SignupOtpGate({
           <div>
             <p className="text-sm leading-6 text-muted-foreground">We’ll check your inbox before account setup. Email confirmation is a separate step from your secure sign-in.</p>
           </div>
+          {showGoogleOption && (
+            <>
+              <GoogleOAuthButton panel={panel} flow="sign-up" />
+              <div className="flex items-center gap-3 text-[11px] text-muted-foreground" aria-hidden="true">
+                <span className="h-px flex-1 bg-border" />
+                <span>or sign up with email</span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            </>
+          )}
           <label htmlFor="signup-country" className="block text-xs font-semibold text-foreground">
             Country
             <select

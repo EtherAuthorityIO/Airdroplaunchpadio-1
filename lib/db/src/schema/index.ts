@@ -21,6 +21,7 @@ export * from "./browser-push";
 
 export * from "./foundation";
 export * from "./auth-user";
+export * from "./auth-identities";
 export * from "./communications";
 export * from "./dashboard-announcements";
 export * from "./running-news";
