@@ -169,6 +169,16 @@ export function LocalSignInForm({ panel }: { panel: PanelKey }) {
             Create account
           </Link>
         </p>
+        <p className="text-center text-xs text-muted-foreground">
+          Have an existing Clerk account?{' '}
+          <Link
+            href={`/sign-in?panel=${panel}`}
+            data-testid="link-existing-clerk-signin"
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Use Clerk sign-in
+          </Link>
+        </p>
       </form>
     </section>
   );
@@ -483,7 +493,7 @@ export function ForgotPasswordForm({ panel }: { panel: PanelKey }) {
             {pending ? <><LoaderCircle className="h-4 w-4 animate-spin" />Sending code…</> : 'Send reset code'}
           </button>
           <p className="pt-1 text-center text-sm text-muted-foreground">
-            <Link href={`/sign-in?panel=${panel}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+            <Link href={`/password-sign-in?panel=${panel}`} className="font-semibold text-primary underline-offset-4 hover:underline">
               Back to sign in
             </Link>
           </p>
@@ -600,7 +610,7 @@ export function ForgotPasswordForm({ panel }: { panel: PanelKey }) {
             <span>{message || 'Your password has been updated. You can now sign in.'}</span>
           </div>
           <Link
-            href={`/sign-in?panel=${panel}`}
+            href={`/password-sign-in?panel=${panel}`}
             data-testid="link-reset-complete-signin"
             className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
           >

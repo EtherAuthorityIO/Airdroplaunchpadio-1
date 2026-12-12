@@ -346,10 +346,11 @@ test("documentation escapes contract descriptions", () => {
   assert.ok(html.includes("&lt;script&gt;"));
   assert.ok(!html.includes("<script>"));
 });
-test("no unimplemented role, account or business routes are exposed", async () => {
-  for (const path of ["/api/admin", "/api/super-admin", "/api/auth/register", "/api/claims", "/api/campaigns"]) {
+test("only implemented authentication routes are exposed", async () => {
+  for (const path of ["/api/admin", "/api/super-admin", "/api/claims", "/api/campaigns"]) {
     await request(app).post(path).send({}).expect(404);
   }
+  await request(app).post("/api/auth/register").send({}).expect(400);
 });
 test("request logs omit query parameters, cookies and authorization headers", async () => {
   const chunks: string[] = [];

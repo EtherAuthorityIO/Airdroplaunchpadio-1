@@ -41,6 +41,7 @@ test("running news enforces Admin access, URL validation, activation, editing, o
         internal_user_id uuid NOT NULL DEFAULT gen_random_uuid(),
         email text,
         normalized_email text,
+        password_hash text,
         email_verified_at timestamptz,
         country_name text,
         country_code text,

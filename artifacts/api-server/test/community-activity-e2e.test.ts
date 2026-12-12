@@ -48,6 +48,7 @@ test("Admin API settings persist and control database-backed popup dispatch", as
         internal_user_id uuid NOT NULL DEFAULT gen_random_uuid(),
         email text,
         normalized_email text,
+        password_hash text,
         email_verified_at timestamptz,
         country_name text,
         country_code text,

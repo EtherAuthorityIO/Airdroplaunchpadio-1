@@ -1,5 +1,8 @@
 import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { ClerkProvider, SignIn as ClerkSignIn } from '@clerk/react';
+import { publishableKeyFromHost } from '@clerk/react/internal';
+import { shadcn } from '@clerk/themes';
 import { CircleAlert, Copy, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-mark';
 import PublicFooter from '@/components/public-footer';
@@ -61,6 +64,36 @@ function storedRegistrationCountry(): string | undefined {
 
 const queryClient = createFeedbackQueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const clerkPublishableKey = publishableKeyFromHost(
+  window.location.hostname,
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
+);
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+if (!clerkPublishableKey) {
+  throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY for existing-account sign-in.');
+}
+
+const clerkAppearance = {
+  theme: shadcn,
+  cssLayerName: 'clerk',
+  options: {
+    logoPlacement: 'inside' as const,
+    logoLinkUrl: basePath || '/',
+    logoImageUrl: `${window.location.origin}${basePath}/brand/clerk-logo.svg`,
+  },
+  variables: {
+    colorPrimary: 'hsl(172.8 34.9% 32.5%)',
+    colorForeground: 'hsl(190 22.5% 15.7%)',
+    colorMutedForeground: 'hsl(186 9.8% 40%)',
+    colorBackground: 'hsl(160 24% 99%)',
+    colorInput: 'hsl(160 20% 97.1%)',
+    colorInputForeground: 'hsl(190 22.5% 15.7%)',
+    colorDanger: 'hsl(354 58% 43%)',
+    colorNeutral: 'hsl(190 22.5% 15.7%)',
+    fontFamily: 'Plus Jakarta Sans, system-ui, sans-serif',
+    borderRadius: '0.75rem',
+  },
+};
 
 function readPanel(value: string | null): PanelKey | null {
   return value === 'user' || value === 'project_desk' || value === 'admin' ? value : null;
@@ -169,6 +202,32 @@ function SignInPage() {
 
   return (
     <AuthPageFrame>
+      <section className="overflow-hidden rounded-2xl border border-card-border bg-card p-5 shadow-[0_20px_60px_-38px_hsl(174_45%_24%/0.35)] sm:p-7" data-testid="section-clerk-existing-sign-in">
+        <ClerkSignIn
+          routing="path"
+          path={`${basePath}/sign-in`}
+          signUpUrl={`${basePath}/sign-up?panel=${panel}`}
+        />
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          Already set a 6-character password?{' '}
+          <Link
+            href={`/password-sign-in?panel=${panel}`}
+            data-testid="link-local-password-signin"
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Sign in with password
+          </Link>
+        </p>
+      </section>
+    </AuthPageFrame>
+  );
+}
+
+function PasswordSignInPage() {
+  const panel = readPanel(new URLSearchParams(window.location.search).get('panel')) ?? 'user';
+
+  return (
+    <AuthPageFrame>
       <LocalSignInForm panel={panel} />
     </AuthPageFrame>
   );
@@ -225,7 +284,7 @@ function SignUpPage() {
           />
           <p className="mt-5 text-center text-sm text-muted-foreground">
             Already registered?{' '}
-            <Link href={`/sign-in?panel=${panel}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+            <Link href={`/password-sign-in?panel=${panel}`} className="font-semibold text-primary underline-offset-4 hover:underline">
               Sign in
             </Link>
           </p>
@@ -532,7 +591,7 @@ function UserCampaignRoute({ params }: { params: { campaignId: string } }) {
 function AuthSwitchRoutes() {
   const { isLoaded, isSignedIn } = useAuth();
   const [path] = useLocation();
-  const showGlobalFooter = !/^\/(sign-in|sign-up|forgot-password|auth|login)(\/|$)/.test(path);
+  const showGlobalFooter = !/^\/(sign-in|password-sign-in|sign-up|forgot-password|auth|login)(\/|$)/.test(path);
 
   return (
     <>
@@ -559,6 +618,7 @@ function AuthSwitchRoutes() {
             <Route path="/login" component={LoginChooserRoute} />
             <Route path="/support" component={isSignedIn ? SupportPage : () => <Redirect to="/login" />} />
             <Route path="/sign-in/*?" component={SignInPage} />
+            <Route path="/password-sign-in" component={PasswordSignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
             <Route path="/forgot-password" component={ForgotPasswordPage} />
             <Route path="/auth/continue" component={ContinueAfterSignIn} />
@@ -586,6 +646,39 @@ function AppRoutes() {
   );
 }
 
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath)
+    ? path.slice(basePath.length) || '/'
+    : path;
+}
+
+function ClerkProviderWithRoutes() {
+  const [, setLocation] = useLocation();
+  return (
+    <ClerkProvider
+      publishableKey={clerkPublishableKey}
+      proxyUrl={clerkProxyUrl}
+      appearance={clerkAppearance}
+      signInUrl={`${basePath}/sign-in`}
+      signUpUrl={`${basePath}/sign-up`}
+      localization={{
+        signIn: {
+          start: {
+            title: 'Welcome back',
+            subtitle: 'Sign in to access your Airdrop Launchpad account.',
+          },
+        },
+      }}
+      routerPush={(to) => setLocation(stripBase(to))}
+      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+    >
+      <RoutedErrorBoundary>
+        <AppRoutes />
+      </RoutedErrorBoundary>
+    </ClerkProvider>
+  );
+}
+
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
@@ -598,9 +691,7 @@ function App() {
   return (
     <TooltipProvider>
       <WouterRouter base={basePath}>
-        <RoutedErrorBoundary>
-          <AppRoutes />
-        </RoutedErrorBoundary>
+          <ClerkProviderWithRoutes />
       </WouterRouter>
       <Toaster />
     </TooltipProvider>

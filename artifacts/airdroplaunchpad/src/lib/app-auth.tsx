@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useClerk as useClerkClient, useUser as useClerkUser } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
 
 export interface AppAuthUser {
@@ -16,7 +17,7 @@ export interface AppAuthUser {
   role: string;
   status: string;
   projectDeskAccess: boolean;
-  primaryEmailAddress: { emailAddress: string; verification: { status: 'verified' } };
+  primaryEmailAddress: { emailAddress: string; verification: { status: string } };
   fullName: string | null;
   firstName: string | null;
 }
@@ -144,9 +145,29 @@ export async function confirmPasswordReset(input: {
 
 export function AppAuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  const clerk = useClerkClient();
+  const { isLoaded: clerkLoaded, isSignedIn: clerkIsSignedIn, user: clerkUser } = useClerkUser();
   const [isLoaded, setIsLoaded] = useState(false);
   const [user, setUser] = useState<AppAuthUser | null>(null);
   const previousUserIdRef = useRef<string | null | undefined>(undefined);
+  const clerkFallbackUser = useMemo<AppAuthUser | null>(() => {
+    if (!clerkIsSignedIn || !clerkUser) return null;
+    const primaryEmail = clerkUser.primaryEmailAddress;
+    const email = primaryEmail?.emailAddress ?? clerkUser.emailAddresses[0]?.emailAddress ?? '';
+    return {
+      id: clerkUser.id,
+      email,
+      role: 'user',
+      status: 'active',
+      projectDeskAccess: false,
+      primaryEmailAddress: {
+        emailAddress: email,
+        verification: { status: primaryEmail?.verification?.status ?? 'unverified' },
+      },
+      fullName: clerkUser.fullName,
+      firstName: clerkUser.firstName,
+    };
+  }, [clerkIsSignedIn, clerkUser]);
 
   const applyUser = useCallback((nextRaw: SessionApiUser | null) => {
     const next = toAppAuthUser(nextRaw);
@@ -178,33 +199,38 @@ export function AppAuthProvider({ children }: { children: ReactNode }) {
   }, [applyUser]);
 
   useEffect(() => {
-    void refreshSession();
-  }, [refreshSession]);
+    if (clerkLoaded) void refreshSession();
+  }, [clerkLoaded, clerkUser?.id, refreshSession]);
 
   const signOut = useCallback(async (options?: { redirectUrl?: string }) => {
-    await fetch(`${apiBase()}api/auth/logout`, {
-      method: 'POST',
-      credentials: 'include',
-    });
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    previousUserIdRef.current = null;
-    setUser(null);
-    setIsLoaded(true);
-    if (options?.redirectUrl) {
-      window.location.assign(options.redirectUrl);
+    try {
+      await fetch(`${apiBase()}api/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } finally {
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      previousUserIdRef.current = null;
+      setUser(null);
+      setIsLoaded(true);
+      if (clerkIsSignedIn) {
+        await clerk.signOut(options?.redirectUrl ? { redirectUrl: options.redirectUrl } : undefined);
+      } else if (options?.redirectUrl) {
+        window.location.assign(options.redirectUrl);
+      }
     }
-  }, [queryClient]);
+  }, [clerk, clerkIsSignedIn, queryClient]);
 
   const value = useMemo<AppAuthContextValue>(() => ({
-    isLoaded,
-    isSignedIn: Boolean(user),
-    userId: user?.id ?? null,
-    user,
+    isLoaded: isLoaded && clerkLoaded,
+    isSignedIn: Boolean(user ?? clerkFallbackUser),
+    userId: user?.id ?? clerkFallbackUser?.id ?? null,
+    user: user ?? clerkFallbackUser,
     refreshSession,
     setAuthenticatedUser: (nextRaw) => { applyUser(nextRaw); },
     signOut,
-  }), [applyUser, isLoaded, refreshSession, signOut, user]);
+  }), [applyUser, clerkFallbackUser, clerkLoaded, isLoaded, refreshSession, signOut, user]);
 
   return (
     <AppAuthContext.Provider value={value}>

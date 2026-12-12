@@ -9,11 +9,11 @@ Airdrop Launchpad uses app-owned PostgreSQL email/password authentication with a
 
 **How to apply:** preserve the pre-signup Hostinger SMTP OTP flow and 6-character minimum password policy; keep `app_users.clerk_user_id` as the primary key column for compatibility with existing accounts and foreign keys. Password resets also use Hostinger SMTP 6-digit OTPs and revoke existing sessions.
 
-Existing Clerk identities and passwords do not automatically transfer into app-owned PostgreSQL authentication. The production `app_users` table may be empty even while Clerk has existing accounts; the current local password reset flow only updates users already in `app_users`.
+The user chose to keep Clerk sign-in for existing accounts alongside app-owned PostgreSQL password auth for new sign-ups. Existing Clerk identities and passwords do not automatically transfer into PostgreSQL; the production `app_users` table may be empty even while Clerk has existing accounts.
 
-**Why:** the production database read found zero `app_users`, while the published site was still using Clerk. Replacing the sign-in UI without a verified continuity path can prevent Clerk-only users from accessing their accounts.
+**Why:** the user confirmed a recent production restore point and chose to preserve existing Clerk sign-in after the production database read found zero `app_users`.
 
-**How to apply:** before publishing the auth cutover, preserve a working sign-in path for existing Clerk users or implement and test an explicit verified account-claim/migration flow. Never state that existing users can use their old credentials or the local reset flow unless verified.
+**How to apply:** keep Clerk sign-in available for existing accounts, send new registrations through the unchanged Hostinger OTP and 6-character PostgreSQL password flow, and point the Clerk sign-up link to the app's OTP route rather than Clerk registration. Clerk users without an `app_users` record must still complete the existing app OTP/onboarding gate before their app account is provisioned; do not claim their old Clerk password works in local password login.
 
 Remove all temporary OTP display, code logging and verification fallbacks, including in development.
 
