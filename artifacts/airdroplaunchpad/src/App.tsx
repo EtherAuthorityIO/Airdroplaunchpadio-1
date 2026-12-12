@@ -84,6 +84,10 @@ function readPanel(value: string | null): PanelKey | null {
 
 function storedReferralCode(): string | undefined {
   try {
+    const fromUrl = new URLSearchParams(window.location.search).get('ref')?.trim();
+    if (fromUrl && referralInputPattern.test(fromUrl)) {
+      return fromUrl;
+    }
     const value = (window.sessionStorage.getItem(referralStorageKey)
       ?? window.sessionStorage.getItem(legacyReferralStorageKey))?.trim();
     return value && referralInputPattern.test(value) ? value : undefined;
