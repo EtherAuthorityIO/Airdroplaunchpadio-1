@@ -6,9 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CampaignTaskInput } from './campaignTaskInput';
-import type { ProjectCampaignInput } from './projectCampaignInput';
+import type { OfficialCampaignWriteInput } from './officialCampaignWriteInput';
 
-export type OfficialCampaignUpdateInputCampaign = ProjectCampaignInput & {
+export type OfficialCampaignUpdateInputCampaign = OfficialCampaignWriteInput & {
   /**
      * @minItems 1
      * @maxItems 50

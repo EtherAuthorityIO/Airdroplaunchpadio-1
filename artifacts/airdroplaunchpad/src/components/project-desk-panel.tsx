@@ -7,7 +7,7 @@ import {
   useGetBlockchainNetworks, useGetDiscoveryConfig, useGetMyProject, useGetMyProjectAnalytics, useGetProjectPricingCatalog, useGetProjectListingSettings, useListMyProjectPayments, useRequestProjectAssetUploadUrl, useRequestProjectOwnerAccess, useSubmitProjectCampaignForReview, useSubmitProjectForReview, useSubmitProjectPayment,
   useUpdateMyProject, useUpdateProjectCampaign,
 } from '@workspace/api-client-react';
-import type { CampaignGasEstimate, ProjectCampaignInput, ProjectCampaignPatch, ProjectCampaignRecord, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
+import type { CampaignGasEstimate, ProjectCampaignInput, ProjectCampaignPatch, ProjectCampaignRecord, ProjectCampaignWriteInput, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
 import { isValidTokenAmount, multiplyTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@/lib/token-amount';
 import FormErrorNotice from '@/components/form-error-notice';
 import { focusFormError } from '@/lib/form-validation';
@@ -697,7 +697,7 @@ export function ProjectListingForm({ initial, busy = false, busyMessage, allowDr
   </form>;
 }
 
-export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', busy, fixedCampaignName, sectionedEdit = false, onSectionSave, onSubmit }: { initial?: ProjectCampaignInput | null; tokenSymbol?: string; busy?: boolean; fixedCampaignName?: string; sectionedEdit?: boolean; onSectionSave?: (data: ProjectCampaignPatch) => Promise<ProjectCampaignRecord | null>; onSubmit: (data: ProjectCampaignSubmission) => void }) {
+export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', busy, fixedCampaignName, sectionedEdit = false, onSectionSave, onSubmit }: { initial?: ProjectCampaignInput | null; tokenSymbol?: string; busy?: boolean; fixedCampaignName?: string; sectionedEdit?: boolean; onSectionSave?: (data: ProjectCampaignPatch) => Promise<ProjectCampaignRecord | null>; onSubmit: (data: ProjectCampaignWriteInput) => void }) {
   const networkCatalog = useGetBlockchainNetworks();
   const formRef = useRef<HTMLFormElement>(null);
   const [selectedNetwork, setSelectedNetwork] = useState(initial?.network ?? '');
@@ -907,8 +907,8 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
 
       const gasPayer = read('gasPayer');
       if (gasPayer !== (initial?.gasPayer ?? '')) {
-        if (gasPayer !== 'project_owner' && gasPayer !== 'user') {
-          showSectionError('select[name="gasPayer"]', 'Choose who is responsible for campaign gas.');
+        if (gasPayer !== 'user') {
+          showSectionError('input[name="gasPayer"]', 'Campaign participants sign and pay their own network gas.');
           return;
         }
         patch.gasPayer = gasPayer;
@@ -1036,7 +1036,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       referralRewardDetails: referralRewardDetails || null,
       promotionTarget: Number(targetValue),
       tokenDistributionDetails: String(form.get('tokenDistributionDetails') ?? '').trim(),
-      gasPayer: String(form.get('gasPayer') ?? '') as ProjectCampaignSubmission['gasPayer'],
+      gasPayer: String(form.get('gasPayer') ?? 'user') as ProjectCampaignWriteInput['gasPayer'],
     });
   };
   const saveSectionButton = (section: 'information' | 'tasks' | 'rewards', label: string) => sectionedEdit && <button type="button" onClick={() => void saveSection(section)} disabled={busy} aria-busy={busy} data-testid={`button-save-campaign-${section}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving section…' : label}</button>;
@@ -1127,7 +1127,8 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       </div>
       <label className={labelStyle}>Referral reward details <span className="font-normal">(optional notes)</span><textarea name="referralRewardDetails" maxLength={5000} defaultValue={initial?.referralRewardDetails ?? ''} className={`${control} min-h-20`} placeholder="Add optional information about referral terms." data-testid="input-referral-details" /></label>
       <label className={labelStyle}>Token distribution details<textarea name="tokenDistributionDetails" required minLength={10} maxLength={5000} defaultValue={initial?.tokenDistributionDetails ?? ''} className={`${control} min-h-20`} placeholder="Allocation, vesting, and delivery schedule" data-testid="input-token-distribution-details" /></label>
-        <label className={labelStyle}>Gas payer<select name="gasPayer" required defaultValue={initial?.gasPayer ?? ''} className={control} data-testid="select-gas-payer"><option value="" disabled>Select gas payer</option><option value="project_owner">Project owner</option><option value="user">Participant</option></select></label>
+        <input type="hidden" name="gasPayer" value="user" data-testid="input-gas-payer" />
+        <div className={labelStyle} data-testid="gas-payer-model"><span>Gas payer</span><p className="mt-1 text-xs font-normal leading-5 text-muted-foreground">Participants sign claims with their own wallet and pay network gas. Owner-sponsored gas is not enabled.</p></div>
     </div>
     {!sectionedEdit && campaignContractSection}
      {sectionedEdit && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="text-[11px] leading-5 text-muted-foreground">Task rewards are managed with the task list. Promotion target, referral allocation, and token distribution save together under reward settings.</p>{saveSectionButton('rewards', 'Save reward settings')}</div>}
@@ -1286,7 +1287,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
       setProjectWorkflowBusy(false);
     }
   };
-  const saveCampaign = async (data: ProjectCampaignSubmission) => {
+  const saveCampaign = async (data: ProjectCampaignWriteInput) => {
     if (!activeProject) return;
     try {
       const result = activeCampaignId

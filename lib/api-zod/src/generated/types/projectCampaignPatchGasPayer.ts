@@ -10,6 +10,5 @@ export type ProjectCampaignPatchGasPayer = typeof ProjectCampaignPatchGasPayer[k
 
 
 export const ProjectCampaignPatchGasPayer = {
-  project_owner: 'project_owner',
   user: 'user',
 } as const;

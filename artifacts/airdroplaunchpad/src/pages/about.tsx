@@ -112,7 +112,7 @@ export default function AboutPage() {
                 'Find Testnet and Mainnet campaigns and review project details.',
                 'Check campaign dates and participation requirements before taking part.',
                 'Track participation and claim-related updates when available.',
-                'Explore community ratings, feedback, or voting information where available.',
+                'Explore community ratings and feedback where available.',
                 'Follow airdrop alerts and platform updates through available channels.',
               ].map((benefit, index) => <li key={benefit} className="flex items-start gap-3 rounded-xl border border-card-border bg-card p-4 text-sm leading-6" data-testid={`item-about-benefit-${index + 1}`}>
                 <span className="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 font-mono text-[9px] font-semibold text-primary">{String(index + 1).padStart(2, '0')}</span>

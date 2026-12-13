@@ -23,7 +23,7 @@ tags:
   - name: blockchain
     description: Supported blockchain network catalog and integration readiness
   - name: communityVoting
-    description: Project-linked community voting campaigns and confirmed BNB Smart Chain Testnet votes
+    description: Retired on 2026-12-14. Routes return 404; historical records are retained and are not active workflows.
 paths:
   /browser-push/config:
     get:
@@ -2651,7 +2651,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ProjectCampaignSubmission"
+              $ref: "#/components/schemas/ProjectCampaignWriteInput"
       responses:
         "201":
           description: Campaign configuration created
@@ -2882,7 +2882,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ProjectCampaignSubmission"
+              $ref: "#/components/schemas/ProjectCampaignWriteInput"
       responses:
         "200":
           description: Campaign configuration updated
@@ -8524,6 +8524,18 @@ components:
               minItems: 1
               maxItems: 50
               items: {$ref: "#/components/schemas/CampaignTaskInput"}
+    ProjectCampaignWriteInput:
+      allOf:
+        - $ref: "#/components/schemas/ProjectCampaignSubmission"
+        - type: object
+          properties:
+            gasPayer: {type: string, enum: [user]}
+    OfficialCampaignWriteInput:
+      allOf:
+        - $ref: "#/components/schemas/ProjectCampaignInput"
+        - type: object
+          properties:
+            gasPayer: {type: string, enum: [user]}
     ProjectCampaignPatch:
       type: object
       additionalProperties: false
@@ -8551,7 +8563,7 @@ components:
         tokenDistributionDetails: {type: string, minLength: 10, maxLength: 5000}
         gasPayer:
           type: string
-          enum: [project_owner, user]
+          enum: [user]
     ProjectAssetUploadInput:
       type: object
       additionalProperties: false
@@ -8784,7 +8796,7 @@ components:
       properties:
         campaign:
           allOf:
-            - $ref: "#/components/schemas/ProjectCampaignInput"
+            - $ref: "#/components/schemas/OfficialCampaignWriteInput"
             - type: object
               required: [tasks]
               properties:

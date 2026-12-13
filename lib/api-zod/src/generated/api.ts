@@ -5056,105 +5056,107 @@ export const CreateProjectCampaignParams = zod.object({
   "projectId": zod.uuid()
 })
 
-export const createProjectCampaignBodyOneNameMin = 2;
-export const createProjectCampaignBodyOneNameMax = 120;
+export const createProjectCampaignBodyOneOneNameMin = 2;
+export const createProjectCampaignBodyOneOneNameMax = 120;
 
-export const createProjectCampaignBodyOneDescriptionMin = 20;
-export const createProjectCampaignBodyOneDescriptionMax = 10000;
+export const createProjectCampaignBodyOneOneDescriptionMin = 20;
+export const createProjectCampaignBodyOneOneDescriptionMax = 10000;
 
-export const createProjectCampaignBodyOneTimezoneMax = 100;
+export const createProjectCampaignBodyOneOneTimezoneMax = 100;
 
-export const createProjectCampaignBodyOneCampaignInstructionsMax = 5000;
+export const createProjectCampaignBodyOneOneCampaignInstructionsMax = 5000;
 
-export const createProjectCampaignBodyOneEligibilityConditionsMax = 5000;
+export const createProjectCampaignBodyOneOneEligibilityConditionsMax = 5000;
 
-export const createProjectCampaignBodyOneParticipationLimitMax = 2147483647;
+export const createProjectCampaignBodyOneOneParticipationLimitMax = 2147483647;
 
-export const createProjectCampaignBodyOneNetworkMax = 100;
+export const createProjectCampaignBodyOneOneNetworkMax = 100;
 
-export const createProjectCampaignBodyOneCampaignContractAddressMax = 256;
+export const createProjectCampaignBodyOneOneCampaignContractAddressMax = 256;
 
-export const createProjectCampaignBodyOneTasksItemNameMin = 2;
-export const createProjectCampaignBodyOneTasksItemNameMax = 120;
+export const createProjectCampaignBodyOneOneTasksItemNameMin = 2;
+export const createProjectCampaignBodyOneOneTasksItemNameMax = 120;
 
-export const createProjectCampaignBodyOneTasksItemInstructionsMax = 5000;
+export const createProjectCampaignBodyOneOneTasksItemInstructionsMax = 5000;
 
-export const createProjectCampaignBodyOneTasksItemUrlMax = 2048;
+export const createProjectCampaignBodyOneOneTasksItemUrlMax = 2048;
 
-export const createProjectCampaignBodyOneTasksItemRewardAmountMax = 40;
-
-
-export const createProjectCampaignBodyOneTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
-export const createProjectCampaignBodyOneTasksMax = 50;
-
-export const createProjectCampaignBodyOneReferralRewardAmountMax = 40;
+export const createProjectCampaignBodyOneOneTasksItemRewardAmountMax = 40;
 
 
-export const createProjectCampaignBodyOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
-export const createProjectCampaignBodyOneReferralRewardDetailsMax = 5000;
+export const createProjectCampaignBodyOneOneTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const createProjectCampaignBodyOneOneTasksMax = 50;
 
-export const createProjectCampaignBodyOnePromotionTargetMax = 2147483647;
-
-export const createProjectCampaignBodyOneTokenDistributionDetailsMin = 10;
-export const createProjectCampaignBodyOneTokenDistributionDetailsMax = 5000;
-
-export const createProjectCampaignBodyTwoReferralRewardDetailsMax = 5000;
-
-export const createProjectCampaignBodyTwoPromotionTargetMax = 2147483647;
-
-export const createProjectCampaignBodyTwoTasksItemNameMin = 2;
-export const createProjectCampaignBodyTwoTasksItemNameMax = 120;
-
-export const createProjectCampaignBodyTwoTasksItemInstructionsMax = 5000;
-
-export const createProjectCampaignBodyTwoTasksItemUrlMax = 2048;
-
-export const createProjectCampaignBodyTwoTasksItemRewardAmountMax = 40;
+export const createProjectCampaignBodyOneOneReferralRewardAmountMax = 40;
 
 
-export const createProjectCampaignBodyTwoTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
-export const createProjectCampaignBodyTwoTasksMax = 50;
+export const createProjectCampaignBodyOneOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const createProjectCampaignBodyOneOneReferralRewardDetailsMax = 5000;
+
+export const createProjectCampaignBodyOneOnePromotionTargetMax = 2147483647;
+
+export const createProjectCampaignBodyOneOneTokenDistributionDetailsMin = 10;
+export const createProjectCampaignBodyOneOneTokenDistributionDetailsMax = 5000;
+
+export const createProjectCampaignBodyOneTwoReferralRewardDetailsMax = 5000;
+
+export const createProjectCampaignBodyOneTwoPromotionTargetMax = 2147483647;
+
+export const createProjectCampaignBodyOneTwoTasksItemNameMin = 2;
+export const createProjectCampaignBodyOneTwoTasksItemNameMax = 120;
+
+export const createProjectCampaignBodyOneTwoTasksItemInstructionsMax = 5000;
+
+export const createProjectCampaignBodyOneTwoTasksItemUrlMax = 2048;
+
+export const createProjectCampaignBodyOneTwoTasksItemRewardAmountMax = 40;
+
+
+export const createProjectCampaignBodyOneTwoTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const createProjectCampaignBodyOneTwoTasksMax = 50;
 
 
 
 export const CreateProjectCampaignBody = zod.object({
-  "name": zod.string().min(createProjectCampaignBodyOneNameMin).max(createProjectCampaignBodyOneNameMax),
-  "description": zod.string().min(createProjectCampaignBodyOneDescriptionMin).max(createProjectCampaignBodyOneDescriptionMax),
+  "name": zod.string().min(createProjectCampaignBodyOneOneNameMin).max(createProjectCampaignBodyOneOneNameMax),
+  "description": zod.string().min(createProjectCampaignBodyOneOneDescriptionMin).max(createProjectCampaignBodyOneOneDescriptionMax),
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
-  "timezone": zod.string().max(createProjectCampaignBodyOneTimezoneMax).nullish(),
-  "campaignInstructions": zod.string().max(createProjectCampaignBodyOneCampaignInstructionsMax).nullish(),
-  "eligibilityConditions": zod.string().max(createProjectCampaignBodyOneEligibilityConditionsMax).nullish(),
-  "participationLimit": zod.int().min(1).max(createProjectCampaignBodyOneParticipationLimitMax).nullish(),
-  "network": zod.string().min(1).max(createProjectCampaignBodyOneNetworkMax),
+  "timezone": zod.string().max(createProjectCampaignBodyOneOneTimezoneMax).nullish(),
+  "campaignInstructions": zod.string().max(createProjectCampaignBodyOneOneCampaignInstructionsMax).nullish(),
+  "eligibilityConditions": zod.string().max(createProjectCampaignBodyOneOneEligibilityConditionsMax).nullish(),
+  "participationLimit": zod.int().min(1).max(createProjectCampaignBodyOneOneParticipationLimitMax).nullish(),
+  "network": zod.string().min(1).max(createProjectCampaignBodyOneOneNetworkMax),
   "airdropType": zod.union([zod.literal('testnet'),zod.literal('mainnet'),zod.literal(null)]).nullable(),
-  "campaignContractAddress": zod.string().max(createProjectCampaignBodyOneCampaignContractAddressMax).nullish(),
+  "campaignContractAddress": zod.string().max(createProjectCampaignBodyOneOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
   "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
-  "name": zod.string().min(createProjectCampaignBodyOneTasksItemNameMin).max(createProjectCampaignBodyOneTasksItemNameMax),
-  "instructions": zod.string().min(1).max(createProjectCampaignBodyOneTasksItemInstructionsMax),
-  "url": zod.url().max(createProjectCampaignBodyOneTasksItemUrlMax).nullish(),
-  "rewardAmount": zod.string().max(createProjectCampaignBodyOneTasksItemRewardAmountMax).regex(createProjectCampaignBodyOneTasksItemRewardAmountRegExp),
+  "name": zod.string().min(createProjectCampaignBodyOneOneTasksItemNameMin).max(createProjectCampaignBodyOneOneTasksItemNameMax),
+  "instructions": zod.string().min(1).max(createProjectCampaignBodyOneOneTasksItemInstructionsMax),
+  "url": zod.url().max(createProjectCampaignBodyOneOneTasksItemUrlMax).nullish(),
+  "rewardAmount": zod.string().max(createProjectCampaignBodyOneOneTasksItemRewardAmountMax).regex(createProjectCampaignBodyOneOneTasksItemRewardAmountRegExp),
   "required": zod.boolean()
-})).max(createProjectCampaignBodyOneTasksMax),
-  "referralRewardAmount": zod.string().max(createProjectCampaignBodyOneReferralRewardAmountMax).regex(createProjectCampaignBodyOneReferralRewardAmountRegExp),
-  "referralRewardDetails": zod.string().max(createProjectCampaignBodyOneReferralRewardDetailsMax).nullish(),
-  "promotionTarget": zod.int().min(1).max(createProjectCampaignBodyOnePromotionTargetMax).nullable(),
-  "tokenDistributionDetails": zod.string().min(createProjectCampaignBodyOneTokenDistributionDetailsMin).max(createProjectCampaignBodyOneTokenDistributionDetailsMax),
+})).max(createProjectCampaignBodyOneOneTasksMax),
+  "referralRewardAmount": zod.string().max(createProjectCampaignBodyOneOneReferralRewardAmountMax).regex(createProjectCampaignBodyOneOneReferralRewardAmountRegExp),
+  "referralRewardDetails": zod.string().max(createProjectCampaignBodyOneOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(createProjectCampaignBodyOneOnePromotionTargetMax).nullable(),
+  "tokenDistributionDetails": zod.string().min(createProjectCampaignBodyOneOneTokenDistributionDetailsMin).max(createProjectCampaignBodyOneOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
-  "referralRewardDetails": zod.string().max(createProjectCampaignBodyTwoReferralRewardDetailsMax).nullish(),
-  "promotionTarget": zod.int().min(1).max(createProjectCampaignBodyTwoPromotionTargetMax),
+  "referralRewardDetails": zod.string().max(createProjectCampaignBodyOneTwoReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(createProjectCampaignBodyOneTwoPromotionTargetMax),
   "tasks": zod.array(zod.object({
   "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
-  "name": zod.string().min(createProjectCampaignBodyTwoTasksItemNameMin).max(createProjectCampaignBodyTwoTasksItemNameMax),
-  "instructions": zod.string().min(1).max(createProjectCampaignBodyTwoTasksItemInstructionsMax),
-  "url": zod.url().max(createProjectCampaignBodyTwoTasksItemUrlMax).nullish(),
-  "rewardAmount": zod.string().max(createProjectCampaignBodyTwoTasksItemRewardAmountMax).regex(createProjectCampaignBodyTwoTasksItemRewardAmountRegExp),
+  "name": zod.string().min(createProjectCampaignBodyOneTwoTasksItemNameMin).max(createProjectCampaignBodyOneTwoTasksItemNameMax),
+  "instructions": zod.string().min(1).max(createProjectCampaignBodyOneTwoTasksItemInstructionsMax),
+  "url": zod.url().max(createProjectCampaignBodyOneTwoTasksItemUrlMax).nullish(),
+  "rewardAmount": zod.string().max(createProjectCampaignBodyOneTwoTasksItemRewardAmountMax).regex(createProjectCampaignBodyOneTwoTasksItemRewardAmountRegExp),
   "required": zod.boolean()
-})).min(1).max(createProjectCampaignBodyTwoTasksMax)
+})).min(1).max(createProjectCampaignBodyOneTwoTasksMax)
+})).and(zod.object({
+  "gasPayer": zod.enum(['user']).optional()
 }))
 
 export const createProjectCampaignResponseOneNameMin = 2;
@@ -5486,105 +5488,107 @@ export const UpdateProjectCampaignParams = zod.object({
   "campaignId": zod.uuid()
 })
 
-export const updateProjectCampaignBodyOneNameMin = 2;
-export const updateProjectCampaignBodyOneNameMax = 120;
+export const updateProjectCampaignBodyOneOneNameMin = 2;
+export const updateProjectCampaignBodyOneOneNameMax = 120;
 
-export const updateProjectCampaignBodyOneDescriptionMin = 20;
-export const updateProjectCampaignBodyOneDescriptionMax = 10000;
+export const updateProjectCampaignBodyOneOneDescriptionMin = 20;
+export const updateProjectCampaignBodyOneOneDescriptionMax = 10000;
 
-export const updateProjectCampaignBodyOneTimezoneMax = 100;
+export const updateProjectCampaignBodyOneOneTimezoneMax = 100;
 
-export const updateProjectCampaignBodyOneCampaignInstructionsMax = 5000;
+export const updateProjectCampaignBodyOneOneCampaignInstructionsMax = 5000;
 
-export const updateProjectCampaignBodyOneEligibilityConditionsMax = 5000;
+export const updateProjectCampaignBodyOneOneEligibilityConditionsMax = 5000;
 
-export const updateProjectCampaignBodyOneParticipationLimitMax = 2147483647;
+export const updateProjectCampaignBodyOneOneParticipationLimitMax = 2147483647;
 
-export const updateProjectCampaignBodyOneNetworkMax = 100;
+export const updateProjectCampaignBodyOneOneNetworkMax = 100;
 
-export const updateProjectCampaignBodyOneCampaignContractAddressMax = 256;
+export const updateProjectCampaignBodyOneOneCampaignContractAddressMax = 256;
 
-export const updateProjectCampaignBodyOneTasksItemNameMin = 2;
-export const updateProjectCampaignBodyOneTasksItemNameMax = 120;
+export const updateProjectCampaignBodyOneOneTasksItemNameMin = 2;
+export const updateProjectCampaignBodyOneOneTasksItemNameMax = 120;
 
-export const updateProjectCampaignBodyOneTasksItemInstructionsMax = 5000;
+export const updateProjectCampaignBodyOneOneTasksItemInstructionsMax = 5000;
 
-export const updateProjectCampaignBodyOneTasksItemUrlMax = 2048;
+export const updateProjectCampaignBodyOneOneTasksItemUrlMax = 2048;
 
-export const updateProjectCampaignBodyOneTasksItemRewardAmountMax = 40;
-
-
-export const updateProjectCampaignBodyOneTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
-export const updateProjectCampaignBodyOneTasksMax = 50;
-
-export const updateProjectCampaignBodyOneReferralRewardAmountMax = 40;
+export const updateProjectCampaignBodyOneOneTasksItemRewardAmountMax = 40;
 
 
-export const updateProjectCampaignBodyOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
-export const updateProjectCampaignBodyOneReferralRewardDetailsMax = 5000;
+export const updateProjectCampaignBodyOneOneTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateProjectCampaignBodyOneOneTasksMax = 50;
 
-export const updateProjectCampaignBodyOnePromotionTargetMax = 2147483647;
-
-export const updateProjectCampaignBodyOneTokenDistributionDetailsMin = 10;
-export const updateProjectCampaignBodyOneTokenDistributionDetailsMax = 5000;
-
-export const updateProjectCampaignBodyTwoReferralRewardDetailsMax = 5000;
-
-export const updateProjectCampaignBodyTwoPromotionTargetMax = 2147483647;
-
-export const updateProjectCampaignBodyTwoTasksItemNameMin = 2;
-export const updateProjectCampaignBodyTwoTasksItemNameMax = 120;
-
-export const updateProjectCampaignBodyTwoTasksItemInstructionsMax = 5000;
-
-export const updateProjectCampaignBodyTwoTasksItemUrlMax = 2048;
-
-export const updateProjectCampaignBodyTwoTasksItemRewardAmountMax = 40;
+export const updateProjectCampaignBodyOneOneReferralRewardAmountMax = 40;
 
 
-export const updateProjectCampaignBodyTwoTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
-export const updateProjectCampaignBodyTwoTasksMax = 50;
+export const updateProjectCampaignBodyOneOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateProjectCampaignBodyOneOneReferralRewardDetailsMax = 5000;
+
+export const updateProjectCampaignBodyOneOnePromotionTargetMax = 2147483647;
+
+export const updateProjectCampaignBodyOneOneTokenDistributionDetailsMin = 10;
+export const updateProjectCampaignBodyOneOneTokenDistributionDetailsMax = 5000;
+
+export const updateProjectCampaignBodyOneTwoReferralRewardDetailsMax = 5000;
+
+export const updateProjectCampaignBodyOneTwoPromotionTargetMax = 2147483647;
+
+export const updateProjectCampaignBodyOneTwoTasksItemNameMin = 2;
+export const updateProjectCampaignBodyOneTwoTasksItemNameMax = 120;
+
+export const updateProjectCampaignBodyOneTwoTasksItemInstructionsMax = 5000;
+
+export const updateProjectCampaignBodyOneTwoTasksItemUrlMax = 2048;
+
+export const updateProjectCampaignBodyOneTwoTasksItemRewardAmountMax = 40;
+
+
+export const updateProjectCampaignBodyOneTwoTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateProjectCampaignBodyOneTwoTasksMax = 50;
 
 
 
 export const UpdateProjectCampaignBody = zod.object({
-  "name": zod.string().min(updateProjectCampaignBodyOneNameMin).max(updateProjectCampaignBodyOneNameMax),
-  "description": zod.string().min(updateProjectCampaignBodyOneDescriptionMin).max(updateProjectCampaignBodyOneDescriptionMax),
+  "name": zod.string().min(updateProjectCampaignBodyOneOneNameMin).max(updateProjectCampaignBodyOneOneNameMax),
+  "description": zod.string().min(updateProjectCampaignBodyOneOneDescriptionMin).max(updateProjectCampaignBodyOneOneDescriptionMax),
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
-  "timezone": zod.string().max(updateProjectCampaignBodyOneTimezoneMax).nullish(),
-  "campaignInstructions": zod.string().max(updateProjectCampaignBodyOneCampaignInstructionsMax).nullish(),
-  "eligibilityConditions": zod.string().max(updateProjectCampaignBodyOneEligibilityConditionsMax).nullish(),
-  "participationLimit": zod.int().min(1).max(updateProjectCampaignBodyOneParticipationLimitMax).nullish(),
-  "network": zod.string().min(1).max(updateProjectCampaignBodyOneNetworkMax),
+  "timezone": zod.string().max(updateProjectCampaignBodyOneOneTimezoneMax).nullish(),
+  "campaignInstructions": zod.string().max(updateProjectCampaignBodyOneOneCampaignInstructionsMax).nullish(),
+  "eligibilityConditions": zod.string().max(updateProjectCampaignBodyOneOneEligibilityConditionsMax).nullish(),
+  "participationLimit": zod.int().min(1).max(updateProjectCampaignBodyOneOneParticipationLimitMax).nullish(),
+  "network": zod.string().min(1).max(updateProjectCampaignBodyOneOneNetworkMax),
   "airdropType": zod.union([zod.literal('testnet'),zod.literal('mainnet'),zod.literal(null)]).nullable(),
-  "campaignContractAddress": zod.string().max(updateProjectCampaignBodyOneCampaignContractAddressMax).nullish(),
+  "campaignContractAddress": zod.string().max(updateProjectCampaignBodyOneOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
   "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
-  "name": zod.string().min(updateProjectCampaignBodyOneTasksItemNameMin).max(updateProjectCampaignBodyOneTasksItemNameMax),
-  "instructions": zod.string().min(1).max(updateProjectCampaignBodyOneTasksItemInstructionsMax),
-  "url": zod.url().max(updateProjectCampaignBodyOneTasksItemUrlMax).nullish(),
-  "rewardAmount": zod.string().max(updateProjectCampaignBodyOneTasksItemRewardAmountMax).regex(updateProjectCampaignBodyOneTasksItemRewardAmountRegExp),
+  "name": zod.string().min(updateProjectCampaignBodyOneOneTasksItemNameMin).max(updateProjectCampaignBodyOneOneTasksItemNameMax),
+  "instructions": zod.string().min(1).max(updateProjectCampaignBodyOneOneTasksItemInstructionsMax),
+  "url": zod.url().max(updateProjectCampaignBodyOneOneTasksItemUrlMax).nullish(),
+  "rewardAmount": zod.string().max(updateProjectCampaignBodyOneOneTasksItemRewardAmountMax).regex(updateProjectCampaignBodyOneOneTasksItemRewardAmountRegExp),
   "required": zod.boolean()
-})).max(updateProjectCampaignBodyOneTasksMax),
-  "referralRewardAmount": zod.string().max(updateProjectCampaignBodyOneReferralRewardAmountMax).regex(updateProjectCampaignBodyOneReferralRewardAmountRegExp),
-  "referralRewardDetails": zod.string().max(updateProjectCampaignBodyOneReferralRewardDetailsMax).nullish(),
-  "promotionTarget": zod.int().min(1).max(updateProjectCampaignBodyOnePromotionTargetMax).nullable(),
-  "tokenDistributionDetails": zod.string().min(updateProjectCampaignBodyOneTokenDistributionDetailsMin).max(updateProjectCampaignBodyOneTokenDistributionDetailsMax),
+})).max(updateProjectCampaignBodyOneOneTasksMax),
+  "referralRewardAmount": zod.string().max(updateProjectCampaignBodyOneOneReferralRewardAmountMax).regex(updateProjectCampaignBodyOneOneReferralRewardAmountRegExp),
+  "referralRewardDetails": zod.string().max(updateProjectCampaignBodyOneOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(updateProjectCampaignBodyOneOnePromotionTargetMax).nullable(),
+  "tokenDistributionDetails": zod.string().min(updateProjectCampaignBodyOneOneTokenDistributionDetailsMin).max(updateProjectCampaignBodyOneOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
-  "referralRewardDetails": zod.string().max(updateProjectCampaignBodyTwoReferralRewardDetailsMax).nullish(),
-  "promotionTarget": zod.int().min(1).max(updateProjectCampaignBodyTwoPromotionTargetMax),
+  "referralRewardDetails": zod.string().max(updateProjectCampaignBodyOneTwoReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(updateProjectCampaignBodyOneTwoPromotionTargetMax),
   "tasks": zod.array(zod.object({
   "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
-  "name": zod.string().min(updateProjectCampaignBodyTwoTasksItemNameMin).max(updateProjectCampaignBodyTwoTasksItemNameMax),
-  "instructions": zod.string().min(1).max(updateProjectCampaignBodyTwoTasksItemInstructionsMax),
-  "url": zod.url().max(updateProjectCampaignBodyTwoTasksItemUrlMax).nullish(),
-  "rewardAmount": zod.string().max(updateProjectCampaignBodyTwoTasksItemRewardAmountMax).regex(updateProjectCampaignBodyTwoTasksItemRewardAmountRegExp),
+  "name": zod.string().min(updateProjectCampaignBodyOneTwoTasksItemNameMin).max(updateProjectCampaignBodyOneTwoTasksItemNameMax),
+  "instructions": zod.string().min(1).max(updateProjectCampaignBodyOneTwoTasksItemInstructionsMax),
+  "url": zod.url().max(updateProjectCampaignBodyOneTwoTasksItemUrlMax).nullish(),
+  "rewardAmount": zod.string().max(updateProjectCampaignBodyOneTwoTasksItemRewardAmountMax).regex(updateProjectCampaignBodyOneTwoTasksItemRewardAmountRegExp),
   "required": zod.boolean()
-})).min(1).max(updateProjectCampaignBodyTwoTasksMax)
+})).min(1).max(updateProjectCampaignBodyOneTwoTasksMax)
+})).and(zod.object({
+  "gasPayer": zod.enum(['user']).optional()
 }))
 
 export const updateProjectCampaignResponseOneNameMin = 2;
@@ -7634,7 +7638,7 @@ export const AdminUpdateProjectCampaignBody = zod.object({
   "referralRewardDetails": zod.string().max(adminUpdateProjectCampaignBodyReferralRewardDetailsMax).nullish(),
   "promotionTarget": zod.int().min(1).max(adminUpdateProjectCampaignBodyPromotionTargetMax).optional(),
   "tokenDistributionDetails": zod.string().min(adminUpdateProjectCampaignBodyTokenDistributionDetailsMin).max(adminUpdateProjectCampaignBodyTokenDistributionDetailsMax).optional(),
-  "gasPayer": zod.enum(['project_owner', 'user']).optional()
+  "gasPayer": zod.enum(['user']).optional()
 })
 
 export const adminUpdateProjectCampaignResponseOneNameMin = 2;
@@ -8167,47 +8171,47 @@ export const GetAdminOfficialCampaignResponse = zod.object({
 /**
  * @summary Create or update the official ALC campaign configuration
  */
-export const saveAdminOfficialCampaignBodyCampaignOneNameMin = 2;
-export const saveAdminOfficialCampaignBodyCampaignOneNameMax = 120;
+export const saveAdminOfficialCampaignBodyCampaignOneOneNameMin = 2;
+export const saveAdminOfficialCampaignBodyCampaignOneOneNameMax = 120;
 
-export const saveAdminOfficialCampaignBodyCampaignOneDescriptionMin = 20;
-export const saveAdminOfficialCampaignBodyCampaignOneDescriptionMax = 10000;
+export const saveAdminOfficialCampaignBodyCampaignOneOneDescriptionMin = 20;
+export const saveAdminOfficialCampaignBodyCampaignOneOneDescriptionMax = 10000;
 
-export const saveAdminOfficialCampaignBodyCampaignOneTimezoneMax = 100;
+export const saveAdminOfficialCampaignBodyCampaignOneOneTimezoneMax = 100;
 
-export const saveAdminOfficialCampaignBodyCampaignOneCampaignInstructionsMax = 5000;
+export const saveAdminOfficialCampaignBodyCampaignOneOneCampaignInstructionsMax = 5000;
 
-export const saveAdminOfficialCampaignBodyCampaignOneEligibilityConditionsMax = 5000;
+export const saveAdminOfficialCampaignBodyCampaignOneOneEligibilityConditionsMax = 5000;
 
-export const saveAdminOfficialCampaignBodyCampaignOneParticipationLimitMax = 2147483647;
+export const saveAdminOfficialCampaignBodyCampaignOneOneParticipationLimitMax = 2147483647;
 
-export const saveAdminOfficialCampaignBodyCampaignOneNetworkMax = 100;
+export const saveAdminOfficialCampaignBodyCampaignOneOneNetworkMax = 100;
 
-export const saveAdminOfficialCampaignBodyCampaignOneCampaignContractAddressMax = 256;
+export const saveAdminOfficialCampaignBodyCampaignOneOneCampaignContractAddressMax = 256;
 
-export const saveAdminOfficialCampaignBodyCampaignOneTasksItemNameMin = 2;
-export const saveAdminOfficialCampaignBodyCampaignOneTasksItemNameMax = 120;
+export const saveAdminOfficialCampaignBodyCampaignOneOneTasksItemNameMin = 2;
+export const saveAdminOfficialCampaignBodyCampaignOneOneTasksItemNameMax = 120;
 
-export const saveAdminOfficialCampaignBodyCampaignOneTasksItemInstructionsMax = 5000;
+export const saveAdminOfficialCampaignBodyCampaignOneOneTasksItemInstructionsMax = 5000;
 
-export const saveAdminOfficialCampaignBodyCampaignOneTasksItemUrlMax = 2048;
+export const saveAdminOfficialCampaignBodyCampaignOneOneTasksItemUrlMax = 2048;
 
-export const saveAdminOfficialCampaignBodyCampaignOneTasksItemRewardAmountMax = 40;
-
-
-export const saveAdminOfficialCampaignBodyCampaignOneTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
-export const saveAdminOfficialCampaignBodyCampaignOneTasksMax = 50;
-
-export const saveAdminOfficialCampaignBodyCampaignOneReferralRewardAmountMax = 40;
+export const saveAdminOfficialCampaignBodyCampaignOneOneTasksItemRewardAmountMax = 40;
 
 
-export const saveAdminOfficialCampaignBodyCampaignOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
-export const saveAdminOfficialCampaignBodyCampaignOneReferralRewardDetailsMax = 5000;
+export const saveAdminOfficialCampaignBodyCampaignOneOneTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const saveAdminOfficialCampaignBodyCampaignOneOneTasksMax = 50;
 
-export const saveAdminOfficialCampaignBodyCampaignOnePromotionTargetMax = 2147483647;
+export const saveAdminOfficialCampaignBodyCampaignOneOneReferralRewardAmountMax = 40;
 
-export const saveAdminOfficialCampaignBodyCampaignOneTokenDistributionDetailsMin = 10;
-export const saveAdminOfficialCampaignBodyCampaignOneTokenDistributionDetailsMax = 5000;
+
+export const saveAdminOfficialCampaignBodyCampaignOneOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const saveAdminOfficialCampaignBodyCampaignOneOneReferralRewardDetailsMax = 5000;
+
+export const saveAdminOfficialCampaignBodyCampaignOneOnePromotionTargetMax = 2147483647;
+
+export const saveAdminOfficialCampaignBodyCampaignOneOneTokenDistributionDetailsMin = 10;
+export const saveAdminOfficialCampaignBodyCampaignOneOneTokenDistributionDetailsMax = 5000;
 
 export const saveAdminOfficialCampaignBodyCampaignTwoTasksItemNameMin = 2;
 export const saveAdminOfficialCampaignBodyCampaignTwoTasksItemNameMax = 120;
@@ -8234,32 +8238,34 @@ export const saveAdminOfficialCampaignBodySocialLinksMax = 20;
 
 export const SaveAdminOfficialCampaignBody = zod.object({
   "campaign": zod.object({
-  "name": zod.string().min(saveAdminOfficialCampaignBodyCampaignOneNameMin).max(saveAdminOfficialCampaignBodyCampaignOneNameMax),
-  "description": zod.string().min(saveAdminOfficialCampaignBodyCampaignOneDescriptionMin).max(saveAdminOfficialCampaignBodyCampaignOneDescriptionMax),
+  "name": zod.string().min(saveAdminOfficialCampaignBodyCampaignOneOneNameMin).max(saveAdminOfficialCampaignBodyCampaignOneOneNameMax),
+  "description": zod.string().min(saveAdminOfficialCampaignBodyCampaignOneOneDescriptionMin).max(saveAdminOfficialCampaignBodyCampaignOneOneDescriptionMax),
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
-  "timezone": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneTimezoneMax).nullish(),
-  "campaignInstructions": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneCampaignInstructionsMax).nullish(),
-  "eligibilityConditions": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneEligibilityConditionsMax).nullish(),
-  "participationLimit": zod.int().min(1).max(saveAdminOfficialCampaignBodyCampaignOneParticipationLimitMax).nullish(),
-  "network": zod.string().min(1).max(saveAdminOfficialCampaignBodyCampaignOneNetworkMax),
+  "timezone": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneOneTimezoneMax).nullish(),
+  "campaignInstructions": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneOneCampaignInstructionsMax).nullish(),
+  "eligibilityConditions": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneOneEligibilityConditionsMax).nullish(),
+  "participationLimit": zod.int().min(1).max(saveAdminOfficialCampaignBodyCampaignOneOneParticipationLimitMax).nullish(),
+  "network": zod.string().min(1).max(saveAdminOfficialCampaignBodyCampaignOneOneNetworkMax),
   "airdropType": zod.union([zod.literal('testnet'),zod.literal('mainnet'),zod.literal(null)]).nullish(),
-  "campaignContractAddress": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneCampaignContractAddressMax).nullish(),
+  "campaignContractAddress": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
   "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
-  "name": zod.string().min(saveAdminOfficialCampaignBodyCampaignOneTasksItemNameMin).max(saveAdminOfficialCampaignBodyCampaignOneTasksItemNameMax),
-  "instructions": zod.string().min(1).max(saveAdminOfficialCampaignBodyCampaignOneTasksItemInstructionsMax),
-  "url": zod.url().max(saveAdminOfficialCampaignBodyCampaignOneTasksItemUrlMax).nullish(),
-  "rewardAmount": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneTasksItemRewardAmountMax).regex(saveAdminOfficialCampaignBodyCampaignOneTasksItemRewardAmountRegExp),
+  "name": zod.string().min(saveAdminOfficialCampaignBodyCampaignOneOneTasksItemNameMin).max(saveAdminOfficialCampaignBodyCampaignOneOneTasksItemNameMax),
+  "instructions": zod.string().min(1).max(saveAdminOfficialCampaignBodyCampaignOneOneTasksItemInstructionsMax),
+  "url": zod.url().max(saveAdminOfficialCampaignBodyCampaignOneOneTasksItemUrlMax).nullish(),
+  "rewardAmount": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneOneTasksItemRewardAmountMax).regex(saveAdminOfficialCampaignBodyCampaignOneOneTasksItemRewardAmountRegExp),
   "required": zod.boolean()
-})).max(saveAdminOfficialCampaignBodyCampaignOneTasksMax),
-  "referralRewardAmount": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneReferralRewardAmountMax).regex(saveAdminOfficialCampaignBodyCampaignOneReferralRewardAmountRegExp),
-  "referralRewardDetails": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneReferralRewardDetailsMax).nullish(),
-  "promotionTarget": zod.int().min(1).max(saveAdminOfficialCampaignBodyCampaignOnePromotionTargetMax).nullish(),
-  "tokenDistributionDetails": zod.string().min(saveAdminOfficialCampaignBodyCampaignOneTokenDistributionDetailsMin).max(saveAdminOfficialCampaignBodyCampaignOneTokenDistributionDetailsMax),
+})).max(saveAdminOfficialCampaignBodyCampaignOneOneTasksMax),
+  "referralRewardAmount": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneOneReferralRewardAmountMax).regex(saveAdminOfficialCampaignBodyCampaignOneOneReferralRewardAmountRegExp),
+  "referralRewardDetails": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(saveAdminOfficialCampaignBodyCampaignOneOnePromotionTargetMax).nullish(),
+  "tokenDistributionDetails": zod.string().min(saveAdminOfficialCampaignBodyCampaignOneOneTokenDistributionDetailsMin).max(saveAdminOfficialCampaignBodyCampaignOneOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
+  "gasPayer": zod.enum(['user'])
+})).and(zod.object({
   "tasks": zod.array(zod.object({
   "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),

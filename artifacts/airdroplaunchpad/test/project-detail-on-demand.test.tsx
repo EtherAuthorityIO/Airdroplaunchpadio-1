@@ -136,14 +136,14 @@ test('preserves the real claim-ready state when the contract is not configured',
       maxAttempts: 2, attemptsUsed: 0, attemptsRemaining: 2, attempts: [],
       contractConfigured: false, transactionReady: false,
       blockReasonCode: 'claim_contract_not_configured', blockReason: 'The campaign claim contract is not configured.',
-      gasFeeDisplay: 'The project owner pays the network fee.',
+      gasFeeDisplay: 'This legacy campaign uses owner-sponsored gas, which is not enabled. Claims remain unavailable until its gas payer is updated.',
     },
     isLoading: false, isError: false, refetch: vi.fn(),
   });
   render(<Router><PublicProjectPage /></Router>);
 
   expect(screen.getByTestId('claim-eligible-reward-campaign-abc')).toHaveTextContent('17.5 NST');
-  expect(screen.getByTestId('claim-blocked-campaign-abc')).toHaveTextContent('Claim starts soon');
+  expect(screen.getByTestId('claim-blocked-campaign-abc')).toHaveTextContent('Claim unavailable');
   expect(screen.getByTestId('button-claim-disabled-campaign-abc')).toBeDisabled();
 });
 

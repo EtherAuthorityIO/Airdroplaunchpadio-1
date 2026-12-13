@@ -1137,18 +1137,26 @@ test("campaigns require at least one task with a valid reward", () => {
   assert.equal(CreateProjectCampaignBody.safeParse(campaign).success, false);
   assert.equal(CreateProjectCampaignBody.safeParse({
     ...campaign,
+    gasPayer: "user",
     tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", url: "https://example.com/follow", rewardAmount: "12.5", required: true }],
     referralRewardDetails: "No referral rewards are offered.",
   }).success, true);
   assert.equal(CreateProjectCampaignBody.safeParse({
     ...campaign,
+    gasPayer: "user",
     tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", url: "https://example.com/follow", rewardAmount: "-1", required: true }],
     referralRewardDetails: "No referral rewards are offered.",
   }).success, false);
   assert.equal(CreateProjectCampaignBody.safeParse({
     ...campaign,
+    gasPayer: "user",
     tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", url: "https://example.com/follow", rewardAmount: "1", required: true }],
   }).success, true);
+  assert.equal(CreateProjectCampaignBody.safeParse({
+    ...campaign,
+    tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", url: "https://example.com/follow", rewardAmount: "1", required: true }],
+  }).success, false);
+  assert.equal(AdminUpdateProjectCampaignBody.safeParse({ gasPayer: "project_owner" }).success, false);
   assert.equal(CreateProjectCampaignBody.safeParse({
     ...campaign,
     referralRewardAmount: undefined,
@@ -1479,7 +1487,7 @@ test("project approval controls visibility while status, rank and campaign revie
         referralRewardDetails: null,
         promotionTarget: 100,
         tokenDistributionDetails: "The project owner distributes rewards after review.",
-        gasPayer: "project_owner",
+        gasPayer: "user",
       })
       .expect(201);
     const campaignId = createdCampaign.body.id as string;

@@ -385,6 +385,9 @@ router.patch("/admin/official-campaign/controls", async (req, res): Promise<void
   if (!campaign?.publishedSnapshot) {
     throw new HttpError(409, "OFFICIAL_CAMPAIGN_NOT_CONFIGURED", "Save the official campaign configuration before enabling it.");
   }
+  if (parsed.data.isEnabled && campaign.publishedSnapshot.gasPayer !== "user") {
+    throw new HttpError(409, "CAMPAIGN_GAS_PAYER_UNSUPPORTED", "The official campaign must use participant-paid gas before it can be enabled.");
+  }
   if (parsed.data.isEnabled && campaign.endsAt.getTime() <= Date.now()) {
     throw new HttpError(409, "OFFICIAL_CAMPAIGN_DATES_EXPIRED", "Update the campaign end time before enabling this expired campaign.");
   }

@@ -17,7 +17,7 @@ type AdminMenuId =
   | 'official-information' | 'official-content' | 'announcements' | 'running-news' | 'footer' | 'blog'
   | 'email' | 'newsletter' | 'browser-push' | 'community-activity'
   | 'safety-guide' | 'safety-reports'
-  | 'blockchain' | 'activity' | 'community-voting';
+  | 'blockchain' | 'activity';
 
 type AdminMenuGroup = {
   id: string;
@@ -88,7 +88,6 @@ const menuGroups: AdminMenuGroup[] = [
     title: 'Platform Configuration & Audit',
     items: [
       { id: 'blockchain', label: 'Supported Network Catalog' },
-      { id: 'community-voting', label: 'Community Voting' },
       { id: 'activity', label: 'Administrator Activity' },
     ],
   },
@@ -135,7 +134,6 @@ const standaloneMenuIds = allMenuIds.filter((id) => !operationMenuIds.includes(i
 const AdminProjectManagement = lazy(() => import('@/components/admin-project-management'));
 const AdminProjectPricingPayments = lazy(() => import('@/components/admin-project-pricing-payments'));
 const AdminActivityFeed = lazy(() => import('@/components/admin-activity-feed'));
-const AdminCommunityVoting = lazy(() => import('@/components/admin-community-voting'));
 
 function LoadingAdminSection() {
   return <div role="status" className="rounded-2xl border border-card-border bg-card p-6 text-sm text-muted-foreground">Loading Admin section…</div>;
@@ -159,8 +157,6 @@ function StandaloneAdminSection({ id }: { id: AdminMenuId }): ReactNode {
       return <AdminEmailPanel showActivityFeed={false} />;
     case 'activity':
       return <AdminActivityFeed />;
-    case 'community-voting':
-      return <AdminCommunityVoting />;
     default:
       return null;
   }

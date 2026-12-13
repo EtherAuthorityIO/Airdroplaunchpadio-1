@@ -143,8 +143,8 @@ router.get("/project-desk/campaigns/:campaignId/claim-status", async (req, res):
   }
 
   const gasFeeDisplay = gasPayer === "user"
-    ? "The user pays the network fee. Its exact estimate must come from the wallet before transaction approval."
-    : "The project owner pays the network fee. Contract gas funding must be verified before claims are enabled.";
+    ? "You will sign the claim with your own wallet and pay the network fee. Show the live wallet estimate before approval."
+    : "This legacy campaign uses owner-sponsored gas, which is not enabled. Claims remain unavailable until its gas payer is updated.";
   res.json(GetCampaignClaimStatusResponse.parse({
     campaignId: campaign.id,
     networkId: network.id,

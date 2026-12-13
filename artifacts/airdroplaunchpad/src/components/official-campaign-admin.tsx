@@ -12,7 +12,7 @@ import {
   useUpdateAdminOfficialCampaignControls,
   useUpdateOfficialCampaignAnnouncement,
 } from '@workspace/api-client-react';
-import type { OfficialCampaignAnnouncement, ProjectCampaignSubmission, ProjectSocialLink } from '@workspace/api-client-react';
+import type { OfficialCampaignAnnouncement, ProjectCampaignWriteInput, ProjectSocialLink } from '@workspace/api-client-react';
 import { CampaignConfigurationForm } from '@/components/project-desk-panel';
 import { safeErrorDetails } from '@/lib/error-feedback';
 import OfficialInformationAdmin from '@/components/official-information-admin';
@@ -66,7 +66,7 @@ export default function OfficialCampaignAdmin({ showOfficialInformation = true }
       onError: (error) => showError('Official campaign settings could not be initialized.', error),
     });
   };
-  const save = async (campaign: ProjectCampaignSubmission) => {
+  const save = async (campaign: ProjectCampaignWriteInput) => {
     if (!admin.data) return;
     const form = document.querySelector<HTMLFormElement>('[data-testid="form-official-links"]');
     const formData = form ? new FormData(form) : null;

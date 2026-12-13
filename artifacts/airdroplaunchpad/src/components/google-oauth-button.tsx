@@ -58,7 +58,9 @@ export function ClerkGoogleOAuthProvider({ children }: { children: ReactNode }) 
       const { error } = await signIn.sso({
         strategy: "oauth_google",
         redirectCallbackUrl: callbackPath(request, "callback"),
-        redirectUrl: callbackPath(request, "complete"),
+        // Always return through the callback component so Clerk can finalize
+        // the session before the app exchanges the verified Google identity.
+        redirectUrl: callbackPath(request, "callback"),
       });
       if (error) return "Google sign-in is unavailable right now. Please try again or use email and password.";
       return null;
@@ -83,6 +85,7 @@ export function GoogleOAuthCallbackPage({
 }) {
   const [callbackIssue, setCallbackIssue] = useState("");
   const completionUrl = callbackPath({ mode, panel }, "complete");
+  const [, setLocation] = useLocation();
 
   return (
     <main className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 px-4 text-center">
@@ -92,7 +95,16 @@ export function GoogleOAuthCallbackPage({
             setCallbackIssue("Your Google account needs an additional security step. Use email and password or contact support.");
             return;
           }
-          window.location.assign(decorateUrl(completionUrl));
+          const decoratedUrl = decorateUrl(completionUrl);
+          const target = new URL(decoratedUrl, window.location.origin);
+          if (target.origin !== window.location.origin) {
+            window.location.assign(target.href);
+            return;
+          }
+          const routerPath = basePath && target.pathname.startsWith(`${basePath}/`)
+            ? target.pathname.slice(basePath.length)
+            : target.pathname;
+          setLocation(`${routerPath}${target.search}${target.hash}`, { replace: true });
         }}
         navigateToSignIn={() => {
           setCallbackIssue("Google sign-in requires another verification step. Use email and password to continue.");
@@ -152,7 +164,8 @@ export function GoogleOAuthCompletePage({
     if (!clerkAuthLoaded || started.current) return;
     started.current = true;
     if (!clerkIsSignedIn) {
-      setErrorMessage("Google sign-in is not active in this browser tab. Return to sign in and start again.");
+      const authPath = mode === "signup" ? "/sign-up" : "/sign-in";
+      setLocation(`${authPath}?panel=${panel}`, { replace: true });
       return;
     }
     let cancelled = false;
@@ -184,7 +197,7 @@ export function GoogleOAuthCompletePage({
 
     void finish();
     return () => { cancelled = true; };
-  }, [clerkAuthLoaded, clerkIsSignedIn, finalizeIntoApp, mode]);
+  }, [clerkAuthLoaded, clerkIsSignedIn, finalizeIntoApp, mode, panel, setLocation]);
 
   const handleCompleteRegistration = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

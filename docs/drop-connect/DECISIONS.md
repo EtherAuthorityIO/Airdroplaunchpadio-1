@@ -73,4 +73,4 @@ The ALC symbol is settled for planning, but supply, network, asset identity, dec
 
 ## Approval boundary
 
-The user accepted the revised baseline and authorized Phase 2 identity/authentication work on 2026-12-04. This approval does not authorize later phases, paid services, production publication, contract deployment or real-token execution. Before each later implementation step, identify its full action/state/permission/test scope, resolve its necessary inputs, obtain explicit authorization, complete and verify it, then seek acceptance before advancing.
+The user accepted the revised baseline and authorized Phase 2 identity/authentication work on 2026-12-04. On 2026-12-14, the user explicitly authorized implementation in this workspace of the existing Airdrop Launchpad project tasks and their integration/testing work. This authorizes that requested development scope only; it does not authorize paid services, production publication, production schema/data changes, contract deployment or real-token execution. Before each external or production action, obtain explicit authorization and verify its required inputs.

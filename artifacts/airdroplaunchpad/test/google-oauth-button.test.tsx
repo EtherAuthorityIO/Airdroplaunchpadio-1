@@ -1,21 +1,34 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
-import { ClerkGoogleOAuthProvider, GoogleOAuthButton, GoogleOAuthCompletePage } from "../src/components/google-oauth-button";
+import { ClerkGoogleOAuthProvider, GoogleOAuthButton, GoogleOAuthCallbackPage, GoogleOAuthCompletePage } from "../src/components/google-oauth-button";
 import { AuthApiError } from "../src/lib/app-auth";
 
 const mocks = vi.hoisted(() => ({
   sso: vi.fn(),
   signOut: vi.fn(),
   exchangeGoogleIdentity: vi.fn(),
+  handleNavigate: vi.fn(),
+  setLocation: vi.fn(),
   clerkAuth: { isLoaded: true as boolean, isSignedIn: true as boolean },
 }));
 
 vi.mock("@clerk/react", () => ({
-  HandleSSOCallback: () => null,
+  HandleSSOCallback: (props: { navigateToApp: (...args: any[]) => void }) => {
+    mocks.handleNavigate.mockImplementation(props.navigateToApp);
+    return null;
+  },
   useClerk: () => ({ session: null, signOut: mocks.signOut }),
   useAuth: () => mocks.clerkAuth,
   useSignIn: () => ({ signIn: { sso: mocks.sso } }),
 }));
+
+vi.mock("wouter", async () => {
+  const actual = await vi.importActual<typeof import("wouter")>("wouter");
+  return {
+    ...actual,
+    useLocation: () => ["/auth/google/callback", mocks.setLocation],
+  };
+});
 
 vi.mock("@/lib/app-auth", async () => {
   const actual = await vi.importActual<typeof import("../src/lib/app-auth")>("../src/lib/app-auth");
@@ -29,6 +42,8 @@ beforeEach(() => {
   mocks.sso.mockReset();
   mocks.signOut.mockReset();
   mocks.exchangeGoogleIdentity.mockReset();
+  mocks.handleNavigate.mockReset();
+  mocks.setLocation.mockReset();
   mocks.clerkAuth = { isLoaded: true, isSignedIn: true };
   window.sessionStorage.clear();
 });
@@ -45,7 +60,7 @@ test("sign-in starts Google OAuth and returns to the app callback", async () => 
   await waitFor(() => expect(mocks.sso).toHaveBeenCalledWith({
     strategy: "oauth_google",
     redirectCallbackUrl: "/auth/google/callback?mode=signin&panel=admin",
-    redirectUrl: "/auth/google/complete?mode=signin&panel=admin",
+    redirectUrl: "/auth/google/callback?mode=signin&panel=admin",
   }));
 });
 
@@ -61,7 +76,7 @@ test("sign-up starts the same verified Google flow with signup context", async (
   await waitFor(() => expect(mocks.sso).toHaveBeenCalledWith({
     strategy: "oauth_google",
     redirectCallbackUrl: "/auth/google/callback?mode=signup&panel=user",
-    redirectUrl: "/auth/google/complete?mode=signup&panel=user",
+    redirectUrl: "/auth/google/callback?mode=signup&panel=user",
   }));
 });
 
@@ -104,10 +119,23 @@ test("Google completion waits for Clerk to load before exchanging the identity",
   await waitFor(() => expect(mocks.exchangeGoogleIdentity).toHaveBeenCalledWith({ mode: "signin" }));
 });
 
-test("Google completion does not exchange when Clerk has no active session", async () => {
+test("Google callback finalizes before navigating to the app's completion page", async () => {
+  render(<ClerkGoogleOAuthProvider><GoogleOAuthCallbackPage mode="signin" panel="admin" /></ClerkGoogleOAuthProvider>);
+
+  await act(async () => {
+    mocks.handleNavigate({
+      session: { currentTask: null },
+      decorateUrl: (path: string) => path,
+    });
+  });
+
+  expect(mocks.setLocation).toHaveBeenCalledWith("/auth/google/complete?mode=signin&panel=admin", { replace: true });
+});
+
+test("a directly opened completion URL returns to the correct sign-in form", async () => {
   mocks.clerkAuth = { isLoaded: true, isSignedIn: false };
   render(<GoogleOAuthCompletePage mode="signin" panel="project_desk" />);
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Google sign-in is not active in this browser tab");
+  await waitFor(() => expect(mocks.setLocation).toHaveBeenCalledWith("/sign-in?panel=project_desk", { replace: true }));
   expect(mocks.exchangeGoogleIdentity).not.toHaveBeenCalled();
 });

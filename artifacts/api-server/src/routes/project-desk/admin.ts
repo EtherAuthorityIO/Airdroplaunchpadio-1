@@ -847,6 +847,9 @@ router.post("/admin/project-desk/campaigns/:campaignId/review", async (req, res)
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Manage the official ALC campaign in its separate Admin section.");
   }
   if (campaign.status !== "review_pending") throw new HttpError(409, "CAMPAIGN_NOT_PENDING", "Only a submitted campaign can be reviewed.");
+  if (parsed.data.decision === "approve" && campaign.gasPayer !== "user") {
+    throw new HttpError(409, "CAMPAIGN_GAS_PAYER_UNSUPPORTED", "The owner-sponsored gas model is not enabled. The Project Desk must update this campaign to participant-paid gas before approval.");
+  }
   if (parsed.data.decision === "approve" && campaign.airdropType !== "testnet" && campaign.airdropType !== "mainnet") {
     throw new HttpError(409, "CAMPAIGN_TYPE_REQUIRED", "Set this campaign as Testnet or Mainnet before approval.");
   }
@@ -927,6 +930,9 @@ router.patch("/admin/project-desk/campaigns/:campaignId/controls", async (req, r
   }
   if (parsed.data.isEnabled === true && !campaign.publishedSnapshot) {
     throw new HttpError(409, "CAMPAIGN_NOT_APPROVED", "A campaign must be approved before it can be enabled.");
+  }
+  if (parsed.data.isEnabled === true && campaign.publishedSnapshot?.gasPayer !== "user") {
+    throw new HttpError(409, "CAMPAIGN_GAS_PAYER_UNSUPPORTED", "This campaign uses an unsupported owner-sponsored gas model. Update and reapprove it before enabling.");
   }
   const [funding] = await db.select().from(campaignFundingMonitor)
     .where(eq(campaignFundingMonitor.campaignId, campaign.id))

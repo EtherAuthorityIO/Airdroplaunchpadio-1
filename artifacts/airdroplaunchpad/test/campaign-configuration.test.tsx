@@ -45,7 +45,7 @@ const initial = {
   ],
   referralRewardDetails: 'No referral rewards are offered.',
   tokenDistributionDetails: 'Rewards follow campaign distribution terms.',
-  gasPayer: 'project_owner' as const,
+  gasPayer: 'user' as const,
   campaignContractAddress: null,
 };
 
@@ -152,7 +152,7 @@ test('new campaign creation still submits the complete required configuration', 
   fireEvent.change(screen.getByLabelText('Token distribution details'), {
     target: { value: 'Tokens are distributed after the campaign closes.' },
   });
-  fireEvent.change(screen.getByLabelText('Gas payer'), { target: { value: 'user' } });
+  expect(screen.getByTestId('gas-payer-model')).toHaveTextContent('Participants sign claims with their own wallet and pay network gas.');
   fireEvent.submit(screen.getByTestId('form-campaign'));
 
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
@@ -177,6 +177,17 @@ test('Admin can save only changed campaign information when a legacy airdrop typ
 
   await waitFor(() => expect(onSectionSave).toHaveBeenCalledTimes(1));
   expect(onSectionSave).toHaveBeenCalledWith({ name: 'Updated launch campaign' });
+});
+
+test('legacy owner-sponsored campaigns can be updated to participant-paid gas', async () => {
+  const legacy = { ...initial, gasPayer: 'project_owner' as const };
+  const onSectionSave = vi.fn(async (patch: ProjectCampaignPatch) => asCampaignRecord({ ...legacy, gasPayer: 'user' }, patch.tasks ?? legacy.tasks));
+  render(<CampaignConfigurationForm initial={legacy} sectionedEdit onSectionSave={onSectionSave} onSubmit={vi.fn()} />);
+
+  expect(screen.getByTestId('gas-payer-model')).toHaveTextContent('Owner-sponsored gas is not enabled.');
+  fireEvent.click(screen.getByTestId('button-save-campaign-rewards'));
+
+  await waitFor(() => expect(onSectionSave).toHaveBeenCalledWith({ gasPayer: 'user' }));
 });
 
 test('Admin can edit and add tasks without resending campaign information or reward settings', async () => {

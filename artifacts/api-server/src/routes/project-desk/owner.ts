@@ -748,6 +748,9 @@ router.post("/project-desk/campaigns/:campaignId/submit", async (req, res): Prom
   if (found.isOfficial || !found.projectId) {
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "The official campaign is managed separately by Admin.");
   }
+  if (found.gasPayer !== "user") {
+    throw new HttpError(409, "CAMPAIGN_GAS_PAYER_UNSUPPORTED", "Update the campaign to participant-paid gas before submitting it for Admin review.");
+  }
   if (precondition.data.expectedUpdatedAt.getTime() !== found.updatedAt.getTime()) {
     throw new HttpError(409, "CAMPAIGN_UPDATE_CONFLICT", "The campaign changed after its funding summary was generated. Refresh and calculate the latest summary before submitting.");
   }

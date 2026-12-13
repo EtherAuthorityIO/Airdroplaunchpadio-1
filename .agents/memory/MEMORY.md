@@ -3,6 +3,7 @@
 - [Project lifecycle categories](project-lifecycle-categories.md) — project status uses Admin override first, then enabled campaign dates; rank is manual within each category.
 - [Wallet address case rules](wallet-address-case-rules.md) — compare EVM and Bitcoin bech32 case-insensitively; keep Base58 and Stellar StrKey addresses case-sensitive.
 - [Partial claim attempt policy](partial-claim-attempt-policy.md) — keep completed, unpaid task rewards eligible for later partial claims, with at most two attempts per campaign and wallet.
+- [Campaign claim authorization](claim-authorization-model.md) — participants sign claims with their own wallets and pay gas; keep execution disabled until real contract configuration is verified.
 - [Five-level referral accrual](five-level-referral-accrual.md) — Airdrop Launchpad accrues equal five-level entitlements once per referred user and campaign; absent shares stay undistributed.
 - [Community activity integrity](community-activity-integrity.md) — real events take priority; idle historical/demo popups need explicit labels and must never create analytics or financial success.
 - [Calendar source policy](calendar-source-policy.md) — reuse existing approved campaigns; calendar removal preserves campaign history and Admin edits must not publish unrelated owner drafts.

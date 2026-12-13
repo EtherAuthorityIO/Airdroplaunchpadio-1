@@ -601,10 +601,6 @@ textarea.blog-input { min-height: 5.5rem; resize: vertical; line-height: 1.55; }
 .push-dialog { animation: push-dialog-in .2s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .push-live-dot, .push-dialog { animation: none; } }
 
-/* ---------- Community voting: clear, public testnet governance ---------- */
-.voting-campaign-enter { animation: rise .32s cubic-bezier(.2,.7,.2,1) both; }
-@media (prefers-reduced-motion: reduce) { .voting-campaign-enter { animation: none; } }
-
 /* ---------- Admin workspace: operations console ---------- */
 .admin-workspace {
   --admin-ink: #1f2e31;

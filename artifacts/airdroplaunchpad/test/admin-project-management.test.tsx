@@ -31,6 +31,7 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => ({
 
 vi.mock('../src/components/admin-project-desk-panel', () => ({ default: () => <div>Related records</div> }));
 vi.mock('../src/components/admin-activity-feed', () => ({ default: () => <div>Project history</div> }));
+vi.mock('../src/components/official-campaign-admin', () => ({ default: () => <section data-testid="mock-official-campaign-settings">Official campaign settings content</section> }));
 
 const pendingProject = {
   id: 'pending-id',
@@ -112,7 +113,15 @@ test('Admin confirms safe project removal before archiving', async () => {
   fireEvent.click(screen.getByTestId('admin-project-row-approved-id'));
   fireEvent.click(screen.getByRole('button', { name: 'Archive project' }));
 
-  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Campaigns, voting, reward, payment, and audit records will be retained.'));
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Campaign, reward, payment, and audit records will be retained.'));
   await waitFor(() => expect(mocks.archive).toHaveBeenCalledWith({ projectId: 'approved-id' }));
   confirm.mockRestore();
+});
+
+test('Admin can open official campaign settings from the centralized project management section', async () => {
+  render(<AdminProjectManagement />);
+
+  fireEvent.click(screen.getByTestId('button-official-campaign-settings'));
+
+  expect(await screen.findByTestId('mock-official-campaign-settings')).toBeInTheDocument();
 });

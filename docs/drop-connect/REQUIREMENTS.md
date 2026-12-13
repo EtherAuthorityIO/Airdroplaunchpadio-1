@@ -67,8 +67,8 @@
 
 ## DC-09 — Gas fee configuration
 
-- During campaign setup choose Project Owner or User as gas payer; persist the choice and apply it to the claim transaction flow.
-- Owner-paid gas requires a supported, funded contract/sponsorship arrangement; merely transferring reward tokens is not proof of native-gas funding.
+- Participants sign campaign claims with their own non-custodial wallet and pay network gas; persist this model and show it before claim confirmation.
+- Project-owner gas sponsorship is not approved for the current implementation. Do not offer or advertise it; merely transferring reward tokens is not proof of native-gas funding.
 - User-paid gas requires the user's correct-network wallet and explicit consent. Display the arrangement and current fee information before confirmation.
 - Missing or insufficient gas funding blocks execution safely and alerts the appropriate owner/Admin; do not promise free transactions on unsupported chains.
 

@@ -2701,6 +2701,28 @@ export type ProjectCampaignSubmission = ProjectCampaignInput & ({
   tasks?: CampaignTaskInput[];
 }), 'airdropType'>>;
 
+export type ProjectCampaignWriteInputGasPayer = typeof ProjectCampaignWriteInputGasPayer[keyof typeof ProjectCampaignWriteInputGasPayer];
+
+
+export const ProjectCampaignWriteInputGasPayer = {
+  user: 'user',
+} as const;
+
+export type ProjectCampaignWriteInput = ProjectCampaignSubmission & {
+  gasPayer?: ProjectCampaignWriteInputGasPayer;
+};
+
+export type OfficialCampaignWriteInputGasPayer = typeof OfficialCampaignWriteInputGasPayer[keyof typeof OfficialCampaignWriteInputGasPayer];
+
+
+export const OfficialCampaignWriteInputGasPayer = {
+  user: 'user',
+} as const;
+
+export type OfficialCampaignWriteInput = ProjectCampaignInput & {
+  gasPayer?: OfficialCampaignWriteInputGasPayer;
+};
+
 /**
  * @nullable
  */
@@ -2716,7 +2738,6 @@ export type ProjectCampaignPatchGasPayer = typeof ProjectCampaignPatchGasPayer[k
 
 
 export const ProjectCampaignPatchGasPayer = {
-  project_owner: 'project_owner',
   user: 'user',
 } as const;
 
@@ -3117,7 +3138,7 @@ export interface OfficialCampaignAdminResponse {
   announcements: OfficialCampaignAnnouncement[];
 }
 
-export type OfficialCampaignUpdateInputCampaign = ProjectCampaignInput & {
+export type OfficialCampaignUpdateInputCampaign = OfficialCampaignWriteInput & {
   /**
      * @minItems 1
      * @maxItems 50

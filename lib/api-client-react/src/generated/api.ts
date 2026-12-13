@@ -225,7 +225,7 @@ import type {
   ProjectCampaignPatch,
   ProjectCampaignRecord,
   ProjectCampaignReviewInput,
-  ProjectCampaignSubmission,
+  ProjectCampaignWriteInput,
   ProjectControlsInput,
   ProjectDiscoveryAnalytics,
   ProjectInput,
@@ -9742,7 +9742,7 @@ export const getCreateProjectCampaignUrl = (projectId: string,) => {
  * @summary Add a campaign configuration to an owned project
  */
 export const createProjectCampaign = async (projectId: string,
-    projectCampaignSubmission: ProjectCampaignSubmission, options?: Parameters<typeof customFetch>[1]): Promise<ProjectCampaignRecord> => {
+    projectCampaignWriteInput: ProjectCampaignWriteInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectCampaignRecord> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -9763,7 +9763,7 @@ return customFetch<ProjectCampaignRecord>(getCreateProjectCampaignUrl(projectId)
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(projectCampaignSubmission)
+    body: JSON.stringify(projectCampaignWriteInput)
   }
 );}
 
@@ -9801,9 +9801,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CreateProjectCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof createProjectCampaign>>>
-    export type CreateProjectCampaignMutationBody = BodyType<ProjectCampaignSubmission>
+    export type CreateProjectCampaignMutationBody = BodyType<ProjectCampaignWriteInput>
     export type CreateProjectCampaignMutationError = ErrorType<ApiError>
-    export type CreateProjectCampaignMutationVariables = {projectId: string;data: BodyType<ProjectCampaignSubmission>}
+    export type CreateProjectCampaignMutationVariables = {projectId: string;data: BodyType<ProjectCampaignWriteInput>}
 
     /**
  * @summary Add a campaign configuration to an owned project
@@ -10285,7 +10285,7 @@ export const getUpdateProjectCampaignUrl = (campaignId: string,) => {
  * @summary Update an owned campaign configuration
  */
 export const updateProjectCampaign = async (campaignId: string,
-    projectCampaignSubmission: ProjectCampaignSubmission, options?: Parameters<typeof customFetch>[1]): Promise<ProjectCampaignRecord> => {
+    projectCampaignWriteInput: ProjectCampaignWriteInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectCampaignRecord> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -10306,7 +10306,7 @@ return customFetch<ProjectCampaignRecord>(getUpdateProjectCampaignUrl(campaignId
     ...options,
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(projectCampaignSubmission)
+    body: JSON.stringify(projectCampaignWriteInput)
   }
 );}
 
@@ -10344,9 +10344,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type UpdateProjectCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof updateProjectCampaign>>>
-    export type UpdateProjectCampaignMutationBody = BodyType<ProjectCampaignSubmission>
+    export type UpdateProjectCampaignMutationBody = BodyType<ProjectCampaignWriteInput>
     export type UpdateProjectCampaignMutationError = ErrorType<ApiError>
-    export type UpdateProjectCampaignMutationVariables = {campaignId: string;data: BodyType<ProjectCampaignSubmission>}
+    export type UpdateProjectCampaignMutationVariables = {campaignId: string;data: BodyType<ProjectCampaignWriteInput>}
 
     /**
  * @summary Update an owned campaign configuration
