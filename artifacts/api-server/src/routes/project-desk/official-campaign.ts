@@ -33,6 +33,13 @@ const router: IRouter = Router();
 const OFFICIAL_CAMPAIGN_ID = "primary";
 const OFFICIAL_CAMPAIGN_NAME = "Airdrop Launchpad";
 const OFFICIAL_TOKEN_SYMBOL = "ALC";
+const EMPTY_OFFICIAL_CAMPAIGN_SETTINGS = {
+  id: OFFICIAL_CAMPAIGN_ID,
+  campaignId: null,
+  website: "",
+  socialLinks: [],
+  updatedBy: null,
+};
 const TASKS_REQUIRING_HTTP_LINK = new Set([
   "telegram_channel",
   "telegram_group",
@@ -184,6 +191,14 @@ async function adminResponse() {
   });
 }
 
+export async function initializeOfficialCampaignSettings(
+  database: Pick<typeof db, "insert"> = db,
+): Promise<void> {
+  await database.insert(officialCampaignSettings)
+    .values(EMPTY_OFFICIAL_CAMPAIGN_SETTINGS)
+    .onConflictDoNothing();
+}
+
 router.get("/official-campaign", async (_req, res): Promise<void> => {
   const settings = await getSettings();
   const campaign = await getCampaign(settings.campaignId);
@@ -206,6 +221,12 @@ router.get("/official-campaign", async (_req, res): Promise<void> => {
 
 router.get("/admin/official-campaign", async (req, res): Promise<void> => {
   await requireAdmin(req);
+  res.json(await adminResponse());
+});
+
+router.post("/admin/official-campaign/initialize", async (req, res): Promise<void> => {
+  await requireAdmin(req);
+  await initializeOfficialCampaignSettings();
   res.json(await adminResponse());
 });
 

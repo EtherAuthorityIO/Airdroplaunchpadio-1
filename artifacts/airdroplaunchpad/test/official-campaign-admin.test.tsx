@@ -5,6 +5,7 @@ import OfficialCampaignAdmin from '../src/components/official-campaign-admin';
 
 const mocks = vi.hoisted(() => ({
   adminQuery: vi.fn(),
+  initializeMutation: vi.fn(),
   saveAsync: vi.fn(),
   controlMutation: vi.fn(),
   publishMutation: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('@workspace/api-client-react', () => ({
   getGetOfficialCampaignQueryKey: () => ['/api/official-campaign'],
   getListPublicProjectsQueryKey: () => ['/api/projects'],
   useGetAdminOfficialCampaign: mocks.adminQuery,
+  useInitializeAdminOfficialCampaignSettings: () => ({ mutate: mocks.initializeMutation, isPending: false }),
   useSaveAdminOfficialCampaign: () => ({ mutateAsync: mocks.saveAsync, isPending: false }),
   useUpdateAdminOfficialCampaignControls: () => ({ mutate: mocks.controlMutation, isPending: false }),
   usePublishOfficialCampaignAnnouncement: () => ({ mutate: mocks.publishMutation, isPending: false }),
@@ -102,6 +104,7 @@ function setConfiguredAdmin(isEnabled: boolean) {
     isError: false,
     refetch: vi.fn(),
   });
+  mocks.initializeMutation.mockImplementation((_variables, options) => options?.onSuccess?.());
 }
 
 beforeEach(() => {
@@ -121,6 +124,7 @@ beforeEach(() => {
     refetch: vi.fn(),
   });
   mocks.saveAsync.mockResolvedValue({});
+  mocks.initializeMutation.mockImplementation((_variables, options) => options?.onSuccess?.());
   mocks.controlMutation.mockImplementation((_variables, options) => options?.onSuccess?.());
   mocks.publishMutation.mockImplementation((_variables, options) => options?.onSuccess?.());
   mocks.announcementMutation.mockImplementation((_variables, options) => options?.onSuccess?.());
@@ -217,4 +221,28 @@ test('Admin receives the actual control error and can copy it', async () => {
   });
   expect(writeText).toHaveBeenCalledWith(expect.stringContaining('OFFICIAL_CAMPAIGN_DATES_EXPIRED'));
   expect(screen.getByTestId('button-copy-official-admin-error')).toHaveTextContent('Copied');
+});
+
+test('Admin can initialize only a missing empty settings record', async () => {
+  mocks.adminQuery.mockReturnValue({
+    data: undefined,
+    error: { data: { error: { code: 'OFFICIAL_CAMPAIGN_UNAVAILABLE' } } },
+    isLoading: false,
+    isError: true,
+    refetch: vi.fn(),
+  });
+  render(<OfficialCampaignAdmin />);
+
+  expect(screen.getByText(/will not copy or enable campaign content/i)).toBeInTheDocument();
+  await act(async () => {
+    fireEvent.click(screen.getByTestId('button-initialize-official-campaign-settings'));
+    await Promise.resolve();
+  });
+
+  expect(mocks.initializeMutation).toHaveBeenCalledWith(
+    undefined,
+    expect.objectContaining({ onSuccess: expect.any(Function), onError: expect.any(Function) }),
+  );
+  expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['/api/admin/official-campaign'] });
+  expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['/api/official-campaign'] });
 });

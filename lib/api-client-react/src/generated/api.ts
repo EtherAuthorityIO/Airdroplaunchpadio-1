@@ -12353,6 +12353,80 @@ export const useSaveAdminOfficialCampaign = <TError = ErrorType<ApiError>,
       return useMutation(getSaveAdminOfficialCampaignMutationOptions(options), queryClient);
     }
 
+export const getInitializeAdminOfficialCampaignSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/official-campaign/initialize`
+}
+
+/**
+ * @summary Initialize missing empty official campaign settings
+ */
+export const initializeAdminOfficialCampaignSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficialCampaignAdminResponse> => {
+
+  return customFetch<OfficialCampaignAdminResponse>(getInitializeAdminOfficialCampaignSettingsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInitializeAdminOfficialCampaignSettingsMutationKey = () => ['initializeAdminOfficialCampaignSettings'] as const;
+
+export const getInitializeAdminOfficialCampaignSettingsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof initializeAdminOfficialCampaignSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof initializeAdminOfficialCampaignSettings>>, TError,void, TContext> => {
+
+const mutationKey = getInitializeAdminOfficialCampaignSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof initializeAdminOfficialCampaignSettings>>, void> = () => {
+
+
+          return  initializeAdminOfficialCampaignSettings(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InitializeAdminOfficialCampaignSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof initializeAdminOfficialCampaignSettings>>>
+
+    export type InitializeAdminOfficialCampaignSettingsMutationError = ErrorType<ApiError>
+
+
+    /**
+ * @summary Initialize missing empty official campaign settings
+ */
+export const useInitializeAdminOfficialCampaignSettings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof initializeAdminOfficialCampaignSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof initializeAdminOfficialCampaignSettings>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getInitializeAdminOfficialCampaignSettingsMutationOptions(options), queryClient);
+    }
+
 export const getUpdateAdminOfficialCampaignControlsUrl = () => {
 
 

@@ -7034,6 +7034,100 @@ export const SaveAdminOfficialCampaignResponse = zod.object({
 
 
 /**
+ * @summary Initialize missing empty official campaign settings
+ */
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneNameMin = 2;
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneNameMax = 120;
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneDescriptionMin = 20;
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneDescriptionMax = 10000;
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneNetworkMax = 100;
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneCampaignContractAddressMax = 256;
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemNameMin = 2;
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemNameMax = 120;
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemInstructionsMax = 5000;
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemUrlMax = 2048;
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemRewardAmountMax = 40;
+
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksMax = 50;
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardAmountMax = 40;
+
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardDetailsMax = 5000;
+
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTokenDistributionDetailsMin = 10;
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTokenDistributionDetailsMax = 5000;
+
+export const initializeAdminOfficialCampaignSettingsResponseWebsiteMax = 2048;
+
+export const initializeAdminOfficialCampaignSettingsResponseSocialLinksItemLabelMax = 60;
+
+export const initializeAdminOfficialCampaignSettingsResponseSocialLinksItemUrlMax = 2048;
+
+export const initializeAdminOfficialCampaignSettingsResponseAnnouncementsItemTitleMax = 120;
+
+export const initializeAdminOfficialCampaignSettingsResponseAnnouncementsItemBodyMax = 3000;
+
+
+
+export const InitializeAdminOfficialCampaignSettingsResponse = zod.object({
+  "name": zod.enum(['Airdrop Launchpad']),
+  "tokenSymbol": zod.enum(['ALC']),
+  "campaign": zod.union([zod.object({
+  "name": zod.string().min(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneNameMin).max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneNameMax),
+  "description": zod.string().min(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneDescriptionMin).max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneDescriptionMax),
+  "startsAt": zod.coerce.date(),
+  "endsAt": zod.coerce.date(),
+  "network": zod.string().min(1).max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneNetworkMax),
+  "airdropType": zod.union([zod.literal('testnet'),zod.literal('mainnet'),zod.literal(null)]).nullish(),
+  "campaignContractAddress": zod.string().max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneCampaignContractAddressMax).nullish(),
+  "tasks": zod.array(zod.object({
+  "id": zod.uuid().optional(),
+  "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
+  "name": zod.string().min(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemNameMin).max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemNameMax),
+  "instructions": zod.string().min(1).max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemInstructionsMax),
+  "url": zod.url().max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemUrlMax).nullish(),
+  "rewardAmount": zod.string().max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemRewardAmountMax).regex(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksItemRewardAmountRegExp),
+  "required": zod.boolean()
+})).max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksMax),
+  "referralRewardAmount": zod.string().max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardAmountMax).regex(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardAmountRegExp),
+  "referralRewardDetails": zod.string().max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardDetailsMax).nullish(),
+  "tokenDistributionDetails": zod.string().min(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTokenDistributionDetailsMin).max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTokenDistributionDetailsMax),
+  "gasPayer": zod.enum(['project_owner', 'user'])
+}).and(zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['draft', 'review_pending', 'approved', 'rejected']),
+  "isEnabled": zod.boolean(),
+  "isLocked": zod.boolean()
+})),zod.null()]),
+  "isEnabled": zod.boolean(),
+  "website": zod.string().max(initializeAdminOfficialCampaignSettingsResponseWebsiteMax),
+  "socialLinks": zod.array(zod.object({
+  "label": zod.string().min(1).max(initializeAdminOfficialCampaignSettingsResponseSocialLinksItemLabelMax),
+  "url": zod.url().max(initializeAdminOfficialCampaignSettingsResponseSocialLinksItemUrlMax)
+})),
+  "announcements": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().min(1).max(initializeAdminOfficialCampaignSettingsResponseAnnouncementsItemTitleMax),
+  "body": zod.string().min(1).max(initializeAdminOfficialCampaignSettingsResponseAnnouncementsItemBodyMax),
+  "isPublished": zod.boolean(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
  * @summary Enable or pause the permanent official campaign
  */
 export const UpdateAdminOfficialCampaignControlsBody = zod.object({

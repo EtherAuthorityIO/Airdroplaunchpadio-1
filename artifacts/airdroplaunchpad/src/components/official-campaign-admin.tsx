@@ -6,6 +6,7 @@ import {
   getGetOfficialCampaignQueryKey,
   getListPublicProjectsQueryKey,
   useGetAdminOfficialCampaign,
+  useInitializeAdminOfficialCampaignSettings,
   usePublishOfficialCampaignAnnouncement,
   useSaveAdminOfficialCampaign,
   useUpdateAdminOfficialCampaignControls,
@@ -19,9 +20,21 @@ import { AdminGuidance } from '@/components/admin-guidance';
 
 const field = 'mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
 
+function isMissingOfficialCampaignSettings(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('data' in error)) return false;
+  const data = (error as { data?: unknown }).data;
+  if (typeof data !== 'object' || data === null || !('error' in data)) return false;
+  const apiError = (data as { error?: unknown }).error;
+  return typeof apiError === 'object'
+    && apiError !== null
+    && 'code' in apiError
+    && (apiError as { code?: unknown }).code === 'OFFICIAL_CAMPAIGN_UNAVAILABLE';
+}
+
 export default function OfficialCampaignAdmin({ showOfficialInformation = true }: { showOfficialInformation?: boolean } = {}) {
   const client = useQueryClient();
   const admin = useGetAdminOfficialCampaign({ query: { queryKey: getGetAdminOfficialCampaignQueryKey() } });
+  const initializeSettings = useInitializeAdminOfficialCampaignSettings();
   const saveCampaign = useSaveAdminOfficialCampaign();
   const controls = useUpdateAdminOfficialCampaignControls();
   const publish = usePublishOfficialCampaignAnnouncement();
@@ -43,6 +56,15 @@ export default function OfficialCampaignAdmin({ showOfficialInformation = true }
     setCopiedError(false);
     setCopyErrorMessage('');
     setFeedback({ kind: 'error', text, details: safeErrorDetails(error) });
+  };
+  const initialize = () => {
+    initializeSettings.mutate(undefined, {
+      onSuccess: async () => {
+        await refresh();
+        setFeedback({ kind: 'success', text: 'Empty settings initialized. Configure the official campaign before enabling it.' });
+      },
+      onError: (error) => showError('Official campaign settings could not be initialized.', error),
+    });
   };
   const save = async (campaign: ProjectCampaignSubmission) => {
     if (!admin.data) return;
@@ -122,7 +144,23 @@ export default function OfficialCampaignAdmin({ showOfficialInformation = true }
       />
     </div>
     {admin.isLoading ? <div role="status" aria-label="Loading official campaign settings" className="space-y-4 p-5"><div className="skeleton h-16 rounded-xl" /><div className="skeleton h-48 rounded-xl" /></div> :
-      admin.isError || !admin.data ? <div role="alert" className="p-5 text-sm text-destructive" data-testid="error-admin-official-campaign"><AlertCircle className="mr-2 inline h-4 w-4" />Official campaign settings could not load. <button type="button" onClick={() => admin.refetch()} className="font-semibold underline">Retry</button></div> :
+      admin.isError || !admin.data ? <div role="alert" className="p-5 text-sm text-destructive" data-testid="error-admin-official-campaign">
+        <AlertCircle className="mr-2 inline h-4 w-4" />
+        {isMissingOfficialCampaignSettings(admin.error) ? (
+          <div className="mt-2 space-y-3">
+            <p>Production campaign settings are missing. Initialize only the empty settings record; this will not copy or enable campaign content.</p>
+            <button
+              type="button"
+              onClick={initialize}
+              disabled={initializeSettings.isPending}
+              data-testid="button-initialize-official-campaign-settings"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-50"
+            >
+              {initializeSettings.isPending ? <><LoaderCircle className="h-4 w-4 animate-spin" />Initializing…</> : 'Initialize empty settings'}
+            </button>
+          </div>
+        ) : <>Official campaign settings could not load. <button type="button" onClick={() => admin.refetch()} className="font-semibold underline">Retry</button></>}
+      </div> :
       <div className="space-y-6 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/60 p-4">
           <div className="flex items-start gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="h-4 w-4" /></span><div><h3 className="text-sm font-bold">Public campaign control</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Pausing hides participation but keeps the official row visible with its paused state.</p></div></div>

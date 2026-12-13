@@ -16,4 +16,5 @@
 - [E-Voting retirement](community-e-voting-governance.md) — remove operational E-Voting under the user's latest direction; preserve historical voting records pending dependency and retention review.
 - [Campaign timestamp concurrency](campaign-timestamp-concurrency.md) — PostgreSQL timestamps retain microseconds that JavaScript Dates lose; preserve optimistic checks at millisecond precision.
 - [Official campaign visibility](official-campaign-visibility.md) — keep the platform-owned campaign separate and first; public configuration is distinct from signed-in progress and claim data.
+- [Official campaign environment bootstrap](official-campaign-environment-bootstrap.md) — production does not inherit development rows; initialize only the blank singleton when missing, never copy campaign data implicitly.
 - [Telegram live verification claims](telegram-live-verification-policy.md) — never report the Telegram integration as activated until the published app passes real webhook, membership, identity-linking, task, reward, and referral checks.

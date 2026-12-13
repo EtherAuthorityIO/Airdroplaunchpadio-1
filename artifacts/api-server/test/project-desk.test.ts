@@ -15,6 +15,7 @@ import {
   communityActivities,
   db,
   inAppNotifications,
+  officialCampaignSettings,
   pool,
   projectCampaigns,
   projectStatusHistory,
@@ -40,6 +41,7 @@ import {
   verifyProjectAssetPdf,
 } from "../src/lib/project-asset-storage";
 import { publicCampaign } from "../src/routes/project-desk/official-campaign";
+import officialCampaignRouter from "../src/routes/project-desk/official-campaign";
 import adminProjectDeskRouter from "../src/routes/project-desk/admin";
 import ownerProjectDeskRouter from "../src/routes/project-desk/owner";
 import publicProjectDeskRouter from "../src/routes/project-desk/public";
@@ -1315,6 +1317,60 @@ test("published official campaign responses include discovery contract fields", 
     socialLinks: [],
     announcements: [],
   }).success, true);
+});
+
+test("only Admin can initialize official campaign settings, and initialization preserves existing settings", async () => {
+  const adminId = `official_init_admin_${randomUUID()}`;
+  const userId = `official_init_user_${randomUUID()}`;
+  const app = express();
+  app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
+  app.use(express.json());
+  app.use(authForTests());
+  app.use("/api", officialCampaignRouter);
+  app.use(errorHandler);
+  const [before] = await db.select().from(officialCampaignSettings)
+    .where(eq(officialCampaignSettings.id, "primary")).limit(1);
+
+  try {
+    await db.insert(appUsers).values([
+      { clerkUserId: adminId, role: "admin" },
+      { clerkUserId: userId, role: "user" },
+    ]);
+    await request(app).post("/api/admin/official-campaign/initialize").expect(401);
+    await request(app).post("/api/admin/official-campaign/initialize")
+      .set("x-test-user-id", userId).expect(403);
+
+    const first = await request(app).post("/api/admin/official-campaign/initialize")
+      .set("x-test-user-id", adminId).expect(200);
+    assert.equal(first.body.name, "Airdrop Launchpad");
+    assert.equal(first.body.campaign?.id ?? null, before?.campaignId ?? null);
+    if (!before) {
+      assert.equal(first.body.campaign, null);
+      assert.equal(first.body.isEnabled, false);
+    }
+
+    await request(app).post("/api/admin/official-campaign/initialize")
+      .set("x-test-user-id", adminId).expect(200);
+    const [after] = await db.select().from(officialCampaignSettings)
+      .where(eq(officialCampaignSettings.id, "primary")).limit(1);
+    assert.ok(after);
+    if (before) {
+      assert.equal(after.campaignId, before.campaignId);
+      assert.equal(after.website, before.website);
+      assert.deepEqual(after.socialLinks, before.socialLinks);
+      assert.equal(after.updatedBy, before.updatedBy);
+    } else {
+      assert.equal(after.campaignId, null);
+      assert.equal(after.website, "");
+      assert.deepEqual(after.socialLinks, []);
+      assert.equal(after.updatedBy, null);
+    }
+  } finally {
+    if (!before) {
+      await db.delete(officialCampaignSettings).where(eq(officialCampaignSettings.id, "primary"));
+    }
+    await db.delete(appUsers).where(inArray(appUsers.clerkUserId, [adminId, userId]));
+  }
 });
 
 test("uploaded media metadata accepts only bounded PNG, JPEG, and WebP images", () => {
