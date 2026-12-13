@@ -8,7 +8,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useClerk as useClerkClient, useUser as useClerkUser } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
 
 export interface AppAuthUser {
@@ -145,29 +144,9 @@ export async function confirmPasswordReset(input: {
 
 export function AppAuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const clerk = useClerkClient();
-  const { isLoaded: clerkLoaded, isSignedIn: clerkIsSignedIn, user: clerkUser } = useClerkUser();
   const [isLoaded, setIsLoaded] = useState(false);
   const [user, setUser] = useState<AppAuthUser | null>(null);
   const previousUserIdRef = useRef<string | null | undefined>(undefined);
-  const clerkFallbackUser = useMemo<AppAuthUser | null>(() => {
-    if (!clerkIsSignedIn || !clerkUser) return null;
-    const primaryEmail = clerkUser.primaryEmailAddress;
-    const email = primaryEmail?.emailAddress ?? clerkUser.emailAddresses[0]?.emailAddress ?? '';
-    return {
-      id: clerkUser.id,
-      email,
-      role: 'user',
-      status: 'active',
-      projectDeskAccess: false,
-      primaryEmailAddress: {
-        emailAddress: email,
-        verification: { status: primaryEmail?.verification?.status ?? 'unverified' },
-      },
-      fullName: clerkUser.fullName,
-      firstName: clerkUser.firstName,
-    };
-  }, [clerkIsSignedIn, clerkUser]);
 
   const applyUser = useCallback((nextRaw: SessionApiUser | null) => {
     const next = toAppAuthUser(nextRaw);
@@ -199,8 +178,8 @@ export function AppAuthProvider({ children }: { children: ReactNode }) {
   }, [applyUser]);
 
   useEffect(() => {
-    if (clerkLoaded) void refreshSession();
-  }, [clerkLoaded, clerkUser?.id, refreshSession]);
+    void refreshSession();
+  }, [refreshSession]);
 
   const signOut = useCallback(async (options?: { redirectUrl?: string }) => {
     try {
@@ -214,23 +193,21 @@ export function AppAuthProvider({ children }: { children: ReactNode }) {
       previousUserIdRef.current = null;
       setUser(null);
       setIsLoaded(true);
-      if (clerkIsSignedIn) {
-        await clerk.signOut(options?.redirectUrl ? { redirectUrl: options.redirectUrl } : undefined);
-      } else if (options?.redirectUrl) {
+      if (options?.redirectUrl) {
         window.location.assign(options.redirectUrl);
       }
     }
-  }, [clerk, clerkIsSignedIn, queryClient]);
+  }, [queryClient]);
 
   const value = useMemo<AppAuthContextValue>(() => ({
-    isLoaded: isLoaded && clerkLoaded,
-    isSignedIn: Boolean(user ?? clerkFallbackUser),
-    userId: user?.id ?? clerkFallbackUser?.id ?? null,
-    user: user ?? clerkFallbackUser,
+    isLoaded,
+    isSignedIn: Boolean(user),
+    userId: user?.id ?? null,
+    user,
     refreshSession,
     setAuthenticatedUser: (nextRaw) => { applyUser(nextRaw); },
     signOut,
-  }), [applyUser, clerkFallbackUser, clerkLoaded, isLoaded, refreshSession, signOut, user]);
+  }), [applyUser, isLoaded, refreshSession, signOut, user]);
 
   return (
     <AppAuthContext.Provider value={value}>
@@ -258,6 +235,7 @@ export function useAuth() {
     getToken: async () => null as string | null,
     refreshSession: ctx.refreshSession,
     setAuthenticatedUser: ctx.setAuthenticatedUser,
+    signOut: ctx.signOut,
   };
 }
 
@@ -267,12 +245,5 @@ export function useUser() {
     isLoaded: ctx.isLoaded,
     isSignedIn: ctx.isSignedIn,
     user: ctx.user,
-  };
-}
-
-export function useClerk() {
-  const ctx = useContext(AppAuthContext) ?? fallbackAuthContext;
-  return {
-    signOut: ctx.signOut,
   };
 }

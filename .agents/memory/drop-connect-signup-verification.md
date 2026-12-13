@@ -9,17 +9,11 @@ Airdrop Launchpad uses app-owned PostgreSQL email/password authentication with a
 
 **How to apply:** preserve the pre-signup Hostinger SMTP OTP flow and 6-character minimum password policy; keep `app_users.clerk_user_id` as the primary key column for compatibility with existing accounts and foreign keys. Password resets also use Hostinger SMTP 6-digit OTPs and revoke existing sessions.
 
-The user chose to keep Clerk sign-in for existing accounts alongside app-owned PostgreSQL password auth for new sign-ups. Existing Clerk identities and passwords do not automatically transfer into PostgreSQL; the production `app_users` table may be empty even while Clerk has existing accounts.
+The user later chose a clean app-owned email/password system and explicitly rejected Google OAuth, Clerk Managed Sign-in, and Replit Auth. Legacy Clerk accounts must recover access by setting a local password through the existing Hostinger email OTP, without changing their canonical user ID or related app data.
 
-**Why:** the user confirmed a recent production restore point and chose to preserve existing Clerk sign-in after the production database read found zero `app_users`.
+**Why:** On 2026-12-13 the user explicitly reversed the earlier choice to retain Clerk sign-in and directed that existing accounts keep their permanent IDs and data while moving to email/password sign-in.
 
-**How to apply:** keep Clerk sign-in available for existing accounts, send new registrations through the unchanged Hostinger OTP and 6-character PostgreSQL password flow, and point the Clerk sign-up link to the app's OTP route rather than Clerk registration. Clerk users without an `app_users` record must still complete the existing app OTP/onboarding gate before their app account is provisioned; do not claim their old Clerk password works in local password login.
-
-When a verified Google/Clerk identity uses an email already attached to a verified app account, link that identity to the existing canonical app user instead of creating or replacing the account.
-
-**Why:** On 2026-12-12 the user required Google sign-in to avoid duplicate accounts and preserve existing User IDs, referral IDs, sponsor links, Telegram details, wallets, and reward history.
-
-**How to apply:** store new identity aliases separately, keep `app_users.clerk_user_id` and all existing foreign-key relationships unchanged, require a verified exact normalized email match, and continue requiring the existing Hostinger OTP before creating a brand-new app account.
+**How to apply:** offer no social sign-in or Clerk browser session. Keep existing `app_users.clerk_user_id` values and linked records unchanged. A legacy identity with no app row can be recovered only after matching one verified Clerk email and completing the existing Hostinger six-digit reset OTP; never merge ambiguous identities or create a second account for an existing normalized email.
 
 Remove all temporary OTP display, code logging and verification fallbacks, including in development.
 

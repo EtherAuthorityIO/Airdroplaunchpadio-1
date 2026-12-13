@@ -56,7 +56,7 @@ export async function getEmailProviderStatus(settings?: EmailSenderSettings) {
     try { await client.verify(); } finally { client.close(); }
     return {
       provider: "hostinger_smtp" as const, connection: "ready" as const, senderDomain, authenticated: true,
-      message: "Hostinger accepted TLS and SMTP authentication. Inbox delivery is not verified by this check. Clerk authentication emails use Clerk's separate delivery service.",
+      message: "Hostinger accepted TLS and SMTP authentication. Inbox delivery is not verified by this check.",
     };
   } catch (error) {
     const safe = sanitizeSmtpError(error);

@@ -17,7 +17,10 @@ import {
 } from "@workspace/api-zod";
 import { HttpError } from "../middlewares/errors";
 import { panelAccessForUser } from "../lib/panel-access";
-import { syncRegisteredAccount } from "../lib/registered-account";
+import {
+  ensureLegacyAppUserForPasswordReset,
+  findVerifiedLegacyClerkAccount,
+} from "../lib/legacy-clerk-account";
 import {
   createAppSession,
   getRequestAuth,
@@ -329,10 +332,26 @@ router.post("/auth/password-reset/request", async (req, res): Promise<void> => {
   const codeHash = hashEmailOtp(secret, normalizedEmail, code);
 
   const [settings] = await db.select().from(emailSettings).limit(1);
-  const [user] = await db.select({ clerkUserId: appUsers.clerkUserId, status: appUsers.status })
+  let [user] = await db.select({ clerkUserId: appUsers.clerkUserId, status: appUsers.status })
     .from(appUsers)
     .where(eq(appUsers.normalizedEmail, normalizedEmail))
     .limit(1);
+
+  if (!user) {
+    let legacy;
+    try {
+      legacy = await findVerifiedLegacyClerkAccount(email, normalizedEmail);
+    } catch {
+      throw new HttpError(503, "ACCOUNT_RECOVERY_UNAVAILABLE", "Account recovery is temporarily unavailable. Please try again later.");
+    }
+    if (legacy) {
+      const recoveredAccount = await ensureLegacyAppUserForPasswordReset(legacy, normalizedEmail);
+      if (recoveredAccount) user = {
+        clerkUserId: recoveredAccount.clerkUserId,
+        status: recoveredAccount.status,
+      };
+    }
+  }
 
   let challengeId: string | undefined;
   if (user && user.status === "active") {
@@ -496,13 +515,28 @@ router.post("/auth/panel-access", async (req, res): Promise<void> => {
     return;
   }
 
-  const synced = await syncRegisteredAccount(
-    userId,
-    parsed.data.referralCode,
-    parsed.data.countryCode,
-    parsed.data.referralSource,
-  );
-  const appUser = synced.account;
+  const [appUser] = await db.select().from(appUsers)
+    .where(eq(appUsers.clerkUserId, userId))
+    .limit(1);
+  if (!appUser) {
+    res.status(401).json({
+      error: {
+        code: "ACCOUNT_UNAVAILABLE",
+        message: "Sign in with your email and password before opening a panel.",
+        requestId: String(req.id),
+      },
+    });
+    return;
+  }
+  const [onboardingSettings] = await db.select().from(telegramOnboardingSettings)
+    .where(eq(telegramOnboardingSettings.id, "primary"))
+    .limit(1);
+  const [onboardingState] = await db.select().from(userTelegramOnboarding)
+    .where(eq(userTelegramOnboarding.clerkUserId, appUser.clerkUserId))
+    .limit(1);
+  if (evaluateOnboardingGate(appUser, onboardingSettings ?? null, onboardingState ?? null) !== "required") {
+    await db.transaction((tx) => ensureReferralLink(tx, appUser.clerkUserId));
+  }
 
   if (appUser.status !== "active" || !panelAccessForUser(appUser, parsed.data.panel)) {
     res.status(403).json({
@@ -515,16 +549,12 @@ router.post("/auth/panel-access", async (req, res): Promise<void> => {
     return;
   }
 
-  if (req.appSessionUserId !== appUser.clerkUserId) {
-    await createAppSession(req, res, appUser.clerkUserId);
-  }
-
   res.json(CheckPanelAccessResponse.parse({
     panel: parsed.data.panel,
     role: appUser.role,
     status: appUser.status,
     allowed: true,
-    referralAttribution: synced.referralAttribution,
+    referralAttribution: "none",
   }));
 });
 

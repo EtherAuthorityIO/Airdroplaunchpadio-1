@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useClerk, useUser } from '@/lib/app-auth';
+import { useAuth, useUser } from '@/lib/app-auth';
 import { getGetAccountProfileQueryKey, useGetAccountProfile } from '@workspace/api-client-react';
 import { ChevronDown, CircleUserRound, LoaderCircle, LogOut } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
@@ -17,7 +17,7 @@ const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 export default function UserAccountMenu() {
   const { user } = useUser();
-  const { signOut } = useClerk();
+  const { signOut } = useAuth();
   const [location] = useLocation();
   const [signingOut, setSigningOut] = useState(false);
   const profile = useGetAccountProfile({

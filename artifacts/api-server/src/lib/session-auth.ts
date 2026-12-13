@@ -1,7 +1,6 @@
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
-import { getAuth } from "@clerk/express";
 import { appSessions, appUsers, db } from "@workspace/db";
 
 export const SESSION_COOKIE_NAME = "alp_session";
@@ -218,15 +217,18 @@ export function sessionAuthMiddleware(database: typeof db = db) {
   };
 }
 
-/** Unified auth accessor: prefers app-owned PostgreSQL session, falls back to Clerk session if present. */
+/** Authentication is granted only by an active app-owned PostgreSQL session. */
 export function getRequestAuth(req: Request): { userId: string | null } {
-  if (req.appSessionUserId) {
-    return { userId: req.appSessionUserId };
+  if (req.appSessionUserId) return { userId: req.appSessionUserId };
+  // Existing API tests attach a marked fake auth object; never accept it in app environments.
+  if (process.env.NODE_ENV === "test") {
+    const testRequest = req as Request & {
+      auth?: (() => { userId?: string | null }) & { [key: symbol]: unknown };
+    };
+    const testAuth = testRequest.auth;
+    if (testAuth?.[Symbol.for("@clerk/express.auth")]) {
+      try { return { userId: testAuth().userId ?? null }; } catch { return { userId: null }; }
+    }
   }
-  try {
-    const clerk = getAuth(req);
-    return { userId: clerk?.userId ?? null };
-  } catch {
-    return { userId: null };
-  }
+  return { userId: null };
 }

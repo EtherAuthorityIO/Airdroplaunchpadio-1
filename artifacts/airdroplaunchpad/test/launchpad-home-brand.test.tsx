@@ -10,7 +10,7 @@ vi.mock('@/components/community-activity-stream', () => ({ default: () => null }
 vi.mock('@/components/public-footer', () => ({ default: () => null }));
 vi.mock('@/components/airdrop-calendar', () => ({ default: () => null }));
 vi.mock('@/components/running-news-bar', () => ({ default: () => <div data-testid="running-news-bar" /> }));
-vi.mock('@/lib/app-auth', () => ({ useUser: () => ({ user: null }), useClerk: () => ({ signOut: vi.fn() }) }));
+vi.mock('@/lib/app-auth', () => ({ useUser: () => ({ user: null }), useAuth: () => ({ signOut: vi.fn() }) }));
 vi.mock('recharts', async () => {
   const actual = await vi.importActual<typeof import('recharts')>('recharts');
   return { ...actual, ResponsiveContainer: ({ children }: { children: React.ReactElement }) => <div>{children}</div> };

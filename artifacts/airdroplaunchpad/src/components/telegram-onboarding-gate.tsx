@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { useClerk } from '@/lib/app-auth';
+import { useAuth } from '@/lib/app-auth';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetAccountOnboardingStateQueryKey,
@@ -31,7 +31,7 @@ function formatDateTime(value: string | null) {
 
 export default function TelegramOnboardingGate({ children }: { children: ReactNode }) {
   const client = useQueryClient();
-  const { signOut } = useClerk();
+  const { signOut } = useAuth();
   const onboarding = useGetAccountOnboardingState({
     query: {
       queryKey: getGetAccountOnboardingStateQueryKey(),

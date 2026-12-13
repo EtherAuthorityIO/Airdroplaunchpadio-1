@@ -14,6 +14,7 @@ vi.mock('@workspace/api-client-react', () => ({
 }));
 
 vi.mock('@/lib/app-auth', () => ({
+  useAuth: () => ({ signOut: mocks.signOut }),
   useUser: () => ({
     user: {
       id: 'user-1',
@@ -22,7 +23,6 @@ vi.mock('@/lib/app-auth', () => ({
       primaryEmailAddress: { emailAddress: 'test@example.com' },
     },
   }),
-  useClerk: () => ({ signOut: mocks.signOut }),
 }));
 
 beforeEach(() => {

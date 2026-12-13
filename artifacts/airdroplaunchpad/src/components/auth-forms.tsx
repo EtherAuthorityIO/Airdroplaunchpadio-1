@@ -12,7 +12,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-mark';
-import GoogleOAuthButton from '@/components/google-oauth-button';
 import { Input } from '@/components/ui/input';
 import {
   AuthApiError,
@@ -77,12 +76,6 @@ export function LocalSignInForm({ panel }: { panel: PanelKey }) {
       </div>
 
       <form className="space-y-4 px-6 py-6 sm:px-8 sm:py-7" onSubmit={(e) => void handleSubmit(e)}>
-        <GoogleOAuthButton panel={panel} flow="sign-in" />
-        <div className="flex items-center gap-3 py-1 text-[11px] text-muted-foreground" aria-hidden="true">
-          <span className="h-px flex-1 bg-border" />
-          <span>or sign in with email</span>
-          <span className="h-px flex-1 bg-border" />
-        </div>
         <label htmlFor="signin-email" className="block text-xs font-semibold text-foreground">
           Email address
           <span className="relative mt-1.5 block">
@@ -174,16 +167,6 @@ export function LocalSignInForm({ panel }: { panel: PanelKey }) {
             className="font-semibold text-primary underline-offset-4 hover:underline"
           >
             Create account
-          </Link>
-        </p>
-        <p className="text-center text-xs text-muted-foreground">
-          Have an existing Clerk account?{' '}
-          <Link
-            href={`/sign-in?panel=${panel}`}
-            data-testid="link-existing-clerk-signin"
-            className="font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            Use Clerk sign-in
           </Link>
         </p>
       </form>

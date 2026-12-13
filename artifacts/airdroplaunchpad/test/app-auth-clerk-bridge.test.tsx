@@ -1,53 +1,33 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useClerk, useUser, AppAuthProvider } from '@/lib/app-auth';
+import { useAuth, AppAuthProvider } from '@/lib/app-auth';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  clerkSignOut: vi.fn(),
-  clerkState: {
-    isLoaded: true,
-    isSignedIn: true,
-    user: {
-      id: 'user_existing_clerk',
-      emailAddresses: [{ emailAddress: 'existing@example.com' }],
-      primaryEmailAddress: {
-        emailAddress: 'existing@example.com',
-        verification: { status: 'verified' },
-      },
-      fullName: 'Existing Account',
-      firstName: 'Existing',
-    },
-  },
-}));
-
-vi.mock('@clerk/react', () => ({
-  useClerk: () => ({ signOut: mocks.clerkSignOut }),
-  useUser: () => mocks.clerkState,
+  fetch: vi.fn(),
 }));
 
 function Probe() {
-  const { isLoaded, isSignedIn, user } = useUser();
-  const { signOut } = useClerk();
+  const { isLoaded, isSignedIn, user, signOut } = useAuth();
   return (
     <div>
       <p data-testid="auth-state">{`${isLoaded}:${isSignedIn}:${user?.id ?? 'none'}`}</p>
       <p data-testid="auth-email">{user?.primaryEmailAddress.emailAddress ?? 'none'}</p>
-      <button type="button" onClick={() => void signOut({ redirectUrl: '/' })}>Sign out</button>
+      <button type="button" onClick={() => void signOut()}>Sign out</button>
     </div>
   );
 }
 
-describe('AppAuthProvider Clerk compatibility', () => {
+describe('AppAuthProvider local-session authentication', () => {
   beforeEach(() => {
-    mocks.clerkSignOut.mockReset().mockResolvedValue(undefined);
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    mocks.fetch.mockReset().mockResolvedValue({
       ok: true,
       json: async () => ({ authenticated: false, user: null }),
-    }));
+    });
+    vi.stubGlobal('fetch', mocks.fetch);
   });
 
-  it('keeps an existing Clerk user signed in when no local session exists', async () => {
+  it('does not authenticate from a legacy Clerk identity when no local session exists', async () => {
     const client = new QueryClient();
     render(
       <QueryClientProvider client={client}>
@@ -56,12 +36,12 @@ describe('AppAuthProvider Clerk compatibility', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('auth-state')).toHaveTextContent('true:true:user_existing_clerk');
-      expect(screen.getByTestId('auth-email')).toHaveTextContent('existing@example.com');
+      expect(screen.getByTestId('auth-state')).toHaveTextContent('true:false:none');
+      expect(screen.getByTestId('auth-email')).toHaveTextContent('none');
     });
   });
 
-  it('signs out the local session and the Clerk session together', async () => {
+  it('ends only the app-owned session', async () => {
     const client = new QueryClient();
     render(
       <QueryClientProvider client={client}>
@@ -70,10 +50,9 @@ describe('AppAuthProvider Clerk compatibility', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-    await waitFor(() => expect(mocks.clerkSignOut).toHaveBeenCalledWith({ redirectUrl: '/' }));
-    expect(fetch).toHaveBeenCalledWith('/api/auth/logout', {
+    await waitFor(() => expect(mocks.fetch).toHaveBeenCalledWith('/api/auth/logout', {
       method: 'POST',
       credentials: 'include',
-    });
+    }));
   });
 });

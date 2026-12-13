@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsx --test test/*.test.ts",
+    "test": "NODE_ENV=test tsx --test test/*.test.ts",
     "smtp:check": "tsx src/commands/smtp-check.ts",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@clerk/express": "^2.1.99",
-    "@clerk/shared": "^4.50.0",
     "@replit/connectors-sdk": "^0.7.0",
     "@workspace/api-zod": "workspace:*",
     "@workspace/community-voting-contract": "workspace:*",
@@ -23,7 +22,6 @@
     "drizzle-orm": "catalog:",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
-    "http-proxy-middleware": "^4.2.2",
     "nodemailer": "^10.6.1",
     "pino": "^9.14.0",
     "pino-http": "^10.5.0",

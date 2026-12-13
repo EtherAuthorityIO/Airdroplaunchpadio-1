@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import SessionRecovery from '../src/components/session-recovery';
 
 const mocks = vi.hoisted(() => ({ signOut: vi.fn(), cancelQueries: vi.fn(), clear: vi.fn() }));
-vi.mock('@/lib/app-auth', () => ({ useClerk: () => ({ signOut: mocks.signOut }) }));
+vi.mock('@/lib/app-auth', () => ({ useAuth: () => ({ signOut: mocks.signOut }) }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ cancelQueries: mocks.cancelQueries, clear: mocks.clear }) }));
 
 beforeEach(() => {
@@ -12,7 +12,7 @@ beforeEach(() => {
   mocks.signOut.mockResolvedValue(undefined);
 });
 
-test('clears cached account data and signs out through Clerk before reopening the selected panel login', async () => {
+test('clears cached account data and ends the local session before reopening sign-in', async () => {
   render(<SessionRecovery signInPath="/site/sign-in?panel=project_desk" details="Sign in required. Code: AUTHENTICATION_REQUIRED" />);
   fireEvent.click(screen.getByTestId('button-refresh-sign-in'));
   await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/site/sign-in?panel=project_desk' }));

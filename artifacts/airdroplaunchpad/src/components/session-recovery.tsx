@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useClerk } from '@/lib/app-auth';
+import { useAuth } from '@/lib/app-auth';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, ExternalLink, LoaderCircle, LogIn, ShieldCheck } from 'lucide-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
@@ -14,7 +14,7 @@ export default function SessionRecovery({
   panelLabel?: string;
   children?: ReactNode;
 }) {
-  const { signOut } = useClerk();
+  const { signOut } = useAuth();
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
   const [resetError, setResetError] = useState('');
@@ -28,8 +28,6 @@ export default function SessionRecovery({
     try {
       await client.cancelQueries();
       client.clear();
-      // Use Clerk's own logout so a cached signed-in SDK state cannot redirect
-      // the visitor straight back into the same server-rejected session.
       await signOut({ redirectUrl: signInPath });
     } catch (error) {
       setResetError(safeErrorDetails(error));

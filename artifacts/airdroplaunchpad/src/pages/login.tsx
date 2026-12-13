@@ -8,7 +8,7 @@ export function signInDestination(search: string): string {
   return `/sign-in?panel=${panel}`;
 }
 
-/** Keep /login as the single entry into the existing Clerk sign-in flow. */
+/** Keep /login as the single entry into the app-owned email/password sign-in flow. */
 export default function LoginPage() {
   return <Redirect to={signInDestination(window.location.search)} />;
 }

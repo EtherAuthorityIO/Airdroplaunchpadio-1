@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import { after, describe, it } from "node:test";
 import request from "supertest";
 import { eq } from "drizzle-orm";
-import { appSessions, appUsers, db, signupEmailOtpChallenges } from "@workspace/db";
+import { appSessions, appUsers, db, passwordResetOtpChallenges, signupEmailOtpChallenges } from "@workspace/db";
 import { createApp } from "../src/app";
 import { hashPassword, SESSION_COOKIE_NAME, validatePassword, verifyPassword } from "../src/lib/session-auth";
-import { normalizeEmailAddress } from "../src/lib/email-address";
+import { hashEmailOtp, normalizeEmailAddress } from "../src/lib/email-address";
 
 const app = createApp({
   config: {
@@ -36,6 +36,7 @@ after(async () => {
       await db.delete(appUsers).where(eq(appUsers.clerkUserId, user.id));
     }
     await db.delete(signupEmailOtpChallenges).where(eq(signupEmailOtpChallenges.normalizedEmail, normalized));
+    await db.delete(passwordResetOtpChallenges).where(eq(passwordResetOtpChallenges.normalizedEmail, normalized));
   }
 });
 
@@ -88,6 +89,14 @@ describe("App-owned PostgreSQL authentication (6-character password minimum)", (
     assert.equal(registerRes.status, 201);
     assert.equal(registerRes.body.user.email, email);
     assert.equal(registerRes.body.user.role, "user");
+    const [registeredUser] = await db.select({
+      clerkUserId: appUsers.clerkUserId,
+      internalUserId: appUsers.internalUserId,
+    }).from(appUsers).where(eq(appUsers.normalizedEmail, normalizedEmail));
+    assert.ok(registeredUser);
+    assert.equal((await request(app)
+      .post("/api/auth/register")
+      .send({ email, password: "other1", countryCode: "IN" })).status, 409);
     const setCookies = registerRes.headers["set-cookie"];
     assert.ok(Array.isArray(setCookies) && setCookies.some((c: string) => c.startsWith(`${SESSION_COOKIE_NAME}=`)));
     const sessionCookie = setCookies.find((c: string) => c.startsWith(`${SESSION_COOKIE_NAME}=`))!.split(";")[0]!;
@@ -131,5 +140,36 @@ describe("App-owned PostgreSQL authentication (6-character password minimum)", (
       .send({ email, password: "abc123" });
     assert.equal(goodLogin.status, 200);
     assert.equal(goodLogin.body.user.email, email);
+
+    const loginCookie = goodLogin.headers["set-cookie"].find((cookie: string) => cookie.startsWith(`${SESSION_COOKIE_NAME}=`))!.split(";")[0]!;
+    const secret = "local-password-auth-reset-test-secret";
+    const previousSecret = process.env.SESSION_SECRET;
+    process.env.SESSION_SECRET = secret;
+    const resetCode = "013579";
+    await db.insert(passwordResetOtpChallenges).values({
+      email,
+      normalizedEmail,
+      codeHash: hashEmailOtp(secret, normalizedEmail, resetCode),
+      requesterIpHash: "local-auth-test-ip",
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    });
+    const shortReset = await request(app)
+      .post("/api/auth/password-reset/confirm")
+      .send({ email, code: resetCode, newPassword: "12345" });
+    assert.equal(shortReset.status, 400);
+    const reset = await request(app)
+      .post("/api/auth/password-reset/confirm")
+      .send({ email, code: resetCode, newPassword: "new123" });
+    if (previousSecret === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = previousSecret;
+    assert.equal(reset.status, 200);
+    assert.equal((await request(app).get("/api/auth/session").set("Cookie", loginCookie)).body.authenticated, false);
+    const [afterResetUser] = await db.select({
+      clerkUserId: appUsers.clerkUserId,
+      internalUserId: appUsers.internalUserId,
+    }).from(appUsers).where(eq(appUsers.normalizedEmail, normalizedEmail));
+    assert.deepEqual(afterResetUser, registeredUser);
+    assert.equal((await request(app).post("/api/auth/login").send({ email, password: "abc123" })).status, 401);
+    assert.equal((await request(app).post("/api/auth/login").send({ email, password: "new123" })).status, 200);
   });
 });

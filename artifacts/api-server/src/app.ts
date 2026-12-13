@@ -4,8 +4,6 @@ import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { randomUUID } from "node:crypto";
 import type { Logger } from "pino";
-import { clerkMiddleware } from "@clerk/express";
-import { publishableKeyFromHost } from "@clerk/shared/keys";
 import { createRouter } from "./routes";
 import { createBlogPagesRouter } from "./routes/blog";
 import { logger } from "./lib/logger";
@@ -13,11 +11,6 @@ import type { RuntimeConfig } from "./lib/config";
 import type { ReadinessProbe } from "./lib/readiness";
 import { HttpError, errorHandler, notFound } from "./middlewares/errors";
 import type { ApiDocument } from "./lib/api-documentation";
-import {
-  CLERK_PROXY_PATH,
-  clerkProxyMiddleware,
-  getClerkProxyHost,
-} from "./middlewares/clerkProxyMiddleware";
 import { sessionAuthMiddleware } from "./lib/session-auth";
 
 function isSameHostOrigin(req: Request, origin: string): boolean {
@@ -65,15 +58,6 @@ export function createApp(options: {
     },
   }),
 );
-  app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
-  app.use(
-    clerkMiddleware((req) => ({
-      publishableKey: publishableKeyFromHost(
-        getClerkProxyHost(req) ?? "",
-        process.env.CLERK_PUBLISHABLE_KEY,
-      ),
-    })),
-  );
   app.use(sessionAuthMiddleware());
   app.use((_req, res, next) => {
     res.setHeader("X-Request-Id", String(_req.id));

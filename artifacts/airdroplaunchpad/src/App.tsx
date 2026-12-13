@@ -1,8 +1,5 @@
 import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { ClerkProvider, HandleSSOCallback, SignIn as ClerkSignIn } from '@clerk/react';
-import { publishableKeyFromHost } from '@clerk/react/internal';
-import { shadcn } from '@clerk/themes';
 import { CircleAlert, Copy, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-mark';
 import PublicFooter from '@/components/public-footer';
@@ -11,7 +8,7 @@ import { useCheckPanelAccess } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { AppAuthProvider, useAuth, useClerk, useUser } from '@/lib/app-auth';
+import { AppAuthProvider, useAuth, useUser } from '@/lib/app-auth';
 import { ForgotPasswordForm, LocalPasswordSignUpForm, LocalSignInForm } from '@/components/auth-forms';
 import NotFound from '@/pages/not-found';
 import Home from '@/pages/launchpad-home';
@@ -64,36 +61,6 @@ function storedRegistrationCountry(): string | undefined {
 
 const queryClient = createFeedbackQueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
-const clerkPublishableKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
-if (!clerkPublishableKey) {
-  throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY for existing-account sign-in.');
-}
-
-const clerkAppearance = {
-  theme: shadcn,
-  cssLayerName: 'clerk',
-  options: {
-    logoPlacement: 'inside' as const,
-    logoLinkUrl: basePath || '/',
-    logoImageUrl: `${window.location.origin}${basePath}/brand/clerk-logo.svg`,
-  },
-  variables: {
-    colorPrimary: 'hsl(172.8 34.9% 32.5%)',
-    colorForeground: 'hsl(190 22.5% 15.7%)',
-    colorMutedForeground: 'hsl(186 9.8% 40%)',
-    colorBackground: 'hsl(160 24% 99%)',
-    colorInput: 'hsl(160 20% 97.1%)',
-    colorInputForeground: 'hsl(190 22.5% 15.7%)',
-    colorDanger: 'hsl(354 58% 43%)',
-    colorNeutral: 'hsl(190 22.5% 15.7%)',
-    fontFamily: 'Plus Jakarta Sans, system-ui, sans-serif',
-    borderRadius: '0.75rem',
-  },
-};
 
 function readPanel(value: string | null): PanelKey | null {
   return value === 'user' || value === 'project_desk' || value === 'admin' ? value : null;
@@ -202,48 +169,7 @@ function SignInPage() {
 
   return (
     <AuthPageFrame>
-      <section className="overflow-hidden rounded-2xl border border-card-border bg-card p-5 shadow-[0_20px_60px_-38px_hsl(174_45%_24%/0.35)] sm:p-7" data-testid="section-clerk-existing-sign-in">
-        <ClerkSignIn
-          routing="path"
-          path={`${basePath}/sign-in`}
-          signUpUrl={`${basePath}/sign-up?panel=${panel}`}
-          forceRedirectUrl={`${basePath}/auth/continue?panel=${panel}`}
-        />
-        <p className="mt-4 text-center text-sm text-muted-foreground">
-          Already set a 6-character password?{' '}
-          <Link
-            href={`/password-sign-in?panel=${panel}`}
-            data-testid="link-local-password-signin"
-            className="font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            Sign in with password
-          </Link>
-        </p>
-      </section>
-    </AuthPageFrame>
-  );
-}
-
-function GoogleOAuthCallbackPage() {
-  const panel = readPanel(new URLSearchParams(window.location.search).get('panel')) ?? 'user';
-
-  return (
-    <AuthPageFrame>
-      <div className="flex min-h-32 flex-col items-center justify-center gap-3 text-center" role="status">
-        <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
-        <p className="text-sm text-muted-foreground">Finishing Google sign-in…</p>
-      </div>
-      <HandleSSOCallback
-        navigateToApp={({ decorateUrl }) => {
-          window.location.assign(decorateUrl(`${basePath}/auth/continue?panel=${panel}`));
-        }}
-        navigateToSignIn={() => {
-          window.location.assign(`${basePath}/sign-in?panel=${panel}`);
-        }}
-        navigateToSignUp={() => {
-          window.location.assign(`${basePath}/sign-up?panel=${panel}`);
-        }}
-      />
+      <LocalSignInForm panel={panel} />
     </AuthPageFrame>
   );
 }
@@ -291,8 +217,6 @@ function SignUpPage() {
       ) : (
         <>
           <SignupOtpGate
-            panel={panel}
-            showGoogleOption
             initialReferralCode={storedReferralCode() ?? ''}
             onVerified={(email, countryCode, confirmedReferralCode, referralEdited) => {
               try {
@@ -400,7 +324,7 @@ function AccessCheckFailed({ onRetry, details }: { onRetry: () => void; details:
 }
 
 function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { panel: PanelKey; redirectOnSuccess?: boolean; campaignId?: string }) {
-  const { isLoaded, isSignedIn, refreshSession } = useAuth();
+  const { isLoaded, isSignedIn, refreshSession, signOut } = useAuth();
   const [, setLocation] = useLocation();
   const access = useCheckPanelAccess({ mutation: { meta: { suppressGlobalError: true } } });
   const started = useRef(false);
@@ -410,7 +334,6 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
   const [attempt, setAttempt] = useState(0);
   const [signOutPending, setSignOutPending] = useState(false);
   const { user } = useUser();
-  const { signOut } = useClerk();
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -645,10 +568,9 @@ function AuthSwitchRoutes() {
             <Route path="/official-info" component={OfficialInformationPage} />
             <Route path="/login" component={LoginChooserRoute} />
             <Route path="/support" component={isSignedIn ? SupportPage : () => <Redirect to="/login" />} />
-            <Route path="/sign-in/sso-callback" component={GoogleOAuthCallbackPage} />
-            <Route path="/sign-in/*?" component={SignInPage} />
+            <Route path="/sign-in" component={SignInPage} />
             <Route path="/password-sign-in" component={PasswordSignInPage} />
-            <Route path="/sign-up/*?" component={SignUpPage} />
+            <Route path="/sign-up" component={SignUpPage} />
             <Route path="/forgot-password" component={ForgotPasswordPage} />
             <Route path="/auth/continue" component={ContinueAfterSignIn} />
             <Route path="/panel/user/campaign/:campaignId" component={UserCampaignRoute} />
@@ -675,44 +597,6 @@ function AppRoutes() {
   );
 }
 
-function stripBase(path: string): string {
-  return basePath && path.startsWith(basePath)
-    ? path.slice(basePath.length) || '/'
-    : path;
-}
-
-function ClerkProviderWithRoutes() {
-  const [, setLocation] = useLocation();
-  return (
-    <ClerkProvider
-      publishableKey={clerkPublishableKey}
-      proxyUrl={clerkProxyUrl}
-      appearance={clerkAppearance}
-      signInUrl={`${basePath}/sign-in`}
-      signUpUrl={`${basePath}/sign-up`}
-      localization={{
-        signIn: {
-          start: {
-            title: 'Welcome back',
-            subtitle: 'Sign in to access your Airdrop Launchpad account.',
-          },
-        },
-      }}
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
-    >
-      <RoutedErrorBoundary>
-        <AppRoutes />
-      </RoutedErrorBoundary>
-    </ClerkProvider>
-  );
-}
-
-function RoutedErrorBoundary({ children }: { children: ReactNode }) {
-  const [location] = useLocation();
-  return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
-}
-
 function App() {
   if (window.location.pathname === `${basePath}/community` && new URLSearchParams(window.location.search).get('popup') === '1') {
     return <QueryClientProvider client={queryClient}><Suspense fallback={null}><CommunityPopupEmbed /></Suspense></QueryClientProvider>;
@@ -720,11 +604,16 @@ function App() {
   return (
     <TooltipProvider>
       <WouterRouter base={basePath}>
-          <ClerkProviderWithRoutes />
+        <RoutedAppRoutes />
       </WouterRouter>
       <Toaster />
     </TooltipProvider>
   );
+}
+
+function RoutedAppRoutes() {
+  const [location] = useLocation();
+  return <ErrorBoundary resetKey={location}><AppRoutes /></ErrorBoundary>;
 }
 
 function BrowserPushPreferences() {
