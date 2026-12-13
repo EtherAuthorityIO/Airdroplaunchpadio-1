@@ -40,7 +40,7 @@ function PublishedProjectCard({ project }: { project: PublicProject }) {
 }
 
 export function PublishedProjectsSection({ items, isLoading, isError, onRetry, testId }: PublishedProjectsSectionProps) {
-  const projectsByStatus = new Map(['upcoming', 'running', 'inactive', 'completed'].map((status) => [
+  const projectsByStatus = new Map(['upcoming', 'running', 'completed', 'inactive'].map((status) => [
     status,
     (items ?? []).filter((project) => (project.projectStatus ?? 'inactive') === status),
   ]));
@@ -56,7 +56,7 @@ export function PublishedProjectsSection({ items, isLoading, isError, onRetry, t
       ? <div role="status" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1].map((item) => <div key={item} className="skeleton h-56 rounded-2xl" />)}</div>
       : isError
         ? <div role="alert" className="rounded-xl border border-destructive/25 bg-card p-4 text-sm text-destructive">Published project listings could not load. <button type="button" onClick={onRetry} className="ml-1 font-semibold underline">Retry</button></div>
-        : <div className="space-y-7">{(['upcoming', 'running', 'inactive', 'completed'] as const).map((status) => {
+        : <div className="space-y-7">{(['upcoming', 'running', 'completed', 'inactive'] as const).map((status) => {
           const projects = projectsByStatus.get(status) ?? [];
           return <section key={status} aria-labelledby={`${testId}-status-${status}`} data-testid={`${testId}-${status}`}>
             <header className="mb-3 flex items-end justify-between border-b border-border/70 pb-2"><h3 id={`${testId}-status-${status}`} className="font-display text-lg font-bold capitalize">{status} Projects</h3><span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px]">{projects.length}</span></header>

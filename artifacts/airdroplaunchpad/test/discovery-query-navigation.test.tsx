@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Router } from 'wouter';
+import type { PublicProject } from '@workspace/api-client-react';
 import { DiscoveryPage, HomeDiscovery } from '../src/components/discovery';
+import { PublishedProjectsSection } from '../src/components/published-projects';
 
 const mocks = vi.hoisted(() => ({ list: vi.fn(), projects: vi.fn(), official: vi.fn() }));
 vi.mock('@/lib/app-auth', () => ({ useUser: () => ({ user: null }) }));
@@ -75,6 +77,24 @@ test('homepage discovery surfaces approved project-only listings separately from
   render(<Router><HomeDiscovery /></Router>);
   expect(screen.getByTestId('card-published-project-published-project-only')).toBeVisible();
   expect(screen.getByTestId('home-published-projects')).toBeVisible();
+});
+
+test('published project status sections follow the requested order', () => {
+  const project = {
+    ...projectOnly,
+    projectStatus: 'inactive',
+    inactiveReason: null,
+  } as unknown as PublicProject;
+  const { container } = render(
+    <PublishedProjectsSection items={[project]} isLoading={false} isError={false} onRetry={() => undefined} testId="ordered-projects" />,
+  );
+  expect(Array.from(container.querySelectorAll<HTMLElement>('[data-testid^="ordered-projects-"]')).map((section) => section.dataset.testid))
+    .toEqual([
+      'ordered-projects-upcoming',
+      'ordered-projects-running',
+      'ordered-projects-completed',
+      'ordered-projects-inactive',
+    ]);
 });
 
 test('homepage exposes official campaign tasks publicly and keeps the owner label readable', () => {
