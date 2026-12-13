@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   CompleteCampaignTaskParams,
   CompleteCampaignTaskResponse,
@@ -28,6 +28,7 @@ import {
 import { getBlockchainNetwork } from "../../lib/blockchain";
 import { walletAddressIdentity } from "../../lib/wallet-address";
 import { HttpError } from "../../middlewares/errors";
+import { publicProjectCondition } from "../../lib/project-visibility";
 
 const router: IRouter = Router();
 
@@ -57,8 +58,7 @@ async function visibleCampaign(campaignId: string) {
 
   const [project] = await db.select().from(projects).where(and(
     eq(projects.id, campaign.projectId),
-    eq(projects.status, "approved"),
-    isNull(projects.deletedAt),
+    publicProjectCondition(),
   )).limit(1);
   if (!project) {
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "This approved campaign is no longer available.");

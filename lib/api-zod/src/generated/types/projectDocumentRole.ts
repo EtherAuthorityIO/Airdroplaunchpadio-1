@@ -12,6 +12,9 @@ export type ProjectDocumentRole = typeof ProjectDocumentRole[keyof typeof Projec
 export const ProjectDocumentRole = {
   whitepaper: 'whitepaper',
   roadmap: 'roadmap',
+  pitch_deck: 'pitch_deck',
+  tokenomics: 'tokenomics',
   audit: 'audit',
+  supporting: 'supporting',
   other: 'other',
 } as const;

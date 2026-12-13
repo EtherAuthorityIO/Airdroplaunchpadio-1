@@ -16,7 +16,37 @@ export interface DiscoveryProjectSummary {
   /** @nullable */
   companyName: string | null;
   /** @nullable */
+  companyRegistrationCountry: string | null;
+  /** @nullable */
+  companyWebsite: string | null;
+  /** @nullable */
+  companyProfile: string | null;
+  /** @nullable */
   category: string | null;
+  /** @nullable */
+  projectType: string | null;
+  /** @nullable */
+  projectLaunchInfo: string | null;
+  /** @nullable */
+  aboutProject: string | null;
+  /** @nullable */
+  projectVision: string | null;
+  /** @nullable */
+  projectMission: string | null;
+  /** @nullable */
+  problemBeingSolved: string | null;
+  /** @nullable */
+  projectSolution: string | null;
+  /** @nullable */
+  mainFeatures: string | null;
+  /** @nullable */
+  productUtility: string | null;
+  /** @nullable */
+  ecosystemInformation: string | null;
+  /** @nullable */
+  developmentStage: string | null;
+  /** @nullable */
+  targetAudience: string | null;
   /** @nullable */
   logoPath: string | null;
   /** @nullable */
@@ -24,9 +54,19 @@ export interface DiscoveryProjectSummary {
   projectImages: string[];
   /** @maxItems 5 */
   projectDocuments?: ProjectDocument[];
+  /** @nullable */
+  tokenLogoPath: string | null;
   tokenName: string;
   tokenSymbol: string;
   tokenDetails: string;
+  /** @nullable */
+  tokenTotalSupply: string | null;
+  /** @nullable */
+  tokenUtility: string | null;
+  /** @nullable */
+  tokenDistribution: string | null;
+  /** @nullable */
+  tokenLaunchInfo: string | null;
   tokenDeployed?: boolean;
   /** @nullable */
   tokenContractAddress?: string | null;

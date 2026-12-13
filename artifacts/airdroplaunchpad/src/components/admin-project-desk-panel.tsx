@@ -45,6 +45,9 @@ export default function AdminProjectDeskPanel({ initialTab = 'access', allowedTa
   const [reviewReason, setReviewReason] = useState('');
   const [pendingDecision, setPendingDecision] = useState<PendingDecision | null>(null);
   const autoEditStarted = useRef(false);
+  const projectSaveLock = useRef(false);
+  const [projectSaveBusy, setProjectSaveBusy] = useState(false);
+  const [projectSaveMessage, setProjectSaveMessage] = useState('');
   const visibleProjects = (projects.data?.items ?? []).filter((project) => (
     (!projectId || project.id === projectId)
     && (!initialProjectStatus || project.status === initialProjectStatus)
@@ -90,31 +93,42 @@ export default function AdminProjectDeskPanel({ initialTab = 'access', allowedTa
       setFeedback('The review decision could not be saved. The item remains in its last confirmed state.');
     }
   };
-  const saveProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[]; documents: { file: File; role: 'whitepaper' | 'roadmap' | 'audit' | 'other' }[] }) => {
+  const saveProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null; tokenLogo: File | null; gallery: File[]; documents: { file: File; role: 'whitepaper' | 'roadmap' | 'pitch_deck' | 'tokenomics' | 'audit' | 'supporting' | 'other' }[] }) => {
     if (!projectEditing) return;
+    if (projectSaveLock.current) return;
+    projectSaveLock.current = true;
+    setProjectSaveBusy(true);
+    setProjectSaveMessage('Saving project edits…');
     try {
       let payload = data;
-      for (const kind of ['logo', 'banner'] as const) {
-        const file = files[kind];
+      for (const [kind, file, field] of [
+        ['logo', files.logo, 'logoPath'],
+        ['banner', files.banner, 'bannerPath'],
+        ['token_logo', files.tokenLogo, 'tokenLogoPath'],
+      ] as const) {
         if (!file) continue;
+        setProjectSaveMessage(`Uploading ${kind.replace('_', ' ')}…`);
         const signed = await uploadUrl.mutateAsync({ projectId: projectEditing.id, data: { assetKind: kind, fileName: file.name, size: file.size, contentType: file.type as 'image/png' | 'image/jpeg' | 'image/webp' } });
         await uploadSignedImage(signed.uploadURL, file, kind);
-        payload = { ...payload, [kind === 'logo' ? 'logoPath' : 'bannerPath']: signed.objectPath };
+        payload = { ...payload, [field]: signed.objectPath };
       }
       const galleryPaths = [...(payload.projectImages ?? [])];
-      for (const file of files.gallery) {
+      for (const [index, file] of files.gallery.entries()) {
+        setProjectSaveMessage(`Uploading gallery image ${index + 1} of ${files.gallery.length}…`);
         const signed = await uploadUrl.mutateAsync({ projectId: projectEditing.id, data: { assetKind: 'gallery', fileName: file.name, size: file.size, contentType: file.type as 'image/png' | 'image/jpeg' | 'image/webp' } });
         await uploadSignedImage(signed.uploadURL, file, 'gallery');
         galleryPaths.push(signed.objectPath);
       }
       if (files.gallery.length) payload = { ...payload, projectImages: galleryPaths };
       const uploadedDocuments: NonNullable<ProjectInput['projectDocuments']> = [];
-      for (const { file, role } of files.documents) {
+      for (const [index, { file, role }] of files.documents.entries()) {
+        setProjectSaveMessage(`Uploading ${role.replaceAll('_', ' ')} PDF ${index + 1} of ${files.documents.length}…`);
         const signed = await uploadUrl.mutateAsync({ projectId: projectEditing.id, data: { assetKind: 'document', fileName: file.name, size: file.size, contentType: 'application/pdf' } });
         await uploadSignedProjectDocument(signed.uploadURL, file);
         uploadedDocuments.push({ id: crypto.randomUUID(), fileName: file.name, objectPath: signed.objectPath, size: file.size, role });
       }
       if (uploadedDocuments.length) payload = { ...payload, projectDocuments: [...(payload.projectDocuments ?? []), ...uploadedDocuments] };
+      setProjectSaveMessage('Saving the verified project record…');
       await updateProject.mutateAsync({ projectId: projectEditing.id, data: payload });
       await refresh();
       setProjectEditing(null);
@@ -122,6 +136,9 @@ export default function AdminProjectDeskPanel({ initialTab = 'access', allowedTa
       setFeedback('Project details saved. Pending submissions remain Pending; approved project edits update the approved listing.');
     } catch {
       setFeedback('Project changes could not be saved. Check the listing details and signed media uploads, then retry.');
+    } finally {
+      projectSaveLock.current = false;
+      setProjectSaveBusy(false);
     }
   };
   const saveCampaign = async (data: ProjectCampaignPatch): Promise<ProjectCampaignRecord | null> => {
@@ -191,7 +208,7 @@ export default function AdminProjectDeskPanel({ initialTab = 'access', allowedTa
 
     {tab === 'projects' && <section className={box}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 p-5 sm:px-6"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Project details</p><h3 className="font-display mt-1 text-xl font-bold">{startEditing ? 'Edit project details' : 'Project listings'}</h3></div>{!startEditing && <span className="font-mono text-xs text-muted-foreground">{visibleProjects.length} records</span>}</div>
-      {projectEditing ? <div className="p-4 sm:p-6"><div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-primary">Edit project</p><h4 className="font-display mt-1 text-xl font-bold">{projectEditing.name}</h4><p className="mt-1 text-xs text-muted-foreground">Pending listings stay Pending. Admin edits to an approved project update its public details immediately.</p></div><button onClick={() => { setProjectEditing(null); onReturn?.(); }} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Close editor</button></div><ProjectListingForm key={projectEditing.id} initial={projectEditing} busy={updateProject.isPending || uploadUrl.isPending} onSubmit={saveProject} /></div> :
+        {projectEditing ? <div className="p-4 sm:p-6"><div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-primary">Edit project</p><h4 className="font-display mt-1 text-xl font-bold">{projectEditing.name}</h4><p className="mt-1 text-xs text-muted-foreground">Pending listings stay Pending. Admin edits are handled without project listing payment. Approved snapshots follow the current review state.</p></div><button disabled={projectSaveBusy} onClick={() => { setProjectEditing(null); onReturn?.(); }} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">Close editor</button></div><ProjectListingForm key={projectEditing.id} initial={projectEditing} paymentExemptOverride busy={projectSaveBusy || updateProject.isPending || uploadUrl.isPending} busyMessage={projectSaveMessage} onSubmit={saveProject} /></div> :
          projects.isLoading ? <div role="status" className="space-y-3 p-5"><div className="skeleton h-24 rounded-xl" /><div className="skeleton h-24 rounded-xl" /></div> : projects.isError ? <div role="alert" className="p-6 text-sm text-destructive">Project listings failed to load. <button onClick={() => projects.refetch()} className="font-semibold underline">Retry</button></div> : !visibleProjects.length ? <p className="px-5 py-10 text-center text-sm text-muted-foreground">No project listings have been submitted.</p> :
             <div className="divide-y divide-border/70">{visibleProjects.map((project: ProjectRecord) => <article key={project.id} className="p-4 sm:p-5" data-testid={`admin-project-${project.id}`}>
              <div className="mb-3 flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-secondary font-display text-lg font-bold text-primary">{project.logoPath ? <img className="h-full w-full object-cover" src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${project.id}/assets/logo`} alt={`${project.name} logo`} /> : project.name.slice(0, 1).toUpperCase()}</span><div className="min-w-0"><p className="break-all text-xs font-semibold">{project.ownerEmail ?? 'Owner email unavailable'}</p><p className="mt-1 text-[10px] text-muted-foreground">Submitted {dateText(project.submittedAt)}</p></div></div>

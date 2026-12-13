@@ -10,6 +10,7 @@ import type { ProjectInput } from './projectInput';
 export type ProjectRecord = ProjectInput & ({
   id: string;
   status: 'draft' | 'review_pending' | 'changes_requested' | 'approved' | 'rejected';
+  reviewStage: 'submitted' | 'under_verification';
   isLocked: boolean;
   paymentExempt: boolean;
   /** @nullable */

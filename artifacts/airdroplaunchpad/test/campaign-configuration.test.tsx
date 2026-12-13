@@ -24,6 +24,7 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => {
       isError: false,
       refetch: vi.fn(),
     }),
+    useGetProjectListingSettings: () => ({ data: { maxDocumentSizeBytes: 20 * 1024 * 1024, requiredDocuments: ['whitepaper'] }, isLoading: false, isError: false, refetch: vi.fn() }),
     useGetProjectPricingCatalog: () => ({ data: { plans: [{ planNumber: 1, name: 'Test plan', description: null, priceUsd: '10', displayOrder: 0, paymentMethods: [{ method: { id: 'test-method', label: 'Test method', networkId: 'network-0', currencySymbol: 'TST', receivingAddress: 'test-address', instructions: null }, tokenAmount: '10' }] }] }, isLoading: false, isError: false, refetch: vi.fn() }),
     useListMyProjectPayments: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   };

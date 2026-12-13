@@ -13,6 +13,7 @@ import {
   GetMyProjectParams,
   GetMyProjectResponse,
   GetProjectOwnerAccessResponse,
+  GetProjectListingSettingsResponse,
   ListMyProjectCampaignsParams,
   ListMyProjectCampaignsResponse,
   ListMyProjectsResponse,
@@ -43,8 +44,6 @@ import {
   campaignClaimTaskItems,
   campaignReferralRewards,
   campaignTaskCompletions,
-  communityVotingCampaigns,
-  communityVotingSettings,
   projectCampaigns,
   projectOwnerRequests,
   projectPayments,
@@ -55,6 +54,7 @@ import { hasProjectDeskAccess } from "../../lib/panel-access";
 import {
   campaignRecord,
   isCompleteProject,
+  isValidCampaignTimezone,
   ownerRequestRecord,
   projectAssetPath,
   projectImagePathsValid,
@@ -82,6 +82,7 @@ import {
   verifyProjectAssetPdf,
 } from "../../lib/project-asset-storage";
 import { HttpError } from "../../middlewares/errors";
+import { readProjectListingSettings } from "../../lib/project-listing-settings";
 
 const router: IRouter = Router();
 
@@ -137,8 +138,9 @@ async function projectValues(
   existingProject?: typeof projects.$inferSelect,
 ) {
   const settings = await readDiscoverySettings();
-  const network = getAdditionalNetworkForListing(input.network, settings.additionalNetworks);
-  if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
+  const requestedNetwork = input.network.trim();
+  const network = requestedNetwork ? getAdditionalNetworkForListing(requestedNetwork, settings.additionalNetworks) : null;
+  if (requestedNetwork && !network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
   const category = input.category?.trim() || null;
   if (category && settings.categories.length > 0 && !settings.categories.some((option) => option.toLocaleLowerCase() === category.toLocaleLowerCase())) {
     throw new HttpError(400, "INVALID_PROJECT_CATEGORY", "Choose a project category configured by Admin.");
@@ -149,11 +151,28 @@ async function projectValues(
   }
   return {
     ...input,
-    network: network.name,
+    network: network?.name ?? "",
     companyName: input.companyName?.trim() || null,
+    companyRegistrationCountry: input.companyRegistrationCountry?.trim() || null,
+    companyRegistrationNumber: input.companyRegistrationNumber?.trim() || null,
+    companyWebsite: input.companyWebsite?.trim() || null,
+    companyProfile: input.companyProfile?.trim() || null,
     category,
+    projectType: input.projectType?.trim() || null,
+    projectLaunchInfo: input.projectLaunchInfo?.trim() || null,
+    aboutProject: input.aboutProject?.trim() || null,
+    projectVision: input.projectVision?.trim() || null,
+    projectMission: input.projectMission?.trim() || null,
+    problemBeingSolved: input.problemBeingSolved?.trim() || null,
+    projectSolution: input.projectSolution?.trim() || null,
+    mainFeatures: input.mainFeatures?.trim() || null,
+    productUtility: input.productUtility?.trim() || null,
+    ecosystemInformation: input.ecosystemInformation?.trim() || null,
+    developmentStage: input.developmentStage?.trim() || null,
+    targetAudience: input.targetAudience?.trim() || null,
     logoPath: input.logoPath ?? null,
     bannerPath: input.bannerPath ?? null,
+    tokenLogoPath: input.tokenLogoPath ?? existingProject?.tokenLogoPath ?? null,
     projectImages: input.projectImages ?? [],
     projectDocuments: projectDocuments.map((document) => ({
       id: document.id,
@@ -163,6 +182,10 @@ async function projectValues(
       role: document.role ?? "other",
     })),
     tokenDeployed: input.tokenDeployed ?? existingProject?.tokenDeployed ?? Boolean(input.tokenContractAddress?.trim()),
+    tokenTotalSupply: input.tokenTotalSupply?.trim() || null,
+    tokenUtility: input.tokenUtility?.trim() || null,
+    tokenDistribution: input.tokenDistribution?.trim() || null,
+    tokenLaunchInfo: input.tokenLaunchInfo?.trim() || null,
     tokenContractAddress: input.tokenContractAddress === undefined
       ? existingProject?.tokenContractAddress ?? null
       : input.tokenContractAddress?.trim() || null,
@@ -193,6 +216,10 @@ async function campaignValues(
     airdropType: input.airdropType ?? null,
     startsAt: new Date(input.startsAt),
     endsAt: new Date(input.endsAt),
+    timezone: input.timezone?.trim() || null,
+    campaignInstructions: input.campaignInstructions?.trim() || null,
+    eligibilityConditions: input.eligibilityConditions?.trim() || null,
+    participationLimit: input.participationLimit ?? null,
     campaignContractAddress: input.campaignContractAddress?.trim() || null,
     tasks: normalizeCampaignTasks(input.tasks, existingTasks),
     referralRewardAmount: input.referralRewardAmount,
@@ -204,6 +231,7 @@ async function campaignValues(
 function validateProjectAssets(projectId: string, input: ReturnType<typeof CreateProjectBody.parse>): void {
   if (!projectAssetPath(projectId, input.logoPath)
     || !projectAssetPath(projectId, input.bannerPath)
+    || !projectAssetPath(projectId, input.tokenLogoPath)
     || !projectImagePathsValid(projectId, input.projectImages)
     || (input.projectDocuments ?? []).some((document) => !document.objectPath || !projectAssetPath(projectId, document.objectPath))) {
     throw new HttpError(400, "INVALID_PROJECT_ASSET", "Project images must be uploaded to this project's private storage.");
@@ -213,6 +241,9 @@ function validateProjectAssets(projectId: string, input: ReturnType<typeof Creat
 function validateCampaignDates(input: ReturnType<typeof CreateProjectCampaignBody.parse>): void {
   if (new Date(input.endsAt).getTime() <= new Date(input.startsAt).getTime()) {
     throw new HttpError(400, "INVALID_CAMPAIGN_DATES", "Campaign end time must be after its start time.");
+  }
+  if (!isValidCampaignTimezone(input.timezone)) {
+    throw new HttpError(400, "INVALID_CAMPAIGN_TIMEZONE", "Use a valid IANA timezone, such as UTC or Europe/London.");
   }
 }
 
@@ -283,6 +314,11 @@ router.get("/project-desk/projects", async (req, res): Promise<void> => {
   res.json(ListMyProjectsResponse.parse({ items: await projectRecordsFor(rows) }));
 });
 
+router.get("/project-desk/listing-settings", async (req, res): Promise<void> => {
+  await requireProjectDesk(req);
+  res.json(GetProjectListingSettingsResponse.parse(await readProjectListingSettings()));
+});
+
 router.post("/project-desk/projects", async (req, res): Promise<void> => {
   const account = await requireProjectDesk(req);
   if (!hasProjectDeskAccess(account)) {
@@ -293,23 +329,10 @@ router.post("/project-desk/projects", async (req, res): Promise<void> => {
   if ((parsed.data.projectDocuments ?? []).length) {
     throw new HttpError(400, "INVALID_PROJECT_ASSET", "Save the project draft before attaching private PDF documents.");
   }
-  const project = await db.transaction(async (tx) => {
-    const [created] = await tx.insert(projects).values({
-      ...await projectValues(parsed.data),
-      ownerUserId: account.clerkUserId,
-    }).returning();
-    const [votingSettings] = await tx.select({
-      requireRewardCampaignForNewListings: communityVotingSettings.requireRewardCampaignForNewListings,
-    }).from(communityVotingSettings)
-      .where(eq(communityVotingSettings.id, "primary"))
-      .limit(1);
-    await tx.insert(communityVotingCampaigns).values({
-      projectId: created.id,
-      ownerUserId: account.clerkUserId,
-      rewardConfigurationRequired: votingSettings?.requireRewardCampaignForNewListings ?? true,
-    });
-    return created;
-  });
+  const [project] = await db.insert(projects).values({
+    ...await projectValues(parsed.data),
+    ownerUserId: account.clerkUserId,
+  }).returning();
   res.status(201).json(CreateProjectResponse.parse(await projectRecordFor(project)));
 });
 
@@ -347,14 +370,13 @@ router.patch("/project-desk/projects/:projectId", async (req, res): Promise<void
   const project = requiredProject(existing);
   if (project.isLocked && account.role !== "super_admin") throw new HttpError(403, "PROJECT_LOCKED", "This project is locked by Admin.");
   const now = new Date();
-  const status = project.status === "changes_requested"
-    ? "draft"
-    : project.status === "approved" || project.publishedSnapshot ? "review_pending" : "draft";
+  const status: "approved" | "draft" = project.publishedSnapshot ? "approved" : "draft";
   const updateValues = {
     ...await projectValues(parsed.data, project),
     status,
+    reviewStage: "submitted" as const,
     reviewReason: null,
-    submittedAt: status === "review_pending" ? now : null,
+    submittedAt: status === "approved" ? project.submittedAt : null,
     version: project.version + 1,
     updatedAt: now,
   };
@@ -363,7 +385,6 @@ router.patch("/project-desk/projects/:projectId", async (req, res): Promise<void
       eq(projects.id, project.id),
       eq(projects.version, project.version),
       eq(projects.status, project.status),
-          isNull(projects.deletedAt),
       isNull(projects.deletedAt),
     )).returning()
     : await db.update(projects).set(updateValues).where(and(
@@ -406,13 +427,15 @@ router.post("/project-desk/projects/:projectId/submit", async (req, res): Promis
   if (project.status === "changes_requested") {
     throw new HttpError(409, "PROJECT_CHANGES_NOT_SAVED", "Save the requested project corrections before resubmitting.");
   }
-  if (!isCompleteProject(project)) {
-    throw new HttpError(409, "PROJECT_INCOMPLETE", "Add the required project images, Whitepaper PDF, official links, owner contact details, and project information before submitting.");
+  const listingSettings = await readProjectListingSettings();
+  if (!isCompleteProject(project, listingSettings.requiredDocuments)) {
+    throw new HttpError(409, "PROJECT_INCOMPLETE", "Add the required project details, configured documents, official links, owner contact details, and project information before submitting.");
   }
   const mediaValid = await Promise.all([
     isValidProjectImage(project.logoPath, project.id),
     isValidProjectImage(project.bannerPath, project.id),
-    ...project.projectDocuments.map((document) => verifyProjectAssetPdf(document.objectPath, project.id, document.size).then(() => true)),
+    ...(project.tokenLogoPath ? [isValidProjectImage(project.tokenLogoPath, project.id)] : []),
+    ...project.projectDocuments.map((document) => verifyProjectAssetPdf(document.objectPath, project.id, document.size, listingSettings.maxDocumentSizeBytes).then(() => true)),
   ]);
   if (mediaValid.some((valid) => !valid)) {
     throw new HttpError(409, "PROJECT_IMAGES_INVALID", "Upload valid PNG, JPEG or WebP logo and banner files under 5 MB.");
@@ -435,10 +458,11 @@ router.post("/project-desk/projects/:projectId/submit", async (req, res): Promis
         eq(projects.isLocked, false),
         eq(projects.version, project.version),
         eq(projects.status, project.status),
-          isNull(projects.deletedAt),
+        isNull(projects.deletedAt),
       );
     const [saved] = await tx.update(projects).set({
       status: "review_pending",
+      reviewStage: "submitted",
       reviewReason: null,
       submittedAt: new Date(),
       updatedAt: new Date(),
@@ -786,12 +810,13 @@ router.post("/project-desk/projects/:projectId/assets/upload-url", async (req, r
   const parsed = RequestProjectAssetUploadUrlBody.safeParse(req.body);
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_ASSET", "Choose a valid image or PDF file.");
+  const listingSettings = await readProjectListingSettings();
   const metadataValid = parsed.data.assetKind === "document"
-    ? isValidProjectPdfMetadata(parsed.data.contentType, parsed.data.size)
+    ? isValidProjectPdfMetadata(parsed.data.contentType, parsed.data.size, listingSettings.maxDocumentSizeBytes)
     : isValidProjectImageMetadata(parsed.data.contentType, parsed.data.size);
   if (!metadataValid) {
     throw new HttpError(400, "INVALID_PROJECT_ASSET", parsed.data.assetKind === "document"
-      ? "Choose a PDF no larger than 20 MB."
+      ? `Choose a PDF no larger than ${Math.floor(listingSettings.maxDocumentSizeBytes / (1024 * 1024))} MB.`
       : "Choose a PNG, JPEG or WebP image under 5 MB.");
   }
   const isOwner = account.role === "project_owner";
@@ -814,7 +839,9 @@ router.post("/project-desk/projects/:projectId/assets/upload-url", async (req, r
       ? project.logoPath
       : parsed.data.assetKind === "banner"
         ? project.bannerPath
-        : project.projectImages[0] ?? null;
+        : parsed.data.assetKind === "token_logo"
+          ? project.tokenLogoPath
+          : project.projectImages[0] ?? null;
     if (!projectAssetPath(project.id, existingPath)) {
       throw new HttpError(400, "INVALID_PROJECT_ASSET", "Project image path is invalid.");
     }

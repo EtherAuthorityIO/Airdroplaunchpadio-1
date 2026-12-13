@@ -11,5 +11,6 @@ export type ProjectReviewInputDecision = typeof ProjectReviewInputDecision[keyof
 
 export const ProjectReviewInputDecision = {
   approve: 'approve',
+  request_changes: 'request_changes',
   reject: 'reject',
 } as const;

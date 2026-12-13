@@ -62,6 +62,7 @@ const projectDetail = {
     campaign: {
       id: 'campaign-abc', name: 'Genesis season', description: 'A short campaign overview.',
       startsAt: '2020-01-01T00:00:00.000Z', endsAt: '2040-01-01T00:00:00.000Z',
+      timezone: null, campaignInstructions: null, eligibilityConditions: null, participationLimit: null,
       network: 'Ethereum', airdropType: 'mainnet', tokenSymbol: 'NST',
       tasks: [{ id: 'task-x', type: 'x', name: 'Follow Northstar on X', instructions: 'Follow the official Northstar account.', url: 'https://x.com/northstar', rewardAmount: '17.5', required: true }],
       referralRewardAmount: '0', referralRewardDetails: null, tokenDistributionDetails: 'After verification.',

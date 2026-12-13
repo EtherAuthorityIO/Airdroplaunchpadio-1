@@ -126,6 +126,6 @@ test('the inline Admin editor contains project details without duplicate project
   mocks.projects.mockReturnValue({ data: { items: [project] }, isLoading: false, isError: false, refetch: vi.fn() });
   mocks.mutateAsync.mockResolvedValue({});
   render(<AdminProjectDeskPanel projectId="project-1" initialTab="projects" allowedTabs={['projects']} startEditing />);
-  expect(await screen.findByText('Pending listings stay Pending. Admin edits to an approved project update its public details immediately.')).toBeVisible();
+  expect(await screen.findByText('Pending listings stay Pending. Admin edits are handled without project listing payment. Approved snapshots follow the current review state.')).toBeVisible();
   expect(screen.queryByText(/enabled|visibility|publication snapshot/i)).not.toBeInTheDocument();
 });

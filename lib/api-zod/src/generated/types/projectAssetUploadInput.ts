@@ -17,7 +17,7 @@ export interface ProjectAssetUploadInput {
   fileName: string;
   /**
      * @minimum 1
-     * @maximum 20971520
+     * @maximum 104857600
      */
   size: number;
   contentType: ProjectAssetUploadInputContentType;

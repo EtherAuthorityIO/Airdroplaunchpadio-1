@@ -13,11 +13,15 @@ export function isValidProjectImageMetadata(contentType: string | null | undefin
     && size <= MAX_PROJECT_IMAGE_BYTES;
 }
 
-export function isValidProjectPdfMetadata(contentType: string | null | undefined, size: number): boolean {
+export function isValidProjectPdfMetadata(
+  contentType: string | null | undefined,
+  size: number,
+  maxBytes = MAX_PROJECT_PDF_BYTES,
+): boolean {
   return contentType?.split(";")[0]?.trim().toLowerCase() === "application/pdf"
     && Number.isFinite(size)
     && size > 0
-    && size <= MAX_PROJECT_PDF_BYTES;
+    && size <= maxBytes;
 }
 
 function parseObjectPath(fullPath: string): { bucketName: string; objectName: string } {
@@ -107,6 +111,7 @@ export async function verifyProjectAssetPdf(
   objectPath: string,
   projectId: string,
   expectedSize: number,
+  maxBytes = MAX_PROJECT_PDF_BYTES,
 ): Promise<void> {
   const fullObjectName = objectNameFromPath(objectPath, projectId);
   const [bucketName, ...objectParts] = fullObjectName.split("/");
@@ -125,8 +130,8 @@ export async function verifyProjectAssetPdf(
   }
   const contentType = head.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   const actualSize = Number(head.headers.get("content-length") ?? head.headers.get("x-goog-stored-content-length"));
-  if (!isValidProjectPdfMetadata(contentType, actualSize) || actualSize !== expectedSize) {
-    throw new HttpError(400, "INVALID_PROJECT_PDF", "The uploaded file must be a PDF no larger than 20 MB.");
+  if (!isValidProjectPdfMetadata(contentType, actualSize, maxBytes) || actualSize !== expectedSize) {
+    throw new HttpError(400, "INVALID_PROJECT_PDF", `The uploaded file must be a PDF no larger than ${Math.floor(maxBytes / (1024 * 1024))} MB.`);
   }
 
   const readUrl = await signObjectUrl(bucketName, objectParts.join("/"), "GET", 60);

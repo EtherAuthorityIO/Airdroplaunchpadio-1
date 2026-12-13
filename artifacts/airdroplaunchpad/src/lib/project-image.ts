@@ -1,5 +1,5 @@
-export async function resizeProjectImage(file: File, kind: 'logo' | 'banner' | 'gallery'): Promise<File> {
-  const maxEdge = kind === 'logo' ? 1024 : kind === 'banner' ? 2400 : 1800;
+export async function resizeProjectImage(file: File, kind: 'logo' | 'banner' | 'token_logo' | 'gallery'): Promise<File> {
+  const maxEdge = kind === 'logo' || kind === 'token_logo' ? 1024 : kind === 'banner' ? 2400 : 1800;
   if (typeof createImageBitmap !== 'function') {
     throw new Error('This browser cannot prepare image previews. Try a current version of Chrome, Firefox, Safari, or Edge.');
   }

@@ -9,15 +9,9 @@ import type { ProjectDocument } from './projectDocument';
 import type { ProjectSocialLink } from './projectSocialLink';
 
 export interface ProjectInput {
-  /**
-     * @minLength 2
-     * @maxLength 120
-     */
+  /** @maxLength 120 */
   name: string;
-  /**
-     * @minLength 20
-     * @maxLength 10000
-     */
+  /** @maxLength 10000 */
   description: string;
   /**
      * @maxLength 120
@@ -28,7 +22,87 @@ export interface ProjectInput {
      * @maxLength 100
      * @nullable
      */
+  companyRegistrationCountry?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  companyRegistrationNumber?: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  companyWebsite?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  companyProfile?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
   category?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  projectType?: string | null;
+  /**
+     * @maxLength 3000
+     * @nullable
+     */
+  projectLaunchInfo?: string | null;
+  /**
+     * @maxLength 10000
+     * @nullable
+     */
+  aboutProject?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  projectVision?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  projectMission?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  problemBeingSolved?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  projectSolution?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  mainFeatures?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  productUtility?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  ecosystemInformation?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  developmentStage?: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  targetAudience?: string | null;
   /**
      * @maxLength 512
      * @nullable
@@ -40,45 +114,58 @@ export interface ProjectInput {
      */
   bannerPath?: string | null;
   /**
+     * @maxLength 512
+     * @nullable
+     */
+  tokenLogoPath?: string | null;
+  /**
      * @maxItems 8
      * @items.maxLength 512
      */
   projectImages?: string[];
   /** @maxItems 5 */
   projectDocuments?: ProjectDocument[];
-  /**
-     * @minLength 1
-     * @maxLength 120
-     */
+  /** @maxLength 120 */
   tokenName: string;
-  /**
-     * @minLength 1
-     * @maxLength 24
-     */
+  /** @maxLength 24 */
   tokenSymbol: string;
-  /**
-     * @minLength 10
-     * @maxLength 10000
-     */
+  /** @maxLength 10000 */
   tokenDetails: string;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  tokenTotalSupply?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  tokenUtility?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  tokenDistribution?: string | null;
+  /**
+     * @maxLength 3000
+     * @nullable
+     */
+  tokenLaunchInfo?: string | null;
   tokenDeployed?: boolean;
   /**
      * @maxLength 256
      * @nullable
      */
   tokenContractAddress?: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 100
-     */
+  /** @maxLength 100 */
   network: string;
-  /**
-     * @minLength 10
-     * @maxLength 10000
-     */
+  /** @maxLength 10000 */
   smartContractDetails: string;
-  /** @maxLength 2048 */
-  website: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  website: string | null;
   /**
      * @maxLength 2048
      * @nullable

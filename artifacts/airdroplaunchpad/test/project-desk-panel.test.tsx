@@ -15,6 +15,7 @@ vi.mock('@workspace/api-client-react', () => ({
   getGetDiscoveryConfigQueryKey: () => ['discovery-config'],
   getGetMyProjectAnalyticsQueryKey: (id: string) => ['project-analytics', id],
   getGetMyProjectQueryKey: (id: string) => ['my-project', id],
+  getGetProjectListingSettingsQueryKey: () => ['project-listing-settings'],
   getGetProjectOwnerAccessQueryKey: () => ['project-owner-access'],
   getGetProjectPricingCatalogQueryKey: () => ['project-pricing'],
   getListMyProjectPaymentsQueryKey: (id: string) => ['project-payments', id],
@@ -24,6 +25,8 @@ vi.mock('@workspace/api-client-react', () => ({
   useCreateProjectCampaign: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useEstimateCampaignGasFunding: () => ({ isPending: false, mutateAsync: mocks.estimateCampaignGas }),
   useGetProjectOwnerAccess: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
+  useGetMyProject: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
+  useGetProjectListingSettings: () => ({ data: { maxDocumentSizeBytes: 20 * 1024 * 1024, requiredDocuments: ['whitepaper'] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetProjectPricingCatalog: () => ({ data: { plans: [{ planNumber: 1, name: 'Test plan', description: null, priceUsd: '10', displayOrder: 0, paymentMethods: [{ method: { id: 'method-1', label: 'Test method', networkId: 'Ethereum', currencySymbol: 'TST', receivingAddress: 'test-address', instructions: null }, tokenAmount: '10' }] }] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListMyProjectPayments: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListMyProjectCampaigns: () => ({ data: mocks.campaigns, isLoading: false, isError: false, refetch: vi.fn() }),
@@ -135,9 +138,9 @@ test('project listing wizard validates each step and submits one complete listin
     ownerRepresentativeName: 'Project Representative',
     ownerContactEmail: 'team@meridian.example',
     ownerTelegramHandle: '@meridian',
-  }), { logo: null, banner: null, gallery: [], documents: [{ file: whitepaper, role: 'whitepaper' }] }, {
+  }), { logo: null, banner: null, gallery: [], documents: [{ file: whitepaper, role: 'whitepaper' }], tokenLogo: null }, {
     planNumber: 1, paymentMethodId: 'method-1', transactionHash: 'test-transaction-hash', proof: null,
-  });
+  }, 'submit');
 });
 
 test('a pre-launch project can continue without a deployed contract address', () => {

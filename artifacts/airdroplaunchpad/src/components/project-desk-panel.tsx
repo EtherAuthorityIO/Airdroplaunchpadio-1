@@ -2,9 +2,9 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowUpRight, Check, FileCheck2, FolderKanban, ImagePlus, LoaderCircle, Plus, ShieldCheck, UploadCloud } from 'lucide-react';
 import {
-  getGetDiscoveryConfigQueryKey, getGetMyProjectAnalyticsQueryKey, getGetMyProjectQueryKey, getGetProjectOwnerAccessQueryKey, getGetProjectPricingCatalogQueryKey, getListMyProjectPaymentsQueryKey, getListMyProjectsQueryKey, getListMyProjectCampaignsQueryKey,
+  getGetDiscoveryConfigQueryKey, getGetMyProjectAnalyticsQueryKey, getGetMyProjectQueryKey, getGetProjectOwnerAccessQueryKey, getGetProjectPricingCatalogQueryKey, getGetProjectListingSettingsQueryKey, getListMyProjectPaymentsQueryKey, getListMyProjectsQueryKey, getListMyProjectCampaignsQueryKey,
   useCreateProject, useCreateProjectCampaign, useEstimateCampaignGasFunding, useGetProjectOwnerAccess, useListMyProjectCampaigns, useListMyProjects,
-  useGetBlockchainNetworks, useGetDiscoveryConfig, useGetMyProjectAnalytics, useGetProjectPricingCatalog, useListMyProjectPayments, useRequestProjectAssetUploadUrl, useRequestProjectOwnerAccess, useSubmitProjectCampaignForReview, useSubmitProjectForReview, useSubmitProjectPayment,
+  useGetBlockchainNetworks, useGetDiscoveryConfig, useGetMyProject, useGetMyProjectAnalytics, useGetProjectPricingCatalog, useGetProjectListingSettings, useListMyProjectPayments, useRequestProjectAssetUploadUrl, useRequestProjectOwnerAccess, useSubmitProjectCampaignForReview, useSubmitProjectForReview, useSubmitProjectPayment,
   useUpdateMyProject, useUpdateProjectCampaign,
 } from '@workspace/api-client-react';
 import type { CampaignGasEstimate, ProjectCampaignInput, ProjectCampaignPatch, ProjectCampaignRecord, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
@@ -16,7 +16,6 @@ import { resizeProjectImage } from '@/lib/project-image';
 import * as QRCode from 'qrcode';
 import { CampaignFundingPanel } from '@/components/campaign-funding-panel';
 import SupportInbox from '@/components/support-inbox';
-import { CommunityVotingOwner } from '@/components/community-voting-owner';
 
 const control = 'mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15';
 const labelStyle = 'block text-xs font-semibold text-muted-foreground';
@@ -25,7 +24,7 @@ const dateText = (value?: string | null) => value ? new Intl.DateTimeFormat(unde
 const ownerApprovalLabel = (status: ProjectRecord['status']) => ({
   draft: 'Draft',
   review_pending: 'Pending',
-  changes_requested: 'Pending',
+  changes_requested: 'Changes requested',
   approved: 'Approved',
   rejected: 'Rejected',
 }[status]);
@@ -68,7 +67,17 @@ function hasDuplicateCampaignTasks(
   return false;
 }
 
-function LocalImagePreview({ file, kind }: { file: File | null; kind: 'logo' | 'banner' | 'gallery' }) {
+function validIanaTimezone(value: string): boolean {
+  if (!value.trim()) return true;
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: value.trim() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function LocalImagePreview({ file, kind }: { file: File | null; kind: 'logo' | 'banner' | 'token_logo' | 'gallery' }) {
   const [src, setSrc] = useState('');
   useEffect(() => {
     if (!file) { setSrc(''); return; }
@@ -76,38 +85,52 @@ function LocalImagePreview({ file, kind }: { file: File | null; kind: 'logo' | '
     setSrc(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
   }, [file]);
-  return src ? <img src={src} alt={`${kind} preview`} className={kind === 'banner' ? 'mt-3 max-h-36 w-full rounded-lg object-cover' : 'mt-3 h-16 w-16 rounded-lg border border-border object-cover'} data-testid={`preview-project-${kind}`} /> : null;
+  return src ? <img src={src} alt={`${kind.replace('_', ' ')} preview`} className={kind === 'banner' ? 'mt-3 max-h-36 w-full rounded-lg object-cover' : 'mt-3 h-16 w-16 rounded-lg border border-border object-cover'} data-testid={`preview-project-${kind}`} /> : null;
 }
 
 type ListingFormProps = {
   initial?: ProjectRecord | null;
   busy?: boolean;
-  onSubmit: (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[]; documents: { file: File; role: 'whitepaper' | 'roadmap' | 'audit' | 'other' }[] }, payment: { planNumber: number; paymentMethodId: string; transactionHash: string; proof: File | null } | null) => Promise<void> | void;
+  busyMessage?: string;
+  allowDraftSave?: boolean;
+  paymentExemptOverride?: boolean;
+  onSubmit: (data: ProjectInput, files: { logo: File | null; banner: File | null; tokenLogo: File | null; gallery: File[]; documents: { file: File; role: ProjectDocumentRole }[] }, payment: { planNumber: number; paymentMethodId: string; transactionHash: string; proof: File | null } | null, intent?: 'draft' | 'submit') => Promise<void> | void;
+};
+
+type ProjectListingPreview = Partial<ProjectInput> & {
+  previewDocuments: Array<{ fileName: string; role: string }>;
+  previewImageCount: number;
 };
 
 const requiredSocialLabels = ['Telegram Group', 'X/Twitter', 'YouTube', 'Official Blog'] as const;
-type ProjectDocumentRole = 'whitepaper' | 'roadmap' | 'audit' | 'other';
+const optionalSocialLabels = ['Telegram Channel', 'Discord', 'Medium / Blog', 'GitHub'] as const;
+type ProjectDocumentRole = NonNullable<ProjectInput['projectDocuments']>[number]['role'] & string;
 
 function initialSocialLinks(initial?: ProjectRecord | null): ProjectSocialLink[] {
   const existing = [...(initial?.socialLinks ?? [])];
-  const matches = (link: ProjectSocialLink, label: typeof requiredSocialLabels[number]) => {
+  const matches = (link: ProjectSocialLink, label: string) => {
     const normalized = link.label.trim().toLowerCase();
     return label === 'Telegram Group' ? normalized.includes('telegram') && normalized.includes('group')
       : label === 'X/Twitter' ? normalized === 'x' || normalized.includes('twitter') || normalized === 'x/twitter'
         : label === 'YouTube' ? normalized.includes('youtube')
-          : normalized === 'blog' || normalized === 'official blog';
+          : label === 'Official Blog' ? normalized === 'blog' || normalized === 'official blog'
+            : label === 'Telegram Channel' ? normalized.includes('telegram') && normalized.includes('channel')
+              : label === 'Discord' ? normalized.includes('discord')
+                : label === 'Medium / Blog' ? normalized.includes('medium') || normalized === 'blog'
+                  : normalized.includes('github');
   };
-  const required = requiredSocialLabels.map((label) => {
+  const takeMatching = (label: string) => {
     const foundIndex = existing.findIndex((link) => matches(link, label));
     const [found] = foundIndex >= 0 ? existing.splice(foundIndex, 1) : [];
     return { label, url: found?.url ?? '' };
-  });
-  return [...required, ...existing];
+  };
+  return [...requiredSocialLabels.map(takeMatching), ...optionalSocialLabels.map(takeMatching), ...existing];
 }
 
-export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingFormProps) {
+export function ProjectListingForm({ initial, busy = false, busyMessage, allowDraftSave = false, paymentExemptOverride, onSubmit }: ListingFormProps) {
   const networkCatalog = useGetBlockchainNetworks();
   const discoveryConfig = useGetDiscoveryConfig({ query: { queryKey: getGetDiscoveryConfigQueryKey() } });
+  const listingSettings = useGetProjectListingSettings({ query: { queryKey: getGetProjectListingSettingsQueryKey() } });
   const pricing = useGetProjectPricingCatalog({ query: { queryKey: getGetProjectPricingCatalogQueryKey() } });
   const savedPayments = useListMyProjectPayments(initial?.id ?? '', { query: { enabled: Boolean(initial?.id), queryKey: getListMyProjectPaymentsQueryKey(initial?.id ?? '') } });
   const formRef = useRef<HTMLFormElement>(null);
@@ -118,8 +141,10 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   const [socialLinks, setSocialLinks] = useState<ProjectSocialLink[]>(() => initialSocialLinks(initial));
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [tokenLogoFile, setTokenLogoFile] = useState<File | null>(null);
   const [logoPath, setLogoPath] = useState(initial?.logoPath ?? '');
   const [bannerPath, setBannerPath] = useState(initial?.bannerPath ?? '');
+  const [tokenLogoPath, setTokenLogoPath] = useState(initial?.tokenLogoPath ?? '');
   const [galleryPaths, setGalleryPaths] = useState<string[]>(initial?.projectImages ?? []);
   const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
   const [projectDocuments, setProjectDocuments] = useState<NonNullable<ProjectInput['projectDocuments']>>(initial?.projectDocuments ?? []);
@@ -131,8 +156,9 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   const [receivingQr, setReceivingQr] = useState('');
   const [processingImages, setProcessingImages] = useState(0);
   const [error, setError] = useState('');
+  const [previewData, setPreviewData] = useState<ProjectListingPreview | null>(null);
   const steps = ['Project details', 'Branding', 'Token & contract', 'Listing payment', 'Documents', 'Official links & submit'];
-  const paymentExempt = initial?.paymentExempt ?? false;
+  const paymentExempt = paymentExemptOverride ?? initial?.paymentExempt ?? false;
   const availablePlans = pricing.data?.plans ?? [];
   const chosenPlan = availablePlans.find((plan) => plan.planNumber === planNumber);
   const chosenPaymentChoice = chosenPlan?.paymentMethods.find((choice) => choice.method.id === paymentMethodId);
@@ -185,8 +211,9 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   };
   const continueStep = () => {
     const currentSection = formRef.current?.querySelector<HTMLElement>(`[data-project-step="${activeStep}"]`);
-    if (activeStep === 4 && !projectDocuments.some((document) => document.role === 'whitepaper') && !documentFiles.some((item) => item.role === 'whitepaper')) {
-      const message = 'Upload and mark the required Whitepaper PDF before continuing.';
+    if (activeStep === 4 && (listingSettings.data?.requiredDocuments ?? ['whitepaper']).some((role) => !projectDocuments.some((document) => document.role === role) && !documentFiles.some((item) => item.role === role))) {
+      const missingRole = (listingSettings.data?.requiredDocuments ?? ['whitepaper']).find((role) => !projectDocuments.some((document) => document.role === role) && !documentFiles.some((item) => item.role === role));
+      const message = `Upload the required ${String(missingRole).replaceAll('_', ' ')} document before continuing.`;
       setError(message);
       focusFormError(formRef.current!, '[data-testid="input-project-documents"]', message);
       return;
@@ -220,11 +247,53 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const formElement = event.currentTarget;
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const intent = submitter?.dataset.submitIntent === 'draft' ? 'draft' : 'submit';
+    if (intent === 'draft') {
+      if (processingImages) {
+        setError('Please wait for image preparation to finish before saving this draft.');
+        return;
+      }
+      const form = new FormData(formElement);
+      const text = (key: string) => String(form.get(key) ?? '').trim();
+      const draftData: ProjectInput = {
+        name: text('name'), description: text('description'),
+        companyName: text('companyName') || null,
+        companyRegistrationCountry: text('companyRegistrationCountry') || null,
+        companyRegistrationNumber: text('companyRegistrationNumber') || null,
+        companyWebsite: text('companyWebsite') || null,
+        companyProfile: text('companyProfile') || null,
+        category: text('category') || null, projectType: text('projectType') || null,
+        projectLaunchInfo: text('projectLaunchInfo') || null, aboutProject: text('aboutProject') || null,
+        projectVision: text('projectVision') || null, projectMission: text('projectMission') || null,
+        problemBeingSolved: text('problemBeingSolved') || null, projectSolution: text('projectSolution') || null,
+        mainFeatures: text('mainFeatures') || null, productUtility: text('productUtility') || null,
+        ecosystemInformation: text('ecosystemInformation') || null,
+        developmentStage: text('developmentStage') || null, targetAudience: text('targetAudience') || null,
+        logoPath: logoPath || null, bannerPath: bannerPath || null, tokenLogoPath: initial?.tokenLogoPath ?? null,
+        projectImages: galleryPaths, projectDocuments,
+        tokenName: text('tokenName'), tokenSymbol: text('tokenSymbol'), tokenDetails: text('tokenDetails'),
+        tokenTotalSupply: text('tokenTotalSupply') || null, tokenUtility: text('tokenUtility') || null,
+        tokenDistribution: text('tokenDistribution') || null, tokenLaunchInfo: text('tokenLaunchInfo') || null,
+        tokenDeployed, tokenContractAddress: text('tokenContractAddress') || null,
+        network: text('network'), smartContractDetails: text('smartContractDetails'),
+        website: text('website') || null, documentationUrl: text('documentationUrl') || null,
+        socialLinks: socialLinks.filter((link) => link.label.trim() && link.url.trim()),
+        ownerRepresentativeName: text('ownerRepresentativeName') || null,
+        ownerContactEmail: text('ownerContactEmail').toLowerCase() || null,
+        ownerTelegramHandle: text('ownerTelegramHandle') || null,
+        additionalInformation: text('additionalInformation') || null,
+      };
+      setError('');
+      draftData.tokenLogoPath = tokenLogoPath || null;
+      void onSubmit(draftData, { logo: logoFile, banner: bannerFile, tokenLogo: tokenLogoFile, gallery: galleryFiles, documents: documentFiles }, null, 'draft');
+      return;
+    }
     if (activeStep < steps.length - 1) {
       continueStep();
       return;
     }
-    const formElement = event.currentTarget;
     const invalidSocialIndex = socialLinks.findIndex((link) => link.label.trim() && link.url.trim() && !/^https?:\/\//i.test(link.url));
     if (invalidSocialIndex >= 0) {
       const message = 'Social links need a complete https:// or http:// address.';
@@ -263,17 +332,38 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       name: String(form.get('name') ?? '').trim(),
       description: String(form.get('description') ?? '').trim(),
       companyName: String(form.get('companyName') ?? '').trim() || null,
+      companyRegistrationCountry: String(form.get('companyRegistrationCountry') ?? '').trim() || null,
+      companyRegistrationNumber: String(form.get('companyRegistrationNumber') ?? '').trim() || null,
+      companyWebsite: String(form.get('companyWebsite') ?? '').trim() || null,
+      companyProfile: String(form.get('companyProfile') ?? '').trim() || null,
       category: String(form.get('category') ?? '').trim() || null,
+      projectType: String(form.get('projectType') ?? '').trim() || null,
+      projectLaunchInfo: String(form.get('projectLaunchInfo') ?? '').trim() || null,
+      aboutProject: String(form.get('aboutProject') ?? '').trim() || null,
+      projectVision: String(form.get('projectVision') ?? '').trim() || null,
+      projectMission: String(form.get('projectMission') ?? '').trim() || null,
+      problemBeingSolved: String(form.get('problemBeingSolved') ?? '').trim() || null,
+      projectSolution: String(form.get('projectSolution') ?? '').trim() || null,
+      mainFeatures: String(form.get('mainFeatures') ?? '').trim() || null,
+      productUtility: String(form.get('productUtility') ?? '').trim() || null,
+      ecosystemInformation: String(form.get('ecosystemInformation') ?? '').trim() || null,
+      developmentStage: String(form.get('developmentStage') ?? '').trim() || null,
+      targetAudience: String(form.get('targetAudience') ?? '').trim() || null,
       ownerRepresentativeName: String(form.get('ownerRepresentativeName') ?? '').trim(),
       ownerContactEmail: String(form.get('ownerContactEmail') ?? '').trim().toLowerCase(),
       ownerTelegramHandle: String(form.get('ownerTelegramHandle') ?? '').trim(),
       logoPath: logoPath || null,
       bannerPath: bannerPath || null,
+      tokenLogoPath: tokenLogoPath || null,
       projectImages: galleryPaths,
       projectDocuments,
       tokenName: String(form.get('tokenName') ?? '').trim(),
       tokenSymbol: String(form.get('tokenSymbol') ?? '').trim(),
       tokenDetails: String(form.get('tokenDetails') ?? '').trim(),
+      tokenTotalSupply: String(form.get('tokenTotalSupply') ?? '').trim() || null,
+      tokenUtility: String(form.get('tokenUtility') ?? '').trim() || null,
+      tokenDistribution: String(form.get('tokenDistribution') ?? '').trim() || null,
+      tokenLaunchInfo: String(form.get('tokenLaunchInfo') ?? '').trim() || null,
       tokenDeployed,
       tokenContractAddress: String(form.get('tokenContractAddress') ?? '').trim() || null,
       network: String(form.get('network') ?? '').trim(),
@@ -301,20 +391,20 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       setActiveStep(3);
       return;
     }
-    void onSubmit(data, { logo: logoFile, banner: bannerFile, gallery: galleryFiles, documents: documentFiles }, paymentExempt || latestPayment?.status === 'confirmed' ? null : {
+    void onSubmit(data, { logo: logoFile, banner: bannerFile, tokenLogo: tokenLogoFile, gallery: galleryFiles, documents: documentFiles }, paymentExempt || latestPayment?.status === 'confirmed' ? null : {
       planNumber: planNumber ?? 0,
       paymentMethodId,
       transactionHash: transactionHash.trim(),
       proof: proofFile,
-    });
+    }, 'submit');
   };
-  const uploadField = (kind: 'logo' | 'banner', current: string, file: File | null, setFile: (file: File | null) => void, setPath: (value: string) => void) => (
+  const uploadField = (kind: 'logo' | 'banner' | 'token_logo', current: string, file: File | null, setFile: (file: File | null) => void, setPath: (value: string) => void) => (
     <label className={`${labelStyle} rounded-xl border border-dashed border-border bg-background/60 p-3.5`}>
-      <span className="flex items-center gap-2 text-foreground"><ImagePlus className="h-4 w-4 text-primary" />{kind === 'logo' ? 'Project logo' : 'Project banner'} <span className="font-normal text-muted-foreground">· PNG, JPG or WebP · up to 5 MB</span></span>
+      <span className="flex items-center gap-2 text-foreground"><ImagePlus className="h-4 w-4 text-primary" />{kind === 'logo' ? 'Project logo' : kind === 'banner' ? 'Project banner' : 'Token logo'} <span className="font-normal text-muted-foreground">· PNG, JPG or WebP · up to 5 MB</span></span>
       {current && !file && <span className="mt-2 block truncate font-mono text-[10px] font-normal text-primary">{current}</span>}
       {file && <span className="mt-2 block truncate font-mono text-[10px] font-normal text-primary">{file.name}</span>}
       <LocalImagePreview file={file} kind={kind} />
-      <input aria-label={kind === 'logo' ? 'Upload project logo' : 'Upload project banner'} data-testid={`input-project-${kind}`} className="mt-2 block w-full text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-secondary-foreground" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
+      <input aria-label={kind === 'logo' ? 'Upload project logo' : kind === 'banner' ? 'Upload project banner' : 'Upload token logo'} data-testid={`input-project-${kind}`} className="mt-2 block w-full text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-secondary-foreground" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
         const next = event.target.files?.[0] ?? null;
         const input = event.currentTarget;
         if (next && (!['image/png', 'image/jpeg', 'image/webp'].includes(next.type) || next.size > 5242880)) {
@@ -349,6 +439,14 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   const field = (key: keyof ProjectInput, title: string, required = false, type = 'text', placeholder = '') => (
     <label className={labelStyle}>{title}<input name={key} type={type} required={required} defaultValue={String(initial?.[key] ?? '')} placeholder={placeholder} className={control} /></label>
   );
+  const area = (key: keyof ProjectInput, title: string, rows = 3) => (
+    <label className={labelStyle}>{title}<textarea name={key} rows={rows} defaultValue={String(initial?.[key] ?? '')} className={`${control} resize-y`} /></label>
+  );
+  const previewImages: Array<{ label: string; path: string; file: File | null; kind: 'logo' | 'banner' | 'token_logo' }> = [
+    { label: 'Project logo', path: logoPath, file: logoFile, kind: 'logo' },
+    { label: 'Project banner', path: bannerPath, file: bannerFile, kind: 'banner' },
+    { label: 'Token logo', path: tokenLogoPath, file: tokenLogoFile, kind: 'token_logo' },
+  ];
   return <form ref={formRef} noValidate onSubmit={submit} onInput={() => { setError(''); if (activeStep === 5) prepareReview(); }} onChange={() => { setError(''); if (activeStep === 5) prepareReview(); }} className="space-y-6" data-testid="form-project-listing">
     <nav aria-label="Project listing steps" className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="project-listing-stepper">
       {steps.map((step, index) => <button key={step} type="button" aria-current={activeStep === index ? 'step' : undefined} aria-label={`Step ${index + 1}: ${step}`} onClick={() => { if (index < activeStep) { setError(''); setActiveStep(index); } }} disabled={index > activeStep || busy} className={`min-h-12 rounded-lg border px-3 text-left text-[11px] font-semibold transition disabled:cursor-not-allowed ${activeStep === index ? 'border-primary bg-primary text-primary-foreground' : index < activeStep ? 'border-primary/25 bg-primary/5 text-primary' : 'border-border bg-background text-muted-foreground'}`} data-testid={`button-project-step-${index}`}>{index < activeStep ? <Check className="mr-1 inline h-3.5 w-3.5" /> : <span className="mr-1 font-mono">{index + 1}.</span>}{step}</button>)}
@@ -359,11 +457,28 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       <div className="grid gap-4 sm:grid-cols-2">
         {field('name', 'Project name', true, 'text', 'e.g. Meridian Protocol')}
         {field('companyName', 'Project company', false, 'text', 'Company or team name')}
+        {field('companyRegistrationCountry', 'Company registration country')}
+        {field('companyRegistrationNumber', 'Company registration number')}
+        {field('companyWebsite', 'Company website', false, 'url', 'https://')}
         {field('ownerRepresentativeName', 'Representative name', true, 'text', 'Primary project contact')}
         {field('ownerContactEmail', 'Official contact email', true, 'email', 'team@example.com')}
         {field('ownerTelegramHandle', 'Telegram handle', true, 'text', '@project')}
+        <p className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-950">Registration details and owner contacts are private. They are shared with reviewers only and never shown on public project pages.</p>
         <label className={labelStyle}>Category<select name="category" defaultValue={initial?.category ?? ''} className={control} data-testid="select-project-category"><option value="">Not classified</option>{(discoveryConfig.data?.categories ?? []).map((category) => <option key={category} value={category}>{category}</option>)}</select>{discoveryConfig.isError && <span role="alert" className="mt-1 block text-[10px] text-destructive">Category options could not load. <button type="button" onClick={() => void discoveryConfig.refetch()} className="underline" data-testid="button-retry-project-categories">Retry</button></span>}</label>
+        {field('projectType', 'Project type')}
         <label className={`${labelStyle} sm:col-span-2`}>Project description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} placeholder="What is the project building, and why does it matter?" className={`${control} min-h-28 resize-y`} /></label>
+        {area('projectLaunchInfo', 'Project launch information')}
+        {area('aboutProject', 'About the project')}
+        {area('projectVision', 'Project vision')}
+        {area('projectMission', 'Project mission')}
+        {area('problemBeingSolved', 'Problem being solved')}
+        {area('projectSolution', 'Project solution')}
+        {area('mainFeatures', 'Main features')}
+        {area('productUtility', 'Product utility')}
+        {area('ecosystemInformation', 'Ecosystem information')}
+        {field('developmentStage', 'Development stage')}
+        {area('targetAudience', 'Target audience')}
+        {area('companyProfile', 'Company profile')}
       </div>
     </section>
 
@@ -372,6 +487,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       <div className="grid gap-4 sm:grid-cols-2">
       {uploadField('logo', logoPath, logoFile, setLogoFile, setLogoPath)}
       {uploadField('banner', bannerPath, bannerFile, setBannerFile, setBannerPath)}
+      {uploadField('token_logo', tokenLogoPath, tokenLogoFile, setTokenLogoFile, setTokenLogoPath)}
       <label className={`${labelStyle} rounded-xl border border-dashed border-border bg-background/60 p-3.5 sm:col-span-2`}>
         <span className="flex items-center gap-2 text-foreground"><ImagePlus className="h-4 w-4 text-primary" />Project gallery <span className="font-normal text-muted-foreground">· up to 8 images</span></span>
         <input type="file" multiple accept="image/png,image/jpeg,image/webp" data-testid="input-project-gallery" className="mt-2 block w-full text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-secondary-foreground" onChange={(event) => {
@@ -410,9 +526,13 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       <div className="grid gap-4 sm:grid-cols-2">
         {field('tokenName', 'Token name', true)}
         {field('tokenSymbol', 'Token symbol', true)}
+        {field('tokenTotalSupply', 'Total token supply')}
         {field('tokenContractAddress', 'Contract address', tokenDeployed)}
         <label className={labelStyle}>Network<select name="network" required value={selectedNetwork} onChange={(event) => setSelectedNetwork(event.target.value)} data-testid="select-project-network" className={control}><option value="" disabled>Select a supported network</option>{initial?.network && !networkCatalog.data?.items.some((network) => network.name === initial.network) && <option value={initial.network} disabled>{initial.network} — select a supported network</option>}{networkCatalog.data?.items.map((network) => <option value={network.name} key={network.id}>{network.name}</option>)}</select>{networkCatalog.isError && <span role="alert" className="mt-1 block text-[11px] text-destructive">Network options could not load. <button type="button" onClick={() => networkCatalog.refetch()} className="underline">Retry</button></span>}</label>
         <label className={`${labelStyle} sm:col-span-2`}>Token details<textarea name="tokenDetails" required minLength={10} maxLength={10000} defaultValue={initial?.tokenDetails ?? ''} className={`${control} min-h-20`} placeholder="Utility, supply, and other token information" /></label>
+        <label className={labelStyle}>Token utility<textarea name="tokenUtility" defaultValue={initial?.tokenUtility ?? ''} className={`${control} min-h-20`} /></label>
+        <label className={labelStyle}>Token distribution<textarea name="tokenDistribution" defaultValue={initial?.tokenDistribution ?? ''} className={`${control} min-h-20`} /></label>
+        <label className={`${labelStyle} sm:col-span-2`}>Token launch information<textarea name="tokenLaunchInfo" defaultValue={initial?.tokenLaunchInfo ?? ''} className={`${control} min-h-20`} /></label>
         <label className={`${labelStyle} sm:col-span-2`}>Smart-contract details<textarea name="smartContractDetails" required minLength={10} maxLength={10000} defaultValue={initial?.smartContractDetails ?? ''} className={`${control} min-h-20`} placeholder="Audit status, verification, and relevant contract notes" /></label>
       </div>
     </div>
@@ -459,27 +579,33 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
     </section>
 
     <section data-project-step="4" hidden={activeStep !== 4} className="space-y-4">
-      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 5 of 6</p><h3 className="mt-1 text-base font-bold">Project documents</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">A Whitepaper PDF is required. Add up to four optional roadmap, audit, or other PDFs; each file must be no larger than 20 MB.</p></div>
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 5 of 6</p><h3 className="mt-1 text-base font-bold">Project documents</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Upload the configured required documents and any supporting PDFs. Maximum file size: {((listingSettings.data?.maxDocumentSizeBytes ?? 20_971_520) / 1_048_576).toLocaleString()} MB; maximum five files.</p>{listingSettings.isError && <p role="alert" className="mt-1 text-[11px] text-amber-900">Document requirements could not load. <button type="button" onClick={() => void listingSettings.refetch()} className="underline">Retry</button></p>}</div>
       <label className={`${labelStyle} rounded-xl border border-dashed border-border bg-background/60 p-4`}>
-        <span className="flex items-center gap-2 text-foreground"><FileCheck2 className="h-4 w-4 text-primary" />Upload PDF documents <span className="font-normal text-muted-foreground">· up to 5 files · 20 MB each</span></span>
+        <span className="flex items-center gap-2 text-foreground"><FileCheck2 className="h-4 w-4 text-primary" />Upload PDF documents <span className="font-normal text-muted-foreground">· up to 5 files</span></span>
         <input type="file" multiple accept="application/pdf,.pdf" data-testid="input-project-documents" className="mt-3 block w-full text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-secondary-foreground" onChange={(event) => {
           const selected = Array.from(event.target.files ?? []);
           const input = event.currentTarget;
-          if (selected.some((file) => file.type !== 'application/pdf' || file.size <= 0 || file.size > 20_971_520) || selected.length + projectDocuments.length + documentFiles.length > 5) {
-            setError('Choose PDF files no larger than 20 MB each, with no more than five project documents.');
+          const maxSize = listingSettings.data?.maxDocumentSizeBytes ?? 20_971_520;
+          if (selected.some((file) => file.type !== 'application/pdf' || file.size <= 0 || file.size > maxSize) || selected.length + projectDocuments.length + documentFiles.length > 5) {
+            setError(`Choose PDF files no larger than ${(maxSize / 1_048_576).toLocaleString()} MB each, with no more than five project documents.`);
             input.value = '';
             return;
           }
           setDocumentFiles((files) => {
-            const needsWhitepaper = !projectDocuments.some((document) => document.role === 'whitepaper') && !files.some((item) => item.role === 'whitepaper');
-            return [...files, ...selected.map((file, index) => ({ file, role: needsWhitepaper && index === 0 ? 'whitepaper' as const : 'other' as const }))];
+            const required = listingSettings.data?.requiredDocuments ?? ['whitepaper'];
+            const used = new Set([...projectDocuments.map((document) => document.role), ...files.map((item) => item.role)]);
+            return [...files, ...selected.map((file) => {
+              const requiredRole = required.find((role) => !used.has(role));
+              if (requiredRole) used.add(requiredRole);
+              return { file, role: (requiredRole ?? 'other') as ProjectDocumentRole };
+            })];
           });
           setError('');
           input.value = '';
         }} />
         <span className="mt-3 flex flex-wrap gap-2">
-          {projectDocuments.map((document, index) => <span key={document.id} className="inline-flex flex-wrap items-center gap-2 rounded-md bg-secondary px-2 py-1.5 text-[10px] text-secondary-foreground"><FileCheck2 className="h-3.5 w-3.5 shrink-0" />{document.fileName}<select aria-label={`Document role for ${document.fileName}`} value={document.role ?? 'other'} onChange={(event) => setProjectDocuments((items) => items.map((item, i) => i === index ? { ...item, role: event.target.value as ProjectDocumentRole } : item))} className="rounded border border-input bg-background px-1.5 py-1"><option value="whitepaper">Whitepaper</option><option value="roadmap">Roadmap</option><option value="audit">Audit</option><option value="other">Other</option></select><button type="button" aria-label={`Remove ${document.fileName}`} onClick={() => setProjectDocuments((items) => items.filter((_, i) => i !== index))} data-testid={`button-remove-project-document-${index}`}>×</button></span>)}
-          {documentFiles.map(({ file, role }, index) => <span key={`${file.name}-${index}`} className="inline-flex flex-wrap items-center gap-2 rounded-md bg-primary/10 px-2 py-1.5 text-[10px] text-primary"><FileCheck2 className="h-3.5 w-3.5 shrink-0" />{file.name}<select aria-label={`Document role for ${file.name}`} value={role} onChange={(event) => setDocumentFiles((items) => items.map((item, i) => i === index ? { ...item, role: event.target.value as ProjectDocumentRole } : item))} className="rounded border border-input bg-background px-1.5 py-1 text-foreground"><option value="whitepaper">Whitepaper</option><option value="roadmap">Roadmap</option><option value="audit">Audit</option><option value="other">Other</option></select><button type="button" aria-label={`Remove ${file.name}`} onClick={() => setDocumentFiles((items) => items.filter((_, i) => i !== index))} data-testid={`button-remove-new-project-document-${index}`}>×</button></span>)}
+          {projectDocuments.map((document, index) => <span key={document.id} className="inline-flex flex-wrap items-center gap-2 rounded-md bg-secondary px-2 py-1.5 text-[10px] text-secondary-foreground"><FileCheck2 className="h-3.5 w-3.5 shrink-0" />{document.fileName}<select aria-label={`Document role for ${document.fileName}`} value={document.role ?? 'other'} onChange={(event) => setProjectDocuments((items) => items.map((item, i) => i === index ? { ...item, role: event.target.value as ProjectDocumentRole } : item))} className="rounded border border-input bg-background px-1.5 py-1">{['whitepaper','roadmap','pitch_deck','tokenomics','audit','supporting','other'].map((role) => <option key={role} value={role}>{role.replaceAll('_', ' ')}</option>)}</select><button type="button" aria-label={`Remove ${document.fileName}`} onClick={() => setProjectDocuments((items) => items.filter((_, i) => i !== index))} data-testid={`button-remove-project-document-${index}`}>×</button></span>)}
+          {documentFiles.map(({ file, role }, index) => <span key={`${file.name}-${index}`} className="inline-flex flex-wrap items-center gap-2 rounded-md bg-primary/10 px-2 py-1.5 text-[10px] text-primary"><FileCheck2 className="h-3.5 w-3.5 shrink-0" />{file.name}<select aria-label={`Document role for ${file.name}`} value={role} onChange={(event) => setDocumentFiles((items) => items.map((item, i) => i === index ? { ...item, role: event.target.value as ProjectDocumentRole } : item))} className="rounded border border-input bg-background px-1.5 py-1 text-foreground">{['whitepaper','roadmap','pitch_deck','tokenomics','audit','supporting','other'].map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</select><button type="button" aria-label={`Remove ${file.name}`} onClick={() => setDocumentFiles((items) => items.filter((_, i) => i !== index))} data-testid={`button-remove-new-project-document-${index}`}>×</button></span>)}
         </span>
       </label>
     </section>
@@ -493,17 +619,81 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
         <div className="grid gap-3 rounded-xl border border-border bg-background/60 p-4 sm:grid-cols-2">
           {[['Project', reviewSummary.name || 'Not entered'], ['Category', reviewSummary.category || 'Not classified'], ['Website', reviewSummary.website || 'Not entered'], ['Network', reviewSummary.network || 'Not selected'], ['Images', `${Number(Boolean(logoPath || logoFile)) + Number(Boolean(bannerPath || bannerFile)) + galleryPaths.length + galleryFiles.length} attached`], ['PDF documents', `${projectDocuments.length + documentFiles.length} attached`]].map(([label, value]) => <div key={label}><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 break-all text-xs font-semibold">{value}</p></div>)}
         </div>
+        <button type="button" onClick={() => {
+          const form = formRef.current;
+          if (!form) return;
+          const values = new FormData(form);
+          const read = (key: string) => String(values.get(key) ?? '').trim();
+          setPreviewData({
+            name: read('name'), description: read('description'), companyName: read('companyName') || null,
+            companyRegistrationCountry: read('companyRegistrationCountry') || null,
+            companyRegistrationNumber: read('companyRegistrationNumber') || null,
+            companyWebsite: read('companyWebsite') || null, companyProfile: read('companyProfile') || null,
+            category: read('category') || null, projectType: read('projectType') || null,
+            projectLaunchInfo: read('projectLaunchInfo') || null, aboutProject: read('aboutProject') || null,
+            projectVision: read('projectVision') || null, projectMission: read('projectMission') || null,
+            problemBeingSolved: read('problemBeingSolved') || null, projectSolution: read('projectSolution') || null,
+            mainFeatures: read('mainFeatures') || null, productUtility: read('productUtility') || null,
+            ecosystemInformation: read('ecosystemInformation') || null, developmentStage: read('developmentStage') || null,
+            targetAudience: read('targetAudience') || null, tokenName: read('tokenName'), tokenSymbol: read('tokenSymbol'),
+            tokenDetails: read('tokenDetails'), tokenTotalSupply: read('tokenTotalSupply') || null,
+            tokenUtility: read('tokenUtility') || null, tokenDistribution: read('tokenDistribution') || null,
+            tokenLaunchInfo: read('tokenLaunchInfo') || null, tokenDeployed,
+            tokenContractAddress: read('tokenContractAddress') || null,
+            tokenLogoPath: tokenLogoPath || null, network: read('network'), website: read('website') || null,
+            documentationUrl: read('documentationUrl') || null,
+            ownerRepresentativeName: read('ownerRepresentativeName') || null,
+            ownerContactEmail: read('ownerContactEmail').toLowerCase() || null,
+            ownerTelegramHandle: read('ownerTelegramHandle') || null,
+            additionalInformation: read('additionalInformation') || null,
+            socialLinks: socialLinks.filter((link) => link.label.trim() && link.url.trim()),
+            projectImages: galleryPaths,
+            projectDocuments,
+            previewDocuments: [
+              ...projectDocuments.map((document) => ({ fileName: document.fileName, role: document.role ?? 'other' })),
+              ...documentFiles.map(({ file, role }) => ({ fileName: file.name, role })),
+            ],
+            previewImageCount: Number(Boolean(logoPath || logoFile)) + Number(Boolean(bannerPath || bannerFile)) + Number(Boolean(tokenLogoPath || tokenLogoFile)) + galleryPaths.length + galleryFiles.length,
+          });
+        }} className="min-h-10 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-secondary" data-testid="button-preview-project">Preview listing</button>
         <p className="rounded-lg border border-primary/15 bg-primary/[.035] px-3 py-2.5 text-xs leading-5 text-muted-foreground">Submitting sends this project listing to Admin. Only Admin approval adds it to a public project category.</p>
     </section>
 
     {error && <FormErrorNotice message={error} testId="alert-project-form" />}
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+      {busy && <p role="status" aria-live="polite" className="w-full text-xs text-primary">{busyMessage || 'Saving project details…'}</p>}
       <button type="button" onClick={() => { setError(''); setActiveStep((step) => Math.max(0, step - 1)); }} disabled={activeStep === 0 || busy} className="min-h-10 rounded-lg border border-border px-4 text-sm font-semibold disabled:opacity-40" data-testid="button-project-step-back">Back</button>
       <p className="text-xs font-semibold text-muted-foreground">Step {activeStep + 1} of {steps.length}</p>
+      {allowDraftSave && <button type="submit" data-submit-intent="draft" disabled={busy || processingImages > 0} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-secondary disabled:opacity-50" data-testid="button-save-project-draft">{busy ? 'Saving…' : 'Save draft'}</button>}
       {activeStep < steps.length - 1
         ? <button type="button" onClick={continueStep} disabled={busy || processingImages > 0} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50" data-testid="button-project-step-continue">{processingImages > 0 ? 'Preparing images…' : 'Continue'}<ArrowUpRight className="h-4 w-4" /></button>
          : <button type="submit" disabled={busy || processingImages > 0 || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy || processingImages > 0 ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{processingImages > 0 ? 'Preparing images…' : busy ? 'Submitting listing…' : 'Submit project listing'}</button>}
     </div>
+    {previewData && <div role="dialog" aria-modal="true" aria-labelledby="project-preview-heading" className="fixed inset-0 z-50 grid place-items-center bg-[#102d32]/55 p-4" data-testid="dialog-project-preview">
+      <section className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-card-border bg-card p-5 shadow-2xl sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-primary">Private preview</p><h2 id="project-preview-heading" className="font-display mt-1 text-2xl font-bold">{previewData.name || 'Untitled project'}</h2><p className="mt-1 text-xs text-muted-foreground">{previewData.companyName || 'Company not provided'}{previewData.category ? ` · ${previewData.category}` : ''}{previewData.projectType ? ` · ${previewData.projectType}` : ''}</p></div><button type="button" onClick={() => setPreviewData(null)} className="min-h-9 rounded-lg border border-border px-3 text-xs font-semibold" data-testid="button-close-project-preview">Close preview</button></div>
+        <p className="mt-4 whitespace-pre-wrap text-sm leading-6">{previewData.description || 'No description provided yet.'}</p>
+        <div className="mt-4 flex flex-wrap items-start gap-3">{previewImages.map(({ label, path, file, kind }) => <div key={kind} className="min-w-28 rounded-lg border border-border p-3"><p className="text-[10px] font-semibold">{label}</p>{file ? <LocalImagePreview file={file} kind={kind} /> : path ? <p className="mt-2 text-[10px] text-primary">Image attached</p> : <p className="mt-2 text-[10px] text-muted-foreground">Not provided</p>}</div>)}</div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">{[
+          ['About', previewData.aboutProject], ['Vision', previewData.projectVision], ['Mission', previewData.projectMission],
+          ['Problem', previewData.problemBeingSolved], ['Solution', previewData.projectSolution], ['Features', previewData.mainFeatures],
+          ['Product utility', previewData.productUtility], ['Ecosystem', previewData.ecosystemInformation],
+          ['Development stage', previewData.developmentStage], ['Target audience', previewData.targetAudience],
+          ['Project launch', previewData.projectLaunchInfo], ['Company profile', previewData.companyProfile],
+          ['Company website', previewData.companyWebsite], ['Company registration country', previewData.companyRegistrationCountry],
+          ['Company registration number · private', previewData.companyRegistrationNumber],
+          ['Representative · private', previewData.ownerRepresentativeName], ['Contact email · private', previewData.ownerContactEmail],
+          ['Telegram handle · private', previewData.ownerTelegramHandle],
+        ].filter((item): item is [string, string] => Boolean(item[1])).map(([label, value]) => <div key={label} className="rounded-xl border border-border bg-background/60 p-3"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 whitespace-pre-wrap text-xs leading-5">{value}</p></div>)}</div>
+        <div className="mt-5 rounded-xl border border-border p-4"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Token · {previewData.network || 'Network not selected'}</p><p className="mt-2 font-semibold">{previewData.tokenName || 'Token name'} <span className="font-mono text-primary">{previewData.tokenSymbol || 'SYMBOL'}</span></p><p className="mt-1 text-xs">{previewData.tokenDeployed ? `Contract: ${previewData.tokenContractAddress || 'Not provided'}` : 'Token not deployed'}</p>{previewData.tokenTotalSupply && <p className="mt-1 text-xs">Total supply: {previewData.tokenTotalSupply}</p>}{previewData.tokenDetails && <p className="mt-2 whitespace-pre-wrap text-xs leading-5">{previewData.tokenDetails}</p>}{previewData.tokenUtility && <p className="mt-2 whitespace-pre-wrap text-xs leading-5">Utility: {previewData.tokenUtility}</p>}{previewData.tokenDistribution && <p className="mt-2 whitespace-pre-wrap text-xs leading-5">Distribution: {previewData.tokenDistribution}</p>}{previewData.tokenLaunchInfo && <p className="mt-2 whitespace-pre-wrap text-xs leading-5">Launch: {previewData.tokenLaunchInfo}</p>}</div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-border p-4"><h3 className="text-sm font-bold">Official links</h3>{previewData.website && <a className="mt-2 block break-all text-xs text-primary underline" href={previewData.website} target="_blank" rel="noreferrer">{previewData.website}</a>}{previewData.documentationUrl && <a className="mt-2 block break-all text-xs text-primary underline" href={previewData.documentationUrl} target="_blank" rel="noreferrer">Documentation · {previewData.documentationUrl}</a>}{previewData.socialLinks?.map((link, index) => <a key={`${link.label}-${index}`} className="mt-2 block break-all text-xs text-primary underline" href={link.url} target="_blank" rel="noreferrer">{link.label} · {link.url}</a>)}</div>
+          <div className="rounded-xl border border-border p-4"><h3 className="text-sm font-bold">Documents and images</h3><p className="mt-1 text-xs text-muted-foreground">{previewData.previewImageCount} image{previewData.previewImageCount === 1 ? '' : 's'} attached</p>{previewData.previewDocuments.length ? <ul className="mt-2 space-y-1 text-xs">{previewData.previewDocuments.map((document, index) => <li key={`${document.fileName}-${index}`}>{document.role.replaceAll('_', ' ')} · {document.fileName}</li>)}</ul> : <p className="mt-2 text-xs text-muted-foreground">No PDF documents attached</p>}</div>
+        </div>
+        {previewData.additionalInformation && <div className="mt-4 rounded-xl border border-border p-4"><h3 className="text-sm font-bold">Additional information</h3><p className="mt-2 whitespace-pre-wrap text-xs leading-5">{previewData.additionalInformation}</p></div>}
+        <p className="mt-4 rounded-lg bg-secondary/70 px-3 py-2 text-xs text-muted-foreground">Preview only. This draft is not public until you submit it and Admin approves it.</p>
+      </section>
+    </div>}
   </form>;
 }
 
@@ -605,6 +795,25 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       const contractAddress = read('campaignContractAddress').trim() || null;
       const originalContractAddress = initial?.campaignContractAddress?.trim() || null;
       if (contractAddress !== originalContractAddress) patch.campaignContractAddress = contractAddress;
+      const timezone = read('timezone').trim() || null;
+      if (timezone && !validIanaTimezone(timezone)) {
+        showSectionError('input[name="timezone"]', 'Enter a valid IANA timezone such as UTC or Asia/Kolkata.');
+        return;
+      }
+      if (timezone !== (initial?.timezone ?? null)) patch.timezone = timezone;
+      const campaignInstructions = read('campaignInstructions').trim() || null;
+      if (campaignInstructions !== (initial?.campaignInstructions ?? null)) patch.campaignInstructions = campaignInstructions;
+      const eligibilityConditions = read('eligibilityConditions').trim() || null;
+      if (eligibilityConditions !== (initial?.eligibilityConditions ?? null)) patch.eligibilityConditions = eligibilityConditions;
+      const limitText = read('participationLimit').trim();
+      const participationLimit = limitText ? Number(limitText) : null;
+      if (participationLimit !== (initial?.participationLimit ?? null)) {
+        if (participationLimit !== null && (!Number.isInteger(participationLimit) || participationLimit < 1 || participationLimit > 2_147_483_647)) {
+          showSectionError('input[name="participationLimit"]', 'Participation limit must be a positive whole number.');
+          return;
+        }
+        patch.participationLimit = participationLimit;
+      }
     } else if (section === 'tasks') {
       if (tasks.length < 1 || tasks.length > 50) {
         showSectionError('[data-testid="button-add-campaign-task"]', 'A campaign must contain between 1 and 50 tasks.');
@@ -732,6 +941,13 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       focusFormError(event.currentTarget, 'select[name="airdropType"]', typeRequiredMessage);
       return;
     }
+    const timezone = String(form.get('timezone') ?? '').trim();
+    if (!validIanaTimezone(timezone)) {
+      const message = 'Enter a valid IANA timezone such as UTC or Asia/Kolkata.';
+      setError(message);
+      focusFormError(event.currentTarget, 'input[name="timezone"]', message);
+      return;
+    }
     const startsAt = new Date(String(form.get('startsAt') ?? ''));
     const endsAt = new Date(String(form.get('endsAt') ?? ''));
     if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) || endsAt <= startsAt) {
@@ -810,6 +1026,10 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       endsAt: endsAt.toISOString(),
       network: String(form.get('network') ?? '').trim(),
       airdropType,
+      timezone: String(form.get('timezone') ?? '').trim() || null,
+      campaignInstructions: String(form.get('campaignInstructions') ?? '').trim() || null,
+      eligibilityConditions: String(form.get('eligibilityConditions') ?? '').trim() || null,
+      participationLimit: String(form.get('participationLimit') ?? '').trim() ? Number(form.get('participationLimit')) : null,
       campaignContractAddress: String(form.get('campaignContractAddress') ?? '').trim() || null,
       tasks: configuredTasks,
       referralRewardAmount: referralRewardAmount.trim(),
@@ -844,6 +1064,10 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       <label className={labelStyle}>Campaign description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} className={`${control} min-h-24 sm:col-span-2`} placeholder="Tell participants what the campaign is about" data-testid="input-campaign-description" /></label>
       <label className={labelStyle}>Starts<input name="startsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.startsAt)} className={control} data-testid="input-campaign-starts-at" /></label>
       <label className={labelStyle}>Ends<input name="endsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.endsAt)} className={control} data-testid="input-campaign-ends-at" /></label>
+      <label className={labelStyle}>Timezone<input name="timezone" maxLength={100} defaultValue={initial?.timezone ?? ''} placeholder="e.g. UTC" className={control} data-testid="input-campaign-timezone" /><span className="mt-1 text-[10px] font-normal text-muted-foreground">Use an IANA timezone identifier. The displayed schedule will not assume a timezone if none is saved.</span></label>
+      <label className={labelStyle}>Participation limit<input name="participationLimit" type="number" min={1} max={2147483647} step={1} defaultValue={initial?.participationLimit ?? ''} placeholder="No limit" className={control} data-testid="input-campaign-participation-limit" /></label>
+      <label className={`${labelStyle} sm:col-span-2`}>Campaign instructions<textarea name="campaignInstructions" maxLength={5000} defaultValue={initial?.campaignInstructions ?? ''} className={`${control} min-h-20`} placeholder="How participants should take part" data-testid="input-campaign-instructions" /></label>
+      <label className={`${labelStyle} sm:col-span-2`}>Eligibility conditions<textarea name="eligibilityConditions" maxLength={5000} defaultValue={initial?.eligibilityConditions ?? ''} className={`${control} min-h-20`} placeholder="Who can participate and any eligibility rules" data-testid="input-campaign-eligibility" /></label>
     </div>
     {sectionedEdit && campaignContractSection}
     {sectionedEdit && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4"><p className="text-[11px] leading-5 text-muted-foreground">Only changed campaign information is sent. Unchanged fields, including older optional values, remain intact.</p>{saveSectionButton('information', 'Save campaign information')}</div>}
@@ -920,6 +1144,9 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
   const [feedback, setFeedback] = useState('');
   const [activeProject, setActiveProject] = useState<ProjectRecord | null>(null);
   const [editor, setEditor] = useState<'project' | 'campaign' | null>(null);
+  const [projectWorkflowBusy, setProjectWorkflowBusy] = useState(false);
+  const [projectWorkflowMessage, setProjectWorkflowMessage] = useState('');
+  const projectWorkflowLock = useRef(false);
   const [activeCampaignId, setActiveCampaignId] = useState<string | null>(null);
   const [fundingCampaignId, setFundingCampaignId] = useState<string | null>(null);
   const requestAccess = useRequestProjectOwnerAccess();
@@ -939,13 +1166,21 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
   const [campaignReviewSubmitError, setCampaignReviewSubmitError] = useState('');
   const campaignList = useListMyProjectCampaigns(activeProject?.id ?? '', { query: { enabled: !!activeProject && !accessRequestOnly, queryKey: getListMyProjectCampaignsQueryKey(activeProject?.id ?? '') } });
   const analytics = useGetMyProjectAnalytics(activeProject?.id ?? '', { query: { enabled: Boolean(activeProject && !accessRequestOnly), queryKey: getGetMyProjectAnalyticsQueryKey(activeProject?.id ?? '') } });
+  const activeProjectDetails = useGetMyProject(activeProject?.id ?? '', { query: { enabled: Boolean(activeProject && !accessRequestOnly), queryKey: getGetMyProjectQueryKey(activeProject?.id ?? '') } });
+  useEffect(() => {
+    if (activeProjectDetails.data && activeProjectDetails.data.id === activeProject?.id) setActiveProject(activeProjectDetails.data);
+  }, [activeProjectDetails.data?.id, activeProjectDetails.data?.updatedAt]);
 
   const refreshAll = async (projectId?: string) => Promise.all([
     client.invalidateQueries({ queryKey: getListMyProjectsQueryKey() }),
     client.invalidateQueries({ queryKey: getGetProjectOwnerAccessQueryKey() }),
     ...(projectId ? [client.invalidateQueries({ queryKey: getGetMyProjectQueryKey(projectId) }), client.invalidateQueries({ queryKey: getListMyProjectCampaignsQueryKey(projectId) })] : []),
   ]);
-  const submitOwnerProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[]; documents: { file: File; role: ProjectDocumentRole }[] }, payment: { planNumber: number; paymentMethodId: string; transactionHash: string; proof: File | null } | null) => {
+  const submitOwnerProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null; tokenLogo: File | null; gallery: File[]; documents: { file: File; role: ProjectDocumentRole }[] }, payment: { planNumber: number; paymentMethodId: string; transactionHash: string; proof: File | null } | null, intent: 'draft' | 'submit' = 'submit') => {
+    if (projectWorkflowLock.current) return;
+    projectWorkflowLock.current = true;
+    setProjectWorkflowBusy(true);
+    setProjectWorkflowMessage(intent === 'draft' ? 'Saving project draft…' : 'Saving project details…');
     let savedProject: ProjectRecord | null = null;
     try {
       let saved = activeProject
@@ -954,22 +1189,28 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
       savedProject = saved;
       setActiveProject(saved);
       let finalPayload = data;
-      for (const kind of ['logo', 'banner'] as const) {
-        const file = files[kind];
+      for (const [kind, file, field, label] of [
+        ['logo', files.logo, 'logoPath', 'project logo'],
+        ['banner', files.banner, 'bannerPath', 'project banner'],
+        ['token_logo', files.tokenLogo, 'tokenLogoPath', 'token logo'],
+      ] as const) {
         if (!file) continue;
+        setProjectWorkflowMessage(`Uploading ${label}…`);
         const signed = await uploadUrl.mutateAsync({ projectId: saved.id, data: { assetKind: kind, fileName: file.name, size: file.size, contentType: file.type as 'image/png' | 'image/jpeg' | 'image/webp' } });
         await uploadSignedImage(signed.uploadURL, file, kind);
-        finalPayload = { ...finalPayload, [kind === 'logo' ? 'logoPath' : 'bannerPath']: signed.objectPath };
+        finalPayload = { ...finalPayload, [field]: signed.objectPath };
       }
       const galleryPaths = [...(finalPayload.projectImages ?? [])];
-      for (const file of files.gallery) {
+      for (const [index, file] of files.gallery.entries()) {
+        setProjectWorkflowMessage(`Uploading gallery image ${index + 1} of ${files.gallery.length}…`);
         const signed = await uploadUrl.mutateAsync({ projectId: saved.id, data: { assetKind: 'gallery', fileName: file.name, size: file.size, contentType: file.type as 'image/png' | 'image/jpeg' | 'image/webp' } });
         await uploadSignedImage(signed.uploadURL, file, 'gallery');
         galleryPaths.push(signed.objectPath);
       }
       if (files.gallery.length) finalPayload = { ...finalPayload, projectImages: galleryPaths };
       const uploadedDocuments: NonNullable<ProjectInput['projectDocuments']> = [];
-      for (const { file, role } of files.documents) {
+      for (const [index, { file, role }] of files.documents.entries()) {
+        setProjectWorkflowMessage(`Uploading ${role.replaceAll('_', ' ')} PDF ${index + 1} of ${files.documents.length}…`);
         const signed = await uploadUrl.mutateAsync({ projectId: saved.id, data: { assetKind: 'document', fileName: file.name, size: file.size, contentType: 'application/pdf' } });
         await uploadSignedProjectDocument(signed.uploadURL, file);
         uploadedDocuments.push({ id: crypto.randomUUID(), fileName: file.name, objectPath: signed.objectPath, size: file.size, role });
@@ -978,19 +1219,30 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
       if (
         finalPayload.logoPath !== data.logoPath
         || finalPayload.bannerPath !== data.bannerPath
+        || finalPayload.tokenLogoPath !== data.tokenLogoPath
         || finalPayload.projectImages !== data.projectImages
         || finalPayload.projectDocuments !== data.projectDocuments
       ) {
+        setProjectWorkflowMessage('Saving uploaded files to this draft…');
         saved = await updateProject.mutateAsync({ projectId: saved.id, data: finalPayload });
       }
       savedProject = saved;
+      if (intent === 'draft') {
+        setActiveProject(saved);
+        await refreshAll(saved.id);
+        setEditor(null);
+        setFeedback('Draft saved. It remains private until you explicitly submit it for review.');
+        return;
+      }
       if (payment) {
         let proofObjectPath: string | null = null;
         if (payment.proof) {
+          setProjectWorkflowMessage('Uploading payment proof…');
           const signed = await uploadUrl.mutateAsync({ projectId: saved.id, data: { assetKind: 'document', fileName: payment.proof.name, size: payment.proof.size, contentType: 'application/pdf' } });
           await uploadSignedProjectDocument(signed.uploadURL, payment.proof);
           proofObjectPath = signed.objectPath;
         }
+        setProjectWorkflowMessage('Submitting the listing payment reference…');
         const submittedPayment = await submitProjectPayment.mutateAsync({
           projectId: saved.id,
           data: {
@@ -1012,6 +1264,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
         }
       }
       if (saved.status !== 'review_pending') {
+        setProjectWorkflowMessage('Sending the listing to Admin for review…');
         saved = await submitReview.mutateAsync({ projectId: saved.id });
       }
       savedProject = saved;
@@ -1028,6 +1281,9 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
       } else {
         setFeedback('Could not save the listing. Your last confirmed version is unchanged; please try again.');
       }
+    } finally {
+      projectWorkflowLock.current = false;
+      setProjectWorkflowBusy(false);
     }
   };
   const saveCampaign = async (data: ProjectCampaignSubmission) => {
@@ -1094,7 +1350,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
       setCampaignReviewSubmitError('The campaign was not submitted. It may have changed since this funding summary was prepared. Reopen the summary to calculate the latest totals before trying again.');
     }
   };
-  const isSavingProject = createProject.isPending || updateProject.isPending || uploadUrl.isPending || submitReview.isPending || submitProjectPayment.isPending;
+  const isSavingProject = projectWorkflowBusy || createProject.isPending || updateProject.isPending || uploadUrl.isPending || submitReview.isPending || submitProjectPayment.isPending;
 
   if (accessRequestOnly) return <div className="mt-8 space-y-6" data-testid="section-project-owner-access">
     <header className="rounded-2xl bg-[#173f45] px-6 py-7 text-[#f3f4e8] sm:px-8 sm:py-9">
@@ -1126,7 +1382,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
           <section className={`${panel} overflow-hidden`}><div className="border-b border-border/70 px-4 py-4"><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Your projects</p><p className="mt-1 text-sm font-semibold">{projectItems.length} {projectItems.length === 1 ? 'project' : 'projects'}</p></div><div className="divide-y divide-border/70">{projectItems.map((project) => <button key={project.id} onClick={() => { setActiveProject(project); setEditor(null); setActiveCampaignId(null); }} aria-pressed={activeProject?.id === project.id} className={`w-full p-4 text-left transition-colors hover:bg-secondary/50 ${activeProject?.id === project.id ? 'bg-primary/5' : ''}`}><div className="flex items-start justify-between gap-2"><span className="truncate text-sm font-semibold">{project.name}</span><span className={`shrink-0 rounded-full px-2 py-1 font-mono text-[9px] uppercase ${project.status === 'approved' ? 'bg-emerald-50 text-emerald-800' : project.status === 'rejected' ? 'bg-rose-50 text-rose-800' : project.status === 'review_pending' || project.status === 'changes_requested' ? 'bg-amber-50 text-amber-900' : 'bg-muted text-muted-foreground'}`}>{ownerApprovalLabel(project.status)}</span></div><p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{project.network} · {project.tokenSymbol}</p>{project.status === 'approved' ? <p className="mt-1 text-[10px] capitalize text-primary">{project.projectStatus} · Rank {project.displayOrder}</p> : <p className="mt-1 text-[10px] text-muted-foreground">Public category and rank are assigned after approval.</p>}{project.reviewReason && <p className="mt-2 line-clamp-2 text-[11px] text-amber-900">Admin feedback: {project.reviewReason}</p>}</button>)}</div></section>
         <div className={`${panel} min-w-0 p-4 sm:p-6`}>
           {!activeProject && !editor && <div className="grid min-h-64 place-items-center text-center"><div><FolderKanban className="mx-auto h-8 w-8 text-primary/60" /><p className="mt-3 text-sm font-semibold">Choose a listing to manage</p><p className="mt-1 text-xs text-muted-foreground">Your review status and campaign controls will appear here.</p></div></div>}
-           {editor === 'project' && <><div className="mb-5 flex items-center justify-between"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeProject ? 'Edit listing' : 'New draft'}</p><h3 className="font-display mt-1 text-xl font-bold">{activeProject?.name ?? 'Project details'}</h3></div><button onClick={() => setEditor(null)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Cancel</button></div><ProjectListingForm key={activeProject?.id ?? 'new-project'} initial={activeProject} busy={isSavingProject} onSubmit={submitOwnerProject} /></>}
+           {editor === 'project' && <><div className="mb-5 flex items-center justify-between"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeProject ? 'Edit listing' : 'New draft'}</p><h3 className="font-display mt-1 text-xl font-bold">{activeProject?.name ?? 'Project details'}</h3></div><button onClick={() => setEditor(null)} disabled={isSavingProject} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">Cancel</button></div><ProjectListingForm key={activeProject?.id ?? 'new-project'} initial={activeProject} busy={isSavingProject} busyMessage={projectWorkflowMessage} allowDraftSave onSubmit={submitOwnerProject} /></>}
             {activeProject && !editor && <><div className="flex flex-wrap items-start justify-between gap-4"><div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl bg-secondary font-display text-lg font-bold text-primary">{activeProject.logoPath ? <img className="h-full w-full object-cover" src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${activeProject.id}/assets/logo`} alt="" /> : activeProject.name.slice(0, 1).toUpperCase()}</span><div><p className="font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground">Project / {activeProject.network}</p><h3 className="font-display text-xl font-bold">{activeProject.name}</h3><p className="text-xs text-muted-foreground">{activeProject.tokenName} ({activeProject.tokenSymbol})</p></div></div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-secondary px-3 py-1.5 text-[10px] font-semibold">{ownerApprovalLabel(activeProject.status)}</span>{activeProject.isLocked && <span data-testid={`status-project-locked-${activeProject.id}`} className="rounded-full bg-rose-50 px-3 py-1.5 text-[10px] font-semibold">Editing paused by Admin</span>}</div></div>
             {activeProject.reviewReason && <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Admin review note: {activeProject.reviewReason}</p>}
              {activeProject.status === 'changes_requested' && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Update and save the requested changes before you submit this listing for review again.</p>}
@@ -1135,7 +1391,6 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
               {analytics.isLoading ? <div role="status" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : analytics.isError ? <p role="alert" className="mt-3 text-xs text-destructive" data-testid="alert-owner-analytics">Analytics could not load. <button type="button" onClick={() => void analytics.refetch()} className="underline" data-testid="button-retry-owner-analytics">Retry</button></p> : analytics.data && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{[['Participants', analytics.data.participants], ['Unique visitors', analytics.data.uniqueVisitors], ['Likes', analytics.data.likes], ['Task completions', analytics.data.taskCompletions], ['Successful claims', analytics.data.successfulClaims], ['Rewards claimed', analytics.data.totalRewardsClaimed], ['Remaining balance', analytics.data.remainingRewardBalance], ['7-day activity', analytics.data.engagementLastSevenDays]].map(([title, value]) => <div key={String(title)} className="rounded-lg bg-card px-3 py-2"><p className="text-[9px] text-muted-foreground">{title}</p><p className="mt-1 font-mono text-xs font-semibold">{value === null ? 'Not reported' : value}</p></div>)}</div>}
             </section>
               <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => setEditor('project')} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">Edit listing</button>{activeProject.status !== 'review_pending' && activeProject.status !== 'changes_requested' && <button onClick={() => { if (window.confirm('Submit this project listing to Admin for review?')) submitReview.mutate({ projectId: activeProject.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Listing submitted for Admin review.'); }, onError: () => setFeedback('Could not submit this listing. Save complete project details and try again.') }); }} disabled={submitReview.isPending || activeProject.isLocked} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{submitReview.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <FileCheck2 className="h-3.5 w-3.5" />}{submitReview.isPending ? 'Submitting…' : 'Submit for review'}</button>}</div>
-              <CommunityVotingOwner projectId={activeProject.id} locked={activeProject.isLocked} />
             <div className="mt-7 border-t border-border/70 pt-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Campaigns</p><h4 className="mt-1 text-base font-bold">Campaign configurations</h4></div><button data-testid="button-add-campaign" onClick={() => { setActiveCampaignId(null); setEditor('campaign'); }} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-3.5 w-3.5" />Add campaign</button></div>
             {campaignList.isLoading ? <div role="status" className="mt-4 space-y-2"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : campaignList.isError ? <p className="mt-4 text-xs text-destructive">Campaigns could not load. <button onClick={() => campaignList.refetch()} className="underline">Retry</button></p> : campaignList.data?.items.length ? <div className="mt-3 divide-y divide-border/70 rounded-lg border border-border/70">{campaignList.data.items.map((campaign) => <div key={campaign.id} className="p-3">
               <div className="flex flex-wrap items-center justify-between gap-3">

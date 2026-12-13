@@ -20,9 +20,13 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@workspace/api-client-react')>()),
   useListAdminProjects: mocks.projects,
   useListAdminProjectCampaigns: mocks.campaigns,
+  useGetAdminProjectListingSettings: () => ({ data: { maxDocumentSizeBytes: 20 * 1024 * 1024, requiredDocuments: ['whitepaper'] }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useListProjectRevisionHistory: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useUpdateProjectManagement: () => ({ mutateAsync: mocks.updateManagement, isPending: false }),
   useArchiveProject: () => ({ mutateAsync: mocks.archive, isPending: false }),
   useReviewProject: () => ({ mutateAsync: mocks.review, isPending: false }),
+  useUpdateProjectListingSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateProjectReviewStage: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock('../src/components/admin-project-desk-panel', () => ({ default: () => <div>Related records</div> }));
@@ -36,6 +40,7 @@ const pendingProject = {
   tokenName: 'Pending Token',
   tokenSymbol: 'PND',
   status: 'review_pending',
+  reviewStage: 'submitted',
   projectStatus: 'inactive',
   projectStatusOverride: null,
   inactiveReason: null,

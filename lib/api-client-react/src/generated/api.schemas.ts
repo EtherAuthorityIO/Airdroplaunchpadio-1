@@ -1548,7 +1548,10 @@ export type ProjectDocumentRole = typeof ProjectDocumentRole[keyof typeof Projec
 export const ProjectDocumentRole = {
   whitepaper: 'whitepaper',
   roadmap: 'roadmap',
+  pitch_deck: 'pitch_deck',
+  tokenomics: 'tokenomics',
   audit: 'audit',
+  supporting: 'supporting',
   other: 'other',
 } as const;
 
@@ -1566,22 +1569,16 @@ export interface ProjectDocument {
   objectPath?: string;
   /**
      * @minimum 1
-     * @maximum 20971520
+     * @maximum 104857600
      */
   size: number;
   role?: ProjectDocumentRole;
 }
 
 export interface ProjectInput {
-  /**
-     * @minLength 2
-     * @maxLength 120
-     */
+  /** @maxLength 120 */
   name: string;
-  /**
-     * @minLength 20
-     * @maxLength 10000
-     */
+  /** @maxLength 10000 */
   description: string;
   /**
      * @maxLength 120
@@ -1592,7 +1589,87 @@ export interface ProjectInput {
      * @maxLength 100
      * @nullable
      */
+  companyRegistrationCountry?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  companyRegistrationNumber?: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  companyWebsite?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  companyProfile?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
   category?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  projectType?: string | null;
+  /**
+     * @maxLength 3000
+     * @nullable
+     */
+  projectLaunchInfo?: string | null;
+  /**
+     * @maxLength 10000
+     * @nullable
+     */
+  aboutProject?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  projectVision?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  projectMission?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  problemBeingSolved?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  projectSolution?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  mainFeatures?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  productUtility?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  ecosystemInformation?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  developmentStage?: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  targetAudience?: string | null;
   /**
      * @maxLength 512
      * @nullable
@@ -1604,45 +1681,58 @@ export interface ProjectInput {
      */
   bannerPath?: string | null;
   /**
+     * @maxLength 512
+     * @nullable
+     */
+  tokenLogoPath?: string | null;
+  /**
      * @maxItems 8
      * @items.maxLength 512
      */
   projectImages?: string[];
   /** @maxItems 5 */
   projectDocuments?: ProjectDocument[];
-  /**
-     * @minLength 1
-     * @maxLength 120
-     */
+  /** @maxLength 120 */
   tokenName: string;
-  /**
-     * @minLength 1
-     * @maxLength 24
-     */
+  /** @maxLength 24 */
   tokenSymbol: string;
-  /**
-     * @minLength 10
-     * @maxLength 10000
-     */
+  /** @maxLength 10000 */
   tokenDetails: string;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  tokenTotalSupply?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  tokenUtility?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  tokenDistribution?: string | null;
+  /**
+     * @maxLength 3000
+     * @nullable
+     */
+  tokenLaunchInfo?: string | null;
   tokenDeployed?: boolean;
   /**
      * @maxLength 256
      * @nullable
      */
   tokenContractAddress?: string | null;
-  /**
-     * @minLength 1
-     * @maxLength 100
-     */
+  /** @maxLength 100 */
   network: string;
-  /**
-     * @minLength 10
-     * @maxLength 10000
-     */
+  /** @maxLength 10000 */
   smartContractDetails: string;
-  /** @maxLength 2048 */
-  website: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  website: string | null;
   /**
      * @maxLength 2048
      * @nullable
@@ -1672,6 +1762,7 @@ export interface ProjectInput {
 export type ProjectRecord = ProjectInput & ({
   id: string;
   status: 'draft' | 'review_pending' | 'changes_requested' | 'approved' | 'rejected';
+  reviewStage: 'submitted' | 'under_verification';
   isLocked: boolean;
   paymentExempt: boolean;
   /** @nullable */
@@ -1701,6 +1792,67 @@ export type ProjectRecord = ProjectInput & ({
 
 export interface ProjectList {
   items: ProjectRecord[];
+}
+
+export type ProjectListingSettingsRequiredDocumentsItem = typeof ProjectListingSettingsRequiredDocumentsItem[keyof typeof ProjectListingSettingsRequiredDocumentsItem];
+
+
+export const ProjectListingSettingsRequiredDocumentsItem = {
+  whitepaper: 'whitepaper',
+  roadmap: 'roadmap',
+  pitch_deck: 'pitch_deck',
+  tokenomics: 'tokenomics',
+  audit: 'audit',
+  supporting: 'supporting',
+  other: 'other',
+} as const;
+
+export interface ProjectListingSettings {
+  /**
+     * @minimum 1048576
+     * @maximum 104857600
+     */
+  maxDocumentSizeBytes: number;
+  /** @maxItems 7 */
+  requiredDocuments: ProjectListingSettingsRequiredDocumentsItem[];
+}
+
+export type ProjectListingSettingsInput = ProjectListingSettings;
+
+export type ProjectReviewStageInputReviewStage = typeof ProjectReviewStageInputReviewStage[keyof typeof ProjectReviewStageInputReviewStage];
+
+
+export const ProjectReviewStageInputReviewStage = {
+  under_verification: 'under_verification',
+} as const;
+
+export interface ProjectReviewStageInput {
+  reviewStage: ProjectReviewStageInputReviewStage;
+}
+
+export type ProjectRevisionHistoryBeforeSnapshot = { [key: string]: unknown };
+
+export type ProjectRevisionHistoryAfterSnapshot = { [key: string]: unknown };
+
+export interface ProjectRevisionHistory {
+  id: string;
+  projectId: string;
+  /** @minimum 1 */
+  version: number;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  reason: string | null;
+  beforeSnapshot: ProjectRevisionHistoryBeforeSnapshot;
+  afterSnapshot: ProjectRevisionHistoryAfterSnapshot;
+  /** @nullable */
+  actorEmail: string | null;
+  createdAt: string;
+}
+
+export interface ProjectRevisionHistoryList {
+  items: ProjectRevisionHistory[];
 }
 
 /**
@@ -1777,6 +1929,17 @@ export interface ProjectCampaignPublic {
   description: string;
   startsAt: string;
   endsAt: string;
+  /** @nullable */
+  timezone: string | null;
+  /** @nullable */
+  campaignInstructions: string | null;
+  /** @nullable */
+  eligibilityConditions: string | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  participationLimit: number | null;
   network: string;
   /** @nullable */
   airdropType: ProjectCampaignPublicAirdropType;
@@ -1968,7 +2131,37 @@ export interface DiscoveryProjectSummary {
   /** @nullable */
   companyName: string | null;
   /** @nullable */
+  companyRegistrationCountry: string | null;
+  /** @nullable */
+  companyWebsite: string | null;
+  /** @nullable */
+  companyProfile: string | null;
+  /** @nullable */
   category: string | null;
+  /** @nullable */
+  projectType: string | null;
+  /** @nullable */
+  projectLaunchInfo: string | null;
+  /** @nullable */
+  aboutProject: string | null;
+  /** @nullable */
+  projectVision: string | null;
+  /** @nullable */
+  projectMission: string | null;
+  /** @nullable */
+  problemBeingSolved: string | null;
+  /** @nullable */
+  projectSolution: string | null;
+  /** @nullable */
+  mainFeatures: string | null;
+  /** @nullable */
+  productUtility: string | null;
+  /** @nullable */
+  ecosystemInformation: string | null;
+  /** @nullable */
+  developmentStage: string | null;
+  /** @nullable */
+  targetAudience: string | null;
   /** @nullable */
   logoPath: string | null;
   /** @nullable */
@@ -1976,9 +2169,19 @@ export interface DiscoveryProjectSummary {
   projectImages: string[];
   /** @maxItems 5 */
   projectDocuments?: ProjectDocument[];
+  /** @nullable */
+  tokenLogoPath: string | null;
   tokenName: string;
   tokenSymbol: string;
   tokenDetails: string;
+  /** @nullable */
+  tokenTotalSupply: string | null;
+  /** @nullable */
+  tokenUtility: string | null;
+  /** @nullable */
+  tokenDistribution: string | null;
+  /** @nullable */
+  tokenLaunchInfo: string | null;
   tokenDeployed?: boolean;
   /** @nullable */
   tokenContractAddress?: string | null;
@@ -2056,6 +2259,17 @@ export interface DiscoveryCampaignSummary {
   description: string;
   startsAt: string;
   endsAt: string;
+  /** @nullable */
+  timezone: string | null;
+  /** @nullable */
+  campaignInstructions: string | null;
+  /** @nullable */
+  eligibilityConditions: string | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  participationLimit: number | null;
   network: string;
   /** @nullable */
   airdropType: DiscoveryCampaignSummaryAirdropType;
@@ -2395,6 +2609,27 @@ export interface ProjectCampaignInput {
   startsAt: string;
   endsAt: string;
   /**
+     * @maxLength 100
+     * @nullable
+     */
+  timezone?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  campaignInstructions?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  eligibilityConditions?: string | null;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     * @nullable
+     */
+  participationLimit?: number | null;
+  /**
      * @minLength 1
      * @maxLength 100
      */
@@ -2499,6 +2734,27 @@ export interface ProjectCampaignPatch {
   startsAt?: string;
   endsAt?: string;
   /**
+     * @maxLength 100
+     * @nullable
+     */
+  timezone?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  campaignInstructions?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  eligibilityConditions?: string | null;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     * @nullable
+     */
+  participationLimit?: number | null;
+  /**
      * @minLength 1
      * @maxLength 100
      */
@@ -2544,6 +2800,7 @@ export type ProjectAssetUploadInputAssetKind = typeof ProjectAssetUploadInputAss
 export const ProjectAssetUploadInputAssetKind = {
   logo: 'logo',
   banner: 'banner',
+  token_logo: 'token_logo',
   gallery: 'gallery',
   document: 'document',
 } as const;
@@ -2567,7 +2824,7 @@ export interface ProjectAssetUploadInput {
   fileName: string;
   /**
      * @minimum 1
-     * @maximum 20971520
+     * @maximum 104857600
      */
   size: number;
   contentType: ProjectAssetUploadInputContentType;
@@ -3014,6 +3271,7 @@ export type ProjectReviewInputDecision = typeof ProjectReviewInputDecision[keyof
 
 export const ProjectReviewInputDecision = {
   approve: 'approve',
+  request_changes: 'request_changes',
   reject: 'reject',
 } as const;
 

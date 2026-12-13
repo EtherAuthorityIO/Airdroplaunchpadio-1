@@ -13,19 +13,13 @@ import { requireAccount } from "../../lib/authz";
 import { projectInputFromRow, resolvePublicProjectStatus } from "../../lib/project-desk";
 import { prioritizeCampaigns, type CampaignSortMode } from "../../lib/campaign-priority";
 import { HttpError } from "../../middlewares/errors";
+import { isPubliclyPublishedProject, publicProjectCondition } from "../../lib/project-visibility";
 
 const router: IRouter = Router();
 
-function isPublicProject(project: typeof projects.$inferSelect): boolean {
-  return project.status === "approved" && project.deletedAt === null;
-}
-
 router.get("/projects", async (_req, res): Promise<void> => {
   const rows = await db.select().from(projects)
-    .where(and(
-      eq(projects.status, "approved"),
-      isNull(projects.deletedAt),
-    ))
+    .where(publicProjectCondition())
     .orderBy(asc(projects.displayOrder), desc(projects.updatedAt), asc(projects.id));
   const projectIds = rows.map((project) => project.id);
   const lifecycleCampaignRows = projectIds.length
@@ -79,6 +73,8 @@ router.get("/projects", async (_req, res): Promise<void> => {
   res.json(ListPublicProjectsResponse.parse({
     items: rows.flatMap((project) => {
       const projectSnapshot = project.publishedSnapshot ?? projectInputFromRow(project);
+      const { companyRegistrationNumber: _privateRegistrationNumber, ...publicProjectSnapshot } =
+        projectSnapshot as typeof projectSnapshot & { companyRegistrationNumber?: string | null };
       const campaigns = (campaignsByProject.get(project.id) ?? []).flatMap((campaignRow) => {
         const campaign = campaignRow.campaign;
         if (!campaign.publishedSnapshot) return [];
@@ -97,6 +93,10 @@ router.get("/projects", async (_req, res): Promise<void> => {
           description: snapshot.description,
           startsAt: snapshot.startsAt,
           endsAt: snapshot.endsAt,
+          timezone: snapshot.timezone ?? campaign.timezone ?? null,
+          campaignInstructions: snapshot.campaignInstructions ?? campaign.campaignInstructions ?? null,
+          eligibilityConditions: snapshot.eligibilityConditions ?? campaign.eligibilityConditions ?? null,
+          participationLimit: snapshot.participationLimit ?? campaign.participationLimit ?? null,
           network: snapshot.network,
           airdropType: snapshot.airdropType === "testnet" || snapshot.airdropType === "mainnet" ? snapshot.airdropType : null,
           tokenSymbol: typeof snapshot.tokenSymbol === "string" ? snapshot.tokenSymbol : projectSnapshot.tokenSymbol,
@@ -113,7 +113,7 @@ router.get("/projects", async (_req, res): Promise<void> => {
       });
       return [{
         id: project.id,
-        ...projectSnapshot,
+        ...publicProjectSnapshot,
         ownerRepresentativeName: null,
         ownerContactEmail: null,
         ownerTelegramHandle: null,
@@ -150,10 +150,14 @@ router.get("/projects/:projectId/assets/:assetKind", async (req, res): Promise<v
   const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");
   const snapshot = project.publishedSnapshot ?? projectInputFromRow(project);
-  const publishedPath = params.data.assetKind === "logo" ? snapshot?.logoPath : snapshot?.bannerPath;
+  const publishedPath = params.data.assetKind === "logo"
+    ? snapshot?.logoPath
+    : params.data.assetKind === "banner"
+      ? snapshot?.bannerPath
+      : snapshot?.tokenLogoPath;
   let objectPath: string | null = null;
   let isPublic = false;
-  if (isPublicProject(project) && publishedPath) {
+  if (isPubliclyPublishedProject(project) && publishedPath) {
     objectPath = publishedPath;
     isPublic = true;
   } else if (getRequestAuth(req).userId) {
@@ -163,7 +167,11 @@ router.get("/projects/:projectId/assets/:assetKind", async (req, res): Promise<v
       || account.role === "admin"
       || account.role === "super_admin"
     ) {
-      objectPath = params.data.assetKind === "logo" ? project.logoPath : project.bannerPath;
+      objectPath = params.data.assetKind === "logo"
+        ? project.logoPath
+        : params.data.assetKind === "banner"
+          ? project.bannerPath
+          : project.tokenLogoPath;
     }
   }
   if (!objectPath) throw new HttpError(404, "PROJECT_ASSET_NOT_FOUND", "Project image not found.");
@@ -180,7 +188,7 @@ router.get("/projects/:projectId/gallery/:index", async (req, res): Promise<void
   const publishedImages = (project.publishedSnapshot ?? projectInputFromRow(project)).projectImages ?? [];
   let objectPath: string | null = null;
   let isPublic = false;
-  if (isPublicProject(project) && publishedImages[params.data.index]) {
+  if (isPubliclyPublishedProject(project) && publishedImages[params.data.index]) {
     objectPath = publishedImages[params.data.index];
     isPublic = true;
   } else if (getRequestAuth(req).userId) {
@@ -207,7 +215,7 @@ router.get("/projects/:projectId/documents/:index", async (req, res): Promise<vo
   const publishedDocuments = (project.publishedSnapshot ?? projectInputFromRow(project)).projectDocuments ?? [];
   let objectPath: string | null = null;
   let isPublic = false;
-  if (isPublicProject(project) && publishedDocuments[params.data.index]) {
+  if (isPubliclyPublishedProject(project) && publishedDocuments[params.data.index]) {
     objectPath = publishedDocuments[params.data.index].objectPath;
     isPublic = true;
   } else if (getRequestAuth(req).userId) {

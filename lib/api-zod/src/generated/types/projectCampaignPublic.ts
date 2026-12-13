@@ -17,6 +17,17 @@ export interface ProjectCampaignPublic {
   description: string;
   startsAt: Date;
   endsAt: Date;
+  /** @nullable */
+  timezone: string | null;
+  /** @nullable */
+  campaignInstructions: string | null;
+  /** @nullable */
+  eligibilityConditions: string | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  participationLimit: number | null;
   network: string;
   /** @nullable */
   airdropType: ProjectCampaignPublicAirdropType;

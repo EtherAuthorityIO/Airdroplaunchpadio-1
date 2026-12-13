@@ -1,20 +1,52 @@
 import type { Project, ProjectCampaign, ProjectOwnerRequest } from "@workspace/db";
 import type { ProjectPublicSnapshot } from "@workspace/db";
+import type { ProjectDocumentRole } from "@workspace/db";
 import { multiplyTokenAmount, sumTokenAmounts } from "./campaign-tasks";
+
+export function isValidCampaignTimezone(value: string | null | undefined): boolean {
+  if (value == null || value.trim() === "") return true;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value.trim() }).format(0);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function projectInputFromRow(project: Project) {
   return {
     name: project.name,
     description: project.description,
     companyName: project.companyName,
+    companyRegistrationCountry: project.companyRegistrationCountry,
+    companyRegistrationNumber: project.companyRegistrationNumber,
+    companyWebsite: project.companyWebsite,
+    companyProfile: project.companyProfile,
     category: project.category,
+    projectType: project.projectType,
+    projectLaunchInfo: project.projectLaunchInfo,
+    aboutProject: project.aboutProject,
+    projectVision: project.projectVision,
+    projectMission: project.projectMission,
+    problemBeingSolved: project.problemBeingSolved,
+    projectSolution: project.projectSolution,
+    mainFeatures: project.mainFeatures,
+    productUtility: project.productUtility,
+    ecosystemInformation: project.ecosystemInformation,
+    developmentStage: project.developmentStage,
+    targetAudience: project.targetAudience,
     logoPath: project.logoPath,
     bannerPath: project.bannerPath,
     projectImages: project.projectImages,
     projectDocuments: project.projectDocuments,
+    tokenLogoPath: project.tokenLogoPath,
     tokenName: project.tokenName,
     tokenSymbol: project.tokenSymbol,
     tokenDetails: project.tokenDetails,
+    tokenTotalSupply: project.tokenTotalSupply,
+    tokenUtility: project.tokenUtility,
+    tokenDistribution: project.tokenDistribution,
+    tokenLaunchInfo: project.tokenLaunchInfo,
     tokenDeployed: project.tokenDeployed,
     tokenContractAddress: project.tokenContractAddress,
     network: project.network,
@@ -56,6 +88,7 @@ export function projectRecord(project: Project, projectStatus?: PublicProjectSta
     ...projectInputFromRow(project),
     id: project.id,
     status: project.status as "draft" | "review_pending" | "changes_requested" | "approved" | "rejected",
+    reviewStage: project.reviewStage as "submitted" | "under_verification",
     projectStatus: projectStatus ?? (project.projectStatusOverride as PublicProjectStatus | null) ?? "inactive",
     projectStatusOverride: project.projectStatusOverride as PublicProjectStatus | null,
     inactiveReason: project.inactiveReason,
@@ -74,7 +107,8 @@ export function projectRecord(project: Project, projectStatus?: PublicProjectSta
 }
 
 export function projectSnapshot(project: Project): ProjectPublicSnapshot {
-  return projectInputFromRow(project);
+  const { companyRegistrationNumber: _privateRegistrationNumber, ...snapshot } = projectInputFromRow(project);
+  return snapshot;
 }
 
 export function campaignInputFromRow(campaign: ProjectCampaign) {
@@ -83,6 +117,10 @@ export function campaignInputFromRow(campaign: ProjectCampaign) {
     description: campaign.description,
     startsAt: campaign.startsAt.toISOString(),
     endsAt: campaign.endsAt.toISOString(),
+    timezone: campaign.timezone,
+    campaignInstructions: campaign.campaignInstructions,
+    eligibilityConditions: campaign.eligibilityConditions,
+    participationLimit: campaign.participationLimit,
     network: campaign.network,
     airdropType: campaign.airdropType,
     campaignContractAddress: campaign.campaignContractAddress,
@@ -145,7 +183,7 @@ export function ownerRequestRecord(request: ProjectOwnerRequest) {
   };
 }
 
-export function isCompleteProject(project: Project): boolean {
+export function isCompleteProject(project: Project, requiredDocuments: ProjectDocumentRole[] = ["whitepaper"]): boolean {
   return [
     project.name,
     project.description,
@@ -161,7 +199,7 @@ export function isCompleteProject(project: Project): boolean {
     project.ownerContactEmail,
     project.ownerTelegramHandle,
   ].every((value) => typeof value === "string" && value.trim().length > 0)
-    && project.projectDocuments.some((document) => document.role === "whitepaper")
+    && requiredDocuments.every((role) => project.projectDocuments.some((document) => document.role === role))
     && ["telegram group", "x/twitter", "youtube", "official blog"].every((required) => (
       project.socialLinks.some((link) => link.label.trim().toLowerCase() === required && /^https:\/\//i.test(link.url))
     ))

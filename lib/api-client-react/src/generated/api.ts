@@ -232,6 +232,8 @@ import type {
   ProjectLikeInput,
   ProjectLikeResponse,
   ProjectList,
+  ProjectListingSettings,
+  ProjectListingSettingsInput,
   ProjectManagementInput,
   ProjectOwnerAccess,
   ProjectOwnerAccessInput,
@@ -242,6 +244,8 @@ import type {
   ProjectPricingCatalog,
   ProjectRecord,
   ProjectReviewInput,
+  ProjectReviewStageInput,
+  ProjectRevisionHistoryList,
   ProjectViewResponse,
   PublicFaq,
   PublicFaqInput,
@@ -11373,6 +11377,486 @@ export const useUpdateAdminCommunityVotingSettings = <TError = ErrorType<ApiErro
       return useMutation(getUpdateAdminCommunityVotingSettingsMutationOptions(options), queryClient);
     }
 
+export const getGetProjectListingSettingsUrl = () => {
+
+
+
+
+  return `/api/project-desk/listing-settings`
+}
+
+/**
+ * @summary Read configured project document requirements
+ */
+export const getProjectListingSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProjectListingSettings> => {
+
+  return customFetch<ProjectListingSettings>(getGetProjectListingSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProjectListingSettingsQueryKey = () => {
+    return [
+    `/api/project-desk/listing-settings`
+    ] as const;
+    }
+
+
+export const getGetProjectListingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getProjectListingSettings>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectListingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProjectListingSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProjectListingSettings>>> = ({ signal }) => getProjectListingSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProjectListingSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProjectListingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getProjectListingSettings>>>
+export type GetProjectListingSettingsQueryError = ErrorType<ApiError>
+
+
+export function useGetProjectListingSettings<TData = Awaited<ReturnType<typeof getProjectListingSettings>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectListingSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProjectListingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getProjectListingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProjectListingSettings<TData = Awaited<ReturnType<typeof getProjectListingSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectListingSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProjectListingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getProjectListingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProjectListingSettings<TData = Awaited<ReturnType<typeof getProjectListingSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectListingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read configured project document requirements
+ */
+
+export function useGetProjectListingSettings<TData = Awaited<ReturnType<typeof getProjectListingSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectListingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProjectListingSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminProjectListingSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/project-desk/listing-settings`
+}
+
+/**
+ * @summary Read project document requirements and upload limit
+ */
+export const getAdminProjectListingSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProjectListingSettings> => {
+
+  return customFetch<ProjectListingSettings>(getGetAdminProjectListingSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminProjectListingSettingsQueryKey = () => {
+    return [
+    `/api/admin/project-desk/listing-settings`
+    ] as const;
+    }
+
+
+export const getGetAdminProjectListingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminProjectListingSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminProjectListingSettings>>> = ({ signal }) => getAdminProjectListingSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminProjectListingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminProjectListingSettings>>>
+export type GetAdminProjectListingSettingsQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminProjectListingSettings<TData = Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminProjectListingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminProjectListingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminProjectListingSettings<TData = Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminProjectListingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminProjectListingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminProjectListingSettings<TData = Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read project document requirements and upload limit
+ */
+
+export function useGetAdminProjectListingSettings<TData = Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectListingSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminProjectListingSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateProjectListingSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/project-desk/listing-settings`
+}
+
+/**
+ * @summary Configure project document requirements and upload limit
+ */
+export const updateProjectListingSettings = async (projectListingSettingsInput: ProjectListingSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectListingSettings> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProjectListingSettings>(getUpdateProjectListingSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(projectListingSettingsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateProjectListingSettingsMutationKey = () => ['updateProjectListingSettings'] as const;
+
+export const getUpdateProjectListingSettingsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProjectListingSettings>>, TError,UpdateProjectListingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProjectListingSettings>>, TError,UpdateProjectListingSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProjectListingSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProjectListingSettings>>, UpdateProjectListingSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateProjectListingSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProjectListingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateProjectListingSettings>>>
+    export type UpdateProjectListingSettingsMutationBody = BodyType<ProjectListingSettingsInput>
+    export type UpdateProjectListingSettingsMutationError = ErrorType<ApiError>
+    export type UpdateProjectListingSettingsMutationVariables = {data: BodyType<ProjectListingSettingsInput>}
+
+    /**
+ * @summary Configure project document requirements and upload limit
+ */
+export const useUpdateProjectListingSettings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProjectListingSettings>>, TError,UpdateProjectListingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProjectListingSettings>>,
+        TError,
+        UpdateProjectListingSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProjectListingSettingsMutationOptions(options), queryClient);
+    }
+
+export const getUpdateProjectReviewStageUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/admin/project-desk/projects/${projectId}/review-stage`
+}
+
+/**
+ * @summary Move a new project submission into active verification
+ */
+export const updateProjectReviewStage = async (projectId: string,
+    projectReviewStageInput: ProjectReviewStageInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProjectRecord>(getUpdateProjectReviewStageUrl(projectId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(projectReviewStageInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateProjectReviewStageMutationKey = () => ['updateProjectReviewStage'] as const;
+
+export const getUpdateProjectReviewStageMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProjectReviewStage>>, TError,UpdateProjectReviewStageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProjectReviewStage>>, TError,UpdateProjectReviewStageMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProjectReviewStageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProjectReviewStage>>, UpdateProjectReviewStageMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  updateProjectReviewStage(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProjectReviewStageMutationResult = NonNullable<Awaited<ReturnType<typeof updateProjectReviewStage>>>
+    export type UpdateProjectReviewStageMutationBody = BodyType<ProjectReviewStageInput>
+    export type UpdateProjectReviewStageMutationError = ErrorType<ApiError>
+    export type UpdateProjectReviewStageMutationVariables = {projectId: string;data: BodyType<ProjectReviewStageInput>}
+
+    /**
+ * @summary Move a new project submission into active verification
+ */
+export const useUpdateProjectReviewStage = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProjectReviewStage>>, TError,UpdateProjectReviewStageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProjectReviewStage>>,
+        TError,
+        UpdateProjectReviewStageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProjectReviewStageMutationOptions(options), queryClient);
+    }
+
+export const getListProjectRevisionHistoryUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/admin/project-desk/projects/${projectId}/history`
+}
+
+/**
+ * @summary List saved Admin edits to a project listing
+ */
+export const listProjectRevisionHistory = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProjectRevisionHistoryList> => {
+
+  return customFetch<ProjectRevisionHistoryList>(getListProjectRevisionHistoryUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProjectRevisionHistoryQueryKey = (projectId: string,) => {
+    return [
+    `/api/admin/project-desk/projects/${projectId}/history`
+    ] as const;
+    }
+
+
+export const getListProjectRevisionHistoryQueryOptions = <TData = Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError = ErrorType<ApiError>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProjectRevisionHistoryQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProjectRevisionHistory>>> = ({ signal }) => listProjectRevisionHistory(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProjectRevisionHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof listProjectRevisionHistory>>>
+export type ListProjectRevisionHistoryQueryError = ErrorType<ApiError>
+
+
+export function useListProjectRevisionHistory<TData = Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError = ErrorType<ApiError>>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProjectRevisionHistory>>,
+          TError,
+          Awaited<ReturnType<typeof listProjectRevisionHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProjectRevisionHistory<TData = Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProjectRevisionHistory>>,
+          TError,
+          Awaited<ReturnType<typeof listProjectRevisionHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProjectRevisionHistory<TData = Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List saved Admin edits to a project listing
+ */
+
+export function useListProjectRevisionHistory<TData = Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProjectRevisionHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProjectRevisionHistoryQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getListAdminProjectsUrl = () => {
 
 
@@ -11572,7 +12056,7 @@ export const getReviewProjectUrl = (projectId: string,) => {
 }
 
 /**
- * @summary Approve or reject a project listing
+ * @summary Approve, request changes, or reject a project listing
  */
 export const reviewProject = async (projectId: string,
     projectReviewInput: ProjectReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectRecord> => {
@@ -11639,7 +12123,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReviewProjectMutationVariables = {projectId: string;data: BodyType<ProjectReviewInput>}
 
     /**
- * @summary Approve or reject a project listing
+ * @summary Approve, request changes, or reject a project listing
  */
 export const useReviewProject = <TError = ErrorType<ApiError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewProject>>, TError,ReviewProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -15587,7 +16071,7 @@ export const useSetProjectLike = <TError = ErrorType<ApiError>,
     }
 
 export const getGetProjectAssetUrl = (projectId: string,
-    assetKind: 'logo' | 'banner',) => {
+    assetKind: 'logo' | 'banner' | 'token_logo',) => {
 
 
 
@@ -15596,10 +16080,10 @@ export const getGetProjectAssetUrl = (projectId: string,
 }
 
 /**
- * @summary Serve an approved project's logo or banner
+ * @summary Serve an approved project's logo, banner, or token logo
  */
 export const getProjectAsset = async (projectId: string,
-    assetKind: 'logo' | 'banner', options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+    assetKind: 'logo' | 'banner' | 'token_logo', options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
 
   return customFetch<unknown>(getGetProjectAssetUrl(projectId,assetKind),
   {
@@ -15615,7 +16099,7 @@ export const getProjectAsset = async (projectId: string,
 
 
 export const getGetProjectAssetQueryKey = (projectId: string,
-    assetKind: 'logo' | 'banner',) => {
+    assetKind: 'logo' | 'banner' | 'token_logo',) => {
     return [
     `/api/projects/${projectId}/assets/${assetKind}`
     ] as const;
@@ -15623,7 +16107,7 @@ export const getGetProjectAssetQueryKey = (projectId: string,
 
 
 export const getGetProjectAssetQueryOptions = <TData = Awaited<ReturnType<typeof getProjectAsset>>, TError = ErrorType<void | ApiError>>(projectId: string,
-    assetKind: 'logo' | 'banner', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectAsset>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+    assetKind: 'logo' | 'banner' | 'token_logo', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectAsset>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -15647,7 +16131,7 @@ export type GetProjectAssetQueryError = ErrorType<void | ApiError>
 
 export function useGetProjectAsset<TData = Awaited<ReturnType<typeof getProjectAsset>>, TError = ErrorType<void | ApiError>>(
  projectId: string,
-    assetKind: 'logo' | 'banner', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectAsset>>, TError, TData>> & Pick<
+    assetKind: 'logo' | 'banner' | 'token_logo', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectAsset>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProjectAsset>>,
           TError,
@@ -15658,7 +16142,7 @@ export function useGetProjectAsset<TData = Awaited<ReturnType<typeof getProjectA
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetProjectAsset<TData = Awaited<ReturnType<typeof getProjectAsset>>, TError = ErrorType<void | ApiError>>(
  projectId: string,
-    assetKind: 'logo' | 'banner', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectAsset>>, TError, TData>> & Pick<
+    assetKind: 'logo' | 'banner' | 'token_logo', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectAsset>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProjectAsset>>,
           TError,
@@ -15669,16 +16153,16 @@ export function useGetProjectAsset<TData = Awaited<ReturnType<typeof getProjectA
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetProjectAsset<TData = Awaited<ReturnType<typeof getProjectAsset>>, TError = ErrorType<void | ApiError>>(
  projectId: string,
-    assetKind: 'logo' | 'banner', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectAsset>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+    assetKind: 'logo' | 'banner' | 'token_logo', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectAsset>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Serve an approved project's logo or banner
+ * @summary Serve an approved project's logo, banner, or token logo
  */
 
 export function useGetProjectAsset<TData = Awaited<ReturnType<typeof getProjectAsset>>, TError = ErrorType<void | ApiError>>(
  projectId: string,
-    assetKind: 'logo' | 'banner', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectAsset>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+    assetKind: 'logo' | 'banner' | 'token_logo', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectAsset>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

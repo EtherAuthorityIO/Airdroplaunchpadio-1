@@ -12,6 +12,7 @@ export type ProjectAssetUploadInputAssetKind = typeof ProjectAssetUploadInputAss
 export const ProjectAssetUploadInputAssetKind = {
   logo: 'logo',
   banner: 'banner',
+  token_logo: 'token_logo',
   gallery: 'gallery',
   document: 'document',
 } as const;

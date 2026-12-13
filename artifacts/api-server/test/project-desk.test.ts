@@ -16,8 +16,10 @@ import {
   db,
   inAppNotifications,
   officialCampaignSettings,
+  platformSettings,
   pool,
   projectCampaigns,
+  projectRevisionHistory,
   projectStatusHistory,
   projects,
   userTelegramOnboarding,
@@ -34,7 +36,7 @@ import {
   ListMyProjectsResponse,
   SaveAdminOfficialCampaignBody,
 } from "@workspace/api-zod";
-import { campaignRecord, isCompleteProject, projectAssetPath, projectRecord, resolvePublicProjectStatus } from "../src/lib/project-desk";
+import { campaignRecord, isCompleteProject, isValidCampaignTimezone, projectAssetPath, projectRecord, projectSnapshot, resolvePublicProjectStatus } from "../src/lib/project-desk";
 import {
   isValidProjectImageMetadata,
   isValidProjectPdfMetadata,
@@ -93,7 +95,7 @@ test("opening a campaign task records an unverified action without rewards or co
       website: "https://example.test",
       status: "approved",
       isEnabled: false,
-      isPubliclyVisible: false,
+      isPubliclyVisible: true,
       publishedSnapshot: null,
     });
     await db.insert(projectCampaigns).values({
@@ -275,6 +277,200 @@ test("new project submissions require a confirmed listing payment", async () => 
   }
 });
 
+test("owner drafts save structured fields and complete the Admin-to-public approval flow", async () => {
+  const ownerId = `listing_flow_owner_${randomUUID()}`;
+  const adminId = `listing_flow_admin_${randomUUID()}`;
+  const previousFetch = globalThis.fetch;
+  const previousPrivateDirectory = process.env.PRIVATE_OBJECT_DIR;
+  const app = express();
+  app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
+  app.use(express.json());
+  app.use(authForTests());
+  app.use("/api", ownerProjectDeskRouter);
+  app.use("/api", adminProjectDeskRouter);
+  app.use("/api", publicProjectDeskRouter);
+  app.use("/api", discoveryProjectDeskRouter);
+  app.use(errorHandler);
+  process.env.PRIVATE_OBJECT_DIR = "/private";
+  globalThis.fetch = (async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url === "http://127.0.0.1:1106/object-storage/signed-object-url") {
+      const body = JSON.parse(String(init?.body)) as { object_name: string };
+      const objectId = body.object_name.split("/").at(-1) ?? "asset";
+      return new Response(JSON.stringify({ signed_url: `https://storage.example.test/${objectId}` }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (!url.startsWith("https://storage.example.test/")) throw new Error("Unexpected storage request.");
+    const objectId = url.split("/").at(-1) ?? "";
+    const isPdf = objectId === "whitepaper-id";
+    if (init?.method === "HEAD") {
+      return new Response(null, {
+        status: 200,
+        headers: {
+          "Content-Type": isPdf ? "application/pdf" : "image/png",
+          "Content-Length": isPdf ? "8" : "64",
+        },
+      });
+    }
+    return new Response(new TextEncoder().encode("%PDF-1.7"), { status: 200 });
+  }) as typeof fetch;
+
+  let projectId: string | undefined;
+  try {
+    await db.insert(appUsers).values([
+      { clerkUserId: ownerId, role: "project_owner", email: "listing-flow-owner@example.test", emailVerifiedAt: new Date() },
+      { clerkUserId: adminId, role: "admin", email: "listing-flow-admin@example.test" },
+    ]);
+    const draft = await request(app)
+      .post("/api/project-desk/projects")
+      .set("x-test-user-id", ownerId)
+      .send({
+        name: "Draft Project",
+        description: "A saved project draft.",
+        tokenName: "Draft Token",
+        tokenSymbol: "DRAFT",
+        tokenDetails: "Details to complete later.",
+        network: "",
+        smartContractDetails: "",
+        website: null,
+        socialLinks: [],
+      })
+      .expect(201);
+    projectId = draft.body.id;
+    assert.equal(draft.body.status, "draft");
+
+    await db.update(projects).set({ paymentExempt: true }).where(eq(projects.id, projectId));
+    const projectInput = {
+      name: "Full Project Listing",
+      description: "A complete listing with a public overview and private registration detail.",
+      companyName: "Example Protocol Ltd.",
+      companyRegistrationCountry: "IN",
+      companyRegistrationNumber: "PRIVATE-REG-123",
+      companyWebsite: "https://company.example.test",
+      companyProfile: "An infrastructure team building open tools.",
+      category: "Infrastructure",
+      projectType: "Protocol",
+      projectLaunchInfo: "Testnet is live; mainnet is planned.",
+      aboutProject: "A structured public project overview.",
+      projectVision: "Make open infrastructure accessible.",
+      projectMission: "Provide reliable tools to developers.",
+      problemBeingSolved: "Infrastructure tooling is fragmented.",
+      projectSolution: "A unified open protocol.",
+      mainFeatures: "Open API; transparent campaign status.",
+      productUtility: "Developer infrastructure.",
+      ecosystemInformation: "Built for the wider blockchain ecosystem.",
+      developmentStage: "Testnet",
+      targetAudience: "Developers and project teams.",
+      logoPath: `/objects/projects/${projectId}/logo-id`,
+      bannerPath: `/objects/projects/${projectId}/banner-id`,
+      tokenLogoPath: `/objects/projects/${projectId}/token-logo-id`,
+      projectImages: [],
+      projectDocuments: [{
+        id: randomUUID(),
+        fileName: "whitepaper.pdf",
+        objectPath: `/objects/projects/${projectId}/whitepaper-id`,
+        size: 8,
+        role: "whitepaper",
+      }],
+      tokenName: "Example Protocol Token",
+      tokenSymbol: "EPT",
+      tokenDetails: "A utility token for protocol participation.",
+      tokenTotalSupply: "1000000",
+      tokenUtility: "Governance and protocol access.",
+      tokenDistribution: "Published allocation details.",
+      tokenLaunchInfo: "Launch timing has not been announced.",
+      tokenDeployed: false,
+      tokenContractAddress: null,
+      network: "Ethereum",
+      smartContractDetails: "No deployed contract yet.",
+      website: "https://project.example.test",
+      documentationUrl: "https://docs.example.test",
+      socialLinks: [
+        { label: "Telegram Group", url: "https://t.me/examplegroup" },
+        { label: "Telegram Channel", url: "https://t.me/examplechannel" },
+        { label: "X/Twitter", url: "https://x.com/example" },
+        { label: "Discord", url: "https://discord.gg/example" },
+        { label: "YouTube", url: "https://youtube.com/@example" },
+        { label: "Official Blog", url: "https://project.example.test/blog" },
+        { label: "GitHub", url: "https://github.com/example" },
+      ],
+      ownerRepresentativeName: "Project Representative",
+      ownerContactEmail: "listing-flow-owner@example.test",
+      ownerTelegramHandle: "@exampleowner",
+      additionalInformation: "Other verified project information.",
+    };
+    const saved = await request(app)
+      .patch(`/api/project-desk/projects/${projectId}`)
+      .set("x-test-user-id", ownerId)
+      .send(projectInput)
+      .expect(200);
+    assert.equal(saved.body.status, "draft");
+    assert.equal(saved.body.companyRegistrationCountry, "IN");
+    assert.equal(saved.body.tokenLogoPath, `/objects/projects/${projectId}/token-logo-id`);
+    assert.equal(saved.body.projectDocuments[0].role, "whitepaper");
+
+    const editableDraft = await request(app)
+      .get(`/api/project-desk/projects/${projectId}`)
+      .set("x-test-user-id", ownerId)
+      .expect(200);
+    assert.equal(editableDraft.body.companyRegistrationNumber, "PRIVATE-REG-123");
+    assert.equal(editableDraft.body.projectVision, "Make open infrastructure accessible.");
+    assert.equal(editableDraft.body.socialLinks.length, 7);
+
+    const submission = await request(app)
+      .post(`/api/project-desk/projects/${projectId}/submit`)
+      .set("x-test-user-id", ownerId)
+      .expect(200);
+    assert.equal(submission.body.status, "review_pending");
+    assert.equal(submission.body.reviewStage, "submitted");
+
+    const adminQueue = await request(app)
+      .get("/api/admin/project-desk/projects")
+      .set("x-test-user-id", adminId)
+      .expect(200);
+    const queuedProject = adminQueue.body.items.find((item: { id: string }) => item.id === projectId);
+    assert.ok(queuedProject);
+    assert.equal(queuedProject.companyRegistrationNumber, "PRIVATE-REG-123");
+    assert.equal(queuedProject.projectDocuments[0].fileName, "whitepaper.pdf");
+
+    const verification = await request(app)
+      .patch(`/api/admin/project-desk/projects/${projectId}/review-stage`)
+      .set("x-test-user-id", adminId)
+      .send({ reviewStage: "under_verification" })
+      .expect(200);
+    assert.equal(verification.body.reviewStage, "under_verification");
+
+    const approved = await request(app)
+      .post(`/api/admin/project-desk/projects/${projectId}/review`)
+      .set("x-test-user-id", adminId)
+      .send({ decision: "approve" })
+      .expect(200);
+    assert.equal(approved.body.status, "approved");
+
+    const publicDetail = await request(app).get(`/api/projects/${projectId}`).expect(200);
+    assert.equal(publicDetail.body.project.name, "Full Project Listing");
+    assert.equal(publicDetail.body.project.companyRegistrationCountry, "IN");
+    assert.equal(publicDetail.body.project.projectVision, "Make open infrastructure accessible.");
+    assert.equal(publicDetail.body.project.companyWebsite, "https://company.example.test");
+    assert.equal("companyRegistrationNumber" in publicDetail.body.project, false);
+    assert.equal("ownerContactEmail" in publicDetail.body.project, false);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousPrivateDirectory === undefined) delete process.env.PRIVATE_OBJECT_DIR;
+    else process.env.PRIVATE_OBJECT_DIR = previousPrivateDirectory;
+    if (projectId) {
+      await db.delete(projectStatusHistory).where(eq(projectStatusHistory.projectId, projectId));
+      await db.delete(projectRevisionHistory).where(eq(projectRevisionHistory.projectId, projectId));
+      await db.delete(adminActivity).where(eq(adminActivity.actorUserId, adminId));
+      await db.delete(inAppNotifications).where(eq(inAppNotifications.clerkUserId, ownerId));
+      await db.delete(projects).where(eq(projects.id, projectId));
+    }
+    await db.delete(appUsers).where(inArray(appUsers.clerkUserId, [ownerId, adminId]));
+  }
+});
+
 const projectId = "12c3106f-229d-4ad8-ae4f-2b36cb3f4558";
 const completeProject = {
   name: "Example Network",
@@ -314,8 +510,27 @@ test("project listings require owner contacts, four official links and an upload
   assert.equal(isCompleteProject({ ...completeProject, ownerContactEmail: null } as Project), false);
   assert.equal(isCompleteProject({ ...completeProject, socialLinks: [] } as Project), false);
   assert.equal(isCompleteProject({ ...completeProject, projectDocuments: [] } as Project), false);
+  assert.equal(isCompleteProject(completeProject, ["whitepaper", "roadmap"]), false);
+  assert.equal(isCompleteProject({
+    ...completeProject,
+    projectDocuments: [...completeProject.projectDocuments, {
+      id: randomUUID(),
+      fileName: "roadmap.pdf",
+      objectPath: `/objects/projects/${projectId}/roadmap-id`,
+      size: 2048,
+      role: "roadmap",
+    }],
+  } as Project, ["whitepaper", "roadmap"]), true);
   assert.equal(isCompleteProject({ ...completeProject, tokenDeployed: false, tokenContractAddress: null } as Project), true);
   assert.equal(isCompleteProject({ ...completeProject, tokenContractAddress: null } as Project), false);
+});
+
+test("published project snapshots never include the private company registration number", () => {
+  const project = {
+    ...completeProject,
+    companyRegistrationNumber: "private-registration-value",
+  } as Project;
+  assert.equal("companyRegistrationNumber" in projectSnapshot(project), false);
 });
 
 test("project lifecycle honors dates and never overwrites a manual Admin status", () => {
@@ -335,6 +550,13 @@ test("project lifecycle honors dates and never overwrites a manual Admin status"
   assert.equal(resolvePublicProjectStatus(project, [{ ...schedule(new Date(now - 60_000), new Date(now + 86_400_000)), isEnabled: false }], now), "inactive");
   assert.equal(resolvePublicProjectStatus(project, [], now), "inactive");
   assert.equal(resolvePublicProjectStatus({ ...project, projectStatusOverride: "completed" } as Project, [schedule(new Date(now + 60_000), new Date(now + 86_400_000))], now), "completed");
+});
+
+test("campaign timezones accept IANA identifiers and reject invalid values", () => {
+  assert.equal(isValidCampaignTimezone("UTC"), true);
+  assert.equal(isValidCampaignTimezone("Asia/Kolkata"), true);
+  assert.equal(isValidCampaignTimezone(null), true);
+  assert.equal(isValidCampaignTimezone("Not/A-Timezone"), false);
 });
 
 test("project image paths stay scoped to their own project", () => {
@@ -361,6 +583,7 @@ test("project records expose category status without legacy publication controls
     additionalInformation: null,
     id: projectId,
     status: "approved",
+    reviewStage: "submitted",
     isLocked: false,
     paymentExempt: false,
     projectStatusOverride: null,
@@ -385,7 +608,7 @@ test("project records expose category status without legacy publication controls
   }
 });
 
-test("rejected projects stay private and Admin feedback remains visible to the owner", async () => {
+test("requested corrections and rejected revisions preserve the last published project", async () => {
   const adminId = `correction_admin_${randomUUID()}`;
   const ownerId = `correction_owner_${randomUUID()}`;
   const id = randomUUID();
@@ -433,6 +656,7 @@ test("rejected projects stay private and Admin feedback remains visible to the o
       id,
       ownerUserId: ownerId,
       ...oldSnapshot,
+      companyRegistrationNumber: "private-registration-value",
       name: "Submitted revision",
       description: "A changed project description awaiting its review decision.",
       website: "https://revision.example.test",
@@ -444,25 +668,32 @@ test("rejected projects stay private and Admin feedback remains visible to the o
       publishedSnapshot: oldSnapshot,
     });
 
-    await request(app)
+    const correction = await request(app)
       .post(`/api/admin/project-desk/projects/${id}/review`)
       .set("x-test-user-id", adminId)
-      .send({ decision: "request_changes", reason: "Use the simple review choices." })
-      .expect(400);
+      .send({ decision: "request_changes", reason: "Add a link to the token audit." })
+      .expect(200);
+    assert.equal(correction.body.status, "changes_requested");
+    assert.equal(correction.body.reviewReason, "Add a link to the token audit.");
+    const publicDetailsAfterCorrections = await request(app).get(`/api/projects/${id}`).expect(200);
+    assert.equal(publicDetailsAfterCorrections.body.project.name, "Published project version");
+    assert.equal("companyRegistrationNumber" in publicDetailsAfterCorrections.body.project, false);
 
     const rejected = await request(app)
       .post(`/api/admin/project-desk/projects/${id}/review`)
       .set("x-test-user-id", adminId)
-      .send({ decision: "reject", reason: "Add a link to the token audit." })
+      .send({ decision: "reject", reason: "The revised listing is still incomplete." })
       .expect(200);
     assert.equal(rejected.body.status, "rejected");
-    assert.equal(rejected.body.reviewReason, "Add a link to the token audit.");
+    assert.equal(rejected.body.reviewReason, "The revised listing is still incomplete.");
     assert.equal("isEnabled" in rejected.body, false);
     assert.equal("isPubliclyVisible" in rejected.body, false);
 
-    await request(app).get(`/api/projects/${id}`).expect(404);
+    const publicDetailsAfterRejection = await request(app).get(`/api/projects/${id}`).expect(200);
+    assert.equal(publicDetailsAfterRejection.body.project.name, "Published project version");
+    assert.equal("companyRegistrationNumber" in publicDetailsAfterRejection.body.project, false);
     const ownerProjects = await request(app).get("/api/project-desk/projects").set("x-test-user-id", ownerId).expect(200);
-    assert.equal(ownerProjects.body.items.find((item: { id: string }) => item.id === id).reviewReason, "Add a link to the token audit.");
+    assert.equal(ownerProjects.body.items.find((item: { id: string }) => item.id === id).reviewReason, "The revised listing is still incomplete.");
   } finally {
     await db.delete(inAppNotifications).where(eq(inAppNotifications.clerkUserId, ownerId));
     await db.delete(adminActivity).where(eq(adminActivity.actorUserId, adminId));
@@ -546,6 +777,161 @@ test("approved project PDF links remain available when obsolete enablement is of
   }
 });
 
+test("Admin project listing settings, verification stages, and edit history are persisted", async () => {
+  const adminId = `listing_admin_${randomUUID()}`;
+  const ownerId = `listing_owner_${randomUUID()}`;
+  const projectId = randomUUID();
+  const verificationProjectId = randomUUID();
+  const [settingsBefore] = await db.select().from(platformSettings).where(eq(platformSettings.id, "primary")).limit(1);
+  const app = express();
+  app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
+  app.use(express.json());
+  app.use(authForTests());
+  app.use("/api", adminProjectDeskRouter);
+  app.use("/api", ownerProjectDeskRouter);
+  app.use(errorHandler);
+
+  try {
+    await db.insert(appUsers).values([
+      { clerkUserId: adminId, role: "admin", email: "listing-admin@example.test" },
+      { clerkUserId: ownerId, role: "project_owner", email: "listing-owner@example.test", emailVerifiedAt: new Date() },
+    ]);
+    await db.insert(projects).values([
+      {
+        id: projectId,
+        ownerUserId: ownerId,
+        name: "History Fixture",
+        description: "Initial project details.",
+        tokenName: "History Token",
+        tokenSymbol: "HIST",
+        tokenDetails: "Initial token details.",
+        network: "Ethereum",
+        smartContractDetails: "No contract configured.",
+        website: "https://history.example.test",
+        status: "draft",
+      },
+      {
+        id: verificationProjectId,
+        ownerUserId: ownerId,
+        name: "Verification Fixture",
+        description: "A submitted listing.",
+        tokenName: "Verification Token",
+        tokenSymbol: "VERIFY",
+        tokenDetails: "Verification token details.",
+        network: "Ethereum",
+        smartContractDetails: "No contract configured.",
+        website: "https://verification.example.test",
+        status: "review_pending",
+      },
+    ]);
+
+    const initialSettings = await request(app)
+      .get("/api/admin/project-desk/listing-settings")
+      .set({ "x-test-user-id": adminId })
+      .expect(200);
+    assert.equal(typeof initialSettings.body.maxDocumentSizeBytes, "number");
+
+    const updatedSettings = await request(app)
+      .put("/api/admin/project-desk/listing-settings")
+      .set({ "x-test-user-id": adminId })
+      .send({ maxDocumentSizeBytes: 30 * 1024 * 1024, requiredDocuments: ["whitepaper", "roadmap"] })
+      .expect(200);
+    assert.equal(updatedSettings.body.maxDocumentSizeBytes, 30 * 1024 * 1024);
+    assert.deepEqual(updatedSettings.body.requiredDocuments, ["whitepaper", "roadmap"]);
+
+    const ownerSettings = await request(app)
+      .get("/api/project-desk/listing-settings")
+      .set({ "x-test-user-id": ownerId })
+      .expect(200);
+    assert.equal(ownerSettings.body.maxDocumentSizeBytes, 30 * 1024 * 1024);
+    assert.deepEqual(ownerSettings.body.requiredDocuments, ["whitepaper", "roadmap"]);
+
+    const verification = await request(app)
+      .patch(`/api/admin/project-desk/projects/${verificationProjectId}/review-stage`)
+      .set({ "x-test-user-id": adminId })
+      .send({ reviewStage: "under_verification" })
+      .expect(200);
+    assert.equal(verification.body.status, "review_pending");
+    assert.equal(verification.body.reviewStage, "under_verification");
+
+    await request(app)
+      .patch(`/api/admin/project-desk/projects/${projectId}`)
+      .set({ "x-test-user-id": adminId })
+      .send({
+        name: "History Fixture Updated",
+        description: "Updated project details.",
+        companyName: "Example Company",
+        companyRegistrationCountry: "IN",
+        companyRegistrationNumber: "PRIVATE-REG",
+        companyWebsite: "https://company.example.test",
+        companyProfile: "A test company profile.",
+        category: "Infrastructure",
+        projectType: "Protocol",
+        projectLaunchInfo: "Launching in 2027.",
+        aboutProject: "About this project.",
+        projectVision: "Build reliable infrastructure.",
+        projectMission: "Serve project users.",
+        problemBeingSolved: "A test problem.",
+        projectSolution: "A test solution.",
+        mainFeatures: "Feature one; feature two.",
+        productUtility: "A test product.",
+        ecosystemInformation: "A test ecosystem.",
+        developmentStage: "Testnet",
+        targetAudience: "Developers",
+        logoPath: null,
+        bannerPath: null,
+        tokenLogoPath: null,
+        projectImages: [],
+        projectDocuments: [],
+        tokenName: "History Token",
+        tokenSymbol: "HIST",
+        tokenDetails: "Updated token details.",
+        tokenTotalSupply: "1000000",
+        tokenUtility: "Governance",
+        tokenDistribution: "Community allocation",
+        tokenLaunchInfo: "No launch date announced.",
+        tokenDeployed: false,
+        tokenContractAddress: null,
+        network: "Ethereum",
+        smartContractDetails: "No contract configured.",
+        website: "https://history.example.test",
+        documentationUrl: null,
+        socialLinks: [],
+        ownerRepresentativeName: "Project Representative",
+        ownerContactEmail: "listing-owner@example.test",
+        ownerTelegramHandle: "@listingowner",
+        additionalInformation: "Additional public details.",
+      })
+      .expect(200);
+
+    const history = await request(app)
+      .get(`/api/admin/project-desk/projects/${projectId}/history`)
+      .set({ "x-test-user-id": adminId })
+      .expect(200);
+    assert.equal(history.body.items.length, 1);
+    assert.equal(history.body.items[0].version, 2);
+    assert.equal(history.body.items[0].beforeSnapshot.name, "History Fixture");
+    assert.equal(history.body.items[0].afterSnapshot.name, "History Fixture Updated");
+  } finally {
+    await db.delete(projectStatusHistory).where(inArray(projectStatusHistory.projectId, [projectId, verificationProjectId]));
+    await db.delete(projectRevisionHistory).where(inArray(projectRevisionHistory.projectId, [projectId, verificationProjectId]));
+    await db.delete(adminActivity).where(eq(adminActivity.actorUserId, adminId));
+    await db.delete(inAppNotifications).where(eq(inAppNotifications.clerkUserId, ownerId));
+    await db.delete(projects).where(inArray(projects.id, [projectId, verificationProjectId]));
+    if (settingsBefore) {
+      await db.update(platformSettings).set({
+        projectDocumentMaxBytes: settingsBefore.projectDocumentMaxBytes,
+        projectRequiredDocuments: settingsBefore.projectRequiredDocuments,
+        updatedBy: settingsBefore.updatedBy,
+        updatedAt: settingsBefore.updatedAt,
+      }).where(eq(platformSettings.id, "primary"));
+    } else {
+      await db.delete(platformSettings).where(eq(platformSettings.id, "primary"));
+    }
+    await db.delete(appUsers).where(inArray(appUsers.clerkUserId, [adminId, ownerId]));
+  }
+});
+
 test("unified project management lists pending records, ranks categories and archives without orphaning campaigns", async () => {
   const adminId = `management_admin_${randomUUID()}`;
   const ownerId = `management_owner_${randomUUID()}`;
@@ -587,7 +973,7 @@ test("unified project management lists pending records, ranks categories and arc
       website: "https://management.example.test",
       status,
       isEnabled: false,
-      isPubliclyVisible: false,
+      isPubliclyVisible: status === "approved",
       ...extra,
     });
     await db.insert(projects).values([
@@ -691,6 +1077,7 @@ test("unified project management lists pending records, ranks categories and arc
     await request(app).get("/api/admin/project-desk/projects").set({ "x-test-user-id": ownerId }).expect(403);
   } finally {
     await db.delete(projectStatusHistory).where(inArray(projectStatusHistory.projectId, ids));
+    await db.delete(projectRevisionHistory).where(inArray(projectRevisionHistory.projectId, ids));
     await db.delete(adminActivity).where(eq(adminActivity.actorUserId, adminId));
     await db.delete(projectCampaigns).where(eq(projectCampaigns.id, campaignId));
     await db.delete(projects).where(inArray(projects.id, ids));
@@ -1019,7 +1406,7 @@ test("project approval controls visibility while status, rank and campaign revie
       ...projectSnapshot,
       status: "approved",
       isEnabled: false,
-      isPubliclyVisible: false,
+      isPubliclyVisible: true,
       version: 1,
       approvedVersion: 1,
       publishedSnapshot: projectSnapshot,
@@ -1473,6 +1860,8 @@ test("project PDF uploads accept only bounded PDF files", () => {
   assert.equal(isValidProjectPdfMetadata("image/png", 1024), false);
   assert.equal(isValidProjectPdfMetadata("application/pdf", 0), false);
   assert.equal(isValidProjectPdfMetadata("application/pdf", 20 * 1024 * 1024 + 1), false);
+  assert.equal(isValidProjectPdfMetadata("application/pdf", 30 * 1024 * 1024, 40 * 1024 * 1024), true);
+  assert.equal(isValidProjectPdfMetadata("application/pdf", 101 * 1024 * 1024, 100 * 1024 * 1024), false);
 });
 
 test("project PDF verification checks both stored size and the PDF signature", async () => {

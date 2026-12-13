@@ -198,7 +198,8 @@ test("Project Desk and Admin project-management endpoints require an authenticat
   }
 });
 test("approved public project listing route is available without an account", async () => {
-  const response = await request(app).get("/api/projects").expect(200);
+  const response = await request(app).get("/api/projects");
+  assert.equal(response.status, 200, JSON.stringify(response.body));
   assert.ok(Array.isArray(response.body.items));
   const officialCampaign = await request(app).get("/api/official-campaign").expect(200);
   assert.equal(officialCampaign.body.name, "Airdrop Launchpad");

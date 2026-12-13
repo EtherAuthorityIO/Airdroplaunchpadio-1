@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
-import { check, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { check, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { appUsers } from "./auth-user";
+import type { ProjectDocumentRole } from "./project-desk";
 
 export type FooterSocialLink = { platform: string; url: string };
 export type DiscoverySectionSetting = {
@@ -45,6 +46,8 @@ export const platformSettings = pgTable("platform_settings", {
   discoverySections: jsonb("discovery_sections").$type<DiscoverySectionSetting[]>().notNull().default(sql`'[]'::jsonb`),
   discoveryLabels: jsonb("discovery_labels").$type<DiscoveryLabelSetting[]>().notNull().default(sql`'[]'::jsonb`),
   additionalNetworks: jsonb("additional_networks").$type<AdditionalNetworkSetting[]>().notNull().default(sql`'[]'::jsonb`),
+  projectDocumentMaxBytes: integer("project_document_max_bytes").notNull().default(20971520),
+  projectRequiredDocuments: jsonb("project_required_documents").$type<ProjectDocumentRole[]>().notNull().default(sql`'["whitepaper"]'::jsonb`),
   rankingWeights: jsonb("ranking_weights").$type<DiscoveryRankingWeights>().notNull().default(sql`'{"participants":20,"likes":15,"uniqueVisitors":15,"completedTasks":15,"recentActivity":15,"popularity":10,"verifiedStatus":10}'::jsonb`),
   updatedBy: text("updated_by").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
@@ -52,6 +55,7 @@ export const platformSettings = pgTable("platform_settings", {
   check("platform_settings_singleton", sql`${table.id} = 'primary'`),
   check("platform_settings_sort_mode_valid", sql`${table.campaignSortMode} IN ('automatic', 'manual')`),
   check("platform_settings_project_ranking_mode_valid", sql`${table.projectRankingMode} IN ('automatic', 'manual', 'hybrid')`),
+  check("platform_settings_project_document_size_valid", sql`${table.projectDocumentMaxBytes} BETWEEN 1048576 AND 104857600`),
 ]);
 
 export const footerSettings = pgTable("footer_settings", {

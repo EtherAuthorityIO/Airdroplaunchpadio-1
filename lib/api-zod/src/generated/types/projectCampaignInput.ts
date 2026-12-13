@@ -23,6 +23,27 @@ export interface ProjectCampaignInput {
   startsAt: Date;
   endsAt: Date;
   /**
+     * @maxLength 100
+     * @nullable
+     */
+  timezone?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  campaignInstructions?: string | null;
+  /**
+     * @maxLength 5000
+     * @nullable
+     */
+  eligibilityConditions?: string | null;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     * @nullable
+     */
+  participationLimit?: number | null;
+  /**
      * @minLength 1
      * @maxLength 100
      */

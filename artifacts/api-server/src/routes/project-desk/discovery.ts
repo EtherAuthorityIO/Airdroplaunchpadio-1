@@ -74,6 +74,7 @@ import {
 } from "../../lib/discovery";
 import { sumTokenAmounts } from "../../lib/campaign-tasks";
 import { HttpError } from "../../middlewares/errors";
+import { publicProjectCondition } from "../../lib/project-visibility";
 
 const router: IRouter = Router();
 
@@ -263,8 +264,7 @@ function sortExpressions(
 
 function makeFilters(params: DiscoveryParams, settings: Awaited<ReturnType<typeof readDiscoverySettings>>, projectId?: string) {
   const filters: SQL[] = [
-    eq(projects.status, "approved"),
-    isNull(projects.deletedAt),
+    publicProjectCondition(),
     eq(projectCampaigns.isOfficial, false),
     isNotNull(projectCampaigns.publishedSnapshot),
   ];
@@ -468,21 +468,46 @@ function publicProjectSummary(
     name: snapshot.name,
     description: includeDetails ? description : discoveryTextPreview(description),
     companyName: snapshot.companyName ?? null,
+    companyRegistrationCountry: snapshot.companyRegistrationCountry ?? null,
+    companyWebsite: snapshot.companyWebsite ?? null,
+    companyProfile: snapshot.companyProfile ?? null,
     category: snapshot.category ?? null,
+    projectType: snapshot.projectType ?? null,
+    projectLaunchInfo: snapshot.projectLaunchInfo ?? null,
+    aboutProject: includeDetails ? snapshot.aboutProject ?? null : null,
+    projectVision: includeDetails ? snapshot.projectVision ?? null : null,
+    projectMission: includeDetails ? snapshot.projectMission ?? null : null,
+    problemBeingSolved: includeDetails ? snapshot.problemBeingSolved ?? null : null,
+    projectSolution: includeDetails ? snapshot.projectSolution ?? null : null,
+    mainFeatures: includeDetails ? snapshot.mainFeatures ?? null : null,
+    productUtility: includeDetails ? snapshot.productUtility ?? null : null,
+    ecosystemInformation: includeDetails ? snapshot.ecosystemInformation ?? null : null,
+    developmentStage: snapshot.developmentStage ?? null,
+    targetAudience: includeDetails ? snapshot.targetAudience ?? null : null,
     logoPath: snapshot.logoPath ?? null,
     bannerPath: includeDetails ? snapshot.bannerPath ?? null : null,
     projectImages: includeDetails ? snapshot.projectImages ?? [] : [],
     projectDocuments: includeDetails
-      ? (snapshot.projectDocuments ?? []).map(({ id, fileName, size }) => ({ id, fileName, size }))
+      ? (snapshot.projectDocuments ?? []).map(({ id, fileName, size, role }) => ({
+        id,
+        fileName,
+        size,
+        role: role ?? "other",
+      }))
       : [],
+    tokenLogoPath: includeDetails ? snapshot.tokenLogoPath ?? null : null,
     tokenName: snapshot.tokenName,
     tokenSymbol: snapshot.tokenSymbol,
     tokenDetails: includeDetails ? snapshot.tokenDetails : '',
+    tokenTotalSupply: includeDetails ? snapshot.tokenTotalSupply ?? null : null,
+    tokenUtility: includeDetails ? snapshot.tokenUtility ?? null : null,
+    tokenDistribution: includeDetails ? snapshot.tokenDistribution ?? null : null,
+    tokenLaunchInfo: includeDetails ? snapshot.tokenLaunchInfo ?? null : null,
     tokenDeployed: snapshot.tokenDeployed ?? Boolean(snapshot.tokenContractAddress?.trim()),
     tokenContractAddress: includeDetails ? snapshot.tokenContractAddress ?? null : null,
     network: snapshot.network,
     smartContractDetails: includeDetails ? snapshot.smartContractDetails : '',
-    website: includeDetails ? snapshot.website : '',
+    website: includeDetails ? snapshot.website ?? '' : '',
     documentationUrl: includeDetails ? snapshot.documentationUrl ?? null : null,
     socialLinks: includeDetails ? snapshot.socialLinks ?? [] : [],
     projectStatus: projectStatus ?? project.projectStatusOverride ?? "inactive",
@@ -553,6 +578,10 @@ function makeCampaignItem(
        description: includeDetails ? String(snapshot.description ?? "") : discoveryTextPreview(String(snapshot.description ?? "")),
       startsAt: row.startAt,
       endsAt: row.endAt,
+       timezone: snapshot.timezone ?? null,
+       campaignInstructions: includeDetails && typeof snapshot.campaignInstructions === "string" ? snapshot.campaignInstructions : null,
+       eligibilityConditions: includeDetails && typeof snapshot.eligibilityConditions === "string" ? snapshot.eligibilityConditions : null,
+       participationLimit: typeof snapshot.participationLimit === "number" ? snapshot.participationLimit : null,
       network: String(row.network),
       airdropType: row.airdropType === "testnet" || row.airdropType === "mainnet" ? row.airdropType : null,
       tokenSymbol: projectSummary.tokenSymbol,
@@ -722,8 +751,7 @@ router.get("/projects/:projectId", async (req, res): Promise<void> => {
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
   const [project] = await db.select().from(projects).where(and(
     eq(projects.id, params.data.projectId),
-    eq(projects.status, "approved"),
-    isNull(projects.deletedAt),
+    publicProjectCondition(),
   )).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
 
@@ -764,8 +792,7 @@ router.post("/projects/:projectId/views", async (req, res): Promise<void> => {
   if (!account.emailVerifiedAt) throw new HttpError(403, "VERIFIED_EMAIL_REQUIRED", "Verify your email before recording a unique project view.");
   const [project] = await db.select({ id: projects.id }).from(projects).where(and(
     eq(projects.id, params.data.projectId),
-    eq(projects.status, "approved"),
-    isNull(projects.deletedAt),
+    publicProjectCondition(),
   )).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
   const inserted = await db.insert(projectViews).values({
@@ -789,8 +816,7 @@ router.put("/projects/:projectId/like", async (req, res): Promise<void> => {
   if (!account.emailVerifiedAt) throw new HttpError(403, "VERIFIED_EMAIL_REQUIRED", "Verify your email before liking a project.");
   const [project] = await db.select({ id: projects.id }).from(projects).where(and(
     eq(projects.id, params.data.projectId),
-    eq(projects.status, "approved"),
-    isNull(projects.deletedAt),
+    publicProjectCondition(),
   )).limit(1);
   if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "This project is not available.");
   if (body.data.liked) {
@@ -923,8 +949,7 @@ router.put("/admin/discovery/settings", async (req, res): Promise<void> => {
         displayOrder: projects.displayOrder,
         isPinned: projects.isPinned,
       }).from(projects).where(and(
-        eq(projects.status, "approved"),
-        isNull(projects.deletedAt),
+        publicProjectCondition(),
       )).orderBy(asc(projects.displayOrder), asc(projects.createdAt));
       await tx.insert(discoveryRankingHistory).values({
         mode: value.rankingMode,
@@ -957,8 +982,7 @@ router.put("/admin/discovery/settings", async (req, res): Promise<void> => {
 
 async function projectAnalyticsRows() {
   const visibleProjects = await db.select().from(projects).where(and(
-    eq(projects.status, "approved"),
-    isNull(projects.deletedAt),
+    publicProjectCondition(),
   ));
   if (!visibleProjects.length) return [];
   const ids = visibleProjects.map((project) => project.id);
@@ -1017,8 +1041,7 @@ async function projectAnalyticsRows() {
 router.get("/admin/discovery/analytics", async (req, res): Promise<void> => {
   await requireAdmin(req);
   const publishedProjects = await db.select().from(projects).where(and(
-    eq(projects.status, "approved"),
-    isNull(projects.deletedAt),
+    publicProjectCondition(),
   ));
   const pendingProjects = await db.select({ value: count() }).from(projects).where(eq(projects.status, "review_pending"));
   const pendingCampaigns = await db.select({ value: count() }).from(projectCampaigns).where(eq(projectCampaigns.status, "review_pending"));
@@ -1128,8 +1151,7 @@ router.put("/admin/discovery/order", async (req, res): Promise<void> => {
   const parsed = UpdateAdminDiscoveryOrderBody.safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, "INVALID_DISCOVERY_ORDER", "Choose a ranking mode and arrange all published projects.");
   const projectsNow = await db.select({ id: projects.id }).from(projects).where(and(
-    eq(projects.status, "approved"),
-    isNull(projects.deletedAt),
+    publicProjectCondition(),
   ));
   const actualIds = new Set(projectsNow.map((project) => project.id));
   const inputIds = new Set(parsed.data.orderedProjectIds);

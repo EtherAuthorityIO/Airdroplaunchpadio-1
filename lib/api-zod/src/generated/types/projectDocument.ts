@@ -21,7 +21,7 @@ export interface ProjectDocument {
   objectPath?: string;
   /**
      * @minimum 1
-     * @maximum 20971520
+     * @maximum 104857600
      */
   size: number;
   role?: ProjectDocumentRole;

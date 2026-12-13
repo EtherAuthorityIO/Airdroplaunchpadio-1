@@ -3339,6 +3339,155 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /project-desk/listing-settings:
+    get:
+      operationId: getProjectListingSettings
+      tags: [projectDesk]
+      summary: Read configured project document requirements
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Project document requirements and upload limit
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectListingSettings"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Project Desk access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/listing-settings:
+    get:
+      operationId: getAdminProjectListingSettings
+      tags: [projectDesk]
+      summary: Read project document requirements and upload limit
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Project document requirements and upload limit
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectListingSettings"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+    put:
+      operationId: updateProjectListingSettings
+      tags: [projectDesk]
+      summary: Configure project document requirements and upload limit
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProjectListingSettingsInput"}
+      responses:
+        "200":
+          description: Saved project document configuration
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectListingSettings"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/projects/{projectId}/review-stage:
+    patch:
+      operationId: updateProjectReviewStage
+      tags: [projectDesk]
+      summary: Move a new project submission into active verification
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProjectReviewStageInput"}
+      responses:
+        "200":
+          description: Updated project review stage
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectRecord"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "409":
+          description: Project is not awaiting verification
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/projects/{projectId}/history:
+    get:
+      operationId: listProjectRevisionHistory
+      tags: [projectDesk]
+      summary: List saved Admin edits to a project listing
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Project edit history
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectRevisionHistoryList"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
   /admin/project-desk/projects:
     get:
       operationId: listAdminProjects
@@ -3414,7 +3563,7 @@ paths:
     post:
       operationId: reviewProject
       tags: [projectDesk]
-      summary: Approve or reject a project listing
+      summary: Approve, request changes, or reject a project listing
       security:
         - ClerkSession: []
       parameters:
@@ -4852,7 +5001,7 @@ paths:
     get:
       operationId: getProjectAsset
       tags: [projectDesk]
-      summary: Serve an approved project's logo or banner
+      summary: Serve an approved project's logo, banner, or token logo
       parameters:
         - name: projectId
           in: path
@@ -4865,7 +5014,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [logo, banner]
+            enum: [logo, banner, token_logo]
       responses:
         "302":
           description: Redirect to a short-lived signed image URL
@@ -7820,19 +7969,36 @@ components:
         id: {type: string, format: uuid}
         fileName: {type: string, minLength: 1, maxLength: 255}
         objectPath: {type: string, minLength: 1, maxLength: 512}
-        size: {type: integer, minimum: 1, maximum: 20971520}
-        role: {type: string, enum: [whitepaper, roadmap, audit, other]}
+        size: {type: integer, minimum: 1, maximum: 104857600}
+        role: {type: string, enum: [whitepaper, roadmap, pitch_deck, tokenomics, audit, supporting, other]}
     ProjectInput:
       type: object
       additionalProperties: false
       required: [name, description, tokenName, tokenSymbol, tokenDetails, network, smartContractDetails, website, socialLinks]
       properties:
-        name: {type: string, minLength: 2, maxLength: 120}
-        description: {type: string, minLength: 20, maxLength: 10000}
+        name: {type: string, maxLength: 120}
+        description: {type: string, maxLength: 10000}
         companyName: {type: ["string", "null"], maxLength: 120}
+        companyRegistrationCountry: {type: ["string", "null"], maxLength: 100}
+        companyRegistrationNumber: {type: ["string", "null"], maxLength: 120}
+        companyWebsite: {type: ["string", "null"], format: uri, maxLength: 2048}
+        companyProfile: {type: ["string", "null"], maxLength: 5000}
         category: {type: ["string", "null"], maxLength: 100}
+        projectType: {type: ["string", "null"], maxLength: 100}
+        projectLaunchInfo: {type: ["string", "null"], maxLength: 3000}
+        aboutProject: {type: ["string", "null"], maxLength: 10000}
+        projectVision: {type: ["string", "null"], maxLength: 5000}
+        projectMission: {type: ["string", "null"], maxLength: 5000}
+        problemBeingSolved: {type: ["string", "null"], maxLength: 5000}
+        projectSolution: {type: ["string", "null"], maxLength: 5000}
+        mainFeatures: {type: ["string", "null"], maxLength: 5000}
+        productUtility: {type: ["string", "null"], maxLength: 5000}
+        ecosystemInformation: {type: ["string", "null"], maxLength: 5000}
+        developmentStage: {type: ["string", "null"], maxLength: 100}
+        targetAudience: {type: ["string", "null"], maxLength: 2000}
         logoPath: {type: ["string", "null"], maxLength: 512}
         bannerPath: {type: ["string", "null"], maxLength: 512}
+        tokenLogoPath: {type: ["string", "null"], maxLength: 512}
         projectImages:
           type: array
           maxItems: 8
@@ -7841,14 +8007,18 @@ components:
           type: array
           maxItems: 5
           items: {$ref: "#/components/schemas/ProjectDocument"}
-        tokenName: {type: string, minLength: 1, maxLength: 120}
-        tokenSymbol: {type: string, minLength: 1, maxLength: 24}
-        tokenDetails: {type: string, minLength: 10, maxLength: 10000}
+        tokenName: {type: string, maxLength: 120}
+        tokenSymbol: {type: string, maxLength: 24}
+        tokenDetails: {type: string, maxLength: 10000}
+        tokenTotalSupply: {type: ["string", "null"], maxLength: 120}
+        tokenUtility: {type: ["string", "null"], maxLength: 5000}
+        tokenDistribution: {type: ["string", "null"], maxLength: 5000}
+        tokenLaunchInfo: {type: ["string", "null"], maxLength: 3000}
         tokenDeployed: {type: boolean}
         tokenContractAddress: {type: ["string", "null"], maxLength: 256}
-        network: {type: string, minLength: 1, maxLength: 100}
-        smartContractDetails: {type: string, minLength: 10, maxLength: 10000}
-        website: {type: string, format: uri, maxLength: 2048}
+        network: {type: string, maxLength: 100}
+        smartContractDetails: {type: string, maxLength: 10000}
+        website: {type: ["string", "null"], format: uri, maxLength: 2048}
         documentationUrl: {type: ["string", "null"], format: uri, maxLength: 2048}
         socialLinks:
           type: array
@@ -7864,10 +8034,11 @@ components:
         - $ref: "#/components/schemas/ProjectInput"
         - type: object
           additionalProperties: false
-          required: [id, status, isLocked, paymentExempt, reviewReason, version, approvedVersion, submittedAt, reviewedAt, createdAt, updatedAt, projectStatus, projectStatusOverride, inactiveReason, displayOrder, isArchived]
+          required: [id, status, reviewStage, isLocked, paymentExempt, reviewReason, version, approvedVersion, submittedAt, reviewedAt, createdAt, updatedAt, projectStatus, projectStatusOverride, inactiveReason, displayOrder, isArchived]
           properties:
             id: {type: string, format: uuid}
             status: {type: string, enum: [draft, review_pending, changes_requested, approved, rejected]}
+            reviewStage: {type: string, enum: [submitted, under_verification]}
             isLocked: {type: boolean}
             paymentExempt: {type: boolean}
             reviewReason: {type: ["string", "null"]}
@@ -7891,6 +8062,47 @@ components:
         items:
           type: array
           items: {$ref: "#/components/schemas/ProjectRecord"}
+    ProjectListingSettings:
+      type: object
+      additionalProperties: false
+      required: [maxDocumentSizeBytes, requiredDocuments]
+      properties:
+        maxDocumentSizeBytes: {type: integer, minimum: 1048576, maximum: 104857600}
+        requiredDocuments:
+          type: array
+          maxItems: 7
+          uniqueItems: true
+          items: {type: string, enum: [whitepaper, roadmap, pitch_deck, tokenomics, audit, supporting, other]}
+    ProjectListingSettingsInput:
+      allOf:
+        - $ref: "#/components/schemas/ProjectListingSettings"
+    ProjectReviewStageInput:
+      type: object
+      additionalProperties: false
+      required: [reviewStage]
+      properties:
+        reviewStage: {type: string, enum: [under_verification]}
+    ProjectRevisionHistory:
+      type: object
+      additionalProperties: false
+      required: [id, projectId, version, reason, beforeSnapshot, afterSnapshot, actorEmail, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        projectId: {type: string, format: uuid}
+        version: {type: integer, minimum: 1}
+        reason: {type: ["string", "null"], maxLength: 2000}
+        beforeSnapshot: {type: object, additionalProperties: true}
+        afterSnapshot: {type: object, additionalProperties: true}
+        actorEmail: {type: ["string", "null"], format: email}
+        createdAt: {type: string, format: date-time}
+    ProjectRevisionHistoryList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/ProjectRevisionHistory"}
     PublicProject:
       allOf:
         - $ref: "#/components/schemas/ProjectInput"
@@ -7973,13 +8185,28 @@ components:
     DiscoveryProjectSummary:
       type: object
       additionalProperties: false
-      required: [id, name, description, companyName, category, logoPath, bannerPath, projectImages, tokenName, tokenSymbol, tokenDetails, network, smartContractDetails, website, documentationUrl, socialLinks, projectStatus, inactiveReason, displayOrder, likedByViewer, likeCount, listedAt, updatedAt]
+      required: [id, name, description, companyName, companyRegistrationCountry, companyWebsite, companyProfile, category, projectType, projectLaunchInfo, aboutProject, projectVision, projectMission, problemBeingSolved, projectSolution, mainFeatures, productUtility, ecosystemInformation, developmentStage, targetAudience, logoPath, bannerPath, projectImages, tokenLogoPath, tokenName, tokenSymbol, tokenDetails, tokenTotalSupply, tokenUtility, tokenDistribution, tokenLaunchInfo, network, smartContractDetails, website, documentationUrl, socialLinks, projectStatus, inactiveReason, displayOrder, likedByViewer, likeCount, listedAt, updatedAt]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
         description: {type: string}
         companyName: {type: ["string", "null"]}
+        companyRegistrationCountry: {type: ["string", "null"]}
+        companyWebsite: {type: ["string", "null"]}
+        companyProfile: {type: ["string", "null"]}
         category: {type: ["string", "null"]}
+        projectType: {type: ["string", "null"]}
+        projectLaunchInfo: {type: ["string", "null"]}
+        aboutProject: {type: ["string", "null"]}
+        projectVision: {type: ["string", "null"]}
+        projectMission: {type: ["string", "null"]}
+        problemBeingSolved: {type: ["string", "null"]}
+        projectSolution: {type: ["string", "null"]}
+        mainFeatures: {type: ["string", "null"]}
+        productUtility: {type: ["string", "null"]}
+        ecosystemInformation: {type: ["string", "null"]}
+        developmentStage: {type: ["string", "null"]}
+        targetAudience: {type: ["string", "null"]}
         logoPath: {type: ["string", "null"]}
         bannerPath: {type: ["string", "null"]}
         projectImages:
@@ -7989,9 +8216,14 @@ components:
           type: array
           maxItems: 5
           items: {$ref: "#/components/schemas/ProjectDocument"}
+        tokenLogoPath: {type: ["string", "null"]}
         tokenName: {type: string}
         tokenSymbol: {type: string}
         tokenDetails: {type: string}
+        tokenTotalSupply: {type: ["string", "null"]}
+        tokenUtility: {type: ["string", "null"]}
+        tokenDistribution: {type: ["string", "null"]}
+        tokenLaunchInfo: {type: ["string", "null"]}
         tokenDeployed: {type: boolean}
         tokenContractAddress: {type: ["string", "null"]}
         network: {type: string}
@@ -8011,13 +8243,17 @@ components:
     DiscoveryCampaignSummary:
       type: object
       additionalProperties: false
-      required: [id, name, description, startsAt, endsAt, network, airdropType, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer, discoveryStatus, statusOverride, fundingExhausted, displayOrder, isPinned, adminLabels, totalRewardPerParticipant, taskRewardAllocation, referralRewardAllocation, totalAllocatedTokens, availableRewards, claimAvailability]
+      required: [id, name, description, startsAt, endsAt, timezone, campaignInstructions, eligibilityConditions, participationLimit, network, airdropType, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer, discoveryStatus, statusOverride, fundingExhausted, displayOrder, isPinned, adminLabels, totalRewardPerParticipant, taskRewardAllocation, referralRewardAllocation, totalAllocatedTokens, availableRewards, claimAvailability]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
         description: {type: string}
         startsAt: {type: string, format: date-time}
         endsAt: {type: string, format: date-time}
+        timezone: {type: ["string", "null"]}
+        campaignInstructions: {type: ["string", "null"]}
+        eligibilityConditions: {type: ["string", "null"]}
+        participationLimit: {type: ["integer", "null"], minimum: 1}
         network: {type: string}
         airdropType: {type: ["string", "null"], enum: [testnet, mainnet, null]}
         tokenSymbol: {type: string}
@@ -8257,6 +8493,10 @@ components:
         description: {type: string, minLength: 20, maxLength: 10000}
         startsAt: {type: string, format: date-time}
         endsAt: {type: string, format: date-time}
+        timezone: {type: ["string", "null"], maxLength: 100}
+        campaignInstructions: {type: ["string", "null"], maxLength: 5000}
+        eligibilityConditions: {type: ["string", "null"], maxLength: 5000}
+        participationLimit: {type: ["integer", "null"], minimum: 1, maximum: 2147483647}
         network: {type: string, minLength: 1, maxLength: 100}
         airdropType: {type: ["string", "null"], enum: [testnet, mainnet, null]}
         campaignContractAddress: {type: ["string", "null"], maxLength: 256}
@@ -8293,6 +8533,10 @@ components:
         description: {type: string, minLength: 20, maxLength: 10000}
         startsAt: {type: string, format: date-time}
         endsAt: {type: string, format: date-time}
+        timezone: {type: ["string", "null"], maxLength: 100}
+        campaignInstructions: {type: ["string", "null"], maxLength: 5000}
+        eligibilityConditions: {type: ["string", "null"], maxLength: 5000}
+        participationLimit: {type: ["integer", "null"], minimum: 1, maximum: 2147483647}
         network: {type: string, minLength: 1, maxLength: 100}
         airdropType: {type: ["string", "null"], enum: [testnet, mainnet, null]}
         campaignContractAddress: {type: ["string", "null"], maxLength: 256}
@@ -8315,9 +8559,9 @@ components:
       properties:
         assetKind:
           type: string
-          enum: [logo, banner, gallery, document]
+          enum: [logo, banner, token_logo, gallery, document]
         fileName: {type: string, minLength: 1, maxLength: 255}
-        size: {type: integer, minimum: 1, maximum: 20971520}
+        size: {type: integer, minimum: 1, maximum: 104857600}
         contentType:
           type: string
           enum: [image/jpeg, image/png, image/webp, application/pdf]
@@ -8453,13 +8697,17 @@ components:
     ProjectCampaignPublic:
       type: object
       additionalProperties: false
-      required: [id, name, description, startsAt, endsAt, network, airdropType, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer, status, discoveryStatus, fundingExhausted, displayOrder]
+      required: [id, name, description, startsAt, endsAt, timezone, campaignInstructions, eligibilityConditions, participationLimit, network, airdropType, tokenSymbol, tasks, referralRewardAmount, referralRewardDetails, tokenDistributionDetails, gasPayer, status, discoveryStatus, fundingExhausted, displayOrder]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
         description: {type: string}
         startsAt: {type: string, format: date-time}
         endsAt: {type: string, format: date-time}
+        timezone: {type: ["string", "null"]}
+        campaignInstructions: {type: ["string", "null"]}
+        eligibilityConditions: {type: ["string", "null"]}
+        participationLimit: {type: ["integer", "null"], minimum: 1}
         network: {type: string}
         airdropType: {type: ["string", "null"], enum: [testnet, mainnet, null]}
         tokenSymbol: {type: string}
@@ -8656,7 +8904,7 @@ components:
       additionalProperties: false
       required: [decision]
       properties:
-        decision: {type: string, enum: [approve, reject]}
+        decision: {type: string, enum: [approve, request_changes, reject]}
         reason: {type: ["string", "null"], maxLength: 2000}
     ProjectControlsInput:
       type: object

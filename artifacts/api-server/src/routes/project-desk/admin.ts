@@ -15,12 +15,20 @@ import {
   ListAdminProjectCampaignsResponse,
   ListAdminProjectOwnerRequestsResponse,
   ListAdminProjectsResponse,
+  GetAdminProjectListingSettingsResponse,
+  ListProjectRevisionHistoryParams,
+  ListProjectRevisionHistoryResponse,
   ReviewProjectBody,
   ReviewProjectParams,
   ReviewProjectResponse,
+  UpdateProjectListingSettingsBody,
+  UpdateProjectListingSettingsResponse,
   UpdateProjectManagementBody,
   UpdateProjectManagementParams,
   UpdateProjectManagementResponse,
+  UpdateProjectReviewStageBody,
+  UpdateProjectReviewStageParams,
+  UpdateProjectReviewStageResponse,
   ReviewProjectCampaignBody,
   ReviewProjectCampaignParams,
   ReviewProjectCampaignResponse,
@@ -38,10 +46,11 @@ import {
   platformSettings,
   projectCampaigns,
   projectOwnerRequests,
+  projectRevisionHistory,
   projectStatusHistory,
   projects,
 } from "@workspace/db";
-import { campaignRecord, campaignSnapshot, isCompleteProject, projectAssetPath, projectImagePathsValid, projectInputFromRow, projectRecord, projectSnapshot, resolvePublicProjectStatus } from "../../lib/project-desk";
+import { campaignRecord, campaignSnapshot, isCompleteProject, isValidCampaignTimezone, projectAssetPath, projectImagePathsValid, projectInputFromRow, projectRecord, projectSnapshot, resolvePublicProjectStatus } from "../../lib/project-desk";
 import { isValidProjectImage, verifyProjectAssetPdf } from "../../lib/project-asset-storage";
 import { requireAdmin } from "../../lib/authz";
 import {
@@ -53,6 +62,8 @@ import {
 } from "../../lib/campaign-tasks";
 import { getAdditionalNetworkForListing, getDiscoveryStatus, readDiscoverySettings } from "../../lib/discovery";
 import { HttpError } from "../../middlewares/errors";
+import { readProjectListingSettings } from "../../lib/project-listing-settings";
+import { publicProjectCondition } from "../../lib/project-visibility";
 
 const router: IRouter = Router();
 
@@ -93,7 +104,7 @@ function snapshotDate(value: unknown, fallback: Date): Date {
 
 function requireRejectionReason(reason: string | null | undefined): string {
   const cleaned = reason?.trim() ?? "";
-  if (!cleaned) throw new HttpError(400, "REVIEW_REASON_REQUIRED", "Add a reason when rejecting a request.");
+  if (!cleaned) throw new HttpError(400, "REVIEW_REASON_REQUIRED", "Add a reason for this review decision.");
   return cleaned;
 }
 
@@ -197,6 +208,106 @@ router.get("/admin/project-desk/projects", async (req, res): Promise<void> => {
   }));
 });
 
+router.get("/admin/project-desk/listing-settings", async (req, res): Promise<void> => {
+  await requireAdmin(req);
+  res.json(GetAdminProjectListingSettingsResponse.parse(await readProjectListingSettings()));
+});
+
+router.put("/admin/project-desk/listing-settings", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const parsed = UpdateProjectListingSettingsBody.safeParse(req.body);
+  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_LISTING_SETTINGS", "Choose a document limit from 1–100 MB and valid required document types.");
+  const [saved] = await db.insert(platformSettings).values({
+    id: "primary",
+    projectDocumentMaxBytes: parsed.data.maxDocumentSizeBytes,
+    projectRequiredDocuments: parsed.data.requiredDocuments,
+    updatedBy: admin.clerkUserId,
+  }).onConflictDoUpdate({
+    target: platformSettings.id,
+    set: {
+      projectDocumentMaxBytes: parsed.data.maxDocumentSizeBytes,
+      projectRequiredDocuments: parsed.data.requiredDocuments,
+      updatedBy: admin.clerkUserId,
+      updatedAt: new Date(),
+    },
+  }).returning({
+    maxDocumentSizeBytes: platformSettings.projectDocumentMaxBytes,
+    requiredDocuments: platformSettings.projectRequiredDocuments,
+  });
+  await db.insert(adminActivity).values({
+    actorUserId: admin.clerkUserId,
+    action: "project_listing_settings_updated",
+    targetId: "primary",
+  });
+  res.json(UpdateProjectListingSettingsResponse.parse(saved));
+});
+
+router.patch("/admin/project-desk/projects/:projectId/review-stage", async (req, res): Promise<void> => {
+  const admin = await requireAdmin(req);
+  const params = UpdateProjectReviewStageParams.safeParse(req.params);
+  const parsed = UpdateProjectReviewStageBody.safeParse(req.body);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_REVIEW_STAGE", "Move a newly submitted project into verification.");
+  const [project] = await db.select().from(projects).where(and(
+    eq(projects.id, params.data.projectId),
+    isNull(projects.deletedAt),
+  )).limit(1);
+  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  if (project.status !== "review_pending" || project.reviewStage !== "submitted") {
+    throw new HttpError(409, "PROJECT_NOT_AWAITING_VERIFICATION", "Only a new submission can enter active verification.");
+  }
+  const [updated] = await db.update(projects).set({
+    reviewStage: parsed.data.reviewStage,
+    updatedAt: new Date(),
+  }).where(and(
+    eq(projects.id, project.id),
+    eq(projects.version, project.version),
+    eq(projects.status, "review_pending"),
+    eq(projects.reviewStage, "submitted"),
+  )).returning();
+  if (!updated) throw new HttpError(409, "PROJECT_REVIEW_CONFLICT", "The project changed while verification started. Refresh and try again.");
+  await db.insert(inAppNotifications).values({
+    clerkUserId: project.ownerUserId,
+    subject: "Project verification started",
+    body: `${project.name} is now under active verification.`,
+    kind: "service",
+  });
+  await db.insert(adminActivity).values({
+    actorUserId: admin.clerkUserId,
+    action: "project_verification_started",
+    targetId: project.id,
+  });
+  res.json(UpdateProjectReviewStageResponse.parse(await projectRecordFor(updated)));
+});
+
+router.get("/admin/project-desk/projects/:projectId/history", async (req, res): Promise<void> => {
+  await requireAdmin(req);
+  const params = ListProjectRevisionHistoryParams.safeParse(req.params);
+  if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  const [project] = await db.select({ id: projects.id }).from(projects).where(and(
+    eq(projects.id, params.data.projectId),
+    isNull(projects.deletedAt),
+  )).limit(1);
+  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  const items = await db.select({
+    id: projectRevisionHistory.id,
+    projectId: projectRevisionHistory.projectId,
+    version: projectRevisionHistory.version,
+    reason: projectRevisionHistory.reason,
+    beforeSnapshot: projectRevisionHistory.beforeSnapshot,
+    afterSnapshot: projectRevisionHistory.afterSnapshot,
+    actorEmail: appUsers.email,
+    createdAt: projectRevisionHistory.createdAt,
+  }).from(projectRevisionHistory)
+    .leftJoin(appUsers, eq(projectRevisionHistory.actorUserId, appUsers.clerkUserId))
+    .where(eq(projectRevisionHistory.projectId, project.id))
+    .orderBy(desc(projectRevisionHistory.version))
+    .limit(100);
+  res.json(ListProjectRevisionHistoryResponse.parse({
+    items: items.map((item) => ({ ...item, createdAt: item.createdAt.toISOString() })),
+  }));
+});
+
 router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promise<void> => {
   const admin = await requireAdmin(req);
   const params = AdminUpdateProjectParams.safeParse(req.params);
@@ -204,10 +315,12 @@ router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promis
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT", "Complete the required project fields.");
   const discoverySettings = await readDiscoverySettings();
-  const network = getAdditionalNetworkForListing(parsed.data.network, discoverySettings.additionalNetworks);
-  if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
+  const requestedNetwork = parsed.data.network.trim();
+  const network = requestedNetwork ? getAdditionalNetworkForListing(requestedNetwork, discoverySettings.additionalNetworks) : null;
+  if (requestedNetwork && !network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
   if (!projectAssetPath(params.data.projectId, parsed.data.logoPath)
     || !projectAssetPath(params.data.projectId, parsed.data.bannerPath)
+    || !projectAssetPath(params.data.projectId, parsed.data.tokenLogoPath)
     || !projectImagePathsValid(params.data.projectId, parsed.data.projectImages)
     || (parsed.data.projectDocuments ?? []).some((document) => !document.objectPath || !projectAssetPath(params.data.projectId, document.objectPath))) {
     throw new HttpError(400, "INVALID_PROJECT_ASSET", "Project images must use this project's private storage.");
@@ -236,14 +349,35 @@ router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promis
     : existing.projectDocuments;
   const next = {
     ...parsed.data,
-    network: network.name,
+    network: network?.name ?? "",
     companyName: parsed.data.companyName?.trim() || null,
+    companyRegistrationCountry: parsed.data.companyRegistrationCountry?.trim() || null,
+    companyRegistrationNumber: parsed.data.companyRegistrationNumber?.trim() || null,
+    companyWebsite: parsed.data.companyWebsite?.trim() || null,
+    companyProfile: parsed.data.companyProfile?.trim() || null,
     category,
+    projectType: parsed.data.projectType?.trim() || null,
+    projectLaunchInfo: parsed.data.projectLaunchInfo?.trim() || null,
+    aboutProject: parsed.data.aboutProject?.trim() || null,
+    projectVision: parsed.data.projectVision?.trim() || null,
+    projectMission: parsed.data.projectMission?.trim() || null,
+    problemBeingSolved: parsed.data.problemBeingSolved?.trim() || null,
+    projectSolution: parsed.data.projectSolution?.trim() || null,
+    mainFeatures: parsed.data.mainFeatures?.trim() || null,
+    productUtility: parsed.data.productUtility?.trim() || null,
+    ecosystemInformation: parsed.data.ecosystemInformation?.trim() || null,
+    developmentStage: parsed.data.developmentStage?.trim() || null,
+    targetAudience: parsed.data.targetAudience?.trim() || null,
     logoPath: parsed.data.logoPath ?? null,
     bannerPath: parsed.data.bannerPath ?? null,
+    tokenLogoPath: parsed.data.tokenLogoPath ?? null,
     projectImages: parsed.data.projectImages ?? [],
     projectDocuments,
     tokenDeployed: parsed.data.tokenDeployed ?? existing.tokenDeployed,
+    tokenTotalSupply: parsed.data.tokenTotalSupply?.trim() || null,
+    tokenUtility: parsed.data.tokenUtility?.trim() || null,
+    tokenDistribution: parsed.data.tokenDistribution?.trim() || null,
+    tokenLaunchInfo: parsed.data.tokenLaunchInfo?.trim() || null,
     tokenContractAddress: parsed.data.tokenContractAddress === undefined
       ? existing.tokenContractAddress
       : parsed.data.tokenContractAddress?.trim() || null,
@@ -269,6 +403,14 @@ router.patch("/admin/project-desk/projects/:projectId", async (req, res): Promis
       eq(projects.status, existing.status),
     )).returning();
     if (!saved) return null;
+    await tx.insert(projectRevisionHistory).values({
+      projectId: existing.id,
+      actorUserId: admin.clerkUserId,
+      version: nextVersion,
+      reason: "Admin edited the project listing.",
+      beforeSnapshot: projectInputFromRow(existing),
+      afterSnapshot: projectInputFromRow(saved),
+    });
     await tx.insert(adminActivity).values({
       actorUserId: admin.clerkUserId,
       action: "project_admin_updated",
@@ -285,8 +427,8 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
   const params = ReviewProjectParams.safeParse(req.params);
   const parsed = ReviewProjectBody.safeParse(req.body);
   if (!params.success) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
-  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_REVIEW", "Choose whether to approve or reject the project.");
-  const reason = parsed.data.decision === "reject"
+  if (!parsed.success) throw new HttpError(400, "INVALID_PROJECT_REVIEW", "Choose whether to approve, request changes, or reject the project.");
+  const reason = parsed.data.decision === "reject" || parsed.data.decision === "request_changes"
     ? requireRejectionReason(parsed.data.reason)
     : parsed.data.reason?.trim() || null;
   const [project] = await db.select().from(projects).where(eq(projects.id, params.data.projectId)).limit(1);
@@ -297,15 +439,17 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
   if (parsed.data.decision === "approve" && (!project.logoPath || !project.bannerPath)) {
     throw new HttpError(409, "PROJECT_INCOMPLETE", "The project needs both logo and banner before approval.");
   }
-  if (parsed.data.decision === "approve" && !isCompleteProject(project)) {
-    throw new HttpError(409, "PROJECT_INCOMPLETE", "Add the required Whitepaper PDF, official links, owner contact details, and project information before approval.");
+  const listingSettings = await readProjectListingSettings();
+  if (parsed.data.decision === "approve" && !isCompleteProject(project, listingSettings.requiredDocuments)) {
+    throw new HttpError(409, "PROJECT_INCOMPLETE", "Add the configured required documents, official links, owner contact details, and project information before approval.");
   }
   if (parsed.data.decision === "approve") {
     const mediaValid = await Promise.all([
       isValidProjectImage(project.logoPath, project.id),
       isValidProjectImage(project.bannerPath, project.id),
+      ...(project.tokenLogoPath ? [isValidProjectImage(project.tokenLogoPath, project.id)] : []),
       ...project.projectImages.map((imagePath) => isValidProjectImage(imagePath, project.id)),
-      ...project.projectDocuments.map((document) => verifyProjectAssetPdf(document.objectPath, project.id, document.size).then(() => true)),
+      ...project.projectDocuments.map((document) => verifyProjectAssetPdf(document.objectPath, project.id, document.size, listingSettings.maxDocumentSizeBytes).then(() => true)),
     ]);
     if (mediaValid.some((valid) => !valid)) {
       throw new HttpError(409, "PROJECT_IMAGES_INVALID", "Upload valid project images and PDF documents before approving.");
@@ -317,8 +461,7 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
     let initialRank = project.displayOrder;
     if (parsed.data.decision === "approve" && initialRank < 1) {
       const [rankRow] = await tx.select({ value: max(projects.displayOrder) }).from(projects).where(and(
-        eq(projects.status, "approved"),
-        isNull(projects.deletedAt),
+        publicProjectCondition(),
       ));
       initialRank = Number(rankRow?.value ?? 0) + 1;
     }
@@ -334,7 +477,7 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
       approvedVersion: project.version,
       updatedAt,
     } : {
-      status: "rejected",
+      status: parsed.data.decision === "request_changes" ? "changes_requested" : "rejected",
       isEnabled: project.publishedSnapshot ? project.isEnabled : false,
       reviewReason: reason,
       reviewedBy: admin.clerkUserId,
@@ -348,15 +491,25 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
     if (!saved) return null;
     await tx.insert(inAppNotifications).values({
       clerkUserId: project.ownerUserId,
-      subject: parsed.data.decision === "approve" ? "Project listing approved" : "Project listing not approved",
+      subject: parsed.data.decision === "approve"
+        ? "Project listing approved"
+        : parsed.data.decision === "request_changes"
+          ? "Project listing needs changes"
+          : "Project listing not approved",
       body: parsed.data.decision === "approve"
         ? `${project.name} has been approved and is eligible for public visibility.`
-        : `${project.name} was not approved. Reason: ${reason}`,
+        : parsed.data.decision === "request_changes"
+          ? `${project.name} needs changes before approval. Admin notes: ${reason}`
+          : `${project.name} was not approved. Reason: ${reason}`,
       kind: "service",
     });
     await tx.insert(adminActivity).values({
       actorUserId: admin.clerkUserId,
-      action: parsed.data.decision === "approve" ? "project_approved" : "project_rejected",
+      action: parsed.data.decision === "approve"
+        ? "project_approved"
+        : parsed.data.decision === "request_changes"
+          ? "project_changes_requested"
+          : "project_rejected",
       targetId: project.id,
     });
     return saved;
@@ -376,10 +529,9 @@ router.patch("/admin/project-desk/projects/:projectId/management", async (req, r
   }
   const [project] = await db.select().from(projects).where(and(
     eq(projects.id, params.data.projectId),
-    isNull(projects.deletedAt),
-    eq(projects.status, "approved"),
+    publicProjectCondition(),
   )).limit(1);
-  if (!project) throw new HttpError(404, "APPROVED_PROJECT_NOT_FOUND", "Only an approved project can be placed in a public status.");
+  if (!project) throw new HttpError(404, "APPROVED_PROJECT_NOT_FOUND", "Only a published project can be placed in a public status.");
 
   const updatedAt = new Date(Math.max(Date.now(), project.updatedAt.getTime() + 1));
   const saved = await db.transaction(async (tx) => {
@@ -392,8 +544,7 @@ router.patch("/admin/project-desk/projects/:projectId/management", async (req, r
     )).limit(1);
     if (!current) return null;
     const allProjects = await tx.select().from(projects).where(and(
-      eq(projects.status, "approved"),
-      isNull(projects.deletedAt),
+      publicProjectCondition(),
     ));
     const ids = allProjects.map(({ id }) => id);
     const campaigns = ids.length ? await tx.select({
@@ -492,8 +643,7 @@ router.delete("/admin/project-desk/projects/:projectId/management", async (req, 
   const [updated] = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('project_management_project_ranking'))`);
     const approvedRows = await tx.select().from(projects).where(and(
-      eq(projects.status, "approved"),
-      isNull(projects.deletedAt),
+      publicProjectCondition(),
     ));
     const campaignRows = approvedRows.length ? await tx.select({
       projectId: projectCampaigns.projectId,
@@ -588,6 +738,9 @@ router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Prom
     throw new HttpError(400, "INVALID_CAMPAIGN", "Provide at least one valid campaign section to save.");
   }
   const patch = parsed.data;
+  if (patch.timezone !== undefined && !isValidCampaignTimezone(patch.timezone)) {
+    throw new HttpError(400, "INVALID_CAMPAIGN_TIMEZONE", "Use a valid IANA timezone, such as UTC or Europe/London.");
+  }
   const discoverySettings = patch.network !== undefined ? await readDiscoverySettings() : null;
   const network = patch.network !== undefined
     ? getAdditionalNetworkForListing(patch.network, discoverySettings?.additionalNetworks ?? [])

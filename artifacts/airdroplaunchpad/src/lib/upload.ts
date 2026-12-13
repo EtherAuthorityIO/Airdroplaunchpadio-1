@@ -1,6 +1,6 @@
 import { emitGlobalActionError, safeErrorDetails } from '@/lib/error-feedback';
 
-export async function uploadSignedImage(url: string, file: File, kind: 'logo' | 'banner' | 'gallery'): Promise<void> {
+export async function uploadSignedImage(url: string, file: File, kind: 'logo' | 'banner' | 'token_logo' | 'gallery'): Promise<void> {
   let response: Response;
   try {
     response = await fetch(url, {
