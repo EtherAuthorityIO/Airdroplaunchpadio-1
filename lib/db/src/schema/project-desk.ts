@@ -106,6 +106,7 @@ export const projects = pgTable("projects", {
   status: text("status").notNull().default("draft"),
   isEnabled: boolean("is_enabled").notNull().default(false),
   isLocked: boolean("is_locked").notNull().default(false),
+  paymentExempt: boolean("payment_exempt").notNull().default(false),
   reviewReason: text("review_reason"),
   projectStatusOverride: text("project_status_override"),
   inactiveReason: text("inactive_reason"),

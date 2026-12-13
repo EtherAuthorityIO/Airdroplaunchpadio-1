@@ -26,6 +26,7 @@ export * from "./communications";
 export * from "./dashboard-announcements";
 export * from "./running-news";
 export * from "./project-desk";
+export * from "./project-payments";
 export * from "./campaign-task-progress";
 export * from "./campaign-claims";
 export * from "./wallets";

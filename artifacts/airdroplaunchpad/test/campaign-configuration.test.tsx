@@ -24,6 +24,8 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => {
       isError: false,
       refetch: vi.fn(),
     }),
+    useGetProjectPricingCatalog: () => ({ data: { plans: [{ planNumber: 1, name: 'Test plan', description: null, priceUsd: '10', displayOrder: 0, paymentMethods: [{ method: { id: 'test-method', label: 'Test method', networkId: 'network-0', currencySymbol: 'TST', receivingAddress: 'test-address', instructions: null }, tokenAmount: '10' }] }] }, isLoading: false, isError: false, refetch: vi.fn() }),
+    useListMyProjectPayments: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   };
 });
 
@@ -298,6 +300,10 @@ test('invalid project social links focus the URL field and show a copyable messa
   fireEvent.change(screen.getByTestId('select-project-network'), { target: { value: 'Ethereum' } });
   fireEvent.change(screen.getByLabelText('Token details'), { target: { value: 'Token details for this project.' } });
   fireEvent.change(screen.getByLabelText('Smart-contract details'), { target: { value: 'Contract details for this project.' } });
+  fireEvent.click(screen.getByTestId('button-project-step-continue'));
+  fireEvent.click(screen.getByTestId('button-select-plan-1'));
+  fireEvent.change(screen.getByTestId('select-listing-payment-method'), { target: { value: 'test-method' } });
+  fireEvent.change(screen.getByTestId('input-listing-transaction-hash'), { target: { value: 'test-transaction-hash' } });
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
   const whitepaper = new File(['%PDF-1.7'], 'whitepaper.pdf', { type: 'application/pdf' });
   fireEvent.change(screen.getByTestId('input-project-documents'), { target: { files: [whitepaper] } });

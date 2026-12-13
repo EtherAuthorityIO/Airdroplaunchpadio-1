@@ -2,9 +2,9 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowUpRight, Check, FileCheck2, FolderKanban, ImagePlus, LoaderCircle, Plus, ShieldCheck, UploadCloud } from 'lucide-react';
 import {
-  getGetDiscoveryConfigQueryKey, getGetMyProjectAnalyticsQueryKey, getGetMyProjectQueryKey, getGetProjectOwnerAccessQueryKey, getListMyProjectsQueryKey, getListMyProjectCampaignsQueryKey,
+  getGetDiscoveryConfigQueryKey, getGetMyProjectAnalyticsQueryKey, getGetMyProjectQueryKey, getGetProjectOwnerAccessQueryKey, getGetProjectPricingCatalogQueryKey, getListMyProjectPaymentsQueryKey, getListMyProjectsQueryKey, getListMyProjectCampaignsQueryKey,
   useCreateProject, useCreateProjectCampaign, useEstimateCampaignGasFunding, useGetProjectOwnerAccess, useListMyProjectCampaigns, useListMyProjects,
-  useGetBlockchainNetworks, useGetDiscoveryConfig, useGetMyProjectAnalytics, useRequestProjectAssetUploadUrl, useRequestProjectOwnerAccess, useSubmitProjectCampaignForReview, useSubmitProjectForReview,
+  useGetBlockchainNetworks, useGetDiscoveryConfig, useGetMyProjectAnalytics, useGetProjectPricingCatalog, useListMyProjectPayments, useRequestProjectAssetUploadUrl, useRequestProjectOwnerAccess, useSubmitProjectCampaignForReview, useSubmitProjectForReview, useSubmitProjectPayment,
   useUpdateMyProject, useUpdateProjectCampaign,
 } from '@workspace/api-client-react';
 import type { CampaignGasEstimate, ProjectCampaignInput, ProjectCampaignPatch, ProjectCampaignRecord, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
@@ -13,6 +13,7 @@ import FormErrorNotice from '@/components/form-error-notice';
 import { focusFormError } from '@/lib/form-validation';
 import { uploadSignedImage, uploadSignedProjectDocument } from '@/lib/upload';
 import { resizeProjectImage } from '@/lib/project-image';
+import * as QRCode from 'qrcode';
 import { CampaignFundingPanel } from '@/components/campaign-funding-panel';
 import SupportInbox from '@/components/support-inbox';
 import { CommunityVotingOwner } from '@/components/community-voting-owner';
@@ -81,7 +82,7 @@ function LocalImagePreview({ file, kind }: { file: File | null; kind: 'logo' | '
 type ListingFormProps = {
   initial?: ProjectRecord | null;
   busy?: boolean;
-  onSubmit: (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[]; documents: { file: File; role: 'whitepaper' | 'roadmap' | 'audit' | 'other' }[] }) => Promise<void> | void;
+  onSubmit: (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[]; documents: { file: File; role: 'whitepaper' | 'roadmap' | 'audit' | 'other' }[] }, payment: { planNumber: number; paymentMethodId: string; transactionHash: string; proof: File | null } | null) => Promise<void> | void;
 };
 
 const requiredSocialLabels = ['Telegram Group', 'X/Twitter', 'YouTube', 'Official Blog'] as const;
@@ -107,6 +108,8 @@ function initialSocialLinks(initial?: ProjectRecord | null): ProjectSocialLink[]
 export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingFormProps) {
   const networkCatalog = useGetBlockchainNetworks();
   const discoveryConfig = useGetDiscoveryConfig({ query: { queryKey: getGetDiscoveryConfigQueryKey() } });
+  const pricing = useGetProjectPricingCatalog({ query: { queryKey: getGetProjectPricingCatalogQueryKey() } });
+  const savedPayments = useListMyProjectPayments(initial?.id ?? '', { query: { enabled: Boolean(initial?.id), queryKey: getListMyProjectPaymentsQueryKey(initial?.id ?? '') } });
   const formRef = useRef<HTMLFormElement>(null);
   const [activeStep, setActiveStep] = useState(0);
   const [reviewSummary, setReviewSummary] = useState({ name: '', company: '', category: '', website: '', network: '', documents: 0 });
@@ -121,9 +124,52 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
   const [projectDocuments, setProjectDocuments] = useState<NonNullable<ProjectInput['projectDocuments']>>(initial?.projectDocuments ?? []);
   const [documentFiles, setDocumentFiles] = useState<{ file: File; role: ProjectDocumentRole }[]>([]);
+  const [planNumber, setPlanNumber] = useState<number | null>(null);
+  const [paymentMethodId, setPaymentMethodId] = useState('');
+  const [transactionHash, setTransactionHash] = useState('');
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [receivingQr, setReceivingQr] = useState('');
   const [processingImages, setProcessingImages] = useState(0);
   const [error, setError] = useState('');
-  const steps = ['Project details', 'Branding', 'Token & contract', 'Documents', 'Official links & submit'];
+  const steps = ['Project details', 'Branding', 'Token & contract', 'Listing payment', 'Documents', 'Official links & submit'];
+  const paymentExempt = initial?.paymentExempt ?? false;
+  const availablePlans = pricing.data?.plans ?? [];
+  const chosenPlan = availablePlans.find((plan) => plan.planNumber === planNumber);
+  const chosenPaymentChoice = chosenPlan?.paymentMethods.find((choice) => choice.method.id === paymentMethodId);
+  const currentPayments = savedPayments.data?.items ?? [];
+  const latestPayment = currentPayments[0];
+  useEffect(() => {
+    if (!chosenPaymentChoice?.method.receivingAddress) { setReceivingQr(''); return; }
+    let active = true;
+    void QRCode.toDataURL(chosenPaymentChoice.method.receivingAddress, { width: 180, margin: 1, color: { dark: '#173f45', light: '#ffffff' } })
+      .then((url) => { if (active) setReceivingQr(url); })
+      .catch(() => { if (active) setReceivingQr(''); });
+    return () => { active = false; };
+  }, [chosenPaymentChoice?.method.receivingAddress]);
+  const downloadReceipt = (payment: typeof currentPayments[number]) => {
+    const text = [
+      'Airdrop Launchpad — Project Desk payment receipt',
+      `Receipt: ${payment.receiptNumber}`,
+      `Project: ${initial?.name ?? payment.projectId}`,
+      `Plan: ${payment.planName} (Plan ${payment.planNumber})`,
+      `USD amount: ${payment.usdAmount}`,
+      `Payment method: ${payment.paymentMethodLabel}`,
+      `Token amount: ${payment.tokenAmount} ${payment.currencySymbol}`,
+      `Receiving address: ${payment.receivingAddress}`,
+      `Transaction hash: ${payment.transactionHash}`,
+      `Status: ${payment.status}`,
+      `Verification: ${payment.verificationType ?? 'Not verified'}`,
+      `Submitted: ${payment.submittedAt}`,
+      `Verified: ${payment.verifiedAt ?? 'Not verified'}`,
+      `Admin note: ${payment.verificationReason ?? '—'}`,
+    ].join('\n');
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${payment.receiptNumber}.txt`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
   const prepareReview = () => {
     const form = formRef.current;
     if (!form) return;
@@ -139,13 +185,13 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   };
   const continueStep = () => {
     const currentSection = formRef.current?.querySelector<HTMLElement>(`[data-project-step="${activeStep}"]`);
-    if (activeStep === 3 && !projectDocuments.some((document) => document.role === 'whitepaper') && !documentFiles.some((item) => item.role === 'whitepaper')) {
+    if (activeStep === 4 && !projectDocuments.some((document) => document.role === 'whitepaper') && !documentFiles.some((item) => item.role === 'whitepaper')) {
       const message = 'Upload and mark the required Whitepaper PDF before continuing.';
       setError(message);
       focusFormError(formRef.current!, '[data-testid="input-project-documents"]', message);
       return;
     }
-    if (activeStep === 4) {
+    if (activeStep === 5) {
       const invalidSocialIndex = socialLinks.findIndex((link) => link.label.trim() && link.url.trim() && !/^https?:\/\//i.test(link.url));
       if (invalidSocialIndex >= 0 && formRef.current) {
         const message = 'Social links need a complete https:// or http:// address.';
@@ -169,7 +215,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       return;
     }
     setError('');
-    if (activeStep === 3) prepareReview();
+    if (activeStep === 5) prepareReview();
     setActiveStep((step) => Math.min(step + 1, steps.length - 1));
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -183,7 +229,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
     if (invalidSocialIndex >= 0) {
       const message = 'Social links need a complete https:// or http:// address.';
       setError(message);
-      setActiveStep(4);
+      setActiveStep(5);
       focusFormError(formElement, `[aria-label="Social link ${invalidSocialIndex + 1} URL"]`, message);
       return;
     }
@@ -191,7 +237,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
     if (missingRequired) {
       const message = `Add the official ${missingRequired} link before submitting.`;
       setError(message);
-      setActiveStep(4);
+      setActiveStep(5);
       requestAnimationFrame(() => {
         const index = socialLinks.findIndex((link) => link.label === missingRequired);
         if (index >= 0) focusFormError(formElement, `[aria-label="Social link ${index + 1} URL"]`, message);
@@ -245,7 +291,22 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       return;
     }
     setError('');
-    void onSubmit(data, { logo: logoFile, banner: bannerFile, gallery: galleryFiles, documents: documentFiles });
+    if (!paymentExempt && (latestPayment?.status === 'submitted' || latestPayment?.status === 'manual_review')) {
+      setError('This payment is awaiting verification. The project stays a draft until Admin confirms it; do not submit another payment.');
+      setActiveStep(3);
+      return;
+    }
+    if (!paymentExempt && latestPayment?.status !== 'confirmed' && (!planNumber || !paymentMethodId || !transactionHash.trim())) {
+      setError('Choose an active listing plan and payment method, then enter the transaction hash.');
+      setActiveStep(3);
+      return;
+    }
+    void onSubmit(data, { logo: logoFile, banner: bannerFile, gallery: galleryFiles, documents: documentFiles }, paymentExempt || latestPayment?.status === 'confirmed' ? null : {
+      planNumber: planNumber ?? 0,
+      paymentMethodId,
+      transactionHash: transactionHash.trim(),
+      proof: proofFile,
+    });
   };
   const uploadField = (kind: 'logo' | 'banner', current: string, file: File | null, setFile: (file: File | null) => void, setPath: (value: string) => void) => (
     <label className={`${labelStyle} rounded-xl border border-dashed border-border bg-background/60 p-3.5`}>
@@ -288,13 +349,13 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
   const field = (key: keyof ProjectInput, title: string, required = false, type = 'text', placeholder = '') => (
     <label className={labelStyle}>{title}<input name={key} type={type} required={required} defaultValue={String(initial?.[key] ?? '')} placeholder={placeholder} className={control} /></label>
   );
-  return <form ref={formRef} noValidate onSubmit={submit} onInput={() => { setError(''); if (activeStep === 4) prepareReview(); }} onChange={() => { setError(''); if (activeStep === 4) prepareReview(); }} className="space-y-6" data-testid="form-project-listing">
+  return <form ref={formRef} noValidate onSubmit={submit} onInput={() => { setError(''); if (activeStep === 5) prepareReview(); }} onChange={() => { setError(''); if (activeStep === 5) prepareReview(); }} className="space-y-6" data-testid="form-project-listing">
     <nav aria-label="Project listing steps" className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="project-listing-stepper">
       {steps.map((step, index) => <button key={step} type="button" aria-current={activeStep === index ? 'step' : undefined} aria-label={`Step ${index + 1}: ${step}`} onClick={() => { if (index < activeStep) { setError(''); setActiveStep(index); } }} disabled={index > activeStep || busy} className={`min-h-12 rounded-lg border px-3 text-left text-[11px] font-semibold transition disabled:cursor-not-allowed ${activeStep === index ? 'border-primary bg-primary text-primary-foreground' : index < activeStep ? 'border-primary/25 bg-primary/5 text-primary' : 'border-border bg-background text-muted-foreground'}`} data-testid={`button-project-step-${index}`}>{index < activeStep ? <Check className="mr-1 inline h-3.5 w-3.5" /> : <span className="mr-1 font-mono">{index + 1}.</span>}{step}</button>)}
     </nav>
 
     <section data-project-step="0" hidden={activeStep !== 0} className="space-y-4">
-      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 1 of 5</p><h3 className="mt-1 text-base font-bold">Project details</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Give reviewers the project identity and a clear description. Required fields are marked in the form.</p></div>
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 1 of 6</p><h3 className="mt-1 text-base font-bold">Project details</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Give reviewers the project identity and a clear description. Required fields are marked in the form.</p></div>
       <div className="grid gap-4 sm:grid-cols-2">
         {field('name', 'Project name', true, 'text', 'e.g. Meridian Protocol')}
         {field('companyName', 'Project company', false, 'text', 'Company or team name')}
@@ -307,7 +368,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
     </section>
 
     <section data-project-step="1" hidden={activeStep !== 1} className="space-y-4">
-      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 2 of 5</p><h3 className="mt-1 text-base font-bold">Branding and images</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Upload the project logo, banner, and optional gallery. Existing images stay attached unless you remove them.</p></div>
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 2 of 6</p><h3 className="mt-1 text-base font-bold">Branding and images</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Upload the project logo, banner, and optional gallery. Existing images stay attached unless you remove them.</p></div>
       <div className="grid gap-4 sm:grid-cols-2">
       {uploadField('logo', logoPath, logoFile, setLogoFile, setLogoPath)}
       {uploadField('banner', bannerPath, bannerFile, setBannerFile, setBannerPath)}
@@ -343,7 +404,7 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
 
     <section data-project-step="2" hidden={activeStep !== 2} className="space-y-4">
     <div className="rounded-xl border border-border/80 bg-background/50 p-4 sm:p-5">
-      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 3 of 5</p><h3 className="mt-1 text-base font-bold">Token and contract</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">These details identify the token and network. Admin reviews them before approval. A contract address is required only after the token is deployed.</p></div>
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 3 of 6</p><h3 className="mt-1 text-base font-bold">Token and contract</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">These details identify the token and network. Admin reviews them before approval. A contract address is required only after the token is deployed.</p></div>
       <div className="mb-4 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary"><ShieldCheck className="h-4 w-4" /></span><div><h3 className="text-sm font-bold">Token & contract</h3><p className="text-[11px] text-muted-foreground">Details are reviewed before they appear publicly.</p></div></div>
       <label className="mb-4 flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3 text-xs font-semibold"><input type="checkbox" checked={tokenDeployed} onChange={(event) => setTokenDeployed(event.target.checked)} data-testid="checkbox-token-deployed" className="mt-0.5 h-4 w-4 accent-primary" /><span>Token is deployed<p className="mt-1 font-normal leading-5 text-muted-foreground">Enable this only when the token contract is deployed on the selected network.</p></span></label>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -358,7 +419,47 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
     </section>
 
     <section data-project-step="3" hidden={activeStep !== 3} className="space-y-4">
-      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 4 of 5</p><h3 className="mt-1 text-base font-bold">Project documents</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">A Whitepaper PDF is required. Add up to four optional roadmap, audit, or other PDFs; each file must be no larger than 20 MB.</p></div>
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 4 of 6</p><h3 className="mt-1 text-base font-bold">Listing plan and payment</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Select an Admin-configured plan and method. Amounts and destinations below are provided by the payment catalog; this form never initiates a transfer.</p></div>
+      {paymentExempt ? <div className="rounded-xl border border-primary/20 bg-primary/[.04] p-4 text-sm leading-6"><strong>Payment-exempt listing.</strong> This project keeps its existing review flow and does not need a new payment.</div>
+        : <div className="space-y-4">
+          {pricing.isLoading ? <div role="status" className="grid gap-3 sm:grid-cols-2">{Array.from({ length: 4 }, (_, index) => <div className="skeleton h-28 rounded-xl" key={index} />)}</div>
+            : pricing.isError ? <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">Pricing and payment destinations could not load. <button type="button" onClick={() => void pricing.refetch()} className="font-semibold underline">Retry</button></div>
+              : availablePlans.length === 0 ? <div className="rounded-xl border border-border bg-background/70 p-5 text-sm leading-6 text-muted-foreground">No active listing plans are available yet. An Admin must configure an active plan and payment method before payment can be submitted.</div>
+                : <div className="grid gap-3 sm:grid-cols-2">{availablePlans.map((plan) => <button type="button" key={plan.planNumber} aria-pressed={planNumber === plan.planNumber} onClick={() => { setPlanNumber(plan.planNumber); setPaymentMethodId(''); }} className={`rounded-xl border p-4 text-left transition ${planNumber === plan.planNumber ? 'border-primary bg-primary/[.05] ring-2 ring-primary/10' : 'border-border bg-card hover:border-primary/35'}`} data-testid={`button-select-plan-${plan.planNumber}`}>
+                  <span className="flex items-start justify-between gap-3"><span><span className="font-mono text-[9px] uppercase tracking-wide text-primary">Plan {plan.planNumber}</span><strong className="mt-1 block text-sm">{plan.name}</strong></span><span className="font-mono text-base font-bold">${plan.priceUsd}</span></span>
+                  {plan.description && <span className="mt-2 block text-xs leading-5 text-muted-foreground">{plan.description}</span>}
+                  <span className="mt-3 block text-[10px] text-muted-foreground">{plan.paymentMethods.length} configured payment method{plan.paymentMethods.length === 1 ? '' : 's'}</span>
+                </button>)}</div>}
+          {chosenPlan && <section className="rounded-xl border border-border/80 bg-background/60 p-4">
+            <label className={labelStyle}>Payment method<select value={paymentMethodId} onChange={(event) => setPaymentMethodId(event.target.value)} className={control} data-testid="select-listing-payment-method"><option value="">Select a configured method</option>{chosenPlan.paymentMethods.map(({ method }) => <option key={method.id} value={method.id}>{method.label} · {method.networkId}</option>)}</select></label>
+            {chosenPaymentChoice && <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto]">
+              <dl className="grid gap-3 text-xs sm:grid-cols-2">
+                <div className="rounded-lg bg-card p-3"><dt className="text-muted-foreground">Plan price</dt><dd className="mt-1 font-mono text-sm font-bold">${chosenPlan.priceUsd} USD</dd></div>
+                <div className="rounded-lg bg-card p-3"><dt className="text-muted-foreground">Exact token amount</dt><dd className="mt-1 break-all font-mono text-sm font-bold">{chosenPaymentChoice.tokenAmount} {chosenPaymentChoice.method.currencySymbol}</dd></div>
+                <div className="rounded-lg bg-card p-3 sm:col-span-2"><dt className="text-muted-foreground">Receiving address</dt><dd className="mt-1 break-all font-mono text-[11px]">{chosenPaymentChoice.method.receivingAddress}</dd><button type="button" onClick={() => void navigator.clipboard?.writeText(chosenPaymentChoice.method.receivingAddress)} className="mt-2 text-[10px] font-semibold text-primary underline">Copy address</button></div>
+                {chosenPaymentChoice.method.instructions && <div className="rounded-lg bg-card p-3 sm:col-span-2"><dt className="text-muted-foreground">Admin instructions</dt><dd className="mt-1 whitespace-pre-wrap leading-5">{chosenPaymentChoice.method.instructions}</dd></div>}
+              </dl>
+              {receivingQr && <figure className="w-fit rounded-lg border border-border bg-white p-3"><img src={receivingQr} alt={`QR code for ${chosenPaymentChoice.method.receivingAddress}`} className="h-36 w-36" /><figcaption className="mt-2 max-w-36 break-all text-center font-mono text-[8px] text-muted-foreground">Address only · amount entered separately</figcaption></figure>}
+            </div>}
+          </section>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className={`${labelStyle} sm:col-span-2`}>Transaction hash<input value={transactionHash} onChange={(event) => setTransactionHash(event.target.value)} required={!paymentExempt && latestPayment?.status !== 'confirmed'} maxLength={256} className={control} placeholder="Paste the transaction hash after sending independently" data-testid="input-listing-transaction-hash" /><span className="mt-1 block font-normal leading-4 text-muted-foreground">No wallet connection or transfer is started here. Payment is reviewed after you submit the transaction reference.</span></label>
+            <label className={`${labelStyle} sm:col-span-2`}>Payment proof PDF <span className="font-normal">(optional, up to 20 MB)</span><input type="file" accept="application/pdf,.pdf" onChange={(event) => { const file = event.target.files?.[0] ?? null; if (file && (file.type !== 'application/pdf' || file.size < 1 || file.size > 20_971_520)) { setError('Choose a PDF smaller than 20 MB.'); event.currentTarget.value = ''; return; } setProofFile(file); setError(''); }} className={`${control} file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold`} data-testid="input-payment-proof" />{proofFile && <span className="mt-1 block font-normal text-primary">{proofFile.name}</span>}</label>
+          </div>
+        </div>}
+      {savedPayments.isLoading && initial?.id && <p role="status" className="text-xs text-muted-foreground">Loading saved payment records…</p>}
+      {savedPayments.isError && initial?.id && <p role="alert" className="text-xs text-destructive">Saved payment history could not load. <button type="button" onClick={() => void savedPayments.refetch()} className="underline">Retry</button></p>}
+      {currentPayments.length > 0 && <section className="space-y-2" aria-label="Saved payment history"><h4 className="text-xs font-bold">Payment history</h4>{currentPayments.map((payment) => <article key={payment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
+        <div><p className="font-mono text-[10px] text-muted-foreground">{payment.receiptNumber} · {payment.submittedAt}</p><p className="mt-1 text-xs font-semibold">{payment.planName} · {payment.tokenAmount} {payment.currencySymbol}</p><p className="mt-1 text-[10px] capitalize text-muted-foreground">Status: {payment.status.replace('_', ' ')} · Hash: <span className="font-mono">{payment.transactionHash}</span></p>{payment.verificationReason && <p className="mt-1 text-[10px] text-destructive">{payment.verificationReason}</p>}</div>
+        <button type="button" onClick={() => downloadReceipt(payment)} className="rounded-lg border border-border px-3 py-2 text-[10px] font-semibold hover:bg-secondary" data-testid={`button-download-receipt-${payment.id}`}>Download receipt</button>
+      </article>)}</section>}
+      {latestPayment?.status === 'confirmed' && <p className="rounded-lg border border-primary/20 bg-primary/[.04] p-3 text-xs leading-5">Payment is confirmed. Submitting this saved listing will send it to Admin for review.</p>}
+      {latestPayment?.status === 'submitted' || latestPayment?.status === 'manual_review' ? <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Payment is awaiting verification. The listing remains a draft until confirmation.</p> : null}
+      {latestPayment?.status === 'rejected' && <p className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-xs leading-5 text-destructive">Payment was rejected: {latestPayment.verificationReason || 'No reason was returned.'}</p>}
+    </section>
+
+    <section data-project-step="4" hidden={activeStep !== 4} className="space-y-4">
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 5 of 6</p><h3 className="mt-1 text-base font-bold">Project documents</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">A Whitepaper PDF is required. Add up to four optional roadmap, audit, or other PDFs; each file must be no larger than 20 MB.</p></div>
       <label className={`${labelStyle} rounded-xl border border-dashed border-border bg-background/60 p-4`}>
         <span className="flex items-center gap-2 text-foreground"><FileCheck2 className="h-4 w-4 text-primary" />Upload PDF documents <span className="font-normal text-muted-foreground">· up to 5 files · 20 MB each</span></span>
         <input type="file" multiple accept="application/pdf,.pdf" data-testid="input-project-documents" className="mt-3 block w-full text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-secondary-foreground" onChange={(event) => {
@@ -383,8 +484,8 @@ export function ProjectListingForm({ initial, busy = false, onSubmit }: ListingF
       </label>
     </section>
 
-    <section data-project-step="4" hidden={activeStep !== 4} className="space-y-4">
-      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 5 of 5</p><h3 className="mt-1 text-base font-bold">Official links and submit</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Add the required public project links, check the summary, and submit for Admin review.</p></div>
+    <section data-project-step="5" hidden={activeStep !== 5} className="space-y-4">
+      <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Step 6 of 6</p><h3 className="mt-1 text-base font-bold">Official links and submit</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Add the required public project links, check the summary, and submit for Admin review.</p></div>
       <div className="grid gap-4 sm:grid-cols-2">{field('website', 'Official website', true, 'url', 'https://')}{field('documentationUrl', 'Project documentation', false, 'url', 'https://')}</div>
       <div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-bold">Social channels</h3><p className="text-[11px] text-muted-foreground">Add official, publicly accessible links.</p></div><button type="button" data-testid="button-add-social-link" onClick={() => setSocialLinks((items) => items.length < 20 ? [...items, { label: '', url: '' }] : items)} disabled={socialLinks.length >= 20} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-40"><Plus className="h-3.5 w-3.5" />Add link</button></div>
       {socialLinks.length > 0 ? <div className="space-y-2">{socialLinks.map((link, index) => <div key={index} className="grid gap-2 sm:grid-cols-[.6fr_1.4fr_auto]"><input aria-label={`Social link ${index + 1} label`} className={control} placeholder="X, Telegram…" value={link.label} onChange={(e) => setSocialLinks((items) => items.map((item, i) => i === index ? { ...item, label: e.target.value } : item))} /><input aria-label={`Social link ${index + 1} URL`} className={control} type="url" placeholder="https://" value={link.url} onChange={(e) => setSocialLinks((items) => items.map((item, i) => i === index ? { ...item, url: e.target.value } : item))} /><button type="button" aria-label={`Remove social link ${index + 1}`} onClick={() => setSocialLinks((items) => items.filter((_, i) => i !== index))} className="rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-secondary">Remove</button></div>)}</div> : <p className="rounded-lg bg-muted/60 px-3 py-3 text-xs text-muted-foreground">No social channels added.</p>}
@@ -826,6 +927,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
   const updateProject = useUpdateMyProject();
   const uploadUrl = useRequestProjectAssetUploadUrl();
   const submitReview = useSubmitProjectForReview();
+  const submitProjectPayment = useSubmitProjectPayment();
   const createCampaign = useCreateProjectCampaign();
   const updateCampaign = useUpdateProjectCampaign();
   const submitCampaignReview = useSubmitProjectCampaignForReview();
@@ -843,7 +945,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
     client.invalidateQueries({ queryKey: getGetProjectOwnerAccessQueryKey() }),
     ...(projectId ? [client.invalidateQueries({ queryKey: getGetMyProjectQueryKey(projectId) }), client.invalidateQueries({ queryKey: getListMyProjectCampaignsQueryKey(projectId) })] : []),
   ]);
-  const submitOwnerProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[]; documents: { file: File; role: ProjectDocumentRole }[] }) => {
+  const submitOwnerProject = async (data: ProjectInput, files: { logo: File | null; banner: File | null; gallery: File[]; documents: { file: File; role: ProjectDocumentRole }[] }, payment: { planNumber: number; paymentMethodId: string; transactionHash: string; proof: File | null } | null) => {
     let savedProject: ProjectRecord | null = null;
     try {
       let saved = activeProject
@@ -882,13 +984,42 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
         saved = await updateProject.mutateAsync({ projectId: saved.id, data: finalPayload });
       }
       savedProject = saved;
-      saved = await submitReview.mutateAsync({ projectId: saved.id });
+      if (payment) {
+        let proofObjectPath: string | null = null;
+        if (payment.proof) {
+          const signed = await uploadUrl.mutateAsync({ projectId: saved.id, data: { assetKind: 'document', fileName: payment.proof.name, size: payment.proof.size, contentType: 'application/pdf' } });
+          await uploadSignedProjectDocument(signed.uploadURL, payment.proof);
+          proofObjectPath = signed.objectPath;
+        }
+        const submittedPayment = await submitProjectPayment.mutateAsync({
+          projectId: saved.id,
+          data: {
+            planNumber: payment.planNumber,
+            paymentMethodId: payment.paymentMethodId,
+            transactionHash: payment.transactionHash,
+            proofObjectPath,
+            proofSize: payment.proof?.size ?? null,
+          },
+        });
+        await client.invalidateQueries({ queryKey: getListMyProjectPaymentsQueryKey(saved.id) });
+        if (submittedPayment.status !== 'confirmed') {
+          setActiveProject(saved);
+          await refreshAll(saved.id);
+          setFeedback(submittedPayment.status === 'rejected'
+            ? `Payment was rejected: ${submittedPayment.verificationReason ?? 'No reason was returned.'} The listing remains a draft.`
+            : `Payment is ${submittedPayment.status.replace('_', ' ')} and awaits verification. The listing remains a draft; it will not be sent for Admin review until payment is confirmed.`);
+          return;
+        }
+      }
+      if (saved.status !== 'review_pending') {
+        saved = await submitReview.mutateAsync({ projectId: saved.id });
+      }
       savedProject = saved;
       setActiveProject(saved);
       await refreshAll(saved.id);
       setActiveCampaignId(null);
       setEditor(null);
-      setFeedback('Your Project Listing Has Been Submitted Successfully.');
+      setFeedback(payment ? 'Payment confirmed. Your listing has been submitted for Admin review.' : 'Your Project Listing Has Been Submitted Successfully.');
     } catch {
       if (savedProject) {
         setActiveProject(savedProject);
@@ -963,7 +1094,7 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
       setCampaignReviewSubmitError('The campaign was not submitted. It may have changed since this funding summary was prepared. Reopen the summary to calculate the latest totals before trying again.');
     }
   };
-  const isSavingProject = createProject.isPending || updateProject.isPending || uploadUrl.isPending || submitReview.isPending;
+  const isSavingProject = createProject.isPending || updateProject.isPending || uploadUrl.isPending || submitReview.isPending || submitProjectPayment.isPending;
 
   if (accessRequestOnly) return <div className="mt-8 space-y-6" data-testid="section-project-owner-access">
     <header className="rounded-2xl bg-[#173f45] px-6 py-7 text-[#f3f4e8] sm:px-8 sm:py-9">

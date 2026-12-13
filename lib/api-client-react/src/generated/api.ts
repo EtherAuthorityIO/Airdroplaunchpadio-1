@@ -51,6 +51,11 @@ import type {
   AdminNewsletterUnsubscribeList,
   AdminOverview,
   AdminProjectOwnerRequests,
+  AdminProjectPaymentList,
+  AdminProjectPaymentMethod,
+  AdminProjectPaymentProofUrl,
+  AdminProjectPricing,
+  AdminProjectPricingPlan,
   AdminReferralAuditResponse,
   AdminSafetyGuideDraft,
   AdminSafetyReport,
@@ -231,6 +236,10 @@ import type {
   ProjectOwnerAccess,
   ProjectOwnerAccessInput,
   ProjectOwnerDecisionInput,
+  ProjectPaymentList,
+  ProjectPaymentMethodInput,
+  ProjectPaymentRecord,
+  ProjectPricingCatalog,
   ProjectRecord,
   ProjectReviewInput,
   ProjectViewResponse,
@@ -276,10 +285,12 @@ import type {
   SafetyReportStatusInput,
   SafetyReportUpload,
   SafetyReportUploadInput,
+  SetProjectPlanPaymentAmountInput,
   SignupEmailOtpRequest,
   SignupEmailOtpRequestResponse,
   SignupEmailOtpVerified,
   SignupEmailOtpVerify,
+  SubmitProjectPaymentInput,
   SupportConversation,
   SupportConversationInput,
   SupportConversationList,
@@ -291,6 +302,8 @@ import type {
   TelegramWebhookUpdate,
   UpdateAdminCommunityActivitySettingsRequest,
   UpdateBrowserPushSettings,
+  UpdateProjectPricingPlanInput,
+  VerifyProjectPaymentInput,
   VerifyWalletAddressChangeOtpInput,
   ViewNewsletterConfirmationParams,
   ViewNewsletterUnsubscribeParams,
@@ -22404,4 +22417,1044 @@ export function useListAdminReferralAudit<TData = Awaited<ReturnType<typeof list
 
 
 
+
+export const getGetProjectPricingCatalogUrl = () => {
+
+
+
+
+  return `/api/project-desk/pricing`
+}
+
+/**
+ * @summary Get active listing plans and payment methods
+ */
+export const getProjectPricingCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProjectPricingCatalog> => {
+
+  return customFetch<ProjectPricingCatalog>(getGetProjectPricingCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProjectPricingCatalogQueryKey = () => {
+    return [
+    `/api/project-desk/pricing`
+    ] as const;
+    }
+
+
+export const getGetProjectPricingCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProjectPricingCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProjectPricingCatalog>>> = ({ signal }) => getProjectPricingCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProjectPricingCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getProjectPricingCatalog>>>
+export type GetProjectPricingCatalogQueryError = ErrorType<ApiError>
+
+
+export function useGetProjectPricingCatalog<TData = Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProjectPricingCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof getProjectPricingCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProjectPricingCatalog<TData = Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProjectPricingCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof getProjectPricingCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProjectPricingCatalog<TData = Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get active listing plans and payment methods
+ */
+
+export function useGetProjectPricingCatalog<TData = Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProjectPricingCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProjectPricingCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListMyProjectPaymentsUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/project-desk/projects/${projectId}/payments`
+}
+
+/**
+ * @summary List payments and receipts for an owned project
+ */
+export const listMyProjectPayments = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProjectPaymentList> => {
+
+  return customFetch<ProjectPaymentList>(getListMyProjectPaymentsUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyProjectPaymentsQueryKey = (projectId: string,) => {
+    return [
+    `/api/project-desk/projects/${projectId}/payments`
+    ] as const;
+    }
+
+
+export const getListMyProjectPaymentsQueryOptions = <TData = Awaited<ReturnType<typeof listMyProjectPayments>>, TError = ErrorType<ApiError>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyProjectPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyProjectPaymentsQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyProjectPayments>>> = ({ signal }) => listMyProjectPayments(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyProjectPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyProjectPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyProjectPayments>>>
+export type ListMyProjectPaymentsQueryError = ErrorType<ApiError>
+
+
+export function useListMyProjectPayments<TData = Awaited<ReturnType<typeof listMyProjectPayments>>, TError = ErrorType<ApiError>>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyProjectPayments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyProjectPayments>>,
+          TError,
+          Awaited<ReturnType<typeof listMyProjectPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyProjectPayments<TData = Awaited<ReturnType<typeof listMyProjectPayments>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyProjectPayments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyProjectPayments>>,
+          TError,
+          Awaited<ReturnType<typeof listMyProjectPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyProjectPayments<TData = Awaited<ReturnType<typeof listMyProjectPayments>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyProjectPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List payments and receipts for an owned project
+ */
+
+export function useListMyProjectPayments<TData = Awaited<ReturnType<typeof listMyProjectPayments>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyProjectPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyProjectPaymentsQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSubmitProjectPaymentUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/project-desk/projects/${projectId}/payments`
+}
+
+/**
+ * @summary Submit a project listing payment for verification
+ */
+export const submitProjectPayment = async (projectId: string,
+    submitProjectPaymentInput: SubmitProjectPaymentInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectPaymentRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProjectPaymentRecord>(getSubmitProjectPaymentUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(submitProjectPaymentInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitProjectPaymentMutationKey = () => ['submitProjectPayment'] as const;
+
+export const getSubmitProjectPaymentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitProjectPayment>>, TError,SubmitProjectPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitProjectPayment>>, TError,SubmitProjectPaymentMutationVariables, TContext> => {
+
+const mutationKey = getSubmitProjectPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitProjectPayment>>, SubmitProjectPaymentMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  submitProjectPayment(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitProjectPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof submitProjectPayment>>>
+    export type SubmitProjectPaymentMutationBody = BodyType<SubmitProjectPaymentInput>
+    export type SubmitProjectPaymentMutationError = ErrorType<ApiError>
+    export type SubmitProjectPaymentMutationVariables = {projectId: string;data: BodyType<SubmitProjectPaymentInput>}
+
+    /**
+ * @summary Submit a project listing payment for verification
+ */
+export const useSubmitProjectPayment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitProjectPayment>>, TError,SubmitProjectPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitProjectPayment>>,
+        TError,
+        SubmitProjectPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitProjectPaymentMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminProjectPricingUrl = () => {
+
+
+
+
+  return `/api/admin/project-desk/pricing`
+}
+
+/**
+ * @summary Get all listing plans and payment methods
+ */
+export const getAdminProjectPricing = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminProjectPricing> => {
+
+  return customFetch<AdminProjectPricing>(getGetAdminProjectPricingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminProjectPricingQueryKey = () => {
+    return [
+    `/api/admin/project-desk/pricing`
+    ] as const;
+    }
+
+
+export const getGetAdminProjectPricingQueryOptions = <TData = Awaited<ReturnType<typeof getAdminProjectPricing>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPricing>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminProjectPricingQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminProjectPricing>>> = ({ signal }) => getAdminProjectPricing({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPricing>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminProjectPricingQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminProjectPricing>>>
+export type GetAdminProjectPricingQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminProjectPricing<TData = Awaited<ReturnType<typeof getAdminProjectPricing>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPricing>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminProjectPricing>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminProjectPricing>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminProjectPricing<TData = Awaited<ReturnType<typeof getAdminProjectPricing>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPricing>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminProjectPricing>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminProjectPricing>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminProjectPricing<TData = Awaited<ReturnType<typeof getAdminProjectPricing>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPricing>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get all listing plans and payment methods
+ */
+
+export function useGetAdminProjectPricing<TData = Awaited<ReturnType<typeof getAdminProjectPricing>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPricing>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminProjectPricingQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminProjectPricingPlanUrl = (planNumber: number,) => {
+
+
+
+
+  return `/api/admin/project-desk/pricing/plans/${planNumber}`
+}
+
+/**
+ * @summary Update one of the six listing pricing plans
+ */
+export const updateAdminProjectPricingPlan = async (planNumber: number,
+    updateProjectPricingPlanInput: UpdateProjectPricingPlanInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminProjectPricingPlan> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminProjectPricingPlan>(getUpdateAdminProjectPricingPlanUrl(planNumber),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateProjectPricingPlanInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminProjectPricingPlanMutationKey = () => ['updateAdminProjectPricingPlan'] as const;
+
+export const getUpdateAdminProjectPricingPlanMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectPricingPlan>>, TError,UpdateAdminProjectPricingPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectPricingPlan>>, TError,UpdateAdminProjectPricingPlanMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminProjectPricingPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminProjectPricingPlan>>, UpdateAdminProjectPricingPlanMutationVariables> = (props) => {
+          const {planNumber,data} = props ?? {};
+
+          return  updateAdminProjectPricingPlan(planNumber,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminProjectPricingPlanMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminProjectPricingPlan>>>
+    export type UpdateAdminProjectPricingPlanMutationBody = BodyType<UpdateProjectPricingPlanInput>
+    export type UpdateAdminProjectPricingPlanMutationError = ErrorType<ApiError>
+    export type UpdateAdminProjectPricingPlanMutationVariables = {planNumber: number;data: BodyType<UpdateProjectPricingPlanInput>}
+
+    /**
+ * @summary Update one of the six listing pricing plans
+ */
+export const useUpdateAdminProjectPricingPlan = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectPricingPlan>>, TError,UpdateAdminProjectPricingPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminProjectPricingPlan>>,
+        TError,
+        UpdateAdminProjectPricingPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminProjectPricingPlanMutationOptions(options), queryClient);
+    }
+
+export const getCreateAdminProjectPaymentMethodUrl = () => {
+
+
+
+
+  return `/api/admin/project-desk/payment-methods`
+}
+
+/**
+ * @summary Create a listing payment method
+ */
+export const createAdminProjectPaymentMethod = async (projectPaymentMethodInput: ProjectPaymentMethodInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminProjectPaymentMethod> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminProjectPaymentMethod>(getCreateAdminProjectPaymentMethodUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(projectPaymentMethodInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminProjectPaymentMethodMutationKey = () => ['createAdminProjectPaymentMethod'] as const;
+
+export const getCreateAdminProjectPaymentMethodMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminProjectPaymentMethod>>, TError,CreateAdminProjectPaymentMethodMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminProjectPaymentMethod>>, TError,CreateAdminProjectPaymentMethodMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminProjectPaymentMethodMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminProjectPaymentMethod>>, CreateAdminProjectPaymentMethodMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminProjectPaymentMethod(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminProjectPaymentMethodMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminProjectPaymentMethod>>>
+    export type CreateAdminProjectPaymentMethodMutationBody = BodyType<ProjectPaymentMethodInput>
+    export type CreateAdminProjectPaymentMethodMutationError = ErrorType<ApiError>
+    export type CreateAdminProjectPaymentMethodMutationVariables = {data: BodyType<ProjectPaymentMethodInput>}
+
+    /**
+ * @summary Create a listing payment method
+ */
+export const useCreateAdminProjectPaymentMethod = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminProjectPaymentMethod>>, TError,CreateAdminProjectPaymentMethodMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminProjectPaymentMethod>>,
+        TError,
+        CreateAdminProjectPaymentMethodMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminProjectPaymentMethodMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminProjectPaymentMethodUrl = (methodId: string,) => {
+
+
+
+
+  return `/api/admin/project-desk/payment-methods/${methodId}`
+}
+
+/**
+ * @summary Update a listing payment method
+ */
+export const updateAdminProjectPaymentMethod = async (methodId: string,
+    projectPaymentMethodInput: ProjectPaymentMethodInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminProjectPaymentMethod> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminProjectPaymentMethod>(getUpdateAdminProjectPaymentMethodUrl(methodId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(projectPaymentMethodInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminProjectPaymentMethodMutationKey = () => ['updateAdminProjectPaymentMethod'] as const;
+
+export const getUpdateAdminProjectPaymentMethodMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectPaymentMethod>>, TError,UpdateAdminProjectPaymentMethodMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectPaymentMethod>>, TError,UpdateAdminProjectPaymentMethodMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminProjectPaymentMethodMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminProjectPaymentMethod>>, UpdateAdminProjectPaymentMethodMutationVariables> = (props) => {
+          const {methodId,data} = props ?? {};
+
+          return  updateAdminProjectPaymentMethod(methodId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminProjectPaymentMethodMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminProjectPaymentMethod>>>
+    export type UpdateAdminProjectPaymentMethodMutationBody = BodyType<ProjectPaymentMethodInput>
+    export type UpdateAdminProjectPaymentMethodMutationError = ErrorType<ApiError>
+    export type UpdateAdminProjectPaymentMethodMutationVariables = {methodId: string;data: BodyType<ProjectPaymentMethodInput>}
+
+    /**
+ * @summary Update a listing payment method
+ */
+export const useUpdateAdminProjectPaymentMethod = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProjectPaymentMethod>>, TError,UpdateAdminProjectPaymentMethodMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminProjectPaymentMethod>>,
+        TError,
+        UpdateAdminProjectPaymentMethodMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminProjectPaymentMethodMutationOptions(options), queryClient);
+    }
+
+export const getSetAdminProjectPlanPaymentAmountUrl = (planNumber: number,
+    methodId: string,) => {
+
+
+
+
+  return `/api/admin/project-desk/pricing/plans/${planNumber}/methods/${methodId}`
+}
+
+/**
+ * @summary Set the exact token amount for a plan and payment method
+ */
+export const setAdminProjectPlanPaymentAmount = async (planNumber: number,
+    methodId: string,
+    setProjectPlanPaymentAmountInput: SetProjectPlanPaymentAmountInput, options?: Parameters<typeof customFetch>[1]): Promise<SetProjectPlanPaymentAmountInput> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SetProjectPlanPaymentAmountInput>(getSetAdminProjectPlanPaymentAmountUrl(planNumber,methodId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setProjectPlanPaymentAmountInput)
+  }
+);}
+
+
+
+
+
+export const getSetAdminProjectPlanPaymentAmountMutationKey = () => ['setAdminProjectPlanPaymentAmount'] as const;
+
+export const getSetAdminProjectPlanPaymentAmountMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAdminProjectPlanPaymentAmount>>, TError,SetAdminProjectPlanPaymentAmountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAdminProjectPlanPaymentAmount>>, TError,SetAdminProjectPlanPaymentAmountMutationVariables, TContext> => {
+
+const mutationKey = getSetAdminProjectPlanPaymentAmountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAdminProjectPlanPaymentAmount>>, SetAdminProjectPlanPaymentAmountMutationVariables> = (props) => {
+          const {planNumber,methodId,data} = props ?? {};
+
+          return  setAdminProjectPlanPaymentAmount(planNumber,methodId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAdminProjectPlanPaymentAmountMutationResult = NonNullable<Awaited<ReturnType<typeof setAdminProjectPlanPaymentAmount>>>
+    export type SetAdminProjectPlanPaymentAmountMutationBody = BodyType<SetProjectPlanPaymentAmountInput>
+    export type SetAdminProjectPlanPaymentAmountMutationError = ErrorType<ApiError>
+    export type SetAdminProjectPlanPaymentAmountMutationVariables = {planNumber: number;methodId: string;data: BodyType<SetProjectPlanPaymentAmountInput>}
+
+    /**
+ * @summary Set the exact token amount for a plan and payment method
+ */
+export const useSetAdminProjectPlanPaymentAmount = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAdminProjectPlanPaymentAmount>>, TError,SetAdminProjectPlanPaymentAmountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAdminProjectPlanPaymentAmount>>,
+        TError,
+        SetAdminProjectPlanPaymentAmountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAdminProjectPlanPaymentAmountMutationOptions(options), queryClient);
+    }
+
+export const getListAdminProjectPaymentsUrl = () => {
+
+
+
+
+  return `/api/admin/project-desk/payments`
+}
+
+/**
+ * @summary List project listing payments for Admin review
+ */
+export const listAdminProjectPayments = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminProjectPaymentList> => {
+
+  return customFetch<AdminProjectPaymentList>(getListAdminProjectPaymentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminProjectPaymentsQueryKey = () => {
+    return [
+    `/api/admin/project-desk/payments`
+    ] as const;
+    }
+
+
+export const getListAdminProjectPaymentsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminProjectPayments>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminProjectPaymentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminProjectPayments>>> = ({ signal }) => listAdminProjectPayments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminProjectPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminProjectPayments>>>
+export type ListAdminProjectPaymentsQueryError = ErrorType<ApiError>
+
+
+export function useListAdminProjectPayments<TData = Awaited<ReturnType<typeof listAdminProjectPayments>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectPayments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminProjectPayments>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminProjectPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminProjectPayments<TData = Awaited<ReturnType<typeof listAdminProjectPayments>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectPayments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminProjectPayments>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminProjectPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminProjectPayments<TData = Awaited<ReturnType<typeof listAdminProjectPayments>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List project listing payments for Admin review
+ */
+
+export function useListAdminProjectPayments<TData = Awaited<ReturnType<typeof listAdminProjectPayments>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminProjectPaymentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminProjectPaymentProofUrlUrl = (paymentId: string,) => {
+
+
+
+
+  return `/api/admin/project-desk/payments/${paymentId}/proof-url`
+}
+
+/**
+ * @summary Get a short-lived private URL for payment proof
+ */
+export const getAdminProjectPaymentProofUrl = async (paymentId: string, options?: Parameters<typeof customFetch>[1]): Promise<AdminProjectPaymentProofUrl> => {
+
+  return customFetch<AdminProjectPaymentProofUrl>(getGetAdminProjectPaymentProofUrlUrl(paymentId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminProjectPaymentProofUrlQueryKey = (paymentId: string,) => {
+    return [
+    `/api/admin/project-desk/payments/${paymentId}/proof-url`
+    ] as const;
+    }
+
+
+export const getGetAdminProjectPaymentProofUrlQueryOptions = <TData = Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError = ErrorType<ApiError>>(paymentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminProjectPaymentProofUrlQueryKey(paymentId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>> = ({ signal }) => getAdminProjectPaymentProofUrl(paymentId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: paymentId !== null && paymentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminProjectPaymentProofUrlQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>>
+export type GetAdminProjectPaymentProofUrlQueryError = ErrorType<ApiError>
+
+
+export function useGetAdminProjectPaymentProofUrl<TData = Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError = ErrorType<ApiError>>(
+ paymentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminProjectPaymentProofUrl<TData = Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError = ErrorType<ApiError>>(
+ paymentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminProjectPaymentProofUrl<TData = Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError = ErrorType<ApiError>>(
+ paymentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a short-lived private URL for payment proof
+ */
+
+export function useGetAdminProjectPaymentProofUrl<TData = Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError = ErrorType<ApiError>>(
+ paymentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProjectPaymentProofUrl>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminProjectPaymentProofUrlQueryOptions(paymentId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getVerifyAdminProjectPaymentUrl = (paymentId: string,) => {
+
+
+
+
+  return `/api/admin/project-desk/payments/${paymentId}/verify`
+}
+
+/**
+ * @summary Verify a listing payment on-chain or with an audited manual review
+ */
+export const verifyAdminProjectPayment = async (paymentId: string,
+    verifyProjectPaymentInput: VerifyProjectPaymentInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectPaymentRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProjectPaymentRecord>(getVerifyAdminProjectPaymentUrl(paymentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(verifyProjectPaymentInput)
+  }
+);}
+
+
+
+
+
+export const getVerifyAdminProjectPaymentMutationKey = () => ['verifyAdminProjectPayment'] as const;
+
+export const getVerifyAdminProjectPaymentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyAdminProjectPayment>>, TError,VerifyAdminProjectPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyAdminProjectPayment>>, TError,VerifyAdminProjectPaymentMutationVariables, TContext> => {
+
+const mutationKey = getVerifyAdminProjectPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyAdminProjectPayment>>, VerifyAdminProjectPaymentMutationVariables> = (props) => {
+          const {paymentId,data} = props ?? {};
+
+          return  verifyAdminProjectPayment(paymentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyAdminProjectPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof verifyAdminProjectPayment>>>
+    export type VerifyAdminProjectPaymentMutationBody = BodyType<VerifyProjectPaymentInput>
+    export type VerifyAdminProjectPaymentMutationError = ErrorType<ApiError>
+    export type VerifyAdminProjectPaymentMutationVariables = {paymentId: string;data: BodyType<VerifyProjectPaymentInput>}
+
+    /**
+ * @summary Verify a listing payment on-chain or with an audited manual review
+ */
+export const useVerifyAdminProjectPayment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyAdminProjectPayment>>, TError,VerifyAdminProjectPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyAdminProjectPayment>>,
+        TError,
+        VerifyAdminProjectPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyAdminProjectPaymentMutationOptions(options), queryClient);
+    }
 

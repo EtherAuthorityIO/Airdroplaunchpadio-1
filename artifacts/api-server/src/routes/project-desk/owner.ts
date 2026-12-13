@@ -47,6 +47,7 @@ import {
   communityVotingSettings,
   projectCampaigns,
   projectOwnerRequests,
+  projectPayments,
   projects,
 } from "@workspace/db";
 import { requireAccount } from "../../lib/authz";
@@ -393,6 +394,15 @@ router.post("/project-desk/projects/:projectId/submit", async (req, res): Promis
     )).limit(1);
   const project = requiredProject(existing);
   if (project.isLocked && account.role !== "super_admin") throw new HttpError(403, "PROJECT_LOCKED", "This project is locked by Admin.");
+  if (!project.paymentExempt) {
+    const [confirmedPayment] = await db.select({ id: projectPayments.id }).from(projectPayments).where(and(
+      eq(projectPayments.projectId, project.id),
+      eq(projectPayments.status, "confirmed"),
+    )).limit(1);
+    if (!confirmedPayment) {
+      throw new HttpError(409, "PROJECT_PAYMENT_REQUIRED", "Submit the configured listing payment and wait for confirmation before sending this listing for Admin review.");
+    }
+  }
   if (project.status === "changes_requested") {
     throw new HttpError(409, "PROJECT_CHANGES_NOT_SAVED", "Save the requested project corrections before resubmitting.");
   }

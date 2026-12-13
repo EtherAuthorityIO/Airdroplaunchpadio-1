@@ -6541,6 +6541,337 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminReferralAuditResponse"
+  /project-desk/pricing:
+    get:
+      operationId: getProjectPricingCatalog
+      tags: [projectDesk]
+      summary: Get active listing plans and payment methods
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Active plans with configured payment amounts
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectPricingCatalog"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Project Desk access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /project-desk/projects/{projectId}/payments:
+    get:
+      operationId: listMyProjectPayments
+      tags: [projectDesk]
+      summary: List payments and receipts for an owned project
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Project payments
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectPaymentList"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+    post:
+      operationId: submitProjectPayment
+      tags: [projectDesk]
+      summary: Submit a project listing payment for verification
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SubmitProjectPaymentInput"}
+      responses:
+        "201":
+          description: Payment recorded and verified or queued for Admin verification
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectPaymentRecord"}
+        "400":
+          description: Payment details or proof file are invalid
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "409":
+          description: Payment plan is unavailable or transaction was already submitted
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/pricing:
+    get:
+      operationId: getAdminProjectPricing
+      tags: [projectDesk]
+      summary: Get all listing plans and payment methods
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Admin pricing configuration
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminProjectPricing"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/pricing/plans/{planNumber}:
+    put:
+      operationId: updateAdminProjectPricingPlan
+      tags: [projectDesk]
+      summary: Update one of the six listing pricing plans
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: planNumber
+          in: path
+          required: true
+          schema: {type: integer, minimum: 1, maximum: 6}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/UpdateProjectPricingPlanInput"}
+      responses:
+        "200":
+          description: Updated plan
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminProjectPricingPlan"}
+        "400":
+          description: Invalid plan configuration
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/payment-methods:
+    post:
+      operationId: createAdminProjectPaymentMethod
+      tags: [projectDesk]
+      summary: Create a listing payment method
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProjectPaymentMethodInput"}
+      responses:
+        "201":
+          description: Created payment method
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminProjectPaymentMethod"}
+        "400":
+          description: Invalid network or receiving address
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/payment-methods/{methodId}:
+    patch:
+      operationId: updateAdminProjectPaymentMethod
+      tags: [projectDesk]
+      summary: Update a listing payment method
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: methodId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProjectPaymentMethodInput"}
+      responses:
+        "200":
+          description: Updated payment method
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminProjectPaymentMethod"}
+        "400":
+          description: Invalid payment method
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Payment method not found
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/pricing/plans/{planNumber}/methods/{methodId}:
+    put:
+      operationId: setAdminProjectPlanPaymentAmount
+      tags: [projectDesk]
+      summary: Set the exact token amount for a plan and payment method
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: planNumber
+          in: path
+          required: true
+          schema: {type: integer, minimum: 1, maximum: 6}
+        - name: methodId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SetProjectPlanPaymentAmountInput"}
+      responses:
+        "200":
+          description: Saved exact payment amount
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SetProjectPlanPaymentAmountInput"}
+        "400":
+          description: Invalid payment amount
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Plan or payment method not found
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/payments:
+    get:
+      operationId: listAdminProjectPayments
+      tags: [projectDesk]
+      summary: List project listing payments for Admin review
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Payments, owners and project names
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminProjectPaymentList"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/payments/{paymentId}/proof-url:
+    get:
+      operationId: getAdminProjectPaymentProofUrl
+      tags: [projectDesk]
+      summary: Get a short-lived private URL for payment proof
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Short-lived URL for the private proof file
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminProjectPaymentProofUrl"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Payment or proof file not found
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /admin/project-desk/payments/{paymentId}/verify:
+    post:
+      operationId: verifyAdminProjectPayment
+      tags: [projectDesk]
+      summary: Verify a listing payment on-chain or with an audited manual review
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/VerifyProjectPaymentInput"}
+      responses:
+        "200":
+          description: Updated payment status and audit record
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectPaymentRecord"}
+        "400":
+          description: Verification decision or audit reason is invalid
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Payment not found
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
 components:
   parameters:
     AnalyticsPeriod:
@@ -7294,6 +7625,186 @@ components:
         reason:
           type: ["string", "null"]
           maxLength: 2000
+    ProjectPricingCatalog:
+      type: object
+      additionalProperties: false
+      required: [plans]
+      properties:
+        plans:
+          type: array
+          items: {$ref: "#/components/schemas/ProjectPricingPlan"}
+    ProjectPricingPlan:
+      type: object
+      additionalProperties: false
+      required: [planNumber, name, description, priceUsd, displayOrder, paymentMethods]
+      properties:
+        planNumber: {type: integer, minimum: 1, maximum: 6}
+        name: {type: string, minLength: 1, maxLength: 120}
+        description: {type: ["string", "null"], maxLength: 2000}
+        priceUsd: {type: string, pattern: "^\\d{1,10}(\\.\\d{1,2})?$"}
+        displayOrder: {type: integer, minimum: 0}
+        paymentMethods:
+          type: array
+          items: {$ref: "#/components/schemas/ProjectPlanPaymentChoice"}
+    ProjectPlanPaymentChoice:
+      type: object
+      additionalProperties: false
+      required: [method, tokenAmount]
+      properties:
+        method: {$ref: "#/components/schemas/AdminProjectPaymentMethod"}
+        tokenAmount: {type: string, pattern: "^\\d+(\\.\\d{1,36})?$"}
+    AdminProjectPricing:
+      type: object
+      additionalProperties: false
+      required: [plans, paymentMethods, amounts]
+      properties:
+        plans:
+          type: array
+          items: {$ref: "#/components/schemas/AdminProjectPricingPlan"}
+        paymentMethods:
+          type: array
+          items: {$ref: "#/components/schemas/AdminProjectPaymentMethod"}
+        amounts:
+          type: array
+          items: {$ref: "#/components/schemas/AdminProjectPlanPaymentAmount"}
+    AdminProjectPricingPlan:
+      type: object
+      additionalProperties: false
+      required: [planNumber, name, description, priceUsd, isActive, displayOrder]
+      properties:
+        planNumber: {type: integer, minimum: 1, maximum: 6}
+        name: {type: string, minLength: 1, maxLength: 120}
+        description: {type: ["string", "null"], maxLength: 2000}
+        priceUsd: {type: ["string", "null"], pattern: "^\\d{1,10}(\\.\\d{1,2})?$"}
+        isActive: {type: boolean}
+        displayOrder: {type: integer, minimum: 0}
+    AdminProjectPaymentMethod:
+      type: object
+      additionalProperties: false
+      required: [id, label, networkId, currencySymbol, assetType, tokenContractAddress, tokenDecimals, receivingAddress, instructions, isActive, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: string, minLength: 1, maxLength: 120}
+        networkId: {type: string, minLength: 1, maxLength: 100}
+        currencySymbol: {type: string, minLength: 1, maxLength: 24}
+        assetType: {type: string, enum: [native, token]}
+        tokenContractAddress: {type: ["string", "null"], maxLength: 256}
+        tokenDecimals: {type: integer, minimum: 0, maximum: 36}
+        receivingAddress: {type: string, minLength: 1, maxLength: 256}
+        instructions: {type: ["string", "null"], maxLength: 2000}
+        isActive: {type: boolean}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    AdminProjectPlanPaymentAmount:
+      type: object
+      additionalProperties: false
+      required: [planNumber, paymentMethodId, tokenAmount]
+      properties:
+        planNumber: {type: integer, minimum: 1, maximum: 6}
+        paymentMethodId: {type: string, format: uuid}
+        tokenAmount: {type: string, pattern: "^\\d+(\\.\\d{1,36})?$"}
+    UpdateProjectPricingPlanInput:
+      type: object
+      additionalProperties: false
+      required: [name, description, priceUsd, isActive, displayOrder]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        description: {type: ["string", "null"], maxLength: 2000}
+        priceUsd: {type: ["string", "null"], pattern: "^\\d{1,10}(\\.\\d{1,2})?$"}
+        isActive: {type: boolean}
+        displayOrder: {type: integer, minimum: 0}
+    ProjectPaymentMethodInput:
+      type: object
+      additionalProperties: false
+      required: [label, networkId, currencySymbol, assetType, tokenContractAddress, tokenDecimals, receivingAddress, instructions, isActive]
+      properties:
+        label: {type: string, minLength: 1, maxLength: 120}
+        networkId: {type: string, minLength: 1, maxLength: 100}
+        currencySymbol: {type: string, minLength: 1, maxLength: 24}
+        assetType: {type: string, enum: [native, token]}
+        tokenContractAddress: {type: ["string", "null"], maxLength: 256}
+        tokenDecimals: {type: integer, minimum: 0, maximum: 36}
+        receivingAddress: {type: string, minLength: 1, maxLength: 256}
+        instructions: {type: ["string", "null"], maxLength: 2000}
+        isActive: {type: boolean}
+    SetProjectPlanPaymentAmountInput:
+      type: object
+      additionalProperties: false
+      required: [tokenAmount]
+      properties:
+        tokenAmount: {type: string, pattern: "^\\d+(\\.\\d{1,36})?$"}
+    SubmitProjectPaymentInput:
+      type: object
+      additionalProperties: false
+      required: [planNumber, paymentMethodId, transactionHash, proofObjectPath, proofSize]
+      properties:
+        planNumber: {type: integer, minimum: 1, maximum: 6}
+        paymentMethodId: {type: string, format: uuid}
+        transactionHash: {type: string, minLength: 1, maxLength: 256}
+        proofObjectPath: {type: ["string", "null"], maxLength: 512}
+        proofSize: {type: ["integer", "null"], minimum: 1, maximum: 20971520}
+    ProjectPaymentRecord:
+      type: object
+      additionalProperties: false
+      required: [id, receiptNumber, projectId, planNumber, planName, usdAmount, paymentMethodId, paymentMethodLabel, networkId, currencySymbol, tokenAmount, receivingAddress, transactionHash, proofObjectPath, status, verificationType, verificationReason, submittedAt, verifiedAt]
+      properties:
+        id: {type: string, format: uuid}
+        receiptNumber: {type: string, minLength: 1, maxLength: 100}
+        projectId: {type: string, format: uuid}
+        planNumber: {type: integer, minimum: 1, maximum: 6}
+        planName: {type: string}
+        usdAmount: {type: string, pattern: "^\\d+(\\.\\d{1,2})?$"}
+        paymentMethodId: {type: string, format: uuid}
+        paymentMethodLabel: {type: string}
+        networkId: {type: string}
+        currencySymbol: {type: string}
+        tokenAmount: {type: string, pattern: "^\\d+(\\.\\d{1,36})?$"}
+        receivingAddress: {type: string}
+        transactionHash: {type: string}
+        proofObjectPath: {type: ["string", "null"]}
+        status: {type: string, enum: [submitted, confirmed, rejected, manual_review]}
+        verificationType: {type: ["string", "null"], enum: [chain, manual, null]}
+        verificationReason: {type: ["string", "null"], maxLength: 2000}
+        submittedAt: {type: string, format: date-time}
+        verifiedAt: {type: ["string", "null"], format: date-time}
+    ProjectPaymentList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/ProjectPaymentRecord"}
+    AdminProjectPaymentProofUrl:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url: {type: string, format: uri}
+    AdminProjectPaymentRecord:
+      allOf:
+        - $ref: "#/components/schemas/ProjectPaymentRecord"
+        - type: object
+          additionalProperties: false
+          required: [ownerEmail, projectName]
+          properties:
+            ownerEmail: {type: ["string", "null"], format: email}
+            projectName: {type: string}
+    AdminProjectPaymentList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/AdminProjectPaymentRecord"}
+    VerifyProjectPaymentInput:
+      type: object
+      additionalProperties: false
+      required: [decision, reason]
+      properties:
+        decision: {type: string, enum: [confirm, reject]}
+        reason: {type: ["string", "null"], maxLength: 2000}
     ProjectSocialLink:
       type: object
       additionalProperties: false
@@ -7353,11 +7864,12 @@ components:
         - $ref: "#/components/schemas/ProjectInput"
         - type: object
           additionalProperties: false
-          required: [id, status, isLocked, reviewReason, version, approvedVersion, submittedAt, reviewedAt, createdAt, updatedAt, projectStatus, projectStatusOverride, inactiveReason, displayOrder, isArchived]
+          required: [id, status, isLocked, paymentExempt, reviewReason, version, approvedVersion, submittedAt, reviewedAt, createdAt, updatedAt, projectStatus, projectStatusOverride, inactiveReason, displayOrder, isArchived]
           properties:
             id: {type: string, format: uuid}
             status: {type: string, enum: [draft, review_pending, changes_requested, approved, rejected]}
             isLocked: {type: boolean}
+            paymentExempt: {type: boolean}
             reviewReason: {type: ["string", "null"]}
             version: {type: integer}
             approvedVersion: {type: integer}

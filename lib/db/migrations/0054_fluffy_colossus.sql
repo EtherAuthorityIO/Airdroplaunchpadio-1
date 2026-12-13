@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "project_payments_one_active_per_project_unique" ON "project_payments" USING btree ("project_id") WHERE "project_payments"."status" IN ('submitted', 'manual_review', 'confirmed');

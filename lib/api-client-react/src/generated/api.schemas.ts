@@ -1211,6 +1211,327 @@ export interface ProjectOwnerDecisionInput {
   reason?: string | null;
 }
 
+export type AdminProjectPaymentMethodAssetType = typeof AdminProjectPaymentMethodAssetType[keyof typeof AdminProjectPaymentMethodAssetType];
+
+
+export const AdminProjectPaymentMethodAssetType = {
+  native: 'native',
+  token: 'token',
+} as const;
+
+export interface AdminProjectPaymentMethod {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  label: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  networkId: string;
+  /**
+     * @minLength 1
+     * @maxLength 24
+     */
+  currencySymbol: string;
+  assetType: AdminProjectPaymentMethodAssetType;
+  /**
+     * @maxLength 256
+     * @nullable
+     */
+  tokenContractAddress: string | null;
+  /**
+     * @minimum 0
+     * @maximum 36
+     */
+  tokenDecimals: number;
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  receivingAddress: string;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  instructions: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectPlanPaymentChoice {
+  method: AdminProjectPaymentMethod;
+  /** @pattern ^\d+(\.\d{1,36})?$ */
+  tokenAmount: string;
+}
+
+export interface ProjectPricingPlan {
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  planNumber: number;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  description: string | null;
+  /** @pattern ^\d{1,10}(\.\d{1,2})?$ */
+  priceUsd: string;
+  /** @minimum 0 */
+  displayOrder: number;
+  paymentMethods: ProjectPlanPaymentChoice[];
+}
+
+export interface ProjectPricingCatalog {
+  plans: ProjectPricingPlan[];
+}
+
+export interface AdminProjectPricingPlan {
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  planNumber: number;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  description: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{1,10}(\.\d{1,2})?$
+     */
+  priceUsd: string | null;
+  isActive: boolean;
+  /** @minimum 0 */
+  displayOrder: number;
+}
+
+export interface AdminProjectPlanPaymentAmount {
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  planNumber: number;
+  paymentMethodId: string;
+  /** @pattern ^\d+(\.\d{1,36})?$ */
+  tokenAmount: string;
+}
+
+export interface AdminProjectPricing {
+  plans: AdminProjectPricingPlan[];
+  paymentMethods: AdminProjectPaymentMethod[];
+  amounts: AdminProjectPlanPaymentAmount[];
+}
+
+export interface UpdateProjectPricingPlanInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  description: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{1,10}(\.\d{1,2})?$
+     */
+  priceUsd: string | null;
+  isActive: boolean;
+  /** @minimum 0 */
+  displayOrder: number;
+}
+
+export type ProjectPaymentMethodInputAssetType = typeof ProjectPaymentMethodInputAssetType[keyof typeof ProjectPaymentMethodInputAssetType];
+
+
+export const ProjectPaymentMethodInputAssetType = {
+  native: 'native',
+  token: 'token',
+} as const;
+
+export interface ProjectPaymentMethodInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  label: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  networkId: string;
+  /**
+     * @minLength 1
+     * @maxLength 24
+     */
+  currencySymbol: string;
+  assetType: ProjectPaymentMethodInputAssetType;
+  /**
+     * @maxLength 256
+     * @nullable
+     */
+  tokenContractAddress: string | null;
+  /**
+     * @minimum 0
+     * @maximum 36
+     */
+  tokenDecimals: number;
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  receivingAddress: string;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  instructions: string | null;
+  isActive: boolean;
+}
+
+export interface SetProjectPlanPaymentAmountInput {
+  /** @pattern ^\d+(\.\d{1,36})?$ */
+  tokenAmount: string;
+}
+
+export interface SubmitProjectPaymentInput {
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  planNumber: number;
+  paymentMethodId: string;
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  transactionHash: string;
+  /**
+     * @maxLength 512
+     * @nullable
+     */
+  proofObjectPath: string | null;
+  /**
+     * @minimum 1
+     * @maximum 20971520
+     * @nullable
+     */
+  proofSize: number | null;
+}
+
+export type ProjectPaymentRecordStatus = typeof ProjectPaymentRecordStatus[keyof typeof ProjectPaymentRecordStatus];
+
+
+export const ProjectPaymentRecordStatus = {
+  submitted: 'submitted',
+  confirmed: 'confirmed',
+  rejected: 'rejected',
+  manual_review: 'manual_review',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ProjectPaymentRecordVerificationType = typeof ProjectPaymentRecordVerificationType[keyof typeof ProjectPaymentRecordVerificationType] | null;
+
+
+export const ProjectPaymentRecordVerificationType = {
+  chain: 'chain',
+  manual: 'manual',
+} as const;
+
+export interface ProjectPaymentRecord {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  receiptNumber: string;
+  projectId: string;
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  planNumber: number;
+  planName: string;
+  /** @pattern ^\d+(\.\d{1,2})?$ */
+  usdAmount: string;
+  paymentMethodId: string;
+  paymentMethodLabel: string;
+  networkId: string;
+  currencySymbol: string;
+  /** @pattern ^\d+(\.\d{1,36})?$ */
+  tokenAmount: string;
+  receivingAddress: string;
+  transactionHash: string;
+  /** @nullable */
+  proofObjectPath: string | null;
+  status: ProjectPaymentRecordStatus;
+  /** @nullable */
+  verificationType: ProjectPaymentRecordVerificationType;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  verificationReason: string | null;
+  submittedAt: string;
+  /** @nullable */
+  verifiedAt: string | null;
+}
+
+export interface ProjectPaymentList {
+  items: ProjectPaymentRecord[];
+}
+
+export interface AdminProjectPaymentProofUrl {
+  url: string;
+}
+
+export type AdminProjectPaymentRecord = ProjectPaymentRecord & ({
+  /** @nullable */
+  ownerEmail: string | null;
+  projectName: string;
+});
+
+export interface AdminProjectPaymentList {
+  items: AdminProjectPaymentRecord[];
+}
+
+export type VerifyProjectPaymentInputDecision = typeof VerifyProjectPaymentInputDecision[keyof typeof VerifyProjectPaymentInputDecision];
+
+
+export const VerifyProjectPaymentInputDecision = {
+  confirm: 'confirm',
+  reject: 'reject',
+} as const;
+
+export interface VerifyProjectPaymentInput {
+  decision: VerifyProjectPaymentInputDecision;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  reason: string | null;
+}
+
 export interface ProjectSocialLink {
   /**
      * @minLength 1
@@ -1352,6 +1673,7 @@ export type ProjectRecord = ProjectInput & ({
   id: string;
   status: 'draft' | 'review_pending' | 'changes_requested' | 'approved' | 'rejected';
   isLocked: boolean;
+  paymentExempt: boolean;
   /** @nullable */
   reviewReason: string | null;
   version: number;

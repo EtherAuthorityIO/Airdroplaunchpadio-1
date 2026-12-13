@@ -5,6 +5,7 @@ import publicRouter from "./public";
 import taskProgressRouter from "./task-progress";
 import officialCampaignRouter from "./official-campaign";
 import discoveryRouter from "./discovery";
+import paymentsRouter from "./payments";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(publicRouter);
 router.use(taskProgressRouter);
 router.use(officialCampaignRouter);
 router.use(discoveryRouter);
+router.use(paymentsRouter);
 
 export default router;

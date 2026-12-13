@@ -12,7 +12,7 @@ const AdminTelegramOnboardingPanel = lazy(() => import('@/components/admin-teleg
 
 type AdminMenuId =
   | 'overview' | 'reporting'
-  | 'project-management'
+  | 'project-management' | 'project-pricing-payments'
   | 'users' | 'telegram-onboarding' | 'support'
   | 'official-information' | 'official-content' | 'announcements' | 'running-news' | 'footer' | 'blog'
   | 'email' | 'newsletter' | 'browser-push' | 'community-activity'
@@ -38,6 +38,11 @@ const menuGroups: AdminMenuGroup[] = [
     id: 'project-management',
     title: 'Project Management',
     items: [{ id: 'project-management', label: 'Project Management' }],
+  },
+  {
+    id: 'project-desk-pricing',
+    title: 'Project Desk / Payments',
+    items: [{ id: 'project-pricing-payments', label: 'Plans & payment review' }],
   },
   {
     id: 'accounts',
@@ -128,6 +133,7 @@ const legacyMenuAliases: Record<string, AdminMenuId> = {
 const operationMenuIds = Object.keys(operationTabByMenuId) as AdminMenuId[];
 const standaloneMenuIds = allMenuIds.filter((id) => !operationMenuIds.includes(id));
 const AdminProjectManagement = lazy(() => import('@/components/admin-project-management'));
+const AdminProjectPricingPayments = lazy(() => import('@/components/admin-project-pricing-payments'));
 const AdminActivityFeed = lazy(() => import('@/components/admin-activity-feed'));
 const AdminCommunityVoting = lazy(() => import('@/components/admin-community-voting'));
 
@@ -139,6 +145,8 @@ function StandaloneAdminSection({ id }: { id: AdminMenuId }): ReactNode {
   switch (id) {
     case 'project-management':
       return <AdminProjectManagement />;
+    case 'project-pricing-payments':
+      return <AdminProjectPricingPayments />;
     case 'official-information':
       return <OfficialInformationAdmin />;
     case 'community-activity':

@@ -47,6 +47,11 @@ const publicRpcNetworks: Record<string, PublicRpcNetworkConfig> = {
   avalanche: { url: "https://avalanche.publicnode.com", chainId: 43114n, nativeCurrency: "AVAX", source: "PublicNode public RPC", estimatedBlocksPer24Hours: 43_200n },
 };
 
+export function getPublicRpcNetworkConfig(networkNameOrId: string): PublicRpcNetworkConfig | undefined {
+  const network = getBlockchainNetwork(networkNameOrId);
+  return network ? publicRpcNetworks[network.id] : undefined;
+}
+
 export class CampaignGasEstimateUnavailable extends Error {
   constructor(
     public readonly code: "GAS_ESTIMATE_NETWORK_UNSUPPORTED" | "GAS_ESTIMATE_DATA_UNAVAILABLE",

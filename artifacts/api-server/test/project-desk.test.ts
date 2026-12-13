@@ -225,6 +225,7 @@ test("project review submission is routed through the explicit submit endpoint",
       network: "Ethereum",
       smartContractDetails: "Test contract details.",
       website: "https://example.test",
+      paymentExempt: true,
     });
 
     const response = await request(app)
@@ -232,6 +233,42 @@ test("project review submission is routed through the explicit submit endpoint",
       .set("x-test-user-id", ownerId)
       .expect(409);
     assert.equal(response.body.error.code, "PROJECT_INCOMPLETE");
+  } finally {
+    await db.delete(projects).where(eq(projects.id, projectId));
+    await db.delete(appUsers).where(eq(appUsers.clerkUserId, ownerId));
+  }
+});
+
+test("new project submissions require a confirmed listing payment", async () => {
+  const ownerId = `project_payment_gate_${randomUUID()}`;
+  const projectId = randomUUID();
+  const app = express();
+  app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
+  app.use(express.json());
+  app.use(authForTests());
+  app.use("/api", ownerProjectDeskRouter);
+  app.use(errorHandler);
+
+  try {
+    await db.insert(appUsers).values({ clerkUserId: ownerId, role: "project_owner" });
+    await db.insert(projects).values({
+      id: projectId,
+      ownerUserId: ownerId,
+      name: "New paid listing fixture",
+      description: "A new listing that must have a confirmed payment before review.",
+      tokenName: "Fixture Token",
+      tokenSymbol: "FIX",
+      tokenDetails: "Fixture token details.",
+      network: "Ethereum",
+      smartContractDetails: "Fixture contract details.",
+      website: "https://example.test",
+      paymentExempt: false,
+    });
+    const response = await request(app)
+      .post(`/api/project-desk/projects/${projectId}/submit`)
+      .set("x-test-user-id", ownerId)
+      .expect(409);
+    assert.equal(response.body.error.code, "PROJECT_PAYMENT_REQUIRED");
   } finally {
     await db.delete(projects).where(eq(projects.id, projectId));
     await db.delete(appUsers).where(eq(appUsers.clerkUserId, ownerId));
@@ -325,6 +362,7 @@ test("project records expose category status without legacy publication controls
     id: projectId,
     status: "approved",
     isLocked: false,
+    paymentExempt: false,
     projectStatusOverride: null,
     inactiveReason: null,
     displayOrder: 1,

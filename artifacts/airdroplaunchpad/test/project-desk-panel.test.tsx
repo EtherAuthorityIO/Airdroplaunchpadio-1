@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   campaigns: { items: [] as unknown[] },
   estimateCampaignGas: vi.fn(),
   submitCampaignReview: vi.fn(),
+  submitProjectPayment: vi.fn(),
 }));
 
 vi.mock('@workspace/api-client-react', () => ({
@@ -15,12 +16,16 @@ vi.mock('@workspace/api-client-react', () => ({
   getGetMyProjectAnalyticsQueryKey: (id: string) => ['project-analytics', id],
   getGetMyProjectQueryKey: (id: string) => ['my-project', id],
   getGetProjectOwnerAccessQueryKey: () => ['project-owner-access'],
+  getGetProjectPricingCatalogQueryKey: () => ['project-pricing'],
+  getListMyProjectPaymentsQueryKey: (id: string) => ['project-payments', id],
   getListMyProjectsQueryKey: () => ['my-projects'],
   getListMyProjectCampaignsQueryKey: (id: string) => ['my-project-campaigns', id],
   useCreateProject: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useCreateProjectCampaign: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useEstimateCampaignGasFunding: () => ({ isPending: false, mutateAsync: mocks.estimateCampaignGas }),
   useGetProjectOwnerAccess: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
+  useGetProjectPricingCatalog: () => ({ data: { plans: [{ planNumber: 1, name: 'Test plan', description: null, priceUsd: '10', displayOrder: 0, paymentMethods: [{ method: { id: 'method-1', label: 'Test method', networkId: 'Ethereum', currencySymbol: 'TST', receivingAddress: 'test-address', instructions: null }, tokenAmount: '10' }] }] }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useListMyProjectPayments: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListMyProjectCampaigns: () => ({ data: mocks.campaigns, isLoading: false, isError: false, refetch: vi.fn() }),
   useListMyProjects: () => ({ data: mocks.projects, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetBlockchainNetworks: () => ({
@@ -35,6 +40,7 @@ vi.mock('@workspace/api-client-react', () => ({
   useRequestProjectOwnerAccess: () => ({ isPending: false, mutate: vi.fn() }),
   useSubmitProjectCampaignForReview: () => ({ isPending: false, mutate: vi.fn(), mutateAsync: mocks.submitCampaignReview }),
   useSubmitProjectForReview: () => ({ isPending: false, mutate: vi.fn() }),
+  useSubmitProjectPayment: () => ({ isPending: false, mutateAsync: mocks.submitProjectPayment }),
   useUpdateMyProject: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUpdateProjectCampaign: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }));
@@ -97,6 +103,11 @@ test('project listing wizard validates each step and submits one complete listin
   fireEvent.change(screen.getByLabelText('Token details'), { target: { value: 'Utility and token distribution details.' } });
   fireEvent.change(screen.getByLabelText('Smart-contract details'), { target: { value: 'Verified contract and review information.' } });
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
+  expect(screen.getByRole('heading', { name: 'Listing plan and payment' })).toBeVisible();
+  fireEvent.click(screen.getByTestId('button-select-plan-1'));
+  fireEvent.change(screen.getByTestId('select-listing-payment-method'), { target: { value: 'method-1' } });
+  fireEvent.change(screen.getByTestId('input-listing-transaction-hash'), { target: { value: 'test-transaction-hash' } });
+  fireEvent.click(screen.getByTestId('button-project-step-continue'));
   expect(screen.getByRole('heading', { name: 'Project documents' })).toBeVisible();
   const whitepaper = new File(['%PDF-1.7'], 'whitepaper.pdf', { type: 'application/pdf' });
   fireEvent.change(screen.getByTestId('input-project-documents'), { target: { files: [whitepaper] } });
@@ -124,7 +135,9 @@ test('project listing wizard validates each step and submits one complete listin
     ownerRepresentativeName: 'Project Representative',
     ownerContactEmail: 'team@meridian.example',
     ownerTelegramHandle: '@meridian',
-  }), { logo: null, banner: null, gallery: [], documents: [{ file: whitepaper, role: 'whitepaper' }] });
+  }), { logo: null, banner: null, gallery: [], documents: [{ file: whitepaper, role: 'whitepaper' }] }, {
+    planNumber: 1, paymentMethodId: 'method-1', transactionHash: 'test-transaction-hash', proof: null,
+  });
 });
 
 test('a pre-launch project can continue without a deployed contract address', () => {
@@ -144,6 +157,11 @@ test('a pre-launch project can continue without a deployed contract address', ()
   fireEvent.change(screen.getByLabelText('Smart-contract details'), { target: { value: 'Contract deployment is not complete yet.' } });
   fireEvent.click(screen.getByTestId('button-project-step-continue'));
 
+  expect(screen.getByRole('heading', { name: 'Listing plan and payment' })).toBeVisible();
+  fireEvent.click(screen.getByTestId('button-select-plan-1'));
+  fireEvent.change(screen.getByTestId('select-listing-payment-method'), { target: { value: 'method-1' } });
+  fireEvent.change(screen.getByTestId('input-listing-transaction-hash'), { target: { value: 'prelaunch-transaction-hash' } });
+  fireEvent.click(screen.getByTestId('button-project-step-continue'));
   expect(screen.getByRole('heading', { name: 'Project documents' })).toBeVisible();
   expect(screen.queryByTestId('alert-project-form')).not.toBeInTheDocument();
 });

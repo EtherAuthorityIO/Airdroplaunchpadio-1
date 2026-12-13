@@ -11,6 +11,7 @@ export type ProjectRecord = ProjectInput & ({
   id: string;
   status: 'draft' | 'review_pending' | 'changes_requested' | 'approved' | 'rejected';
   isLocked: boolean;
+  paymentExempt: boolean;
   /** @nullable */
   reviewReason: string | null;
   version: number;

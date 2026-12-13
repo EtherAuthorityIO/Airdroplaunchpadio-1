@@ -3830,6 +3830,7 @@ export const ListMyProjectsResponse = zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isLocked": zod.boolean(),
+  "paymentExempt": zod.boolean(),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -4040,6 +4041,7 @@ export const CreateProjectResponse = zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isLocked": zod.boolean(),
+  "paymentExempt": zod.boolean(),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -4161,6 +4163,7 @@ export const GetMyProjectResponse = zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isLocked": zod.boolean(),
+  "paymentExempt": zod.boolean(),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -4374,6 +4377,7 @@ export const UpdateMyProjectResponse = zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isLocked": zod.boolean(),
+  "paymentExempt": zod.boolean(),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -4495,6 +4499,7 @@ export const SubmitProjectForReviewResponse = zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isLocked": zod.boolean(),
+  "paymentExempt": zod.boolean(),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -5870,6 +5875,7 @@ export const ListAdminProjectsResponse = zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isLocked": zod.boolean(),
+  "paymentExempt": zod.boolean(),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -6084,6 +6090,7 @@ export const AdminUpdateProjectResponse = zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isLocked": zod.boolean(),
+  "paymentExempt": zod.boolean(),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -6214,6 +6221,7 @@ export const ReviewProjectResponse = zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isLocked": zod.boolean(),
+  "paymentExempt": zod.boolean(),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -6347,6 +6355,7 @@ export const UpdateProjectManagementResponse = zod.object({
   "id": zod.uuid(),
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "isLocked": zod.boolean(),
+  "paymentExempt": zod.boolean(),
   "reviewReason": zod.string().nullable(),
   "version": zod.int(),
   "approvedVersion": zod.int(),
@@ -12192,6 +12201,539 @@ export const ListAdminReferralAuditResponse = zod.object({
   "activeFrom": zod.coerce.date(),
   "activeUntil": zod.coerce.date().nullable()
 }))
+})
+
+
+/**
+ * @summary Get active listing plans and payment methods
+ */
+export const getProjectPricingCatalogResponsePlansItemPlanNumberMax = 6;
+
+export const getProjectPricingCatalogResponsePlansItemNameMax = 120;
+
+export const getProjectPricingCatalogResponsePlansItemDescriptionMax = 2000;
+
+export const getProjectPricingCatalogResponsePlansItemPriceUsdRegExp = new RegExp('^\\d{1,10}(\\.\\d{1,2})?$');
+export const getProjectPricingCatalogResponsePlansItemDisplayOrderMin = 0;
+
+export const getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodLabelMax = 120;
+
+export const getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodNetworkIdMax = 100;
+
+export const getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodCurrencySymbolMax = 24;
+
+export const getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodTokenContractAddressMax = 256;
+
+export const getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodTokenDecimalsMin = 0;
+export const getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodTokenDecimalsMax = 36;
+
+export const getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodReceivingAddressMax = 256;
+
+export const getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodInstructionsMax = 2000;
+
+export const getProjectPricingCatalogResponsePlansItemPaymentMethodsItemTokenAmountRegExp = new RegExp('^\\d+(\\.\\d{1,36})?$');
+
+
+export const GetProjectPricingCatalogResponse = zod.object({
+  "plans": zod.array(zod.object({
+  "planNumber": zod.int().min(1).max(getProjectPricingCatalogResponsePlansItemPlanNumberMax),
+  "name": zod.string().min(1).max(getProjectPricingCatalogResponsePlansItemNameMax),
+  "description": zod.string().max(getProjectPricingCatalogResponsePlansItemDescriptionMax).nullable(),
+  "priceUsd": zod.string().regex(getProjectPricingCatalogResponsePlansItemPriceUsdRegExp),
+  "displayOrder": zod.int().min(getProjectPricingCatalogResponsePlansItemDisplayOrderMin),
+  "paymentMethods": zod.array(zod.object({
+  "method": zod.object({
+  "id": zod.uuid(),
+  "label": zod.string().min(1).max(getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodLabelMax),
+  "networkId": zod.string().min(1).max(getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodNetworkIdMax),
+  "currencySymbol": zod.string().min(1).max(getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodCurrencySymbolMax),
+  "assetType": zod.enum(['native', 'token']),
+  "tokenContractAddress": zod.string().max(getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodTokenContractAddressMax).nullable(),
+  "tokenDecimals": zod.int().min(getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodTokenDecimalsMin).max(getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodTokenDecimalsMax),
+  "receivingAddress": zod.string().min(1).max(getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodReceivingAddressMax),
+  "instructions": zod.string().max(getProjectPricingCatalogResponsePlansItemPaymentMethodsItemMethodInstructionsMax).nullable(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "tokenAmount": zod.string().regex(getProjectPricingCatalogResponsePlansItemPaymentMethodsItemTokenAmountRegExp)
+}))
+}))
+})
+
+
+/**
+ * @summary List payments and receipts for an owned project
+ */
+export const ListMyProjectPaymentsParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const listMyProjectPaymentsResponseItemsItemReceiptNumberMax = 100;
+
+export const listMyProjectPaymentsResponseItemsItemPlanNumberMax = 6;
+
+export const listMyProjectPaymentsResponseItemsItemUsdAmountRegExp = new RegExp('^\\d+(\\.\\d{1,2})?$');
+export const listMyProjectPaymentsResponseItemsItemTokenAmountRegExp = new RegExp('^\\d+(\\.\\d{1,36})?$');
+export const listMyProjectPaymentsResponseItemsItemVerificationReasonMax = 2000;
+
+
+
+export const ListMyProjectPaymentsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "receiptNumber": zod.string().min(1).max(listMyProjectPaymentsResponseItemsItemReceiptNumberMax),
+  "projectId": zod.uuid(),
+  "planNumber": zod.int().min(1).max(listMyProjectPaymentsResponseItemsItemPlanNumberMax),
+  "planName": zod.string(),
+  "usdAmount": zod.string().regex(listMyProjectPaymentsResponseItemsItemUsdAmountRegExp),
+  "paymentMethodId": zod.uuid(),
+  "paymentMethodLabel": zod.string(),
+  "networkId": zod.string(),
+  "currencySymbol": zod.string(),
+  "tokenAmount": zod.string().regex(listMyProjectPaymentsResponseItemsItemTokenAmountRegExp),
+  "receivingAddress": zod.string(),
+  "transactionHash": zod.string(),
+  "proofObjectPath": zod.string().nullable(),
+  "status": zod.enum(['submitted', 'confirmed', 'rejected', 'manual_review']),
+  "verificationType": zod.union([zod.literal('chain'),zod.literal('manual'),zod.literal(null)]).nullable(),
+  "verificationReason": zod.string().max(listMyProjectPaymentsResponseItemsItemVerificationReasonMax).nullable(),
+  "submittedAt": zod.coerce.date(),
+  "verifiedAt": zod.coerce.date().nullable()
+}))
+})
+
+
+/**
+ * @summary Submit a project listing payment for verification
+ */
+export const SubmitProjectPaymentParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const submitProjectPaymentBodyPlanNumberMax = 6;
+
+export const submitProjectPaymentBodyTransactionHashMax = 256;
+
+export const submitProjectPaymentBodyProofObjectPathMax = 512;
+
+export const submitProjectPaymentBodyProofSizeMax = 20971520;
+
+
+
+export const SubmitProjectPaymentBody = zod.object({
+  "planNumber": zod.int().min(1).max(submitProjectPaymentBodyPlanNumberMax),
+  "paymentMethodId": zod.uuid(),
+  "transactionHash": zod.string().min(1).max(submitProjectPaymentBodyTransactionHashMax),
+  "proofObjectPath": zod.string().max(submitProjectPaymentBodyProofObjectPathMax).nullable(),
+  "proofSize": zod.int().min(1).max(submitProjectPaymentBodyProofSizeMax).nullable()
+})
+
+export const submitProjectPaymentResponseReceiptNumberMax = 100;
+
+export const submitProjectPaymentResponsePlanNumberMax = 6;
+
+export const submitProjectPaymentResponseUsdAmountRegExp = new RegExp('^\\d+(\\.\\d{1,2})?$');
+export const submitProjectPaymentResponseTokenAmountRegExp = new RegExp('^\\d+(\\.\\d{1,36})?$');
+export const submitProjectPaymentResponseVerificationReasonMax = 2000;
+
+
+
+export const SubmitProjectPaymentResponse = zod.object({
+  "id": zod.uuid(),
+  "receiptNumber": zod.string().min(1).max(submitProjectPaymentResponseReceiptNumberMax),
+  "projectId": zod.uuid(),
+  "planNumber": zod.int().min(1).max(submitProjectPaymentResponsePlanNumberMax),
+  "planName": zod.string(),
+  "usdAmount": zod.string().regex(submitProjectPaymentResponseUsdAmountRegExp),
+  "paymentMethodId": zod.uuid(),
+  "paymentMethodLabel": zod.string(),
+  "networkId": zod.string(),
+  "currencySymbol": zod.string(),
+  "tokenAmount": zod.string().regex(submitProjectPaymentResponseTokenAmountRegExp),
+  "receivingAddress": zod.string(),
+  "transactionHash": zod.string(),
+  "proofObjectPath": zod.string().nullable(),
+  "status": zod.enum(['submitted', 'confirmed', 'rejected', 'manual_review']),
+  "verificationType": zod.union([zod.literal('chain'),zod.literal('manual'),zod.literal(null)]).nullable(),
+  "verificationReason": zod.string().max(submitProjectPaymentResponseVerificationReasonMax).nullable(),
+  "submittedAt": zod.coerce.date(),
+  "verifiedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Get all listing plans and payment methods
+ */
+export const getAdminProjectPricingResponsePlansItemPlanNumberMax = 6;
+
+export const getAdminProjectPricingResponsePlansItemNameMax = 120;
+
+export const getAdminProjectPricingResponsePlansItemDescriptionMax = 2000;
+
+export const getAdminProjectPricingResponsePlansItemPriceUsdRegExp = new RegExp('^\\d{1,10}(\\.\\d{1,2})?$');
+export const getAdminProjectPricingResponsePlansItemDisplayOrderMin = 0;
+
+export const getAdminProjectPricingResponsePaymentMethodsItemLabelMax = 120;
+
+export const getAdminProjectPricingResponsePaymentMethodsItemNetworkIdMax = 100;
+
+export const getAdminProjectPricingResponsePaymentMethodsItemCurrencySymbolMax = 24;
+
+export const getAdminProjectPricingResponsePaymentMethodsItemTokenContractAddressMax = 256;
+
+export const getAdminProjectPricingResponsePaymentMethodsItemTokenDecimalsMin = 0;
+export const getAdminProjectPricingResponsePaymentMethodsItemTokenDecimalsMax = 36;
+
+export const getAdminProjectPricingResponsePaymentMethodsItemReceivingAddressMax = 256;
+
+export const getAdminProjectPricingResponsePaymentMethodsItemInstructionsMax = 2000;
+
+export const getAdminProjectPricingResponseAmountsItemPlanNumberMax = 6;
+
+export const getAdminProjectPricingResponseAmountsItemTokenAmountRegExp = new RegExp('^\\d+(\\.\\d{1,36})?$');
+
+
+export const GetAdminProjectPricingResponse = zod.object({
+  "plans": zod.array(zod.object({
+  "planNumber": zod.int().min(1).max(getAdminProjectPricingResponsePlansItemPlanNumberMax),
+  "name": zod.string().min(1).max(getAdminProjectPricingResponsePlansItemNameMax),
+  "description": zod.string().max(getAdminProjectPricingResponsePlansItemDescriptionMax).nullable(),
+  "priceUsd": zod.string().regex(getAdminProjectPricingResponsePlansItemPriceUsdRegExp).nullable(),
+  "isActive": zod.boolean(),
+  "displayOrder": zod.int().min(getAdminProjectPricingResponsePlansItemDisplayOrderMin)
+})),
+  "paymentMethods": zod.array(zod.object({
+  "id": zod.uuid(),
+  "label": zod.string().min(1).max(getAdminProjectPricingResponsePaymentMethodsItemLabelMax),
+  "networkId": zod.string().min(1).max(getAdminProjectPricingResponsePaymentMethodsItemNetworkIdMax),
+  "currencySymbol": zod.string().min(1).max(getAdminProjectPricingResponsePaymentMethodsItemCurrencySymbolMax),
+  "assetType": zod.enum(['native', 'token']),
+  "tokenContractAddress": zod.string().max(getAdminProjectPricingResponsePaymentMethodsItemTokenContractAddressMax).nullable(),
+  "tokenDecimals": zod.int().min(getAdminProjectPricingResponsePaymentMethodsItemTokenDecimalsMin).max(getAdminProjectPricingResponsePaymentMethodsItemTokenDecimalsMax),
+  "receivingAddress": zod.string().min(1).max(getAdminProjectPricingResponsePaymentMethodsItemReceivingAddressMax),
+  "instructions": zod.string().max(getAdminProjectPricingResponsePaymentMethodsItemInstructionsMax).nullable(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "amounts": zod.array(zod.object({
+  "planNumber": zod.int().min(1).max(getAdminProjectPricingResponseAmountsItemPlanNumberMax),
+  "paymentMethodId": zod.uuid(),
+  "tokenAmount": zod.string().regex(getAdminProjectPricingResponseAmountsItemTokenAmountRegExp)
+}))
+})
+
+
+/**
+ * @summary Update one of the six listing pricing plans
+ */
+export const updateAdminProjectPricingPlanPathPlanNumberMax = 6;
+
+
+
+export const UpdateAdminProjectPricingPlanParams = zod.object({
+  "planNumber": zod.coerce.number().int().min(1).max(updateAdminProjectPricingPlanPathPlanNumberMax)
+})
+
+export const updateAdminProjectPricingPlanBodyNameMax = 120;
+
+export const updateAdminProjectPricingPlanBodyDescriptionMax = 2000;
+
+export const updateAdminProjectPricingPlanBodyPriceUsdRegExp = new RegExp('^\\d{1,10}(\\.\\d{1,2})?$');
+export const updateAdminProjectPricingPlanBodyDisplayOrderMin = 0;
+
+
+
+export const UpdateAdminProjectPricingPlanBody = zod.object({
+  "name": zod.string().min(1).max(updateAdminProjectPricingPlanBodyNameMax),
+  "description": zod.string().max(updateAdminProjectPricingPlanBodyDescriptionMax).nullable(),
+  "priceUsd": zod.string().regex(updateAdminProjectPricingPlanBodyPriceUsdRegExp).nullable(),
+  "isActive": zod.boolean(),
+  "displayOrder": zod.int().min(updateAdminProjectPricingPlanBodyDisplayOrderMin)
+})
+
+export const updateAdminProjectPricingPlanResponsePlanNumberMax = 6;
+
+export const updateAdminProjectPricingPlanResponseNameMax = 120;
+
+export const updateAdminProjectPricingPlanResponseDescriptionMax = 2000;
+
+export const updateAdminProjectPricingPlanResponsePriceUsdRegExp = new RegExp('^\\d{1,10}(\\.\\d{1,2})?$');
+export const updateAdminProjectPricingPlanResponseDisplayOrderMin = 0;
+
+
+
+export const UpdateAdminProjectPricingPlanResponse = zod.object({
+  "planNumber": zod.int().min(1).max(updateAdminProjectPricingPlanResponsePlanNumberMax),
+  "name": zod.string().min(1).max(updateAdminProjectPricingPlanResponseNameMax),
+  "description": zod.string().max(updateAdminProjectPricingPlanResponseDescriptionMax).nullable(),
+  "priceUsd": zod.string().regex(updateAdminProjectPricingPlanResponsePriceUsdRegExp).nullable(),
+  "isActive": zod.boolean(),
+  "displayOrder": zod.int().min(updateAdminProjectPricingPlanResponseDisplayOrderMin)
+})
+
+
+/**
+ * @summary Create a listing payment method
+ */
+export const createAdminProjectPaymentMethodBodyLabelMax = 120;
+
+export const createAdminProjectPaymentMethodBodyNetworkIdMax = 100;
+
+export const createAdminProjectPaymentMethodBodyCurrencySymbolMax = 24;
+
+export const createAdminProjectPaymentMethodBodyTokenContractAddressMax = 256;
+
+export const createAdminProjectPaymentMethodBodyTokenDecimalsMin = 0;
+export const createAdminProjectPaymentMethodBodyTokenDecimalsMax = 36;
+
+export const createAdminProjectPaymentMethodBodyReceivingAddressMax = 256;
+
+export const createAdminProjectPaymentMethodBodyInstructionsMax = 2000;
+
+
+
+export const CreateAdminProjectPaymentMethodBody = zod.object({
+  "label": zod.string().min(1).max(createAdminProjectPaymentMethodBodyLabelMax),
+  "networkId": zod.string().min(1).max(createAdminProjectPaymentMethodBodyNetworkIdMax),
+  "currencySymbol": zod.string().min(1).max(createAdminProjectPaymentMethodBodyCurrencySymbolMax),
+  "assetType": zod.enum(['native', 'token']),
+  "tokenContractAddress": zod.string().max(createAdminProjectPaymentMethodBodyTokenContractAddressMax).nullable(),
+  "tokenDecimals": zod.int().min(createAdminProjectPaymentMethodBodyTokenDecimalsMin).max(createAdminProjectPaymentMethodBodyTokenDecimalsMax),
+  "receivingAddress": zod.string().min(1).max(createAdminProjectPaymentMethodBodyReceivingAddressMax),
+  "instructions": zod.string().max(createAdminProjectPaymentMethodBodyInstructionsMax).nullable(),
+  "isActive": zod.boolean()
+})
+
+export const createAdminProjectPaymentMethodResponseLabelMax = 120;
+
+export const createAdminProjectPaymentMethodResponseNetworkIdMax = 100;
+
+export const createAdminProjectPaymentMethodResponseCurrencySymbolMax = 24;
+
+export const createAdminProjectPaymentMethodResponseTokenContractAddressMax = 256;
+
+export const createAdminProjectPaymentMethodResponseTokenDecimalsMin = 0;
+export const createAdminProjectPaymentMethodResponseTokenDecimalsMax = 36;
+
+export const createAdminProjectPaymentMethodResponseReceivingAddressMax = 256;
+
+export const createAdminProjectPaymentMethodResponseInstructionsMax = 2000;
+
+
+
+export const CreateAdminProjectPaymentMethodResponse = zod.object({
+  "id": zod.uuid(),
+  "label": zod.string().min(1).max(createAdminProjectPaymentMethodResponseLabelMax),
+  "networkId": zod.string().min(1).max(createAdminProjectPaymentMethodResponseNetworkIdMax),
+  "currencySymbol": zod.string().min(1).max(createAdminProjectPaymentMethodResponseCurrencySymbolMax),
+  "assetType": zod.enum(['native', 'token']),
+  "tokenContractAddress": zod.string().max(createAdminProjectPaymentMethodResponseTokenContractAddressMax).nullable(),
+  "tokenDecimals": zod.int().min(createAdminProjectPaymentMethodResponseTokenDecimalsMin).max(createAdminProjectPaymentMethodResponseTokenDecimalsMax),
+  "receivingAddress": zod.string().min(1).max(createAdminProjectPaymentMethodResponseReceivingAddressMax),
+  "instructions": zod.string().max(createAdminProjectPaymentMethodResponseInstructionsMax).nullable(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a listing payment method
+ */
+export const UpdateAdminProjectPaymentMethodParams = zod.object({
+  "methodId": zod.uuid()
+})
+
+export const updateAdminProjectPaymentMethodBodyLabelMax = 120;
+
+export const updateAdminProjectPaymentMethodBodyNetworkIdMax = 100;
+
+export const updateAdminProjectPaymentMethodBodyCurrencySymbolMax = 24;
+
+export const updateAdminProjectPaymentMethodBodyTokenContractAddressMax = 256;
+
+export const updateAdminProjectPaymentMethodBodyTokenDecimalsMin = 0;
+export const updateAdminProjectPaymentMethodBodyTokenDecimalsMax = 36;
+
+export const updateAdminProjectPaymentMethodBodyReceivingAddressMax = 256;
+
+export const updateAdminProjectPaymentMethodBodyInstructionsMax = 2000;
+
+
+
+export const UpdateAdminProjectPaymentMethodBody = zod.object({
+  "label": zod.string().min(1).max(updateAdminProjectPaymentMethodBodyLabelMax),
+  "networkId": zod.string().min(1).max(updateAdminProjectPaymentMethodBodyNetworkIdMax),
+  "currencySymbol": zod.string().min(1).max(updateAdminProjectPaymentMethodBodyCurrencySymbolMax),
+  "assetType": zod.enum(['native', 'token']),
+  "tokenContractAddress": zod.string().max(updateAdminProjectPaymentMethodBodyTokenContractAddressMax).nullable(),
+  "tokenDecimals": zod.int().min(updateAdminProjectPaymentMethodBodyTokenDecimalsMin).max(updateAdminProjectPaymentMethodBodyTokenDecimalsMax),
+  "receivingAddress": zod.string().min(1).max(updateAdminProjectPaymentMethodBodyReceivingAddressMax),
+  "instructions": zod.string().max(updateAdminProjectPaymentMethodBodyInstructionsMax).nullable(),
+  "isActive": zod.boolean()
+})
+
+export const updateAdminProjectPaymentMethodResponseLabelMax = 120;
+
+export const updateAdminProjectPaymentMethodResponseNetworkIdMax = 100;
+
+export const updateAdminProjectPaymentMethodResponseCurrencySymbolMax = 24;
+
+export const updateAdminProjectPaymentMethodResponseTokenContractAddressMax = 256;
+
+export const updateAdminProjectPaymentMethodResponseTokenDecimalsMin = 0;
+export const updateAdminProjectPaymentMethodResponseTokenDecimalsMax = 36;
+
+export const updateAdminProjectPaymentMethodResponseReceivingAddressMax = 256;
+
+export const updateAdminProjectPaymentMethodResponseInstructionsMax = 2000;
+
+
+
+export const UpdateAdminProjectPaymentMethodResponse = zod.object({
+  "id": zod.uuid(),
+  "label": zod.string().min(1).max(updateAdminProjectPaymentMethodResponseLabelMax),
+  "networkId": zod.string().min(1).max(updateAdminProjectPaymentMethodResponseNetworkIdMax),
+  "currencySymbol": zod.string().min(1).max(updateAdminProjectPaymentMethodResponseCurrencySymbolMax),
+  "assetType": zod.enum(['native', 'token']),
+  "tokenContractAddress": zod.string().max(updateAdminProjectPaymentMethodResponseTokenContractAddressMax).nullable(),
+  "tokenDecimals": zod.int().min(updateAdminProjectPaymentMethodResponseTokenDecimalsMin).max(updateAdminProjectPaymentMethodResponseTokenDecimalsMax),
+  "receivingAddress": zod.string().min(1).max(updateAdminProjectPaymentMethodResponseReceivingAddressMax),
+  "instructions": zod.string().max(updateAdminProjectPaymentMethodResponseInstructionsMax).nullable(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Set the exact token amount for a plan and payment method
+ */
+export const setAdminProjectPlanPaymentAmountPathPlanNumberMax = 6;
+
+
+
+export const SetAdminProjectPlanPaymentAmountParams = zod.object({
+  "planNumber": zod.coerce.number().int().min(1).max(setAdminProjectPlanPaymentAmountPathPlanNumberMax),
+  "methodId": zod.uuid()
+})
+
+export const setAdminProjectPlanPaymentAmountBodyTokenAmountRegExp = new RegExp('^\\d+(\\.\\d{1,36})?$');
+
+
+export const SetAdminProjectPlanPaymentAmountBody = zod.object({
+  "tokenAmount": zod.string().regex(setAdminProjectPlanPaymentAmountBodyTokenAmountRegExp)
+})
+
+export const setAdminProjectPlanPaymentAmountResponseTokenAmountRegExp = new RegExp('^\\d+(\\.\\d{1,36})?$');
+
+
+export const SetAdminProjectPlanPaymentAmountResponse = zod.object({
+  "tokenAmount": zod.string().regex(setAdminProjectPlanPaymentAmountResponseTokenAmountRegExp)
+})
+
+
+/**
+ * @summary List project listing payments for Admin review
+ */
+export const listAdminProjectPaymentsResponseItemsItemOneReceiptNumberMax = 100;
+
+export const listAdminProjectPaymentsResponseItemsItemOnePlanNumberMax = 6;
+
+export const listAdminProjectPaymentsResponseItemsItemOneUsdAmountRegExp = new RegExp('^\\d+(\\.\\d{1,2})?$');
+export const listAdminProjectPaymentsResponseItemsItemOneTokenAmountRegExp = new RegExp('^\\d+(\\.\\d{1,36})?$');
+export const listAdminProjectPaymentsResponseItemsItemOneVerificationReasonMax = 2000;
+
+
+
+export const ListAdminProjectPaymentsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "receiptNumber": zod.string().min(1).max(listAdminProjectPaymentsResponseItemsItemOneReceiptNumberMax),
+  "projectId": zod.uuid(),
+  "planNumber": zod.int().min(1).max(listAdminProjectPaymentsResponseItemsItemOnePlanNumberMax),
+  "planName": zod.string(),
+  "usdAmount": zod.string().regex(listAdminProjectPaymentsResponseItemsItemOneUsdAmountRegExp),
+  "paymentMethodId": zod.uuid(),
+  "paymentMethodLabel": zod.string(),
+  "networkId": zod.string(),
+  "currencySymbol": zod.string(),
+  "tokenAmount": zod.string().regex(listAdminProjectPaymentsResponseItemsItemOneTokenAmountRegExp),
+  "receivingAddress": zod.string(),
+  "transactionHash": zod.string(),
+  "proofObjectPath": zod.string().nullable(),
+  "status": zod.enum(['submitted', 'confirmed', 'rejected', 'manual_review']),
+  "verificationType": zod.union([zod.literal('chain'),zod.literal('manual'),zod.literal(null)]).nullable(),
+  "verificationReason": zod.string().max(listAdminProjectPaymentsResponseItemsItemOneVerificationReasonMax).nullable(),
+  "submittedAt": zod.coerce.date(),
+  "verifiedAt": zod.coerce.date().nullable()
+}).and(zod.object({
+  "ownerEmail": zod.email().nullable(),
+  "projectName": zod.string()
+})))
+})
+
+
+/**
+ * @summary Get a short-lived private URL for payment proof
+ */
+export const GetAdminProjectPaymentProofUrlParams = zod.object({
+  "paymentId": zod.uuid()
+})
+
+export const GetAdminProjectPaymentProofUrlResponse = zod.object({
+  "url": zod.url()
+})
+
+
+/**
+ * @summary Verify a listing payment on-chain or with an audited manual review
+ */
+export const VerifyAdminProjectPaymentParams = zod.object({
+  "paymentId": zod.uuid()
+})
+
+export const verifyAdminProjectPaymentBodyReasonMax = 2000;
+
+
+
+export const VerifyAdminProjectPaymentBody = zod.object({
+  "decision": zod.enum(['confirm', 'reject']),
+  "reason": zod.string().max(verifyAdminProjectPaymentBodyReasonMax).nullable()
+})
+
+export const verifyAdminProjectPaymentResponseReceiptNumberMax = 100;
+
+export const verifyAdminProjectPaymentResponsePlanNumberMax = 6;
+
+export const verifyAdminProjectPaymentResponseUsdAmountRegExp = new RegExp('^\\d+(\\.\\d{1,2})?$');
+export const verifyAdminProjectPaymentResponseTokenAmountRegExp = new RegExp('^\\d+(\\.\\d{1,36})?$');
+export const verifyAdminProjectPaymentResponseVerificationReasonMax = 2000;
+
+
+
+export const VerifyAdminProjectPaymentResponse = zod.object({
+  "id": zod.uuid(),
+  "receiptNumber": zod.string().min(1).max(verifyAdminProjectPaymentResponseReceiptNumberMax),
+  "projectId": zod.uuid(),
+  "planNumber": zod.int().min(1).max(verifyAdminProjectPaymentResponsePlanNumberMax),
+  "planName": zod.string(),
+  "usdAmount": zod.string().regex(verifyAdminProjectPaymentResponseUsdAmountRegExp),
+  "paymentMethodId": zod.uuid(),
+  "paymentMethodLabel": zod.string(),
+  "networkId": zod.string(),
+  "currencySymbol": zod.string(),
+  "tokenAmount": zod.string().regex(verifyAdminProjectPaymentResponseTokenAmountRegExp),
+  "receivingAddress": zod.string(),
+  "transactionHash": zod.string(),
+  "proofObjectPath": zod.string().nullable(),
+  "status": zod.enum(['submitted', 'confirmed', 'rejected', 'manual_review']),
+  "verificationType": zod.union([zod.literal('chain'),zod.literal('manual'),zod.literal(null)]).nullable(),
+  "verificationReason": zod.string().max(verifyAdminProjectPaymentResponseVerificationReasonMax).nullable(),
+  "submittedAt": zod.coerce.date(),
+  "verifiedAt": zod.coerce.date().nullable()
 })
 
 

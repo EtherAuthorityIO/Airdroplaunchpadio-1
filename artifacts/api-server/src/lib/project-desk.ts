@@ -62,6 +62,7 @@ export function projectRecord(project: Project, projectStatus?: PublicProjectSta
     displayOrder: project.displayOrder,
     isArchived: project.deletedAt !== null,
     isLocked: project.isLocked,
+    paymentExempt: project.paymentExempt,
     reviewReason: project.reviewReason,
     version: project.version,
     approvedVersion: project.approvedVersion,
