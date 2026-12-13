@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@clerk/express": "^2.1.99",
+    "@clerk/shared": "^4.53.3",
     "@replit/connectors-sdk": "^0.7.0",
     "@workspace/api-zod": "workspace:*",
     "@workspace/community-voting-contract": "workspace:*",
@@ -22,6 +23,7 @@
     "drizzle-orm": "catalog:",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
+    "http-proxy-middleware": "^4.2.2",
     "nodemailer": "^10.6.1",
     "pino": "^9.14.0",
     "pino-http": "^10.5.0",

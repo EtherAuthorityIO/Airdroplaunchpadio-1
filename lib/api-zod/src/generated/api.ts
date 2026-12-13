@@ -2410,6 +2410,34 @@ export const CheckPanelAccessResponse = zod.object({
 
 
 /**
+ * Verifies the signed-in Clerk identity has a verified Google account and email, links it to the canonical app account without replacing local user IDs, and sets the app-owned session cookie. Sign-in never creates an account; sign-up requires country and may include a referral code.
+ * @summary Exchange a verified Google identity for an app-owned session
+ */
+export const exchangeGoogleIdentityBodyCountryCodeRegExp = new RegExp('^[A-Za-z]{2}$');
+export const exchangeGoogleIdentityBodyReferralCodeMax = 64;
+
+
+
+export const ExchangeGoogleIdentityBody = zod.object({
+  "mode": zod.enum(['signin', 'signup']),
+  "countryCode": zod.string().regex(exchangeGoogleIdentityBodyCountryCodeRegExp).optional(),
+  "referralCode": zod.string().max(exchangeGoogleIdentityBodyReferralCodeMax).optional(),
+  "referralSource": zod.enum(['referral_link', 'user_edited']).optional()
+})
+
+export const ExchangeGoogleIdentityResponse = zod.object({
+  "user": zod.object({
+  "id": zod.string(),
+  "email": zod.email(),
+  "role": zod.enum(['user', 'project_owner', 'admin', 'super_admin']),
+  "status": zod.enum(['active', 'suspended']),
+  "projectDeskAccess": zod.boolean()
+}),
+  "referralAttribution": zod.enum(['none', 'attached', 'not_applied'])
+})
+
+
+/**
  * @summary Request a registration email verification code
  */
 export const requestSignupEmailOtpBodyEmailMax = 254;

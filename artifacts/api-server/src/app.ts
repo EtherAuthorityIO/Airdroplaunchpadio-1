@@ -12,6 +12,7 @@ import type { ReadinessProbe } from "./lib/readiness";
 import { HttpError, errorHandler, notFound } from "./middlewares/errors";
 import type { ApiDocument } from "./lib/api-documentation";
 import { sessionAuthMiddleware } from "./lib/session-auth";
+import { CLERK_PROXY_PATH, clerkProxyMiddleware } from "./middlewares/clerkProxyMiddleware";
 
 function isSameHostOrigin(req: Request, origin: string): boolean {
   try {
@@ -58,6 +59,8 @@ export function createApp(options: {
     },
   }),
 );
+  // The Clerk proxy must run before any body parser so proxied OAuth/FAPI payloads stay untouched.
+  app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
   app.use(sessionAuthMiddleware());
   app.use((_req, res, next) => {
     res.setHeader("X-Request-Id", String(_req.id));

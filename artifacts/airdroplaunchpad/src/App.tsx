@@ -1,5 +1,7 @@
 import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { ClerkProvider } from '@clerk/react';
+import { publishableKeyFromHost } from '@clerk/react/internal';
 import { CircleAlert, Copy, LoaderCircle, LogOut, MoveLeft, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-mark';
 import PublicFooter from '@/components/public-footer';
@@ -40,6 +42,8 @@ import DeferredAirdropCalendar from '@/components/deferred-airdrop-calendar';
 import { panelAccessFailureFrom, type PanelAccessFailure } from '@/lib/panel-access-error';
 import { emitGlobalActionError, safeErrorDetails } from '@/lib/error-feedback';
 import { createFeedbackQueryClient } from '@/lib/query-client';
+import { ClerkGoogleOAuthProvider, GoogleOAuthCallbackPage, GoogleOAuthCompletePage } from '@/components/google-oauth-button';
+import { storeGoogleSignupDraft, clearGoogleSignupDraft } from '@/lib/google-oauth-draft';
 
 type PanelKey = 'user' | 'project_desk' | 'admin';
 const referralStorageKey = 'airdrop-launchpad-referral-code';
@@ -61,6 +65,18 @@ function storedRegistrationCountry(): string | undefined {
 
 const queryClient = createFeedbackQueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+
+if (!clerkPubKey) {
+  throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY for Google sign-in.');
+}
+
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath)
+    ? path.slice(basePath.length) || '/'
+    : path;
+}
 
 function readPanel(value: string | null): PanelKey | null {
   return value === 'user' || value === 'project_desk' || value === 'admin' ? value : null;
@@ -217,7 +233,24 @@ function SignUpPage() {
       ) : (
         <>
           <SignupOtpGate
+            panel={panel}
             initialReferralCode={storedReferralCode() ?? ''}
+            onBeforeGoogleSignUp={(countryCode, referralCode, referralEdited) => {
+              const savedDraft = storeGoogleSignupDraft({
+                countryCode,
+                referralCode: referralCode || undefined,
+                ...(referralCode ? { referralSource: referralEdited ? 'user_edited' : 'referral_link' } : {}),
+              });
+              if (!savedDraft) return false;
+              try {
+                window.sessionStorage.setItem(registrationCountryStorageKey, countryCode);
+              } catch {
+                clearGoogleSignupDraft();
+                return false;
+              }
+              persistConfirmedReferral(referralCode, referralEdited);
+              return true;
+            }}
             onVerified={(email, countryCode, confirmedReferralCode, referralEdited) => {
               try {
                 window.sessionStorage.setItem(registrationCountryStorageKey, countryCode);
@@ -529,6 +562,20 @@ function ContinueAfterSignIn() {
   return <PanelAccessRoute panel={panel} redirectOnSuccess />;
 }
 
+function GoogleOAuthCallbackRoute() {
+  const params = new URLSearchParams(window.location.search);
+  const mode = params.get('mode') === 'signup' ? 'signup' : 'signin';
+  const panel = readPanel(params.get('panel')) ?? 'user';
+  return <GoogleOAuthCallbackPage mode={mode} panel={panel} />;
+}
+
+function GoogleOAuthCompleteRoute() {
+  const params = new URLSearchParams(window.location.search);
+  const mode = params.get('mode') === 'signup' ? 'signup' : 'signin';
+  const panel = readPanel(params.get('panel')) ?? 'user';
+  return <GoogleOAuthCompletePage mode={mode} panel={panel} />;
+}
+
 function PanelRoute({ params }: { params: { panel: string } }) {
   const panel = readPanel(params.panel);
   if (!panel) return <NotFound />;
@@ -572,6 +619,8 @@ function AuthSwitchRoutes() {
             <Route path="/password-sign-in" component={PasswordSignInPage} />
             <Route path="/sign-up" component={SignUpPage} />
             <Route path="/forgot-password" component={ForgotPasswordPage} />
+            <Route path="/auth/google/callback" component={GoogleOAuthCallbackRoute} />
+            <Route path="/auth/google/complete" component={GoogleOAuthCompleteRoute} />
             <Route path="/auth/continue" component={ContinueAfterSignIn} />
             <Route path="/panel/user/campaign/:campaignId" component={UserCampaignRoute} />
             <Route path="/panel/:panel" component={PanelRoute} />
@@ -604,10 +653,28 @@ function App() {
   return (
     <TooltipProvider>
       <WouterRouter base={basePath}>
-        <RoutedAppRoutes />
+          <ClerkProviderWithRoutes>
+            <RoutedAppRoutes />
+          </ClerkProviderWithRoutes>
       </WouterRouter>
       <Toaster />
     </TooltipProvider>
+  );
+}
+
+function ClerkProviderWithRoutes({ children }: { children: ReactNode }) {
+  const [, setLocation] = useLocation();
+  return (
+    <ClerkProvider
+      publishableKey={clerkPubKey}
+      proxyUrl={clerkProxyUrl}
+      signInUrl={`${basePath}/sign-in`}
+      signUpUrl={`${basePath}/sign-up`}
+      routerPush={(path) => setLocation(stripBase(path))}
+      routerReplace={(path) => setLocation(stripBase(path), { replace: true })}
+    >
+      <ClerkGoogleOAuthProvider>{children}</ClerkGoogleOAuthProvider>
+    </ClerkProvider>
   );
 }
 

@@ -1,15 +1,17 @@
 # Approved identity and Super Admin recovery decision
 
-> Subsequent presentation revision: the user approved exactly three panels, with Super Admin as a protected role inside Admin. The four-panel presentation in the original decision below is historical and superseded; the approved provider/security/bootstrap/recovery parameters are unchanged. See the [current architecture](../drop-connect/ARCHITECTURE.md) and [decision precedence](../drop-connect/DECISIONS.md). Current product brand: Airdrop Launchpad (airdroplaunchpad.com).
+> Subsequent presentation revision: the user approved exactly three panels, with Super Admin as a protected role inside Admin. The four-panel presentation in the original decision below is historical and superseded. The user later changed the provider and password-length choices; the other approved security/bootstrap/recovery parameters remain unchanged. See the [current architecture](../drop-connect/ARCHITECTURE.md) and [decision precedence](../drop-connect/DECISIONS.md). Current product brand: Airdrop Launchpad (airdroplaunchpad.com).
 >
 > Current authorization update (2026-12-04): The user accepted the revised baseline and separately authorized Phase 2 identity/authentication work. This supersedes the historical “no Phase 2 implementation authorized” boundary below for Phase 2 only; it does not mean the approved security controls are implemented or verified.
+>
+> Current authentication update (2026-12-13): The user chose Google sign-in alongside app-owned email/password. Clerk is only the Google OAuth identity provider; do not use Clerk Managed Sign-in or Replit Auth. The local password minimum is six characters. Email OTP remains on Hostinger SMTP.
 
 **Approval:** product owner, 2026-11-27, explicit “Approve this design” answer.
 **Scope:** D-03 provider selection, D-04 stated security parameters, and the identity/bootstrap/recovery portion of D-16. Decision only; no provisioning or Phase 2 implementation authorized.
 
 ## 1. Provider and prerequisites
 
-Select **Replit-managed Clerk** for independent application accounts. Replit Auth was considered but uses Replit accounts and does not preserve the requested independent email/password account experience. No custom password store is authorized. Application-owned PostgreSQL records hold local identity mapping, account/owner approval status and authorization, keyed to the verified provider subject and environment, not an email-derived privilege.
+The original provider selection below is historical and superseded. Current authentication uses app-owned PostgreSQL email/password accounts (six-character minimum) and app-owned sessions. Clerk provides Google OAuth identity verification only; it must not render managed password flows or determine application authorization. Replit Auth remains disallowed. Verified email matching may link a Google identity to a canonical local account but must never grant privileges from email alone.
 
 Read-only discovery on 2026-11-27 reported Clerk **not configured** and dashboard access **unavailable** for the current user/app. This is not proof of eligibility, configuration access or a usable subscription. Before implementation:
 
@@ -35,7 +37,7 @@ Development and production identities/configuration are isolated. Staging must a
 
 | Area | Approved policy |
 |---|---|
-| Password | Minimum 15 characters; reject compromised passwords; permit password managers and paste; no arbitrary composition rules or scheduled changes. Provider stores credentials. Do not reuse the previously supplied passcode. |
+| Password | The earlier 15-character minimum is superseded by the user's later explicit six-character minimum. Airdrop Launchpad stores app-owned password hashes; Clerk Managed Sign-in is not used. The separate approved targets to reject compromised passwords, permit password managers and paste, and avoid arbitrary composition rules or scheduled changes remain security goals, not claims of implementation. Do not reuse the previously supplied passcode. |
 | Administrative MFA | Authenticator app and single-use backup codes mandatory for Super Admin/Admin; optional for Owners/Users. Email OTP is not an administrative second factor. |
 | MFA enforcement | Backend must reject missing MFA, including a provider utility's downgrade to first-factor-only verification. Sensitive administrative/security actions require MFA verified within five minutes. |
 | Session lifetime | Maximum 24 hours, 30-minute inactivity expiry. Administrative access additionally limited to eight hours and 15 minutes idle. Enforce stricter role limits in application state where provider-wide settings cannot express them. |

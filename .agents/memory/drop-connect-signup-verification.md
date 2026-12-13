@@ -9,15 +9,15 @@ Airdrop Launchpad uses app-owned PostgreSQL email/password authentication with a
 
 **How to apply:** preserve the pre-signup Hostinger SMTP OTP flow and 6-character minimum password policy; keep `app_users.clerk_user_id` as the primary key column for compatibility with existing accounts and foreign keys. Password resets also use Hostinger SMTP 6-digit OTPs and revoke existing sessions.
 
-The user later chose a clean app-owned email/password system and explicitly rejected Google OAuth, Clerk Managed Sign-in, and Replit Auth. Legacy Clerk accounts must recover access by setting a local password through the existing Hostinger email OTP, without changing their canonical user ID or related app data.
+The user later requested email-only authentication, then explicitly reversed that decision and chose Google sign-in alongside app-owned email/password. Google OAuth is an identity bridge only; Clerk Managed Sign-in and Replit Auth remain disallowed.
 
-**Why:** On 2026-12-13 the user explicitly reversed the earlier choice to retain Clerk sign-in and directed that existing accounts keep their permanent IDs and data while moving to email/password sign-in.
+**Why:** On 2026-12-13 the user selected restoring Google sign-in after the email-only implementation removed the option, while continuing to require preservation of existing accounts and the 6-character local password policy.
 
-**How to apply:** offer no social sign-in or Clerk browser session. Keep existing `app_users.clerk_user_id` values and linked records unchanged. A legacy identity with no app row can be recovered only after matching one verified Clerk email and completing the existing Hostinger six-digit reset OTP; never merge ambiguous identities or create a second account for an existing normalized email.
+**How to apply:** keep `app_users.clerk_user_id` as the canonical app user ID and preserve every linked record. Link a verified Google identity to an existing account only by an exact normalized-email match; never reassign an identity already mapped elsewhere or create a second account for the same normalized email. Use app-owned sessions for authorization. Keep legacy Clerk password recovery behind the existing Hostinger six-digit OTP and do not expose Clerk's managed password UI.
 
 Remove all temporary OTP display, code logging and verification fallbacks, including in development.
 
-**Why:** the user replaced the earlier temporary-testing request with real email-only verification.
+**Why:** the user replaced the earlier temporary-testing request with real email OTP verification.
 
 **How to apply:** missing or failed email delivery must not create a preview code, log a code, or authorize account/wallet changes.
 

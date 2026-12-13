@@ -31,13 +31,13 @@ External identity, email/social providers, object storage, user wallets and chai
 
 ## Identity decisions retained
 
-Preserve the [approved identity/recovery decision](../phase-0/IDENTITY_RECOVERY_DECISION.md): Replit-managed Clerk design selection; independent email/password, application-owned roles, verified subject/environment-bound one-time Super Admin bootstrap; no first-registrant/email-match promotion or custom password store.
+Preserve the approved role, recovery, and privilege safeguards in the [identity/recovery decision](../phase-0/IDENTITY_RECOVERY_DECISION.md), except where the user later explicitly changed the provider and password-length choices: Airdrop Launchpad now uses app-owned email/password authentication with a six-character minimum, plus Clerk Google OAuth only as an identity bridge. Do not use Clerk Managed Sign-in or Replit Auth.
 
-Retain minimum 15-character/breach-rejected passwords; mandatory authenticator and single-use backup-code admin MFA; sensitive-action MFA freshness within five minutes; 24-hour/30-minute maximum/idle session controls with stricter eight-hour/15-minute admin access; five failed attempts/account and 20/IP per 15 minutes, then 15-minute cooldown; current revocation checks.
+The six-character password minimum supersedes the earlier 15-character requirement. Other approved security targets remain unchanged: breach-rejected passwords; mandatory authenticator and single-use backup-code admin MFA; sensitive-action MFA freshness within five minutes; 24-hour/30-minute maximum/idle session controls with stricter eight-hour/15-minute admin access; five failed attempts/account and 20/IP per 15 minutes, then 15-minute cooldown; current revocation checks. This login slice does not claim those separate controls are fully implemented.
 
 Emergency recovery still needs both authorized hosting/provider administration control and a separate offline recovery secret/verifier, audited reset, explicit session revocation, consumed/rotated recovery material and fresh MFA enrollment before access. Email alone, a repository copy or an admin role is not recovery authorization.
 
-Only panel presentation is superseded: the Super Admin role lives inside Admin, alongside User and Project Desk entries. New Google and email-link requirements are capability checks against the approved provider design; they do not silently revise security parameters or claim configured capabilities.
+Only panel presentation and the later user-directed authentication changes supersede the earlier decisions: the Super Admin role lives inside Admin, alongside User and Project Desk entries; Google OAuth is an explicitly selected identity bridge. Do not claim that Google's provider configuration is enabled in Development or Production until it is checked in the respective environment.
 
 Existing work separately owns email/sender compatibility, actual managed-provider feature/access/entitlement checks and the detailed permission matrix. Historical “not configured/access unavailable” observations in that decision are dated evidence, not a fresh status check by this task.
 

@@ -693,6 +693,63 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /auth/google/exchange:
+    post:
+      operationId: exchangeGoogleIdentity
+      tags: [auth]
+      summary: Exchange a verified Google identity for an app-owned session
+      description: Verifies the signed-in Clerk identity has a verified Google account and email, links it to the canonical app account without replacing local user IDs, and sets the app-owned session cookie. Sign-in never creates an account; sign-up requires country and may include a referral code.
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleOAuthExchangeRequest"
+      responses:
+        "200":
+          description: Existing app account linked or reused
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleOAuthExchangeResponse"
+        "201":
+          description: New app account created from explicit Google sign-up
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleOAuthExchangeResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: No valid Google OAuth session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The origin, provider, or verified email is not permitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: No app account matches the Google email during sign-in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Google identity verification is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /auth/signup-email-otp:
     post:
       operationId: requestSignupEmailOtp
@@ -6842,6 +6899,41 @@ components:
         countryCode:
           type: string
           pattern: "^[A-Za-z]{2}$"
+    GoogleOAuthExchangeRequest:
+      type: object
+      additionalProperties: false
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [signin, signup]
+        countryCode:
+          type: string
+          pattern: "^[A-Za-z]{2}$"
+        referralCode:
+          type: string
+          maxLength: 64
+        referralSource:
+          type: string
+          enum: [referral_link, user_edited]
+    GoogleOAuthExchangeResponse:
+      type: object
+      additionalProperties: false
+      required: [user, referralAttribution]
+      properties:
+        user:
+          type: object
+          additionalProperties: false
+          required: [id, email, role, status, projectDeskAccess]
+          properties:
+            id: {type: string}
+            email: {type: string, format: email}
+            role: {type: string, enum: [user, project_owner, admin, super_admin]}
+            status: {type: string, enum: [active, suspended]}
+            projectDeskAccess: {type: boolean}
+        referralAttribution:
+          type: string
+          enum: [none, attached, not_applied]
     PanelAccessResponse:
       type: object
       additionalProperties: false

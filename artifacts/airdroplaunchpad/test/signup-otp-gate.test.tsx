@@ -101,6 +101,25 @@ test('offers an international country selector and requires a selection before s
   expect(screen.getByTestId('button-request-signup-otp')).toBeEnabled();
 });
 
+test('offers Google sign-up without bypassing the email OTP option', () => {
+  const beforeGoogleSignUp = vi.fn(() => true);
+  render(<SignupOtpGate onVerified={vi.fn()} onBeforeGoogleSignUp={beforeGoogleSignUp} />);
+
+  const googleButton = screen.getByTestId('button-google-signup');
+  expect(googleButton).toHaveTextContent('Continue with Google');
+  expect(googleButton).toBeDisabled();
+  expect(screen.getByText('Choose a country before continuing with Google.')).toBeInTheDocument();
+  selectIndia();
+  fireEvent.change(screen.getByTestId('input-signup-otp-email'), { target: { value: 'member@example.com' } });
+  expect(googleButton).toBeEnabled();
+  fireEvent.click(googleButton);
+
+  expect(beforeGoogleSignUp).toHaveBeenCalledExactlyOnceWith('IN', '', false);
+  expect(mocks.request).not.toHaveBeenCalled();
+  expect(screen.getByTestId('button-request-signup-otp')).toBeEnabled();
+  expect(screen.queryByTestId('status-signup-otp')).not.toBeInTheDocument();
+});
+
 test('shows only a safe message after requesting a code', () => {
   let resolveRequest: ((response: { message: string }) => void) | undefined;
   mocks.request.mockImplementation((_variables, handlers) => {

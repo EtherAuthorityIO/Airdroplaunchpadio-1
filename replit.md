@@ -56,9 +56,9 @@ Do not move to the next step until the current step is fully completed and verif
 - Provide a centralized, permission-controlled email administration section for dynamic email configuration and all required email categories. Real provider delivery, authentication-email compatibility and sender verification must be checked, not assumed.
 - The user confirmed 15-day retention for routine admin activity only. Sensitive security/financial audit evidence is excluded from that cleanup and follows its separately approved retention policy; do not delete it under the routine-activity rule.
 - The user supplied the intended primary project/bootstrap Super Admin email in chat. Do not copy account identifiers or the supplied passcode into documentation/source. Provision through verified identity and secure configuration, not automatic privilege assignment to an arbitrary matching email.
-- The earlier Clerk-managed sign-in and Google OAuth decisions are superseded by the user's latest direction: use only Airdrop Launchpad email/password authentication, keep the 6-character password minimum, and do not use Clerk Managed Sign-in or Replit Auth. Preserve existing account IDs and linked application data.
-- The application accepts only app-owned PostgreSQL sessions. Clerk's server API is retained solely to identify a verified legacy account during Hostinger OTP password recovery; it does not authenticate browser requests or offer sign-in.
-- Signup, password-reset, and wallet-change OTPs are sent only through configured Hostinger SMTP. There is no development OTP preview or log fallback. Do not alter shared Clerk secrets/provider settings unless separately authorized and verified safe.
+- The user later reversed the email-only decision and explicitly chose Google sign-in alongside Airdrop Launchpad email/password authentication. Keep the 6-character password minimum; do not use Clerk Managed Sign-in or Replit Auth. Preserve existing account IDs and linked application data.
+- Application authorization uses app-owned PostgreSQL sessions. Clerk is used only for Google OAuth identity verification and verified legacy-account recovery; never treat a Clerk session as an application session. Match verified Google emails to one canonical app user and store a separate identity mapping rather than replacing user IDs.
+- Signup, password-reset, and wallet-change OTPs are sent only through configured Hostinger SMTP. There is no development OTP preview or log fallback. Keep these OTP flows unchanged. Enable only Google in the Clerk SSO provider configuration when needed; do not modify shared Clerk secrets or unrelated providers.
 - A server-side panel-access check uses local app roles; selecting a panel never grants privileges. No Super Admin or other privileged account is seeded.
 - A specific verified Admin account may also receive separate Project Desk access without replacing its Admin role. This grant is per-account, must be enforced server-side, and must not expand Project Desk access to all admins.
 
@@ -94,7 +94,7 @@ Do not move to the next step until the current step is fully completed and verif
 
 ## Architecture decisions
 
-- Replit hosting and React/Vite + Node/Express + PostgreSQL are approved. Airdrop Launchpad uses app-owned email/password sessions; Clerk is not a browser authentication provider.
+- Replit hosting and React/Vite + Node/Express + PostgreSQL are approved. Airdrop Launchpad uses app-owned email/password sessions and Google OAuth as a verified identity bridge only; Clerk is not the app's managed password or session system.
 - No runtime or deployment-build DDL. Replit Publish owns managed production schema updates; the versioned migration command is development-only and fails in production mode.
 - Database installation identity is checked against APP_ENV. A copied/misbound database fails readiness rather than being silently relabeled by startup.
 - No cache or worker is required by the read-only Phase 1 surface. Never put correctness-critical state solely in memory.
@@ -102,7 +102,7 @@ Do not move to the next step until the current step is fully completed and verif
 
 ## Product
 
-- Current visible surface includes the live foundation status page and one shared login chooser for User Panel, Project Desk and Admin. Sign-in and sign-up use email/password, registration and password reset use Hostinger email OTP, and passwords have a 6-character minimum. API authorization checks local roles and denies ungranted panel access. This does not implement the full role-management/admin panels, password/MFA policy configuration, email administration, or campaign/wallet/reward features.
+- Current visible surface includes the live foundation status page and one shared login chooser for User Panel, Project Desk and Admin. Sign-in and sign-up offer Google OAuth plus app-owned email/password; email registration and password reset use Hostinger email OTP, and passwords have a 6-character minimum. API authorization checks local roles and denies ungranted panel access. This does not implement the full role-management/admin panels, password/MFA policy configuration, email administration, or campaign/wallet/reward features.
 
 ## User preferences
 

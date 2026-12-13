@@ -825,6 +825,71 @@ export interface PanelAccessRequest {
   countryCode?: string;
 }
 
+export type GoogleOAuthExchangeRequestMode = typeof GoogleOAuthExchangeRequestMode[keyof typeof GoogleOAuthExchangeRequestMode];
+
+
+export const GoogleOAuthExchangeRequestMode = {
+  signin: 'signin',
+  signup: 'signup',
+} as const;
+
+export type GoogleOAuthExchangeRequestReferralSource = typeof GoogleOAuthExchangeRequestReferralSource[keyof typeof GoogleOAuthExchangeRequestReferralSource];
+
+
+export const GoogleOAuthExchangeRequestReferralSource = {
+  referral_link: 'referral_link',
+  user_edited: 'user_edited',
+} as const;
+
+export interface GoogleOAuthExchangeRequest {
+  mode: GoogleOAuthExchangeRequestMode;
+  /** @pattern ^[A-Za-z]{2}$ */
+  countryCode?: string;
+  /** @maxLength 64 */
+  referralCode?: string;
+  referralSource?: GoogleOAuthExchangeRequestReferralSource;
+}
+
+export type GoogleOAuthExchangeResponseUserRole = typeof GoogleOAuthExchangeResponseUserRole[keyof typeof GoogleOAuthExchangeResponseUserRole];
+
+
+export const GoogleOAuthExchangeResponseUserRole = {
+  user: 'user',
+  project_owner: 'project_owner',
+  admin: 'admin',
+  super_admin: 'super_admin',
+} as const;
+
+export type GoogleOAuthExchangeResponseUserStatus = typeof GoogleOAuthExchangeResponseUserStatus[keyof typeof GoogleOAuthExchangeResponseUserStatus];
+
+
+export const GoogleOAuthExchangeResponseUserStatus = {
+  active: 'active',
+  suspended: 'suspended',
+} as const;
+
+export type GoogleOAuthExchangeResponseUser = {
+  id: string;
+  email: string;
+  role: GoogleOAuthExchangeResponseUserRole;
+  status: GoogleOAuthExchangeResponseUserStatus;
+  projectDeskAccess: boolean;
+};
+
+export type GoogleOAuthExchangeResponseReferralAttribution = typeof GoogleOAuthExchangeResponseReferralAttribution[keyof typeof GoogleOAuthExchangeResponseReferralAttribution];
+
+
+export const GoogleOAuthExchangeResponseReferralAttribution = {
+  none: 'none',
+  attached: 'attached',
+  not_applied: 'not_applied',
+} as const;
+
+export interface GoogleOAuthExchangeResponse {
+  user: GoogleOAuthExchangeResponseUser;
+  referralAttribution: GoogleOAuthExchangeResponseReferralAttribution;
+}
+
 export type PanelAccessResponsePanel = typeof PanelAccessResponsePanel[keyof typeof PanelAccessResponsePanel];
 
 

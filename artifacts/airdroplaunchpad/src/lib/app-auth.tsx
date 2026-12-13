@@ -100,6 +100,27 @@ export async function loginWithPassword(input: { email: string; password: string
   return parseJsonResponse<{ user: SessionApiUser }>(response);
 }
 
+export async function exchangeGoogleIdentity(input: {
+  mode: "signin" | "signup";
+  countryCode?: string;
+  referralCode?: string;
+  referralSource?: "referral_link" | "user_edited";
+}): Promise<{
+  user: SessionApiUser;
+  referralAttribution: "none" | "attached" | "not_applied";
+}> {
+  const response = await fetch(`${apiBase()}api/auth/google/exchange`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return parseJsonResponse<{
+    user: SessionApiUser;
+    referralAttribution: "none" | "attached" | "not_applied";
+  }>(response);
+}
+
 export async function registerWithPassword(input: {
   email: string;
   password: string;

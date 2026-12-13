@@ -8,12 +8,15 @@ import {
 import { ArrowLeft, CheckCircle2, Copy, KeyRound, LoaderCircle, Mail, Pencil, ShieldCheck, UserCheck } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { countryOptions } from '@/lib/country-options';
+import { GoogleOAuthButton } from '@/components/google-oauth-button';
 
 type SignupOtpGateProps = {
   onVerified: (email: string, countryCode: string, confirmedReferralCode: string, referralEdited: boolean) => void;
+  onBeforeGoogleSignUp?: (countryCode: string, referralCode: string, referralEdited: boolean) => boolean | void;
   initialEmail?: string;
   initialReferralCode?: string;
   readOnlyEmail?: boolean;
+  panel?: 'user' | 'project_desk' | 'admin';
 };
 
 const GENERIC_REQUEST_SUCCESS = 'If this email can be used to create an account, a code will be sent shortly.';
@@ -35,9 +38,11 @@ function safeSignupFeedback(error: unknown, fallback: string) {
 
 export default function SignupOtpGate({
   onVerified,
+  onBeforeGoogleSignUp,
   initialEmail = '',
   initialReferralCode = '',
   readOnlyEmail = false,
+  panel = 'user',
 }: SignupOtpGateProps) {
   const privacySafeMutation = { meta: { suppressGlobalError: true } };
   const requestOtp = useRequestSignupEmailOtp({ mutation: privacySafeMutation });
@@ -182,6 +187,32 @@ export default function SignupOtpGate({
           <div>
             <p className="text-sm leading-6 text-muted-foreground">We’ll check your inbox before account setup. Email confirmation is a separate step from your secure sign-in.</p>
           </div>
+          {!readOnlyEmail && (
+            <>
+              <div className="space-y-2">
+                <GoogleOAuthButton
+                  mode="signup"
+                  panel={panel}
+                  disabled={!countryCode || sponsorLookup.isLoading || invalidExplicitReferral}
+                  beforeStart={() => {
+                    const finalReferral = trimmedReferral
+                      ? (sponsorLookup.data?.found ? (sponsorLookup.data.canonicalCode ?? trimmedReferral) : trimmedReferral)
+                      : '';
+                    return onBeforeGoogleSignUp?.(countryCode, finalReferral, referralEdited);
+                  }}
+                />
+                {!countryCode && (
+                  <p className="text-center text-xs leading-5 text-muted-foreground">Choose a country before continuing with Google.</p>
+                )}
+                <p className="text-center text-[10px] leading-4 text-muted-foreground">Google uses the email address verified by Google. Your selected country and Referral ID are retained.</p>
+              </div>
+              <div className="flex items-center gap-3 text-[11px] text-muted-foreground" aria-hidden="true">
+                <span className="h-px flex-1 bg-border" />
+                <span>or continue with email OTP</span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            </>
+          )}
           <label htmlFor="signup-country" className="block text-xs font-semibold text-foreground">
             Country
             <select

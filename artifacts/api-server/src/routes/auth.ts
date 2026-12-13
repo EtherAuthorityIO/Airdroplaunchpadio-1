@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request } from "express";
 import { and, desc, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod/v4";
+import { clerkClient, clerkMiddleware, getAuth } from "@clerk/express";
+import { publishableKeyFromHost } from "@clerk/shared/keys";
 import {
   appUsers,
   db,
@@ -53,6 +55,8 @@ import {
 } from "../lib/community-activity";
 import { evaluateOnboardingGate } from "../lib/telegram-onboarding";
 import { OTP_MAX_ATTEMPTS } from "../lib/otp-policy";
+import { resolveGoogleAppAccount } from "../lib/google-auth-linking";
+import { getClerkProxyHost } from "../middlewares/clerkProxyMiddleware";
 
 const router: IRouter = Router();
 
@@ -83,6 +87,20 @@ const PasswordResetConfirmBody = z.object({
   newPassword: z.string().min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`).max(MAX_PASSWORD_LENGTH),
 });
 
+const GoogleExchangeBody = z.object({
+  mode: z.enum(["signin", "signup"]),
+  countryCode: z.string().trim().length(2).optional(),
+  referralCode: z.string().trim().max(64).optional(),
+  referralSource: z.enum(["referral_link", "user_edited"]).optional(),
+});
+
+const googleClerkMiddleware = clerkMiddleware((req) => ({
+  publishableKey: publishableKeyFromHost(
+    getClerkProxyHost(req) ?? req.hostname,
+    process.env.CLERK_PUBLISHABLE_KEY,
+  ),
+}));
+
 function serializeSessionUser(user: {
   clerkUserId: string;
   email: string | null;
@@ -97,6 +115,20 @@ function serializeSessionUser(user: {
     status: user.status,
     projectDeskAccess: user.projectDeskAccess,
   };
+}
+
+function sameOriginGoogleExchange(req: Request): boolean {
+  const origin = req.get("origin");
+  if (!origin) return false;
+  try {
+    const parsedOrigin = new URL(origin);
+    const host = getClerkProxyHost(req)?.toLowerCase();
+    const secureOrigin = parsedOrigin.protocol === "https:"
+      || (parsedOrigin.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsedOrigin.hostname));
+    return secureOrigin && parsedOrigin.host.toLowerCase() === host;
+  } catch {
+    return false;
+  }
 }
 
 function resetSecret(): string {
@@ -132,6 +164,70 @@ router.get("/auth/session", async (req, res): Promise<void> => {
   res.json({
     authenticated: true,
     user: serializeSessionUser(user),
+  });
+});
+
+router.post("/auth/google/exchange", googleClerkMiddleware, async (req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!sameOriginGoogleExchange(req)) {
+    throw new HttpError(403, "ORIGIN_FORBIDDEN", "Google sign-in must finish on the Airdrop Launchpad website.");
+  }
+
+  const parsed = GoogleExchangeBody.safeParse(req.body);
+  if (!parsed.success) {
+    throw new HttpError(400, "INVALID_GOOGLE_AUTH_REQUEST", "Restart Google sign-in and try again.");
+  }
+
+  const { userId } = getAuth(req);
+  if (!userId) {
+    throw new HttpError(401, "GOOGLE_AUTH_REQUIRED", "Complete Google sign-in before continuing.");
+  }
+
+  let clerkUser;
+  try {
+    clerkUser = await clerkClient.users.getUser(userId);
+  } catch {
+    throw new HttpError(503, "GOOGLE_AUTH_UNAVAILABLE", "Google sign-in could not be verified. Please try again.");
+  }
+
+  const primaryEmail = clerkUser.emailAddresses.find(
+    (address) => address.id === clerkUser.primaryEmailAddressId,
+  );
+  if (!primaryEmail || primaryEmail.verification?.status !== "verified") {
+    throw new HttpError(403, "GOOGLE_EMAIL_UNVERIFIED", "Google must provide a verified email address.");
+  }
+
+  let normalizedEmail: string;
+  try {
+    normalizedEmail = normalizeEmailAddress(primaryEmail.emailAddress);
+  } catch {
+    throw new HttpError(403, "GOOGLE_EMAIL_UNVERIFIED", "Google must provide a valid verified email address.");
+  }
+  const verifiedGoogleEmail = clerkUser.externalAccounts.some((account) => {
+    if (account.provider !== "google" || account.verification?.status !== "verified") return false;
+    try {
+      return normalizeEmailAddress(account.emailAddress) === normalizedEmail;
+    } catch {
+      return false;
+    }
+  });
+  if (!verifiedGoogleEmail) {
+    throw new HttpError(403, "GOOGLE_PROVIDER_REQUIRED", "Continue with a verified Google account.");
+  }
+
+  const result = await resolveGoogleAppAccount({
+    clerkUserId: clerkUser.id,
+    email: primaryEmail.emailAddress,
+    mode: parsed.data.mode,
+    countryCode: parsed.data.countryCode,
+    referralCode: parsed.data.referralCode,
+    referralSource: parsed.data.referralSource,
+    verifiedAt: new Date(),
+  });
+  await createAppSession(req, res, result.user.clerkUserId);
+  res.status(result.created ? 201 : 200).json({
+    user: serializeSessionUser(result.user),
+    referralAttribution: result.referralAttribution,
   });
 });
 

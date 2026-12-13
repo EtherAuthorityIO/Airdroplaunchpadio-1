@@ -157,6 +157,8 @@ import type {
   GetAdminPlatformAnalyticsParams,
   GetPublicOfficialRoadmapPdfParams,
   GetPublicPlatformAnalyticsParams,
+  GoogleOAuthExchangeRequest,
+  GoogleOAuthExchangeResponse,
   HandleTelegramOnboardingWebhook200,
   HealthStatus,
   ListAdminBlogPostsParams,
@@ -4433,6 +4435,95 @@ export const useCheckPanelAccess = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getCheckPanelAccessMutationOptions(options), queryClient);
+    }
+
+export const getExchangeGoogleIdentityUrl = () => {
+
+
+
+
+  return `/api/auth/google/exchange`
+}
+
+/**
+ * Verifies the signed-in Clerk identity has a verified Google account and email, links it to the canonical app account without replacing local user IDs, and sets the app-owned session cookie. Sign-in never creates an account; sign-up requires country and may include a referral code.
+ * @summary Exchange a verified Google identity for an app-owned session
+ */
+export const exchangeGoogleIdentity = async (googleOAuthExchangeRequest: GoogleOAuthExchangeRequest, options?: Parameters<typeof customFetch>[1]): Promise<GoogleOAuthExchangeResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GoogleOAuthExchangeResponse>(getExchangeGoogleIdentityUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(googleOAuthExchangeRequest)
+  }
+);}
+
+
+
+
+
+export const getExchangeGoogleIdentityMutationKey = () => ['exchangeGoogleIdentity'] as const;
+
+export const getExchangeGoogleIdentityMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exchangeGoogleIdentity>>, TError,ExchangeGoogleIdentityMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof exchangeGoogleIdentity>>, TError,ExchangeGoogleIdentityMutationVariables, TContext> => {
+
+const mutationKey = getExchangeGoogleIdentityMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof exchangeGoogleIdentity>>, ExchangeGoogleIdentityMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  exchangeGoogleIdentity(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExchangeGoogleIdentityMutationResult = NonNullable<Awaited<ReturnType<typeof exchangeGoogleIdentity>>>
+    export type ExchangeGoogleIdentityMutationBody = BodyType<GoogleOAuthExchangeRequest>
+    export type ExchangeGoogleIdentityMutationError = ErrorType<ApiError>
+    export type ExchangeGoogleIdentityMutationVariables = {data: BodyType<GoogleOAuthExchangeRequest>}
+
+    /**
+ * @summary Exchange a verified Google identity for an app-owned session
+ */
+export const useExchangeGoogleIdentity = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exchangeGoogleIdentity>>, TError,ExchangeGoogleIdentityMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof exchangeGoogleIdentity>>,
+        TError,
+        ExchangeGoogleIdentityMutationVariables,
+        TContext
+      > => {
+      return useMutation(getExchangeGoogleIdentityMutationOptions(options), queryClient);
     }
 
 export const getRequestSignupEmailOtpUrl = () => {
