@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { HandleSSOCallback, useClerk, useSignIn } from "@clerk/react";
+import { HandleSSOCallback, useAuth as useClerkAuth, useClerk, useSignIn } from "@clerk/react";
 import { LoaderCircle, ShieldCheck } from "lucide-react";
 import { useLocation } from "wouter";
 import { AuthApiError, exchangeGoogleIdentity } from "@/lib/app-auth";
@@ -134,6 +134,7 @@ export function GoogleOAuthCompletePage({
   const [submitting, setSubmitting] = useState(false);
   const started = useRef(false);
   const clerk = useClerk();
+  const { isLoaded: clerkAuthLoaded, isSignedIn: clerkIsSignedIn } = useClerkAuth();
   const [, setLocation] = useLocation();
 
   const finalizeIntoApp = useCallback(async () => {
@@ -148,8 +149,12 @@ export function GoogleOAuthCompletePage({
   }, [clerk, panel]);
 
   useEffect(() => {
-    if (started.current) return;
+    if (!clerkAuthLoaded || started.current) return;
     started.current = true;
+    if (!clerkIsSignedIn) {
+      setErrorMessage("Google sign-in is not active in this browser tab. Return to sign in and start again.");
+      return;
+    }
     let cancelled = false;
 
     const finish = async () => {
@@ -179,7 +184,7 @@ export function GoogleOAuthCompletePage({
 
     void finish();
     return () => { cancelled = true; };
-  }, [finalizeIntoApp, mode]);
+  }, [clerkAuthLoaded, clerkIsSignedIn, finalizeIntoApp, mode]);
 
   const handleCompleteRegistration = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

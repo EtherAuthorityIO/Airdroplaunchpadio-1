@@ -7,11 +7,13 @@ const mocks = vi.hoisted(() => ({
   sso: vi.fn(),
   signOut: vi.fn(),
   exchangeGoogleIdentity: vi.fn(),
+  clerkAuth: { isLoaded: true as boolean, isSignedIn: true as boolean },
 }));
 
 vi.mock("@clerk/react", () => ({
   HandleSSOCallback: () => null,
   useClerk: () => ({ session: null, signOut: mocks.signOut }),
+  useAuth: () => mocks.clerkAuth,
   useSignIn: () => ({ signIn: { sso: mocks.sso } }),
 }));
 
@@ -27,6 +29,7 @@ beforeEach(() => {
   mocks.sso.mockReset();
   mocks.signOut.mockReset();
   mocks.exchangeGoogleIdentity.mockReset();
+  mocks.clerkAuth = { isLoaded: true, isSignedIn: true };
   window.sessionStorage.clear();
 });
 
@@ -88,4 +91,23 @@ test("new Google users complete registration with country and optional referral 
     referralSource: "user_edited",
   }));
   await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: "/auth/continue?panel=user" }));
+});
+
+test("Google completion waits for Clerk to load before exchanging the identity", async () => {
+  mocks.clerkAuth = { isLoaded: false, isSignedIn: false };
+  const { rerender } = render(<GoogleOAuthCompletePage mode="signin" panel="project_desk" />);
+
+  expect(mocks.exchangeGoogleIdentity).not.toHaveBeenCalled();
+  mocks.clerkAuth = { isLoaded: true, isSignedIn: true };
+  rerender(<GoogleOAuthCompletePage mode="signin" panel="project_desk" />);
+
+  await waitFor(() => expect(mocks.exchangeGoogleIdentity).toHaveBeenCalledWith({ mode: "signin" }));
+});
+
+test("Google completion does not exchange when Clerk has no active session", async () => {
+  mocks.clerkAuth = { isLoaded: true, isSignedIn: false };
+  render(<GoogleOAuthCompletePage mode="signin" panel="project_desk" />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Google sign-in is not active in this browser tab");
+  expect(mocks.exchangeGoogleIdentity).not.toHaveBeenCalled();
 });
