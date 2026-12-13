@@ -1,5 +1,6 @@
 import type { Project, ProjectCampaign, ProjectOwnerRequest } from "@workspace/db";
 import type { ProjectPublicSnapshot } from "@workspace/db";
+import { multiplyTokenAmount, sumTokenAmounts } from "./campaign-tasks";
 
 export function projectInputFromRow(project: Project) {
   return {
@@ -87,14 +88,24 @@ export function campaignInputFromRow(campaign: ProjectCampaign) {
     tasks: campaign.tasks,
     referralRewardAmount: campaign.referralRewardAmount,
     referralRewardDetails: campaign.referralRewardDetails,
+    promotionTarget: campaign.promotionTarget,
     tokenDistributionDetails: campaign.tokenDistributionDetails,
     gasPayer: campaign.gasPayer as "project_owner" | "user",
   };
 }
 
 export function campaignRecord(campaign: ProjectCampaign) {
+  const taskRewardPerParticipant = sumTokenAmounts(campaign.tasks.map((task) => task.rewardAmount));
+  const target = campaign.promotionTarget;
   return {
     ...campaignInputFromRow(campaign),
+    taskRewardPerParticipant,
+    taskTokensRequired: target === null ? null : multiplyTokenAmount(taskRewardPerParticipant, target),
+    referralTokensRequired: target === null ? null : multiplyTokenAmount(campaign.referralRewardAmount, target),
+    totalTokenRequirement: target === null ? null : multiplyTokenAmount(
+      sumTokenAmounts([taskRewardPerParticipant, campaign.referralRewardAmount]),
+      target,
+    ),
     id: campaign.id,
     projectId: campaign.projectId,
     status: campaign.status as "draft" | "review_pending" | "approved" | "rejected",
@@ -112,8 +123,12 @@ export function campaignRecord(campaign: ProjectCampaign) {
 }
 
 export function campaignSnapshot(campaign: ProjectCampaign) {
+  const input = campaignInputFromRow(campaign);
+  const publicInput = Object.fromEntries(
+    Object.entries(input).filter(([key]) => key !== "promotionTarget"),
+  );
   return {
-    ...campaignInputFromRow(campaign),
+    ...publicInput,
     id: campaign.id,
   };
 }

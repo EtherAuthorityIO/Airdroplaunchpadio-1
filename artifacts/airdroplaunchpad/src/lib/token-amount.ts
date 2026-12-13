@@ -18,6 +18,18 @@ export function sumTokenAmounts(values: readonly string[]): string {
   return fraction ? `${whole}.${fraction}` : whole.toString();
 }
 
+export function multiplyTokenAmount(value: string, multiplier: number): string {
+  if (!isValidTokenAmount(value) || !Number.isSafeInteger(multiplier) || multiplier < 0) {
+    throw new RangeError('Token amount multiplier requires a valid amount and non-negative safe integer.');
+  }
+  const [whole, fraction = ''] = value.split('.');
+  const units = BigInt(whole) * TOKEN_SCALE + BigInt(fraction.padEnd(18, '0') || '0');
+  const result = units * BigInt(multiplier);
+  const integer = result / TOKEN_SCALE;
+  const decimal = (result % TOKEN_SCALE).toString().padStart(18, '0').replace(/0+$/, '');
+  return decimal ? `${integer}.${decimal}` : integer.toString();
+}
+
 export function splitTokenAmountIntoFive(value: string): {
   perLevel: string;
   undistributedRemainder: string;

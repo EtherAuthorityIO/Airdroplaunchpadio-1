@@ -79,6 +79,12 @@ function amountToUnits(value: string): bigint {
   return BigInt(whole) * TOKEN_SCALE + BigInt(fraction.padEnd(18, "0") || "0");
 }
 
+function formatTokenUnits(units: bigint): string {
+  const whole = units / TOKEN_SCALE;
+  const fraction = (units % TOKEN_SCALE).toString().padStart(18, "0").replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole.toString();
+}
+
 export function compareTokenAmounts(left: string, right: string): number {
   const a = amountToUnits(left);
   const b = amountToUnits(right);
@@ -87,9 +93,59 @@ export function compareTokenAmounts(left: string, right: string): number {
 
 export function sumTokenAmounts(values: readonly string[]): string {
   const total = values.reduce((sum, value) => sum + amountToUnits(value), 0n);
-  const whole = total / TOKEN_SCALE;
-  const fraction = (total % TOKEN_SCALE).toString().padStart(18, "0").replace(/0+$/, "");
-  return fraction ? `${whole}.${fraction}` : whole.toString();
+  return formatTokenUnits(total);
+}
+
+export function multiplyTokenAmount(value: string, multiplier: number): string {
+  if (!Number.isSafeInteger(multiplier) || multiplier < 0) {
+    throw new RangeError("Token amount multiplier must be a non-negative safe integer.");
+  }
+  return formatTokenUnits(amountToUnits(value) * BigInt(multiplier));
+}
+
+function taskIdentity(task: { type: string; name: string; url?: string | null }): string {
+  return [
+    task.type.trim().toLocaleLowerCase(),
+    task.name.trim().replace(/\s+/g, " ").toLocaleLowerCase(),
+    task.url?.trim().replace(/\/+$/, "").toLocaleLowerCase() ?? "",
+  ].join("\u0000");
+}
+
+export function hasDuplicateCampaignTasks(
+  submittedTasks: readonly CampaignTaskSubmission[],
+  existingTasks: readonly CampaignTaskConfig[] = [],
+): boolean {
+  const existingCounts = new Map<string, number>();
+  for (const task of existingTasks) {
+    const identity = taskIdentity(task);
+    existingCounts.set(identity, (existingCounts.get(identity) ?? 0) + 1);
+  }
+
+  const submittedCounts = new Map<string, number>();
+  for (const task of submittedTasks) {
+    const identity = taskIdentity(task);
+    const count = (submittedCounts.get(identity) ?? 0) + 1;
+    submittedCounts.set(identity, count);
+    if (count > Math.max(existingCounts.get(identity) ?? 0, 1)) return true;
+  }
+  return false;
+}
+
+export function hasInvalidCampaignTaskLinks(
+  submittedTasks: readonly CampaignTaskSubmission[],
+  existingTasks: readonly CampaignTaskConfig[] = [],
+): boolean {
+  const existingIds = new Set(existingTasks.map((task) => task.id));
+  return submittedTasks.some((task) => {
+    const value = task.url?.trim();
+    if (!value) return !task.id || !existingIds.has(task.id);
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol !== "http:" && parsed.protocol !== "https:";
+    } catch {
+      return true;
+    }
+  });
 }
 
 export function publishedCampaignTasks(snapshot: Record<string, unknown>): CampaignTaskConfig[] {

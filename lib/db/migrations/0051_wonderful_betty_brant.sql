@@ -1,0 +1,2 @@
+ALTER TABLE "project_campaigns" ADD COLUMN "promotion_target" integer;--> statement-breakpoint
+ALTER TABLE "project_campaigns" ADD CONSTRAINT "project_campaign_promotion_target_valid" CHECK ("project_campaigns"."promotion_target" IS NULL OR "project_campaigns"."promotion_target" > 0);

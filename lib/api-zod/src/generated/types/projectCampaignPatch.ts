@@ -50,6 +50,11 @@ export interface ProjectCampaignPatch {
      */
   referralRewardDetails?: string | null;
   /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  promotionTarget?: number;
+  /**
      * @minLength 10
      * @maxLength 5000
      */

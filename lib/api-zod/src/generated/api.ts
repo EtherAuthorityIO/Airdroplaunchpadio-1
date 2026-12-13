@@ -4547,6 +4547,8 @@ export const listMyProjectCampaignsResponseItemsItemOneReferralRewardAmountMax =
 export const listMyProjectCampaignsResponseItemsItemOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const listMyProjectCampaignsResponseItemsItemOneReferralRewardDetailsMax = 5000;
 
+export const listMyProjectCampaignsResponseItemsItemOnePromotionTargetMax = 2147483647;
+
 export const listMyProjectCampaignsResponseItemsItemOneTokenDistributionDetailsMin = 10;
 export const listMyProjectCampaignsResponseItemsItemOneTokenDistributionDetailsMax = 5000;
 
@@ -4557,6 +4559,12 @@ export const listMyProjectCampaignsResponseItemsItemTwoAdminLabelsItemMax = 40;
 
 export const listMyProjectCampaignsResponseItemsItemTwoAdminLabelsMax = 20;
 
+export const listMyProjectCampaignsResponseItemsItemTwoPromotionTargetMax = 2147483647;
+
+export const listMyProjectCampaignsResponseItemsItemTwoTaskRewardPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const listMyProjectCampaignsResponseItemsItemTwoTaskTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const listMyProjectCampaignsResponseItemsItemTwoReferralTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const listMyProjectCampaignsResponseItemsItemTwoTotalTokenRequirementRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 export const ListMyProjectCampaignsResponse = zod.object({
@@ -4579,6 +4587,7 @@ export const ListMyProjectCampaignsResponse = zod.object({
 })).max(listMyProjectCampaignsResponseItemsItemOneTasksMax),
   "referralRewardAmount": zod.string().max(listMyProjectCampaignsResponseItemsItemOneReferralRewardAmountMax).regex(listMyProjectCampaignsResponseItemsItemOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(listMyProjectCampaignsResponseItemsItemOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(listMyProjectCampaignsResponseItemsItemOnePromotionTargetMax).nullable(),
   "tokenDistributionDetails": zod.string().min(listMyProjectCampaignsResponseItemsItemOneTokenDistributionDetailsMin).max(listMyProjectCampaignsResponseItemsItemOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -4594,6 +4603,11 @@ export const ListMyProjectCampaignsResponse = zod.object({
   "displayOrder": zod.int().min(listMyProjectCampaignsResponseItemsItemTwoDisplayOrderMin).max(listMyProjectCampaignsResponseItemsItemTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(listMyProjectCampaignsResponseItemsItemTwoAdminLabelsItemMax)).max(listMyProjectCampaignsResponseItemsItemTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
+  "promotionTarget": zod.int().min(1).max(listMyProjectCampaignsResponseItemsItemTwoPromotionTargetMax).nullable(),
+  "taskRewardPerParticipant": zod.string().regex(listMyProjectCampaignsResponseItemsItemTwoTaskRewardPerParticipantRegExp),
+  "taskTokensRequired": zod.string().regex(listMyProjectCampaignsResponseItemsItemTwoTaskTokensRequiredRegExp).nullable(),
+  "referralTokensRequired": zod.string().regex(listMyProjectCampaignsResponseItemsItemTwoReferralTokensRequiredRegExp).nullable(),
+  "totalTokenRequirement": zod.string().regex(listMyProjectCampaignsResponseItemsItemTwoTotalTokenRequirementRegExp).nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })))
@@ -4636,10 +4650,14 @@ export const createProjectCampaignBodyOneReferralRewardAmountMax = 40;
 export const createProjectCampaignBodyOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const createProjectCampaignBodyOneReferralRewardDetailsMax = 5000;
 
+export const createProjectCampaignBodyOnePromotionTargetMax = 2147483647;
+
 export const createProjectCampaignBodyOneTokenDistributionDetailsMin = 10;
 export const createProjectCampaignBodyOneTokenDistributionDetailsMax = 5000;
 
 export const createProjectCampaignBodyTwoReferralRewardDetailsMax = 5000;
+
+export const createProjectCampaignBodyTwoPromotionTargetMax = 2147483647;
 
 export const createProjectCampaignBodyTwoTasksItemNameMin = 2;
 export const createProjectCampaignBodyTwoTasksItemNameMax = 120;
@@ -4675,10 +4693,12 @@ export const CreateProjectCampaignBody = zod.object({
 })).max(createProjectCampaignBodyOneTasksMax),
   "referralRewardAmount": zod.string().max(createProjectCampaignBodyOneReferralRewardAmountMax).regex(createProjectCampaignBodyOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(createProjectCampaignBodyOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(createProjectCampaignBodyOnePromotionTargetMax).nullable(),
   "tokenDistributionDetails": zod.string().min(createProjectCampaignBodyOneTokenDistributionDetailsMin).max(createProjectCampaignBodyOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
   "referralRewardDetails": zod.string().max(createProjectCampaignBodyTwoReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(createProjectCampaignBodyTwoPromotionTargetMax),
   "tasks": zod.array(zod.object({
   "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
@@ -4719,6 +4739,8 @@ export const createProjectCampaignResponseOneReferralRewardAmountMax = 40;
 export const createProjectCampaignResponseOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const createProjectCampaignResponseOneReferralRewardDetailsMax = 5000;
 
+export const createProjectCampaignResponseOnePromotionTargetMax = 2147483647;
+
 export const createProjectCampaignResponseOneTokenDistributionDetailsMin = 10;
 export const createProjectCampaignResponseOneTokenDistributionDetailsMax = 5000;
 
@@ -4729,6 +4751,12 @@ export const createProjectCampaignResponseTwoAdminLabelsItemMax = 40;
 
 export const createProjectCampaignResponseTwoAdminLabelsMax = 20;
 
+export const createProjectCampaignResponseTwoPromotionTargetMax = 2147483647;
+
+export const createProjectCampaignResponseTwoTaskRewardPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const createProjectCampaignResponseTwoTaskTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const createProjectCampaignResponseTwoReferralTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const createProjectCampaignResponseTwoTotalTokenRequirementRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 export const CreateProjectCampaignResponse = zod.object({
@@ -4750,6 +4778,7 @@ export const CreateProjectCampaignResponse = zod.object({
 })).max(createProjectCampaignResponseOneTasksMax),
   "referralRewardAmount": zod.string().max(createProjectCampaignResponseOneReferralRewardAmountMax).regex(createProjectCampaignResponseOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(createProjectCampaignResponseOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(createProjectCampaignResponseOnePromotionTargetMax).nullable(),
   "tokenDistributionDetails": zod.string().min(createProjectCampaignResponseOneTokenDistributionDetailsMin).max(createProjectCampaignResponseOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -4765,6 +4794,11 @@ export const CreateProjectCampaignResponse = zod.object({
   "displayOrder": zod.int().min(createProjectCampaignResponseTwoDisplayOrderMin).max(createProjectCampaignResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(createProjectCampaignResponseTwoAdminLabelsItemMax)).max(createProjectCampaignResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
+  "promotionTarget": zod.int().min(1).max(createProjectCampaignResponseTwoPromotionTargetMax).nullable(),
+  "taskRewardPerParticipant": zod.string().regex(createProjectCampaignResponseTwoTaskRewardPerParticipantRegExp),
+  "taskTokensRequired": zod.string().regex(createProjectCampaignResponseTwoTaskTokensRequiredRegExp).nullable(),
+  "referralTokensRequired": zod.string().regex(createProjectCampaignResponseTwoReferralTokensRequiredRegExp).nullable(),
+  "totalTokenRequirement": zod.string().regex(createProjectCampaignResponseTwoTotalTokenRequirementRegExp).nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -5022,10 +5056,14 @@ export const updateProjectCampaignBodyOneReferralRewardAmountMax = 40;
 export const updateProjectCampaignBodyOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const updateProjectCampaignBodyOneReferralRewardDetailsMax = 5000;
 
+export const updateProjectCampaignBodyOnePromotionTargetMax = 2147483647;
+
 export const updateProjectCampaignBodyOneTokenDistributionDetailsMin = 10;
 export const updateProjectCampaignBodyOneTokenDistributionDetailsMax = 5000;
 
 export const updateProjectCampaignBodyTwoReferralRewardDetailsMax = 5000;
+
+export const updateProjectCampaignBodyTwoPromotionTargetMax = 2147483647;
 
 export const updateProjectCampaignBodyTwoTasksItemNameMin = 2;
 export const updateProjectCampaignBodyTwoTasksItemNameMax = 120;
@@ -5061,10 +5099,12 @@ export const UpdateProjectCampaignBody = zod.object({
 })).max(updateProjectCampaignBodyOneTasksMax),
   "referralRewardAmount": zod.string().max(updateProjectCampaignBodyOneReferralRewardAmountMax).regex(updateProjectCampaignBodyOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(updateProjectCampaignBodyOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(updateProjectCampaignBodyOnePromotionTargetMax).nullable(),
   "tokenDistributionDetails": zod.string().min(updateProjectCampaignBodyOneTokenDistributionDetailsMin).max(updateProjectCampaignBodyOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
   "referralRewardDetails": zod.string().max(updateProjectCampaignBodyTwoReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(updateProjectCampaignBodyTwoPromotionTargetMax),
   "tasks": zod.array(zod.object({
   "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
@@ -5105,6 +5145,8 @@ export const updateProjectCampaignResponseOneReferralRewardAmountMax = 40;
 export const updateProjectCampaignResponseOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const updateProjectCampaignResponseOneReferralRewardDetailsMax = 5000;
 
+export const updateProjectCampaignResponseOnePromotionTargetMax = 2147483647;
+
 export const updateProjectCampaignResponseOneTokenDistributionDetailsMin = 10;
 export const updateProjectCampaignResponseOneTokenDistributionDetailsMax = 5000;
 
@@ -5115,6 +5157,12 @@ export const updateProjectCampaignResponseTwoAdminLabelsItemMax = 40;
 
 export const updateProjectCampaignResponseTwoAdminLabelsMax = 20;
 
+export const updateProjectCampaignResponseTwoPromotionTargetMax = 2147483647;
+
+export const updateProjectCampaignResponseTwoTaskRewardPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateProjectCampaignResponseTwoTaskTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateProjectCampaignResponseTwoReferralTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateProjectCampaignResponseTwoTotalTokenRequirementRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 export const UpdateProjectCampaignResponse = zod.object({
@@ -5136,6 +5184,7 @@ export const UpdateProjectCampaignResponse = zod.object({
 })).max(updateProjectCampaignResponseOneTasksMax),
   "referralRewardAmount": zod.string().max(updateProjectCampaignResponseOneReferralRewardAmountMax).regex(updateProjectCampaignResponseOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(updateProjectCampaignResponseOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(updateProjectCampaignResponseOnePromotionTargetMax).nullable(),
   "tokenDistributionDetails": zod.string().min(updateProjectCampaignResponseOneTokenDistributionDetailsMin).max(updateProjectCampaignResponseOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -5151,6 +5200,11 @@ export const UpdateProjectCampaignResponse = zod.object({
   "displayOrder": zod.int().min(updateProjectCampaignResponseTwoDisplayOrderMin).max(updateProjectCampaignResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(updateProjectCampaignResponseTwoAdminLabelsItemMax)).max(updateProjectCampaignResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
+  "promotionTarget": zod.int().min(1).max(updateProjectCampaignResponseTwoPromotionTargetMax).nullable(),
+  "taskRewardPerParticipant": zod.string().regex(updateProjectCampaignResponseTwoTaskRewardPerParticipantRegExp),
+  "taskTokensRequired": zod.string().regex(updateProjectCampaignResponseTwoTaskTokensRequiredRegExp).nullable(),
+  "referralTokensRequired": zod.string().regex(updateProjectCampaignResponseTwoReferralTokensRequiredRegExp).nullable(),
+  "totalTokenRequirement": zod.string().regex(updateProjectCampaignResponseTwoTotalTokenRequirementRegExp).nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -5161,6 +5215,10 @@ export const UpdateProjectCampaignResponse = zod.object({
  */
 export const SubmitProjectCampaignForReviewParams = zod.object({
   "campaignId": zod.uuid()
+})
+
+export const SubmitProjectCampaignForReviewBody = zod.object({
+  "expectedUpdatedAt": zod.coerce.date()
 })
 
 export const submitProjectCampaignForReviewResponseOneNameMin = 2;
@@ -5192,6 +5250,8 @@ export const submitProjectCampaignForReviewResponseOneReferralRewardAmountMax = 
 export const submitProjectCampaignForReviewResponseOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const submitProjectCampaignForReviewResponseOneReferralRewardDetailsMax = 5000;
 
+export const submitProjectCampaignForReviewResponseOnePromotionTargetMax = 2147483647;
+
 export const submitProjectCampaignForReviewResponseOneTokenDistributionDetailsMin = 10;
 export const submitProjectCampaignForReviewResponseOneTokenDistributionDetailsMax = 5000;
 
@@ -5202,6 +5262,12 @@ export const submitProjectCampaignForReviewResponseTwoAdminLabelsItemMax = 40;
 
 export const submitProjectCampaignForReviewResponseTwoAdminLabelsMax = 20;
 
+export const submitProjectCampaignForReviewResponseTwoPromotionTargetMax = 2147483647;
+
+export const submitProjectCampaignForReviewResponseTwoTaskRewardPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const submitProjectCampaignForReviewResponseTwoTaskTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const submitProjectCampaignForReviewResponseTwoReferralTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const submitProjectCampaignForReviewResponseTwoTotalTokenRequirementRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 export const SubmitProjectCampaignForReviewResponse = zod.object({
@@ -5223,6 +5289,7 @@ export const SubmitProjectCampaignForReviewResponse = zod.object({
 })).max(submitProjectCampaignForReviewResponseOneTasksMax),
   "referralRewardAmount": zod.string().max(submitProjectCampaignForReviewResponseOneReferralRewardAmountMax).regex(submitProjectCampaignForReviewResponseOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(submitProjectCampaignForReviewResponseOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(submitProjectCampaignForReviewResponseOnePromotionTargetMax).nullable(),
   "tokenDistributionDetails": zod.string().min(submitProjectCampaignForReviewResponseOneTokenDistributionDetailsMin).max(submitProjectCampaignForReviewResponseOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -5238,9 +5305,56 @@ export const SubmitProjectCampaignForReviewResponse = zod.object({
   "displayOrder": zod.int().min(submitProjectCampaignForReviewResponseTwoDisplayOrderMin).max(submitProjectCampaignForReviewResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(submitProjectCampaignForReviewResponseTwoAdminLabelsItemMax)).max(submitProjectCampaignForReviewResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
+  "promotionTarget": zod.int().min(1).max(submitProjectCampaignForReviewResponseTwoPromotionTargetMax).nullable(),
+  "taskRewardPerParticipant": zod.string().regex(submitProjectCampaignForReviewResponseTwoTaskRewardPerParticipantRegExp),
+  "taskTokensRequired": zod.string().regex(submitProjectCampaignForReviewResponseTwoTaskTokensRequiredRegExp).nullable(),
+  "referralTokensRequired": zod.string().regex(submitProjectCampaignForReviewResponseTwoReferralTokensRequiredRegExp).nullable(),
+  "totalTokenRequirement": zod.string().regex(submitProjectCampaignForReviewResponseTwoTotalTokenRequirementRegExp).nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
+
+
+/**
+ * Samples actual transaction receipts from 24 hourly-spaced blocks in the latest 24-hour window. The estimate uses the configured target and the maximum two claim attempts per participant; a 20% safety buffer is included in the total without being itemized.
+ * @summary Estimate campaign claim gas from recent public-chain receipts
+ */
+export const estimateCampaignGasFundingBodyNetworkMax = 100;
+
+export const estimateCampaignGasFundingBodyPromotionTargetMax = 2147483647;
+
+
+
+export const EstimateCampaignGasFundingBody = zod.object({
+  "network": zod.string().min(1).max(estimateCampaignGasFundingBodyNetworkMax),
+  "promotionTarget": zod.int().min(1).max(estimateCampaignGasFundingBodyPromotionTargetMax)
+})
+
+export const estimateCampaignGasFundingResponseNativeCurrencyMax = 12;
+
+export const estimateCampaignGasFundingResponseAverageFeePerTransactionRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const estimateCampaignGasFundingResponseEstimatedTransactionCountMax = 4294967294;
+
+export const estimateCampaignGasFundingResponseTotalGasRequirementRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const estimateCampaignGasFundingResponseSampledBlockCountMax = 24;
+
+
+export const estimateCampaignGasFundingResponseDataSourceMax = 60;
+
+
+
+export const EstimateCampaignGasFundingResponse = zod.object({
+  "network": zod.string(),
+  "nativeCurrency": zod.string().min(1).max(estimateCampaignGasFundingResponseNativeCurrencyMax),
+  "averageFeePerTransaction": zod.string().regex(estimateCampaignGasFundingResponseAverageFeePerTransactionRegExp),
+  "estimatedTransactionCount": zod.int().min(1).max(estimateCampaignGasFundingResponseEstimatedTransactionCountMax),
+  "totalGasRequirement": zod.string().regex(estimateCampaignGasFundingResponseTotalGasRequirementRegExp),
+  "dataWindowStart": zod.coerce.date(),
+  "dataWindowEnd": zod.coerce.date(),
+  "sampledBlockCount": zod.int().min(1).max(estimateCampaignGasFundingResponseSampledBlockCountMax),
+  "sampledTransactionCount": zod.int().min(1),
+  "dataSource": zod.string().min(1).max(estimateCampaignGasFundingResponseDataSourceMax)
+})
 
 
 /**
@@ -6295,6 +6409,8 @@ export const listAdminProjectCampaignsResponseItemsItemOneReferralRewardAmountMa
 export const listAdminProjectCampaignsResponseItemsItemOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const listAdminProjectCampaignsResponseItemsItemOneReferralRewardDetailsMax = 5000;
 
+export const listAdminProjectCampaignsResponseItemsItemOnePromotionTargetMax = 2147483647;
+
 export const listAdminProjectCampaignsResponseItemsItemOneTokenDistributionDetailsMin = 10;
 export const listAdminProjectCampaignsResponseItemsItemOneTokenDistributionDetailsMax = 5000;
 
@@ -6305,6 +6421,12 @@ export const listAdminProjectCampaignsResponseItemsItemTwoAdminLabelsItemMax = 4
 
 export const listAdminProjectCampaignsResponseItemsItemTwoAdminLabelsMax = 20;
 
+export const listAdminProjectCampaignsResponseItemsItemTwoPromotionTargetMax = 2147483647;
+
+export const listAdminProjectCampaignsResponseItemsItemTwoTaskRewardPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const listAdminProjectCampaignsResponseItemsItemTwoTaskTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const listAdminProjectCampaignsResponseItemsItemTwoReferralTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const listAdminProjectCampaignsResponseItemsItemTwoTotalTokenRequirementRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 export const ListAdminProjectCampaignsResponse = zod.object({
@@ -6327,6 +6449,7 @@ export const ListAdminProjectCampaignsResponse = zod.object({
 })).max(listAdminProjectCampaignsResponseItemsItemOneTasksMax),
   "referralRewardAmount": zod.string().max(listAdminProjectCampaignsResponseItemsItemOneReferralRewardAmountMax).regex(listAdminProjectCampaignsResponseItemsItemOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(listAdminProjectCampaignsResponseItemsItemOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(listAdminProjectCampaignsResponseItemsItemOnePromotionTargetMax).nullable(),
   "tokenDistributionDetails": zod.string().min(listAdminProjectCampaignsResponseItemsItemOneTokenDistributionDetailsMin).max(listAdminProjectCampaignsResponseItemsItemOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -6342,6 +6465,11 @@ export const ListAdminProjectCampaignsResponse = zod.object({
   "displayOrder": zod.int().min(listAdminProjectCampaignsResponseItemsItemTwoDisplayOrderMin).max(listAdminProjectCampaignsResponseItemsItemTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(listAdminProjectCampaignsResponseItemsItemTwoAdminLabelsItemMax)).max(listAdminProjectCampaignsResponseItemsItemTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
+  "promotionTarget": zod.int().min(1).max(listAdminProjectCampaignsResponseItemsItemTwoPromotionTargetMax).nullable(),
+  "taskRewardPerParticipant": zod.string().regex(listAdminProjectCampaignsResponseItemsItemTwoTaskRewardPerParticipantRegExp),
+  "taskTokensRequired": zod.string().regex(listAdminProjectCampaignsResponseItemsItemTwoTaskTokensRequiredRegExp).nullable(),
+  "referralTokensRequired": zod.string().regex(listAdminProjectCampaignsResponseItemsItemTwoReferralTokensRequiredRegExp).nullable(),
+  "totalTokenRequirement": zod.string().regex(listAdminProjectCampaignsResponseItemsItemTwoTotalTokenRequirementRegExp).nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })))
@@ -6384,6 +6512,8 @@ export const adminUpdateProjectCampaignBodyReferralRewardAmountMax = 40;
 export const adminUpdateProjectCampaignBodyReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const adminUpdateProjectCampaignBodyReferralRewardDetailsMax = 5000;
 
+export const adminUpdateProjectCampaignBodyPromotionTargetMax = 2147483647;
+
 export const adminUpdateProjectCampaignBodyTokenDistributionDetailsMin = 10;
 export const adminUpdateProjectCampaignBodyTokenDistributionDetailsMax = 5000;
 
@@ -6408,6 +6538,7 @@ export const AdminUpdateProjectCampaignBody = zod.object({
 })).min(1).max(adminUpdateProjectCampaignBodyTasksMax).optional(),
   "referralRewardAmount": zod.string().max(adminUpdateProjectCampaignBodyReferralRewardAmountMax).regex(adminUpdateProjectCampaignBodyReferralRewardAmountRegExp).optional(),
   "referralRewardDetails": zod.string().max(adminUpdateProjectCampaignBodyReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(adminUpdateProjectCampaignBodyPromotionTargetMax).optional(),
   "tokenDistributionDetails": zod.string().min(adminUpdateProjectCampaignBodyTokenDistributionDetailsMin).max(adminUpdateProjectCampaignBodyTokenDistributionDetailsMax).optional(),
   "gasPayer": zod.enum(['project_owner', 'user']).optional()
 })
@@ -6441,6 +6572,8 @@ export const adminUpdateProjectCampaignResponseOneReferralRewardAmountMax = 40;
 export const adminUpdateProjectCampaignResponseOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const adminUpdateProjectCampaignResponseOneReferralRewardDetailsMax = 5000;
 
+export const adminUpdateProjectCampaignResponseOnePromotionTargetMax = 2147483647;
+
 export const adminUpdateProjectCampaignResponseOneTokenDistributionDetailsMin = 10;
 export const adminUpdateProjectCampaignResponseOneTokenDistributionDetailsMax = 5000;
 
@@ -6451,6 +6584,12 @@ export const adminUpdateProjectCampaignResponseTwoAdminLabelsItemMax = 40;
 
 export const adminUpdateProjectCampaignResponseTwoAdminLabelsMax = 20;
 
+export const adminUpdateProjectCampaignResponseTwoPromotionTargetMax = 2147483647;
+
+export const adminUpdateProjectCampaignResponseTwoTaskRewardPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const adminUpdateProjectCampaignResponseTwoTaskTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const adminUpdateProjectCampaignResponseTwoReferralTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const adminUpdateProjectCampaignResponseTwoTotalTokenRequirementRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 export const AdminUpdateProjectCampaignResponse = zod.object({
@@ -6472,6 +6611,7 @@ export const AdminUpdateProjectCampaignResponse = zod.object({
 })).max(adminUpdateProjectCampaignResponseOneTasksMax),
   "referralRewardAmount": zod.string().max(adminUpdateProjectCampaignResponseOneReferralRewardAmountMax).regex(adminUpdateProjectCampaignResponseOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(adminUpdateProjectCampaignResponseOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(adminUpdateProjectCampaignResponseOnePromotionTargetMax).nullable(),
   "tokenDistributionDetails": zod.string().min(adminUpdateProjectCampaignResponseOneTokenDistributionDetailsMin).max(adminUpdateProjectCampaignResponseOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -6487,6 +6627,11 @@ export const AdminUpdateProjectCampaignResponse = zod.object({
   "displayOrder": zod.int().min(adminUpdateProjectCampaignResponseTwoDisplayOrderMin).max(adminUpdateProjectCampaignResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(adminUpdateProjectCampaignResponseTwoAdminLabelsItemMax)).max(adminUpdateProjectCampaignResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
+  "promotionTarget": zod.int().min(1).max(adminUpdateProjectCampaignResponseTwoPromotionTargetMax).nullable(),
+  "taskRewardPerParticipant": zod.string().regex(adminUpdateProjectCampaignResponseTwoTaskRewardPerParticipantRegExp),
+  "taskTokensRequired": zod.string().regex(adminUpdateProjectCampaignResponseTwoTaskTokensRequiredRegExp).nullable(),
+  "referralTokensRequired": zod.string().regex(adminUpdateProjectCampaignResponseTwoReferralTokensRequiredRegExp).nullable(),
+  "totalTokenRequirement": zod.string().regex(adminUpdateProjectCampaignResponseTwoTotalTokenRequirementRegExp).nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -6537,6 +6682,8 @@ export const reviewProjectCampaignResponseOneReferralRewardAmountMax = 40;
 export const reviewProjectCampaignResponseOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const reviewProjectCampaignResponseOneReferralRewardDetailsMax = 5000;
 
+export const reviewProjectCampaignResponseOnePromotionTargetMax = 2147483647;
+
 export const reviewProjectCampaignResponseOneTokenDistributionDetailsMin = 10;
 export const reviewProjectCampaignResponseOneTokenDistributionDetailsMax = 5000;
 
@@ -6547,6 +6694,12 @@ export const reviewProjectCampaignResponseTwoAdminLabelsItemMax = 40;
 
 export const reviewProjectCampaignResponseTwoAdminLabelsMax = 20;
 
+export const reviewProjectCampaignResponseTwoPromotionTargetMax = 2147483647;
+
+export const reviewProjectCampaignResponseTwoTaskRewardPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const reviewProjectCampaignResponseTwoTaskTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const reviewProjectCampaignResponseTwoReferralTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const reviewProjectCampaignResponseTwoTotalTokenRequirementRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 export const ReviewProjectCampaignResponse = zod.object({
@@ -6568,6 +6721,7 @@ export const ReviewProjectCampaignResponse = zod.object({
 })).max(reviewProjectCampaignResponseOneTasksMax),
   "referralRewardAmount": zod.string().max(reviewProjectCampaignResponseOneReferralRewardAmountMax).regex(reviewProjectCampaignResponseOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(reviewProjectCampaignResponseOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(reviewProjectCampaignResponseOnePromotionTargetMax).nullable(),
   "tokenDistributionDetails": zod.string().min(reviewProjectCampaignResponseOneTokenDistributionDetailsMin).max(reviewProjectCampaignResponseOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -6583,6 +6737,11 @@ export const ReviewProjectCampaignResponse = zod.object({
   "displayOrder": zod.int().min(reviewProjectCampaignResponseTwoDisplayOrderMin).max(reviewProjectCampaignResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(reviewProjectCampaignResponseTwoAdminLabelsItemMax)).max(reviewProjectCampaignResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
+  "promotionTarget": zod.int().min(1).max(reviewProjectCampaignResponseTwoPromotionTargetMax).nullable(),
+  "taskRewardPerParticipant": zod.string().regex(reviewProjectCampaignResponseTwoTaskRewardPerParticipantRegExp),
+  "taskTokensRequired": zod.string().regex(reviewProjectCampaignResponseTwoTaskTokensRequiredRegExp).nullable(),
+  "referralTokensRequired": zod.string().regex(reviewProjectCampaignResponseTwoReferralTokensRequiredRegExp).nullable(),
+  "totalTokenRequirement": zod.string().regex(reviewProjectCampaignResponseTwoTotalTokenRequirementRegExp).nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -6629,6 +6788,8 @@ export const updateProjectCampaignControlsResponseOneReferralRewardAmountMax = 4
 export const updateProjectCampaignControlsResponseOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const updateProjectCampaignControlsResponseOneReferralRewardDetailsMax = 5000;
 
+export const updateProjectCampaignControlsResponseOnePromotionTargetMax = 2147483647;
+
 export const updateProjectCampaignControlsResponseOneTokenDistributionDetailsMin = 10;
 export const updateProjectCampaignControlsResponseOneTokenDistributionDetailsMax = 5000;
 
@@ -6639,6 +6800,12 @@ export const updateProjectCampaignControlsResponseTwoAdminLabelsItemMax = 40;
 
 export const updateProjectCampaignControlsResponseTwoAdminLabelsMax = 20;
 
+export const updateProjectCampaignControlsResponseTwoPromotionTargetMax = 2147483647;
+
+export const updateProjectCampaignControlsResponseTwoTaskRewardPerParticipantRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateProjectCampaignControlsResponseTwoTaskTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateProjectCampaignControlsResponseTwoReferralTokensRequiredRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateProjectCampaignControlsResponseTwoTotalTokenRequirementRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 export const UpdateProjectCampaignControlsResponse = zod.object({
@@ -6660,6 +6827,7 @@ export const UpdateProjectCampaignControlsResponse = zod.object({
 })).max(updateProjectCampaignControlsResponseOneTasksMax),
   "referralRewardAmount": zod.string().max(updateProjectCampaignControlsResponseOneReferralRewardAmountMax).regex(updateProjectCampaignControlsResponseOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(updateProjectCampaignControlsResponseOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(updateProjectCampaignControlsResponseOnePromotionTargetMax).nullable(),
   "tokenDistributionDetails": zod.string().min(updateProjectCampaignControlsResponseOneTokenDistributionDetailsMin).max(updateProjectCampaignControlsResponseOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -6675,6 +6843,11 @@ export const UpdateProjectCampaignControlsResponse = zod.object({
   "displayOrder": zod.int().min(updateProjectCampaignControlsResponseTwoDisplayOrderMin).max(updateProjectCampaignControlsResponseTwoDisplayOrderMax),
   "adminLabels": zod.array(zod.string().max(updateProjectCampaignControlsResponseTwoAdminLabelsItemMax)).max(updateProjectCampaignControlsResponseTwoAdminLabelsMax),
   "reviewReason": zod.string().nullable(),
+  "promotionTarget": zod.int().min(1).max(updateProjectCampaignControlsResponseTwoPromotionTargetMax).nullable(),
+  "taskRewardPerParticipant": zod.string().regex(updateProjectCampaignControlsResponseTwoTaskRewardPerParticipantRegExp),
+  "taskTokensRequired": zod.string().regex(updateProjectCampaignControlsResponseTwoTaskTokensRequiredRegExp).nullable(),
+  "referralTokensRequired": zod.string().regex(updateProjectCampaignControlsResponseTwoReferralTokensRequiredRegExp).nullable(),
+  "totalTokenRequirement": zod.string().regex(updateProjectCampaignControlsResponseTwoTotalTokenRequirementRegExp).nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -6779,6 +6952,8 @@ export const getAdminOfficialCampaignResponseCampaignOneOneReferralRewardAmountM
 export const getAdminOfficialCampaignResponseCampaignOneOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const getAdminOfficialCampaignResponseCampaignOneOneReferralRewardDetailsMax = 5000;
 
+export const getAdminOfficialCampaignResponseCampaignOneOnePromotionTargetMax = 2147483647;
+
 export const getAdminOfficialCampaignResponseCampaignOneOneTokenDistributionDetailsMin = 10;
 export const getAdminOfficialCampaignResponseCampaignOneOneTokenDistributionDetailsMax = 5000;
 
@@ -6816,6 +6991,7 @@ export const GetAdminOfficialCampaignResponse = zod.object({
 })).max(getAdminOfficialCampaignResponseCampaignOneOneTasksMax),
   "referralRewardAmount": zod.string().max(getAdminOfficialCampaignResponseCampaignOneOneReferralRewardAmountMax).regex(getAdminOfficialCampaignResponseCampaignOneOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(getAdminOfficialCampaignResponseCampaignOneOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(getAdminOfficialCampaignResponseCampaignOneOnePromotionTargetMax).nullish(),
   "tokenDistributionDetails": zod.string().min(getAdminOfficialCampaignResponseCampaignOneOneTokenDistributionDetailsMin).max(getAdminOfficialCampaignResponseCampaignOneOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -6873,10 +7049,10 @@ export const saveAdminOfficialCampaignBodyCampaignOneReferralRewardAmountMax = 4
 export const saveAdminOfficialCampaignBodyCampaignOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const saveAdminOfficialCampaignBodyCampaignOneReferralRewardDetailsMax = 5000;
 
+export const saveAdminOfficialCampaignBodyCampaignOnePromotionTargetMax = 2147483647;
+
 export const saveAdminOfficialCampaignBodyCampaignOneTokenDistributionDetailsMin = 10;
 export const saveAdminOfficialCampaignBodyCampaignOneTokenDistributionDetailsMax = 5000;
-
-export const saveAdminOfficialCampaignBodyCampaignTwoReferralRewardDetailsMax = 5000;
 
 export const saveAdminOfficialCampaignBodyCampaignTwoTasksItemNameMin = 2;
 export const saveAdminOfficialCampaignBodyCampaignTwoTasksItemNameMax = 120;
@@ -6908,7 +7084,7 @@ export const SaveAdminOfficialCampaignBody = zod.object({
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
   "network": zod.string().min(1).max(saveAdminOfficialCampaignBodyCampaignOneNetworkMax),
-  "airdropType": zod.union([zod.literal('testnet'),zod.literal('mainnet'),zod.literal(null)]).nullable(),
+  "airdropType": zod.union([zod.literal('testnet'),zod.literal('mainnet'),zod.literal(null)]).nullish(),
   "campaignContractAddress": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneCampaignContractAddressMax).nullish(),
   "tasks": zod.array(zod.object({
   "id": zod.uuid().optional(),
@@ -6921,10 +7097,10 @@ export const SaveAdminOfficialCampaignBody = zod.object({
 })).max(saveAdminOfficialCampaignBodyCampaignOneTasksMax),
   "referralRewardAmount": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneReferralRewardAmountMax).regex(saveAdminOfficialCampaignBodyCampaignOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(saveAdminOfficialCampaignBodyCampaignOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(saveAdminOfficialCampaignBodyCampaignOnePromotionTargetMax).nullish(),
   "tokenDistributionDetails": zod.string().min(saveAdminOfficialCampaignBodyCampaignOneTokenDistributionDetailsMin).max(saveAdminOfficialCampaignBodyCampaignOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
-  "referralRewardDetails": zod.string().max(saveAdminOfficialCampaignBodyCampaignTwoReferralRewardDetailsMax).nullish(),
   "tasks": zod.array(zod.object({
   "id": zod.uuid().optional(),
   "type": zod.enum(['telegram_channel', 'telegram_group', 'x', 'instagram', 'facebook', 'medium', 'youtube', 'daily_tapping', 'discord', 'tiktok', 'website_visit', 'other']),
@@ -6971,6 +7147,8 @@ export const saveAdminOfficialCampaignResponseCampaignOneOneReferralRewardAmount
 export const saveAdminOfficialCampaignResponseCampaignOneOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const saveAdminOfficialCampaignResponseCampaignOneOneReferralRewardDetailsMax = 5000;
 
+export const saveAdminOfficialCampaignResponseCampaignOneOnePromotionTargetMax = 2147483647;
+
 export const saveAdminOfficialCampaignResponseCampaignOneOneTokenDistributionDetailsMin = 10;
 export const saveAdminOfficialCampaignResponseCampaignOneOneTokenDistributionDetailsMax = 5000;
 
@@ -7008,6 +7186,7 @@ export const SaveAdminOfficialCampaignResponse = zod.object({
 })).max(saveAdminOfficialCampaignResponseCampaignOneOneTasksMax),
   "referralRewardAmount": zod.string().max(saveAdminOfficialCampaignResponseCampaignOneOneReferralRewardAmountMax).regex(saveAdminOfficialCampaignResponseCampaignOneOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(saveAdminOfficialCampaignResponseCampaignOneOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(saveAdminOfficialCampaignResponseCampaignOneOnePromotionTargetMax).nullish(),
   "tokenDistributionDetails": zod.string().min(saveAdminOfficialCampaignResponseCampaignOneOneTokenDistributionDetailsMin).max(saveAdminOfficialCampaignResponseCampaignOneOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -7065,6 +7244,8 @@ export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferr
 export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardDetailsMax = 5000;
 
+export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOnePromotionTargetMax = 2147483647;
+
 export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTokenDistributionDetailsMin = 10;
 export const initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTokenDistributionDetailsMax = 5000;
 
@@ -7102,6 +7283,7 @@ export const InitializeAdminOfficialCampaignSettingsResponse = zod.object({
 })).max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTasksMax),
   "referralRewardAmount": zod.string().max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardAmountMax).regex(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOnePromotionTargetMax).nullish(),
   "tokenDistributionDetails": zod.string().min(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTokenDistributionDetailsMin).max(initializeAdminOfficialCampaignSettingsResponseCampaignOneOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({
@@ -7163,6 +7345,8 @@ export const updateAdminOfficialCampaignControlsResponseCampaignOneOneReferralRe
 export const updateAdminOfficialCampaignControlsResponseCampaignOneOneReferralRewardAmountRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const updateAdminOfficialCampaignControlsResponseCampaignOneOneReferralRewardDetailsMax = 5000;
 
+export const updateAdminOfficialCampaignControlsResponseCampaignOneOnePromotionTargetMax = 2147483647;
+
 export const updateAdminOfficialCampaignControlsResponseCampaignOneOneTokenDistributionDetailsMin = 10;
 export const updateAdminOfficialCampaignControlsResponseCampaignOneOneTokenDistributionDetailsMax = 5000;
 
@@ -7200,6 +7384,7 @@ export const UpdateAdminOfficialCampaignControlsResponse = zod.object({
 })).max(updateAdminOfficialCampaignControlsResponseCampaignOneOneTasksMax),
   "referralRewardAmount": zod.string().max(updateAdminOfficialCampaignControlsResponseCampaignOneOneReferralRewardAmountMax).regex(updateAdminOfficialCampaignControlsResponseCampaignOneOneReferralRewardAmountRegExp),
   "referralRewardDetails": zod.string().max(updateAdminOfficialCampaignControlsResponseCampaignOneOneReferralRewardDetailsMax).nullish(),
+  "promotionTarget": zod.int().min(1).max(updateAdminOfficialCampaignControlsResponseCampaignOneOnePromotionTargetMax).nullish(),
   "tokenDistributionDetails": zod.string().min(updateAdminOfficialCampaignControlsResponseCampaignOneOneTokenDistributionDetailsMin).max(updateAdminOfficialCampaignControlsResponseCampaignOneOneTokenDistributionDetailsMax),
   "gasPayer": zod.enum(['project_owner', 'user'])
 }).and(zod.object({

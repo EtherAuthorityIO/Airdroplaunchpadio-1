@@ -1,7 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import ProjectDeskPanel, { ProjectListingForm } from '../src/components/project-desk-panel';
+
+const mocks = vi.hoisted(() => ({
+  projects: { items: [] as unknown[] },
+  campaigns: { items: [] as unknown[] },
+  estimateCampaignGas: vi.fn(),
+  submitCampaignReview: vi.fn(),
+}));
 
 vi.mock('@workspace/api-client-react', () => ({
   getGetDiscoveryConfigQueryKey: () => ['discovery-config'],
@@ -12,9 +19,10 @@ vi.mock('@workspace/api-client-react', () => ({
   getListMyProjectCampaignsQueryKey: (id: string) => ['my-project-campaigns', id],
   useCreateProject: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useCreateProjectCampaign: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useEstimateCampaignGasFunding: () => ({ isPending: false, mutateAsync: mocks.estimateCampaignGas }),
   useGetProjectOwnerAccess: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
-  useListMyProjectCampaigns: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
-  useListMyProjects: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useListMyProjectCampaigns: () => ({ data: mocks.campaigns, isLoading: false, isError: false, refetch: vi.fn() }),
+  useListMyProjects: () => ({ data: mocks.projects, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetBlockchainNetworks: () => ({
     data: { items: [{ id: 'network-1', name: 'Ethereum' }] },
     isPending: false,
@@ -25,13 +33,21 @@ vi.mock('@workspace/api-client-react', () => ({
   useGetMyProjectAnalytics: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
   useRequestProjectAssetUploadUrl: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useRequestProjectOwnerAccess: () => ({ isPending: false, mutate: vi.fn() }),
-  useSubmitProjectCampaignForReview: () => ({ isPending: false, mutate: vi.fn() }),
+  useSubmitProjectCampaignForReview: () => ({ isPending: false, mutate: vi.fn(), mutateAsync: mocks.submitCampaignReview }),
   useSubmitProjectForReview: () => ({ isPending: false, mutate: vi.fn() }),
   useUpdateMyProject: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUpdateProjectCampaign: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }));
 
+afterEach(() => {
+  mocks.projects = { items: [] };
+  mocks.campaigns = { items: [] };
+  mocks.estimateCampaignGas.mockReset();
+  mocks.submitCampaignReview.mockReset();
+});
+
 vi.mock('@/components/support-inbox', () => ({ default: () => null }));
+vi.mock('@/components/community-voting-owner', () => ({ CommunityVotingOwner: () => null }));
 
 function renderEmptyProjectDesk() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -130,4 +146,49 @@ test('a pre-launch project can continue without a deployed contract address', ()
 
   expect(screen.getByRole('heading', { name: 'Project documents' })).toBeVisible();
   expect(screen.queryByTestId('alert-project-form')).not.toBeInTheDocument();
+});
+
+test('campaign review shows the token and real-receipt gas summary before submission', async () => {
+  const projectId = '44444444-4444-4444-8444-444444444444';
+  const campaignId = '33333333-3333-4333-8333-333333333333';
+  const updatedAt = new Date('2030-01-01T00:00:00.000Z');
+  mocks.projects = { items: [{
+    id: projectId, name: 'Meridian Protocol', status: 'approved', projectStatus: 'running',
+    displayOrder: 0, network: 'Ethereum', tokenName: 'Meridian Token', tokenSymbol: 'ALC',
+    description: 'A project description for the campaign review test.', isLocked: false,
+    logoPath: null, submittedAt: null, ownerContactEmail: 'team@meridian.example', reviewReason: null,
+  }] };
+  mocks.campaigns = { items: [{
+    id: campaignId, projectId, name: 'Launch rewards', network: 'Ethereum', promotionTarget: 2,
+    taskTokensRequired: '10', referralTokensRequired: '5', totalTokenRequirement: '15',
+    taskRewardPerParticipant: '5', campaignContractAddress: null, status: 'draft', isLocked: false,
+    updatedAt,
+  }] };
+  mocks.estimateCampaignGas.mockResolvedValue({
+    network: 'Ethereum', nativeCurrency: 'ETH', averageFeePerTransaction: '0.000021',
+    estimatedTransactionCount: 4, totalGasRequirement: '0.0001008',
+    dataWindowStart: '2030-01-01T00:00:00.000Z', dataWindowEnd: '2030-01-02T00:00:00.000Z',
+    sampledBlockCount: 24, sampledTransactionCount: 240, dataSource: 'PublicNode public RPC',
+  });
+  mocks.submitCampaignReview.mockResolvedValue({});
+  renderEmptyProjectDesk();
+  fireEvent.click(screen.getByText('Meridian Protocol'));
+  fireEvent.click(screen.getByRole('button', { name: 'Review funding & submit' }));
+  expect(screen.getByTestId('dialog-campaign-funding-confirmation')).toBeVisible();
+  expect(screen.getByTestId('button-calculate-campaign-gas')).toBeVisible();
+  expect(screen.getByTestId('button-confirm-campaign-review')).toBeDisabled();
+  fireEvent.click(screen.getByTestId('button-calculate-campaign-gas'));
+
+  expect(await screen.findByTestId('campaign-gas-estimate')).toBeVisible();
+  expect(screen.getByTestId('campaign-gas-estimate')).toHaveTextContent('0.000021 ETH');
+  expect(screen.getByTestId('campaign-gas-estimate')).toHaveTextContent('0.0001008 ETH');
+  expect(screen.getByTestId('dialog-campaign-funding-confirmation')).toHaveTextContent('15 ALC');
+  expect(screen.getByTestId('campaign-gas-estimate')).not.toHaveTextContent('20%');
+
+  fireEvent.click(screen.getByTestId('button-confirm-campaign-review'));
+  await waitFor(() => expect(mocks.submitCampaignReview).toHaveBeenCalledWith({
+    campaignId,
+    data: { expectedUpdatedAt: updatedAt },
+  }));
+  expect(await screen.findByText('Campaign submitted for review.')).toBeVisible();
 });

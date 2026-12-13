@@ -5,11 +5,11 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
-import type { ProjectCampaignSubmission } from './projectCampaignSubmission';
+import type { OfficialCampaignUpdateInputCampaign } from './officialCampaignUpdateInputCampaign';
 import type { ProjectSocialLink } from './projectSocialLink';
 
 export interface OfficialCampaignUpdateInput {
-  campaign: ProjectCampaignSubmission;
+  campaign: OfficialCampaignUpdateInputCampaign;
   /** @maxLength 2048 */
   website: string;
   /** @maxItems 20 */

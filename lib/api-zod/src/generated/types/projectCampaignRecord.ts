@@ -30,6 +30,29 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
   adminLabels: string[];
   /** @nullable */
   reviewReason: string | null;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     * @nullable
+     */
+  promotionTarget: number | null;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  taskRewardPerParticipant: string;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  taskTokensRequired: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  referralTokensRequired: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  totalTokenRequirement: string | null;
   createdAt: Date;
   updatedAt: Date;
 });

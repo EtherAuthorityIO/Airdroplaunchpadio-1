@@ -100,6 +100,8 @@ import type {
   CalendarProjectList,
   CampaignClaimStatusResponse,
   CampaignFundingSummary,
+  CampaignGasEstimate,
+  CampaignGasEstimateInput,
   CampaignTaskCompletionResponse,
   CampaignTaskProgressResponse,
   CommunityActivityList,
@@ -217,6 +219,7 @@ import type {
   ProjectCampaignList,
   ProjectCampaignPatch,
   ProjectCampaignRecord,
+  ProjectCampaignReviewInput,
   ProjectCampaignSubmission,
   ProjectControlsInput,
   ProjectDiscoveryAnalytics,
@@ -10353,14 +10356,29 @@ export const getSubmitProjectCampaignForReviewUrl = (campaignId: string,) => {
 /**
  * @summary Submit a campaign configuration for Admin review
  */
-export const submitProjectCampaignForReview = async (campaignId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProjectCampaignRecord> => {
+export const submitProjectCampaignForReview = async (campaignId: string,
+    projectCampaignReviewInput: ProjectCampaignReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectCampaignRecord> => {
 
-  return customFetch<ProjectCampaignRecord>(getSubmitProjectCampaignForReviewUrl(campaignId),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProjectCampaignRecord>(getSubmitProjectCampaignForReviewUrl(campaignId),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(projectCampaignReviewInput)
   }
 );}
 
@@ -10385,9 +10403,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitProjectCampaignForReview>>, SubmitProjectCampaignForReviewMutationVariables> = (props) => {
-          const {campaignId} = props ?? {};
+          const {campaignId,data} = props ?? {};
 
-          return  submitProjectCampaignForReview(campaignId,requestOptions)
+          return  submitProjectCampaignForReview(campaignId,data,requestOptions)
         }
 
 
@@ -10398,9 +10416,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SubmitProjectCampaignForReviewMutationResult = NonNullable<Awaited<ReturnType<typeof submitProjectCampaignForReview>>>
-
+    export type SubmitProjectCampaignForReviewMutationBody = BodyType<ProjectCampaignReviewInput>
     export type SubmitProjectCampaignForReviewMutationError = ErrorType<ApiError>
-    export type SubmitProjectCampaignForReviewMutationVariables = {campaignId: string}
+    export type SubmitProjectCampaignForReviewMutationVariables = {campaignId: string;data: BodyType<ProjectCampaignReviewInput>}
 
     /**
  * @summary Submit a campaign configuration for Admin review
@@ -10414,6 +10432,95 @@ export const useSubmitProjectCampaignForReview = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getSubmitProjectCampaignForReviewMutationOptions(options), queryClient);
+    }
+
+export const getEstimateCampaignGasFundingUrl = () => {
+
+
+
+
+  return `/api/project-desk/campaigns/gas-estimate`
+}
+
+/**
+ * Samples actual transaction receipts from 24 hourly-spaced blocks in the latest 24-hour window. The estimate uses the configured target and the maximum two claim attempts per participant; a 20% safety buffer is included in the total without being itemized.
+ * @summary Estimate campaign claim gas from recent public-chain receipts
+ */
+export const estimateCampaignGasFunding = async (campaignGasEstimateInput: CampaignGasEstimateInput, options?: Parameters<typeof customFetch>[1]): Promise<CampaignGasEstimate> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CampaignGasEstimate>(getEstimateCampaignGasFundingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(campaignGasEstimateInput)
+  }
+);}
+
+
+
+
+
+export const getEstimateCampaignGasFundingMutationKey = () => ['estimateCampaignGasFunding'] as const;
+
+export const getEstimateCampaignGasFundingMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof estimateCampaignGasFunding>>, TError,EstimateCampaignGasFundingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof estimateCampaignGasFunding>>, TError,EstimateCampaignGasFundingMutationVariables, TContext> => {
+
+const mutationKey = getEstimateCampaignGasFundingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof estimateCampaignGasFunding>>, EstimateCampaignGasFundingMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  estimateCampaignGasFunding(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EstimateCampaignGasFundingMutationResult = NonNullable<Awaited<ReturnType<typeof estimateCampaignGasFunding>>>
+    export type EstimateCampaignGasFundingMutationBody = BodyType<CampaignGasEstimateInput>
+    export type EstimateCampaignGasFundingMutationError = ErrorType<ApiError>
+    export type EstimateCampaignGasFundingMutationVariables = {data: BodyType<CampaignGasEstimateInput>}
+
+    /**
+ * @summary Estimate campaign claim gas from recent public-chain receipts
+ */
+export const useEstimateCampaignGasFunding = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof estimateCampaignGasFunding>>, TError,EstimateCampaignGasFundingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof estimateCampaignGasFunding>>,
+        TError,
+        EstimateCampaignGasFundingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEstimateCampaignGasFundingMutationOptions(options), queryClient);
     }
 
 export const getGetCampaignClaimStatusUrl = (campaignId: string,) => {

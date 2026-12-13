@@ -18,3 +18,4 @@
 - [Official campaign visibility](official-campaign-visibility.md) — keep the platform-owned campaign separate and first; public configuration is distinct from signed-in progress and claim data.
 - [Official campaign environment bootstrap](official-campaign-environment-bootstrap.md) — production does not inherit development rows; initialize only the blank singleton when missing, never copy campaign data implicitly.
 - [Telegram live verification claims](telegram-live-verification-policy.md) — never report the Telegram integration as activated until the published app passes real webhook, membership, identity-linking, task, reward, and referral checks.
+- [Public RPC fee estimates](public-rpc-fee-estimates.md) — verify historical receipt access and include chain-specific L1/operator costs before estimating campaign gas.

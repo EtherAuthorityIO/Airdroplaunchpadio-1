@@ -33,6 +33,7 @@ const initial = {
   startsAt: '2030-01-01T00:00:00.000Z',
   endsAt: '2030-02-01T00:00:00.000Z',
   network: 'Ethereum',
+  promotionTarget: 10000,
   airdropType: 'mainnet' as const,
   referralRewardAmount: '250',
   tasks: [
@@ -77,6 +78,21 @@ test('campaign setup automatically sums task rewards at full token precision', (
 
   fireEvent.change(screen.getByLabelText('Task 2 reward'), { target: { value: 'not-a-number' } });
   expect(screen.getByTestId('total-task-reward')).toHaveTextContent('Enter valid rewards');
+});
+
+test('campaign funding summary multiplies rewards exactly by the promotion target', () => {
+  render(<CampaignConfigurationForm initial={initial} tokenSymbol="ALC" onSubmit={vi.fn()} />);
+  expect(screen.getByTestId('campaign-gas-network-coverage')).toHaveTextContent('Ethereum, Base');
+  const summary = screen.getByTestId('campaign-token-funding-summary');
+  expect(summary).toHaveTextContent('10,000');
+  expect(summary).toHaveTextContent('3000.00000000000001 ALC');
+  expect(summary).toHaveTextContent('2500000 ALC');
+  expect(summary).toHaveTextContent('2503000.00000000000001 ALC');
+
+  fireEvent.change(screen.getByTestId('input-promotion-target'), { target: { value: '2' } });
+  expect(summary).toHaveTextContent('0.600000000000000002 ALC');
+  expect(summary).toHaveTextContent('500 ALC');
+  expect(summary).toHaveTextContent('500.600000000000000002 ALC');
 });
 
 test('campaign setup shows the equal referral allocation for all five levels', () => {
@@ -126,7 +142,9 @@ test('new campaign creation still submits the complete required configuration', 
   fireEvent.click(screen.getByTestId('button-add-campaign-task'));
   fireEvent.change(screen.getByLabelText('Task 1 name'), { target: { value: 'Join Telegram' } });
   fireEvent.change(screen.getByLabelText('Task 1 instructions'), { target: { value: 'Join the official channel and read the campaign details.' } });
+  fireEvent.change(screen.getByLabelText('Task 1 link'), { target: { value: 'https://t.me/newlaunch' } });
   fireEvent.change(screen.getByLabelText('Task 1 reward'), { target: { value: '12.5' } });
+  fireEvent.change(screen.getByTestId('input-promotion-target'), { target: { value: '2500' } });
   fireEvent.change(screen.getByLabelText('Referral allocation per qualified participant'), { target: { value: '5' } });
   fireEvent.change(screen.getByLabelText('Token distribution details'), {
     target: { value: 'Tokens are distributed after the campaign closes.' },
@@ -140,6 +158,7 @@ test('new campaign creation still submits the complete required configuration', 
     airdropType: 'mainnet',
     tasks: [expect.objectContaining({ name: 'Join Telegram', rewardAmount: '12.5' })],
     referralRewardAmount: '5',
+    promotionTarget: 2500,
     tokenDistributionDetails: 'Tokens are distributed after the campaign closes.',
     gasPayer: 'user',
   }));
@@ -172,6 +191,7 @@ test('Admin can edit and add tasks without resending campaign information or rew
   fireEvent.click(screen.getByTestId('button-add-campaign-task'));
   fireEvent.change(screen.getByLabelText('Task 3 name'), { target: { value: 'Visit project site' } });
   fireEvent.change(screen.getByLabelText('Task 3 instructions'), { target: { value: 'Visit the project website and review its overview.' } });
+  fireEvent.change(screen.getByLabelText('Task 3 link'), { target: { value: 'https://example.org' } });
   fireEvent.change(screen.getByLabelText('Task 3 reward'), { target: { value: '3.5' } });
   fireEvent.click(screen.getByTestId('button-save-campaign-tasks'));
 

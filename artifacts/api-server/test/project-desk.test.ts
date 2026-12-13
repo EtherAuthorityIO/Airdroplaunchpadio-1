@@ -171,6 +171,37 @@ function authForTests(): RequestHandler {
   };
 }
 
+test("gas estimate endpoint requires Project Desk access and rejects unsupported networks", async () => {
+  const ownerId = `gas_estimate_owner_${randomUUID()}`;
+  const app = express();
+  app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
+  app.use(express.json());
+  app.use(authForTests());
+  app.use("/api", ownerProjectDeskRouter);
+  app.use(errorHandler);
+  try {
+    await db.insert(appUsers).values({
+      clerkUserId: ownerId,
+      role: "project_owner",
+      email: `gas-estimate-${randomUUID()}@example.test`,
+      emailVerifiedAt: new Date(),
+    });
+    await request(app)
+      .post("/api/project-desk/campaigns/gas-estimate")
+      .send({ network: "Solana", promotionTarget: 10 })
+      .expect(401);
+    const unsupported = await request(app)
+      .post("/api/project-desk/campaigns/gas-estimate")
+      .set("x-test-user-id", ownerId)
+      .send({ network: "Solana", promotionTarget: 10 })
+      .expect(422);
+    assert.equal(unsupported.body.error.code, "GAS_ESTIMATE_NETWORK_UNSUPPORTED");
+    assert.match(unsupported.body.error.message, /No fee was estimated/);
+  } finally {
+    await db.delete(appUsers).where(eq(appUsers.clerkUserId, ownerId));
+  }
+});
+
 test("project review submission is routed through the explicit submit endpoint", async () => {
   const ownerId = `project_submit_route_${randomUUID()}`;
   const projectId = randomUUID();
@@ -646,6 +677,7 @@ test("campaign record responses include dynamic discovery state and order fields
     campaignContractAddress: null,
     tasks: [],
     referralRewardAmount: "0",
+    promotionTarget: null,
     referralRewardDetails: null,
     tokenDistributionDetails: "Rewards are distributed after campaign review.",
     gasPayer: "project_owner",
@@ -672,6 +704,7 @@ test("campaigns require at least one task with a valid reward", () => {
     network: "Ethereum",
     airdropType: "mainnet",
     referralRewardAmount: "0",
+    promotionTarget: 100,
     tasks: [],
     tokenDistributionDetails: "Rewards are delivered after the campaign review.",
     gasPayer: "project_owner",
@@ -679,22 +712,22 @@ test("campaigns require at least one task with a valid reward", () => {
   assert.equal(CreateProjectCampaignBody.safeParse(campaign).success, false);
   assert.equal(CreateProjectCampaignBody.safeParse({
     ...campaign,
-    tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", rewardAmount: "12.5", required: true }],
+    tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", url: "https://example.com/follow", rewardAmount: "12.5", required: true }],
     referralRewardDetails: "No referral rewards are offered.",
   }).success, true);
   assert.equal(CreateProjectCampaignBody.safeParse({
     ...campaign,
-    tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", rewardAmount: "-1", required: true }],
+    tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", url: "https://example.com/follow", rewardAmount: "-1", required: true }],
     referralRewardDetails: "No referral rewards are offered.",
   }).success, false);
   assert.equal(CreateProjectCampaignBody.safeParse({
     ...campaign,
-    tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", rewardAmount: "1", required: true }],
+    tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", url: "https://example.com/follow", rewardAmount: "1", required: true }],
   }).success, true);
   assert.equal(CreateProjectCampaignBody.safeParse({
     ...campaign,
     referralRewardAmount: undefined,
-    tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", rewardAmount: "1", required: true }],
+    tasks: [{ type: "other", name: "Follow project", instructions: "Follow the official project account.", url: "https://example.com/follow", rewardAmount: "1", required: true }],
   }).success, false);
 });
 
@@ -1019,6 +1052,7 @@ test("project approval controls visibility while status, rank and campaign revie
         }],
         referralRewardAmount: "0",
         referralRewardDetails: null,
+        promotionTarget: 100,
         tokenDistributionDetails: "The project owner distributes rewards after review.",
         gasPayer: "project_owner",
       })
@@ -1040,9 +1074,17 @@ test("project approval controls visibility while status, rank and campaign revie
       .expect(409);
     assert.equal(blockedEnable.body.error.code, "CAMPAIGN_NOT_APPROVED");
 
+    const staleSummary = await request(app)
+      .post(`/api/project-desk/campaigns/${campaignId}/submit`)
+      .set(ownerHeader)
+      .send({ expectedUpdatedAt: createdCampaign.body.updatedAt })
+      .expect(409);
+    assert.equal(staleSummary.body.error.code, "CAMPAIGN_UPDATE_CONFLICT");
+
     const submittedCampaign = await request(app)
       .post(`/api/project-desk/campaigns/${campaignId}/submit`)
       .set(ownerHeader)
+      .send({ expectedUpdatedAt: "2040-01-01T00:00:00.123Z" })
       .expect(200);
     assert.equal(submittedCampaign.body.status, "review_pending");
     assert.equal(submittedCampaign.body.hasPublishedSnapshot, false);
@@ -1208,6 +1250,7 @@ test("legacy campaign records remain readable when earlier drafts have no tasks"
     tasks: [],
     referralRewardAmount: "0",
     referralRewardDetails: null,
+    promotionTarget: null,
     tokenDistributionDetails: "Distribution details are still being prepared.",
     gasPayer: "project_owner",
     id: "12c3106f-229d-4ad8-ae4f-2b36cb3f4558",
@@ -1221,6 +1264,10 @@ test("legacy campaign records remain readable when earlier drafts have no tasks"
     displayOrder: 0,
     adminLabels: [],
     reviewReason: null,
+    taskRewardPerParticipant: "0",
+    taskTokensRequired: null,
+    referralTokensRequired: null,
+    totalTokenRequirement: null,
     createdAt: "2029-12-01T00:00:00.000Z",
     updatedAt: "2029-12-01T00:00:00.000Z",
   }).success, true);

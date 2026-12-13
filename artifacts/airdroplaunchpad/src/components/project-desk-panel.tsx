@@ -3,12 +3,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowUpRight, Check, FileCheck2, FolderKanban, ImagePlus, LoaderCircle, Plus, ShieldCheck, UploadCloud } from 'lucide-react';
 import {
   getGetDiscoveryConfigQueryKey, getGetMyProjectAnalyticsQueryKey, getGetMyProjectQueryKey, getGetProjectOwnerAccessQueryKey, getListMyProjectsQueryKey, getListMyProjectCampaignsQueryKey,
-  useCreateProject, useCreateProjectCampaign, useGetProjectOwnerAccess, useListMyProjectCampaigns, useListMyProjects,
+  useCreateProject, useCreateProjectCampaign, useEstimateCampaignGasFunding, useGetProjectOwnerAccess, useListMyProjectCampaigns, useListMyProjects,
   useGetBlockchainNetworks, useGetDiscoveryConfig, useGetMyProjectAnalytics, useRequestProjectAssetUploadUrl, useRequestProjectOwnerAccess, useSubmitProjectCampaignForReview, useSubmitProjectForReview,
   useUpdateMyProject, useUpdateProjectCampaign,
 } from '@workspace/api-client-react';
-import type { ProjectCampaignInput, ProjectCampaignPatch, ProjectCampaignRecord, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
-import { isValidTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@/lib/token-amount';
+import type { CampaignGasEstimate, ProjectCampaignInput, ProjectCampaignPatch, ProjectCampaignRecord, ProjectCampaignSubmission, ProjectInput, ProjectRecord, ProjectSocialLink } from '@workspace/api-client-react';
+import { isValidTokenAmount, multiplyTokenAmount, splitTokenAmountIntoFive, sumTokenAmounts } from '@/lib/token-amount';
 import FormErrorNotice from '@/components/form-error-notice';
 import { focusFormError } from '@/lib/form-validation';
 import { uploadSignedImage, uploadSignedProjectDocument } from '@/lib/upload';
@@ -33,6 +33,39 @@ const asLocalDate = (value?: string) => {
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
+
+function isValidPromotionTarget(value: string): boolean {
+  if (!/^[1-9]\d*$/.test(value)) return false;
+  const target = Number(value);
+  return Number.isSafeInteger(target) && target <= 2_147_483_647;
+}
+
+function campaignTaskIdentity(task: ProjectCampaignInput['tasks'][number]): string {
+  return [
+    task.type.trim().toLocaleLowerCase(),
+    task.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase(),
+    task.url?.trim().replace(/\/+$/, '').toLocaleLowerCase() ?? '',
+  ].join('\u0000');
+}
+
+function hasDuplicateCampaignTasks(
+  tasks: readonly ProjectCampaignInput['tasks'][number][],
+  existingTasks: readonly ProjectCampaignInput['tasks'][number][] = [],
+): boolean {
+  const existingCounts = new Map<string, number>();
+  for (const task of existingTasks) {
+    const key = campaignTaskIdentity(task);
+    existingCounts.set(key, (existingCounts.get(key) ?? 0) + 1);
+  }
+  const submittedCounts = new Map<string, number>();
+  for (const task of tasks) {
+    const key = campaignTaskIdentity(task);
+    const count = (submittedCounts.get(key) ?? 0) + 1;
+    submittedCounts.set(key, count);
+    if (count > Math.max(existingCounts.get(key) ?? 0, 1)) return true;
+  }
+  return false;
+}
 
 function LocalImagePreview({ file, kind }: { file: File | null; kind: 'logo' | 'banner' | 'gallery' }) {
   const [src, setSrc] = useState('');
@@ -381,6 +414,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
   const typeRequiredMessage = 'Choose Testnet or Mainnet in Airdrop type before saving the campaign.';
   const [tasks, setTasks] = useState(initial?.tasks ?? []);
   const [referralRewardAmount, setReferralRewardAmount] = useState(initial?.referralRewardAmount ?? '0');
+  const [promotionTarget, setPromotionTarget] = useState(initial?.promotionTarget == null ? '' : String(initial.promotionTarget));
   const [error, setError] = useState('');
   const referralSplit = isValidTokenAmount(referralRewardAmount.trim())
     ? splitTokenAmountIntoFive(referralRewardAmount.trim())
@@ -390,6 +424,16 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
     () => rewardsComplete ? sumTokenAmounts(tasks.map((task) => task.rewardAmount.trim())) : null,
     [rewardsComplete, tasks],
   );
+  const targetCount = isValidPromotionTarget(promotionTarget) ? Number(promotionTarget) : null;
+  const taskTokensRequired = totalTaskReward !== null && targetCount !== null
+    ? multiplyTokenAmount(totalTaskReward, targetCount)
+    : null;
+  const referralTokensRequired = isValidTokenAmount(referralRewardAmount.trim()) && targetCount !== null
+    ? multiplyTokenAmount(referralRewardAmount.trim(), targetCount)
+    : null;
+  const totalTokenRequirement = taskTokensRequired !== null && referralTokensRequired !== null
+    ? sumTokenAmounts([taskTokensRequired, referralTokensRequired])
+    : null;
   const showSectionError = (selector: string, message: string) => {
     setError(message);
     if (formRef.current) focusFormError(formRef.current, selector, message);
@@ -480,6 +524,10 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
           showSectionError(`[data-testid="input-task-reward-${index}"]`, `Task ${index + 1} reward must be a non-negative amount with up to 18 decimal places.`);
           return;
         }
+        if (!task.id && !task.url?.trim()) {
+          showSectionError(`[aria-label="Task ${index + 1} link"]`, `Add a URL for new task ${index + 1}.`);
+          return;
+        }
         if (task.url?.trim()) {
           try {
             new URL(task.url.trim());
@@ -488,6 +536,10 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
             return;
           }
         }
+      }
+      if (hasDuplicateCampaignTasks(tasks, initial?.tasks ?? [])) {
+        showSectionError('[data-testid="button-add-campaign-task"]', 'Remove duplicate campaign tasks before saving.');
+        return;
       }
       const submittedTasks = tasks.map((task) => ({
         ...(task.id ? { id: task.id } : {}),
@@ -513,6 +565,15 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       }
       patch.tasks = submittedTasks;
     } else {
+      const target = read('promotionTarget').trim();
+      if (target !== String(initial?.promotionTarget ?? '')) {
+        if (!isValidPromotionTarget(target)) {
+          showSectionError('input[name="promotionTarget"]', 'Promotion target must be a positive whole number.');
+          return;
+        }
+        patch.promotionTarget = Number(target);
+      }
+
       const amount = referralRewardAmount.trim();
       if (amount !== (initial?.referralRewardAmount ?? '0')) {
         if (!isValidTokenAmount(amount)) {
@@ -600,6 +661,19 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       );
       return;
     }
+    if (hasDuplicateCampaignTasks(configuredTasks, initial?.tasks ?? [])) {
+      const message = 'Remove duplicate campaign tasks before saving.';
+      setError(message);
+      focusFormError(event.currentTarget, '[data-testid="button-add-campaign-task"]', message);
+      return;
+    }
+    const missingNewTaskLinkIndex = configuredTasks.findIndex((task) => !task.id && !task.url);
+    if (missingNewTaskLinkIndex >= 0) {
+      const message = `Add a URL for task ${missingNewTaskLinkIndex + 1}.`;
+      setError(message);
+      focusFormError(event.currentTarget, `[aria-label="Task ${missingNewTaskLinkIndex + 1} link"]`, message);
+      return;
+    }
     if (!networkCatalog.data?.items.some((network) => network.name === String(form.get('network') ?? '').trim())) {
       const message = 'Choose one of the supported blockchain networks.';
       setError(message);
@@ -614,6 +688,13 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       return;
     }
     const referralRewardDetails = String(form.get('referralRewardDetails') ?? '').trim();
+    const targetValue = String(form.get('promotionTarget') ?? '').trim();
+    if (!isValidPromotionTarget(targetValue)) {
+      const message = 'Promotion target must be a positive whole number.';
+      setError(message);
+      focusFormError(event.currentTarget, 'input[name="promotionTarget"]', message);
+      return;
+    }
     if (!isValidTokenAmount(referralRewardAmount.trim())) {
       const message = 'Referral allocation must be a non-negative amount with up to 18 decimal places.';
       setError(message);
@@ -632,6 +713,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       tasks: configuredTasks,
       referralRewardAmount: referralRewardAmount.trim(),
       referralRewardDetails: referralRewardDetails || null,
+      promotionTarget: Number(targetValue),
       tokenDistributionDetails: String(form.get('tokenDistributionDetails') ?? '').trim(),
       gasPayer: String(form.get('gasPayer') ?? '') as ProjectCampaignSubmission['gasPayer'],
     });
@@ -655,36 +737,52 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
   return <form ref={formRef} onSubmit={submit} onInput={() => setError('')} onChange={() => setError('')} className="space-y-5" data-testid="form-campaign">
     {sectionedEdit && <p className="rounded-lg border border-primary/15 bg-primary/[.035] px-3 py-2.5 text-xs leading-5 text-muted-foreground">Save campaign information, participation tasks, and reward settings separately. Each save changes only that section; Admin review rules remain in effect.</p>}
     <div className="grid gap-4 sm:grid-cols-2">
-      <label className={labelStyle}>Campaign name<input name="name" required minLength={2} maxLength={120} readOnly={Boolean(fixedCampaignName)} defaultValue={fixedCampaignName ?? initial?.name ?? ''} className={control} /></label>
-      <label className={labelStyle}>Network<select name="network" required value={selectedNetwork} onChange={(event) => setSelectedNetwork(event.target.value)} data-testid="select-campaign-network" className={control}><option value="" disabled>Select a supported network</option>{initial?.network && !networkCatalog.data?.items.some((network) => network.name === initial.network) && <option value={initial.network} disabled>{initial.network} — select a supported network</option>}{networkCatalog.data?.items.map((network) => <option value={network.name} key={network.id}>{network.name}</option>)}</select>{networkCatalog.isError && <span role="alert" className="mt-1 block text-[11px] text-destructive">Network options could not load. <button type="button" onClick={() => networkCatalog.refetch()} className="underline">Retry</button></span>}</label>
+      <label className={labelStyle}>Campaign name<input name="name" required minLength={2} maxLength={120} readOnly={Boolean(fixedCampaignName)} defaultValue={fixedCampaignName ?? initial?.name ?? ''} className={control} data-testid="input-campaign-name" /></label>
+      <label className={labelStyle}>Network<select name="network" required value={selectedNetwork} onChange={(event) => setSelectedNetwork(event.target.value)} data-testid="select-campaign-network" className={control}><option value="" disabled>Select a supported network</option>{initial?.network && !networkCatalog.data?.items.some((network) => network.name === initial.network) && <option value={initial.network} disabled>{initial.network} — select a supported network</option>}{networkCatalog.data?.items.map((network) => <option value={network.name} key={network.id}>{network.name}</option>)}</select><span className="mt-1 block text-[10px] font-normal leading-4 text-muted-foreground" data-testid="campaign-gas-network-coverage">Free public 24-hour receipt estimates are available for Ethereum, Base, BNB Smart Chain, Arbitrum One, Polygon PoS, and Avalanche. Other networks show unavailable; no fee is estimated without live receipts.</span>{networkCatalog.isError && <span role="alert" className="mt-1 block text-[11px] text-destructive">Network options could not load. <button type="button" onClick={() => networkCatalog.refetch()} className="underline">Retry</button></span>}</label>
        <label className={labelStyle}>Airdrop type<select name="airdropType" aria-label="Airdrop type" aria-describedby="campaign-airdrop-type-help" data-validation-message={typeRequiredMessage} required value={airdropType} onInvalid={() => setError(typeRequiredMessage)} onChange={(event) => { event.currentTarget.setCustomValidity(''); setAirdropType(event.target.value); }} className={control} data-testid="select-campaign-airdrop-type"><option value="" disabled>Choose Testnet or Mainnet</option><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><span id="campaign-airdrop-type-help" className="mt-1 block text-[10px] font-normal">Required: choose Testnet for a test-network campaign or Mainnet for a live-network campaign. No type is selected automatically.</span></label>
-      <label className={labelStyle}>Campaign description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} className={`${control} min-h-24 sm:col-span-2`} placeholder="Tell participants what the campaign is about" /></label>
-      <label className={labelStyle}>Starts<input name="startsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.startsAt)} className={control} /></label>
-      <label className={labelStyle}>Ends<input name="endsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.endsAt)} className={control} /></label>
+      <label className={labelStyle}>Campaign description<textarea name="description" required minLength={20} maxLength={10000} defaultValue={initial?.description ?? ''} className={`${control} min-h-24 sm:col-span-2`} placeholder="Tell participants what the campaign is about" data-testid="input-campaign-description" /></label>
+      <label className={labelStyle}>Starts<input name="startsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.startsAt)} className={control} data-testid="input-campaign-starts-at" /></label>
+      <label className={labelStyle}>Ends<input name="endsAt" type="datetime-local" required defaultValue={asLocalDate(initial?.endsAt)} className={control} data-testid="input-campaign-ends-at" /></label>
     </div>
     {sectionedEdit && campaignContractSection}
     {sectionedEdit && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4"><p className="text-[11px] leading-5 text-muted-foreground">Only changed campaign information is sent. Unchanged fields, including older optional values, remain intact.</p>{saveSectionButton('information', 'Save campaign information')}</div>}
+    <section className="rounded-xl border border-primary/20 bg-primary/[.025] p-4" data-testid="section-airdrop-promotion-target">
+      <div className="mb-3"><h3 className="text-sm font-bold">Airdrop Promotion Target</h3><p className="mt-1 text-[11px] leading-5 text-muted-foreground">Set the participant target used to calculate the campaign token requirement.</p></div>
+      <label className={labelStyle}>How many community participants do you want to target for this Airdrop?
+        <input name="promotionTarget" type="number" min={1} max={2147483647} step={1} required inputMode="numeric" value={promotionTarget} onChange={(event) => setPromotionTarget(event.target.value)} className={control} data-testid="input-promotion-target" />
+      </label>
+    </section>
     <section className="rounded-xl border border-border/80 p-4">
-       <div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-bold">Participation tasks</h3><p className="text-[11px] text-muted-foreground">Each task includes instructions, reward, and whether it is required.</p></div><button type="button" data-testid="button-add-campaign-task" onClick={() => setTasks((items) => items.length < 50 ? [...items, { type: 'other', name: '', instructions: '', url: null, rewardAmount: '', required: true }] : items)} disabled={tasks.length >= 50} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-40"><Plus className="h-3.5 w-3.5" />Add task</button></div>
+        <div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-bold">Social Media Airdrop Tasks</h3><p className="text-[11px] text-muted-foreground">Add supported tasks with a link and per-participant token reward.</p></div><button type="button" data-testid="button-add-campaign-task" onClick={() => setTasks((items) => items.length < 50 ? [...items, { type: 'other', name: '', instructions: '', url: null, rewardAmount: '', required: true }] : items)} disabled={tasks.length >= 50} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-40"><Plus className="h-3.5 w-3.5" />Add More Tasks</button></div>
       {tasks.length === 0 && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">No tasks yet. Add a task to define how participants qualify.</p>}
       <div className="space-y-3">{tasks.map((task, index) => <div key={task.id ?? index} className="rounded-lg bg-background/70 p-3">
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_.7fr_auto]">
-          <select aria-label={`Task ${index + 1} type`} className={control} value={task.type} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, type: e.target.value as typeof task.type } : item))}>{['telegram_channel','telegram_group','x','instagram','facebook','medium','youtube','daily_tapping','discord','tiktok','website_visit','other'].map((type) => <option key={type} value={type}>{type.replaceAll('_', ' ')}</option>)}</select>
-          <input aria-label={`Task ${index + 1} name`} className={control} placeholder="Task name" value={task.name} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} required />
+          <select aria-label={`Task ${index + 1} type`} data-testid={`select-task-type-${index}`} className={control} value={task.type} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, type: e.target.value as typeof task.type } : item))}>{['telegram_channel','telegram_group','x','instagram','facebook','medium','youtube','daily_tapping','discord','tiktok','website_visit','other'].map((type) => <option key={type} value={type}>{type.replaceAll('_', ' ')}</option>)}</select>
+          <input aria-label={`Task ${index + 1} name`} data-testid={`input-task-name-${index}`} className={control} placeholder="Task name" value={task.name} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} required />
           <input aria-label={`Task ${index + 1} reward`} data-testid={`input-task-reward-${index}`} className={control} inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" placeholder="Token reward" value={task.rewardAmount} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, rewardAmount: e.target.value } : item))} required />
           <button type="button" aria-label={`Remove task ${index + 1}`} data-testid={`button-remove-campaign-task-${index}`} onClick={() => removeTask(index)} className="rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-secondary">Remove</button>
         </div>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2"><textarea aria-label={`Task ${index + 1} instructions`} className={`${control} min-h-16`} placeholder="Instructions" value={task.instructions} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, instructions: e.target.value } : item))} required /><div className="space-y-2"><input aria-label={`Task ${index + 1} link`} className={control} type="url" placeholder="Task link (optional)" value={task.url ?? ''} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, url: e.target.value || null } : item))} /><label className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><input type="checkbox" checked={task.required} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, required: e.target.checked } : item))} />Required to qualify</label></div></div>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2"><textarea aria-label={`Task ${index + 1} instructions`} data-testid={`input-task-instructions-${index}`} className={`${control} min-h-16`} placeholder="Instructions" value={task.instructions} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, instructions: e.target.value } : item))} required /><div className="space-y-2"><input aria-label={`Task ${index + 1} link`} data-testid={`input-task-url-${index}`} className={control} type="url" placeholder="https://…" required={!task.id} value={task.url ?? ''} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, url: e.target.value || null } : item))} /><label className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><input type="checkbox" data-testid={`checkbox-task-required-${index}`} checked={task.required} onChange={(e) => setTasks((items) => items.map((item, i) => i === index ? { ...item, required: e.target.checked } : item))} />Required to qualify</label></div></div>
       </div>)}</div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/15 bg-primary/[.035] px-3 py-2.5" data-testid="total-task-reward">
-        <span className="text-xs font-semibold">Total task rewards</span>
+        <span className="text-xs font-semibold">Task rewards per participant</span>
         <span className="font-mono text-sm font-bold text-primary" aria-live="polite">{totalTaskReward === null ? 'Enter valid rewards' : `${totalTaskReward} ${tokenSymbol}`}</span>
       </div>
       {sectionedEdit && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="text-[11px] leading-5 text-muted-foreground">Existing task IDs are retained so participation stays linked to its original task.</p>{saveSectionButton('tasks', 'Save task changes')}</div>}
     </section>
+    <section className="rounded-xl border border-primary/20 bg-primary/[.025] p-4" data-testid="campaign-token-funding-summary">
+      <h3 className="text-sm font-bold">Token funding summary</h3>
+      <p className="mt-1 text-[11px] leading-5 text-muted-foreground">The server recalculates and validates these amounts when the configuration is saved.</p>
+      <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="rounded-lg bg-card px-3 py-2"><dt className="text-[10px] text-muted-foreground">Promotion target</dt><dd className="mt-1 font-mono text-sm font-semibold">{targetCount?.toLocaleString() ?? 'Enter a valid target'}</dd></div>
+        <div className="rounded-lg bg-card px-3 py-2"><dt className="text-[10px] text-muted-foreground">Total social task tokens</dt><dd className="mt-1 break-all font-mono text-sm font-semibold">{taskTokensRequired === null ? 'Enter valid task rewards and target' : `${taskTokensRequired} ${tokenSymbol}`}</dd></div>
+        <div className="rounded-lg bg-card px-3 py-2"><dt className="text-[10px] text-muted-foreground">Total five-level referral tokens</dt><dd className="mt-1 break-all font-mono text-sm font-semibold">{referralTokensRequired === null ? 'Enter a valid referral budget and target' : `${referralTokensRequired} ${tokenSymbol}`}</dd></div>
+        <div className="rounded-lg bg-primary/10 px-3 py-2"><dt className="text-[10px] text-muted-foreground">Total required tokens</dt><dd className="mt-1 break-all font-mono text-sm font-bold text-primary">{totalTokenRequirement === null ? 'Complete the inputs above' : `${totalTokenRequirement} ${tokenSymbol}`}</dd></div>
+      </dl>
+    </section>
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-3">
-       <label className={labelStyle}>Referral allocation per qualified participant<input name="referralRewardAmount" type="text" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" required value={referralRewardAmount} onChange={(event) => setReferralRewardAmount(event.target.value)} className={control} aria-describedby="referral-split-note" /></label>
+       <label className={labelStyle}>Referral allocation per qualified participant<input name="referralRewardAmount" type="text" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" required value={referralRewardAmount} onChange={(event) => setReferralRewardAmount(event.target.value)} className={control} aria-describedby="referral-split-note" data-testid="input-referral-allocation" /></label>
         <div className="rounded-xl border border-[#d6e4db] bg-[#f2f7f1] p-3" data-testid="referral-split-preview" aria-live="polite">
           <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.14em] text-[#607a6f]">Five-level equal split</p><p id="referral-split-note" className="mt-1 text-[10px] leading-4 text-[#607a6f]">One total allocation, split once when this participant first earns an eligible task reward.</p></div><span className="rounded-full bg-white px-2 py-1 font-mono text-[9px] text-[#176b64]">5 levels</span></div>
            {referralSplit ? <>
@@ -702,12 +800,12 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
           <p className="mt-2 text-[10px] leading-4 text-[#71837d]">Missing-level shares remain undistributed. These are accrued referral liabilities, not transfers. Task rewards are configured separately.</p>
         </div>
       </div>
-      <label className={labelStyle}>Referral reward details <span className="font-normal">(optional notes)</span><textarea name="referralRewardDetails" maxLength={5000} defaultValue={initial?.referralRewardDetails ?? ''} className={`${control} min-h-20`} placeholder="Add optional information about referral terms." /></label>
-      <label className={labelStyle}>Token distribution details<textarea name="tokenDistributionDetails" required minLength={10} maxLength={5000} defaultValue={initial?.tokenDistributionDetails ?? ''} className={`${control} min-h-20`} placeholder="Allocation, vesting, and delivery schedule" /></label>
-       <label className={labelStyle}>Gas payer<select name="gasPayer" required defaultValue={initial?.gasPayer ?? ''} className={control}><option value="" disabled>Select gas payer</option><option value="project_owner">Project owner</option><option value="user">Participant</option></select></label>
+      <label className={labelStyle}>Referral reward details <span className="font-normal">(optional notes)</span><textarea name="referralRewardDetails" maxLength={5000} defaultValue={initial?.referralRewardDetails ?? ''} className={`${control} min-h-20`} placeholder="Add optional information about referral terms." data-testid="input-referral-details" /></label>
+      <label className={labelStyle}>Token distribution details<textarea name="tokenDistributionDetails" required minLength={10} maxLength={5000} defaultValue={initial?.tokenDistributionDetails ?? ''} className={`${control} min-h-20`} placeholder="Allocation, vesting, and delivery schedule" data-testid="input-token-distribution-details" /></label>
+        <label className={labelStyle}>Gas payer<select name="gasPayer" required defaultValue={initial?.gasPayer ?? ''} className={control} data-testid="select-gas-payer"><option value="" disabled>Select gas payer</option><option value="project_owner">Project owner</option><option value="user">Participant</option></select></label>
     </div>
     {!sectionedEdit && campaignContractSection}
-    {sectionedEdit && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="text-[11px] leading-5 text-muted-foreground">Task rewards are managed with the task list. Referral allocation and token distribution are saved separately.</p>{saveSectionButton('rewards', 'Save reward settings')}</div>}
+     {sectionedEdit && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="text-[11px] leading-5 text-muted-foreground">Task rewards are managed with the task list. Promotion target, referral allocation, and token distribution save together under reward settings.</p>{saveSectionButton('rewards', 'Save reward settings')}</div>}
      {error && <FormErrorNotice message={error} testId="alert-campaign-form" />}
     {!sectionedEdit && <button type="submit" disabled={busy || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-campaign" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving campaign…' : 'Save campaign configuration'}</button>}
   </form>;
@@ -731,6 +829,12 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
   const createCampaign = useCreateProjectCampaign();
   const updateCampaign = useUpdateProjectCampaign();
   const submitCampaignReview = useSubmitProjectCampaignForReview();
+  const estimateCampaignGas = useEstimateCampaignGasFunding();
+  const [campaignReviewToSubmit, setCampaignReviewToSubmit] = useState<ProjectCampaignRecord | null>(null);
+  const [campaignReviewGas, setCampaignReviewGas] = useState<CampaignGasEstimate | null>(null);
+  const [campaignReviewGasError, setCampaignReviewGasError] = useState('');
+  const [isCalculatingCampaignGas, setIsCalculatingCampaignGas] = useState(false);
+  const [campaignReviewSubmitError, setCampaignReviewSubmitError] = useState('');
   const campaignList = useListMyProjectCampaigns(activeProject?.id ?? '', { query: { enabled: !!activeProject && !accessRequestOnly, queryKey: getListMyProjectCampaignsQueryKey(activeProject?.id ?? '') } });
   const analytics = useGetMyProjectAnalytics(activeProject?.id ?? '', { query: { enabled: Boolean(activeProject && !accessRequestOnly), queryKey: getGetMyProjectAnalyticsQueryKey(activeProject?.id ?? '') } });
 
@@ -809,6 +913,56 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
       setFeedback('Campaign configuration could not be saved. Please check the required details and retry.');
     }
   };
+  const openCampaignReview = (campaign: ProjectCampaignRecord) => {
+    setCampaignReviewToSubmit(campaign);
+    setCampaignReviewGas(null);
+    setCampaignReviewGasError('');
+    setCampaignReviewSubmitError('');
+    if (campaign.promotionTarget === null) {
+      setCampaignReviewGasError('Set and save the Airdrop Promotion Target before submitting this campaign.');
+    }
+  };
+  const calculateCampaignGasEstimate = async () => {
+    const campaign = campaignReviewToSubmit;
+    if (!campaign) return;
+    if (campaign.promotionTarget === null) {
+      setCampaignReviewGasError('Set and save the Airdrop Promotion Target before calculating gas.');
+      return;
+    }
+    setCampaignReviewGas(null);
+    setCampaignReviewGasError('');
+    setCampaignReviewSubmitError('');
+    setIsCalculatingCampaignGas(true);
+    try {
+      const result = await estimateCampaignGas.mutateAsync({
+        data: { network: campaign.network, promotionTarget: campaign.promotionTarget },
+      });
+      setCampaignReviewGas(result);
+    } catch {
+      setCampaignReviewGasError(`No current 24-hour gas estimate is available for ${campaign.network}. The network may not have a supported free RPC source, or its RPC may be temporarily unavailable. No fee was invented.`);
+    } finally {
+      setIsCalculatingCampaignGas(false);
+    }
+  };
+  const retryCampaignGasEstimate = () => {
+    void calculateCampaignGasEstimate();
+  };
+  const confirmCampaignReview = async () => {
+    if (!campaignReviewToSubmit || !campaignReviewGas) return;
+    setCampaignReviewSubmitError('');
+    try {
+      await submitCampaignReview.mutateAsync({
+        campaignId: campaignReviewToSubmit.id,
+        data: { expectedUpdatedAt: campaignReviewToSubmit.updatedAt },
+      });
+      if (activeProject) await refreshAll(activeProject.id);
+      setCampaignReviewToSubmit(null);
+      setCampaignReviewGas(null);
+      setFeedback('Campaign submitted for review.');
+    } catch {
+      setCampaignReviewSubmitError('The campaign was not submitted. It may have changed since this funding summary was prepared. Reopen the summary to calculate the latest totals before trying again.');
+    }
+  };
   const isSavingProject = createProject.isPending || updateProject.isPending || uploadUrl.isPending || submitReview.isPending;
 
   if (accessRequestOnly) return <div className="mt-8 space-y-6" data-testid="section-project-owner-access">
@@ -851,23 +1005,47 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
             </section>
               <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => setEditor('project')} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">Edit listing</button>{activeProject.status !== 'review_pending' && activeProject.status !== 'changes_requested' && <button onClick={() => { if (window.confirm('Submit this project listing to Admin for review?')) submitReview.mutate({ projectId: activeProject.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Listing submitted for Admin review.'); }, onError: () => setFeedback('Could not submit this listing. Save complete project details and try again.') }); }} disabled={submitReview.isPending || activeProject.isLocked} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{submitReview.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <FileCheck2 className="h-3.5 w-3.5" />}{submitReview.isPending ? 'Submitting…' : 'Submit for review'}</button>}</div>
               <CommunityVotingOwner projectId={activeProject.id} locked={activeProject.isLocked} />
-              <div className="mt-7 border-t border-border/70 pt-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Campaigns</p><h4 className="mt-1 text-base font-bold">Campaign configurations</h4></div><button onClick={() => { setActiveCampaignId(null); setEditor('campaign'); }} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-3.5 w-3.5" />Add campaign</button></div>
+            <div className="mt-7 border-t border-border/70 pt-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Campaigns</p><h4 className="mt-1 text-base font-bold">Campaign configurations</h4></div><button data-testid="button-add-campaign" onClick={() => { setActiveCampaignId(null); setEditor('campaign'); }} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-3.5 w-3.5" />Add campaign</button></div>
             {campaignList.isLoading ? <div role="status" className="mt-4 space-y-2"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : campaignList.isError ? <p className="mt-4 text-xs text-destructive">Campaigns could not load. <button onClick={() => campaignList.refetch()} className="underline">Retry</button></p> : campaignList.data?.items.length ? <div className="mt-3 divide-y divide-border/70 rounded-lg border border-border/70">{campaignList.data.items.map((campaign) => <div key={campaign.id} className="p-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0"><p className="text-sm font-semibold">{campaign.name}</p><p className="mt-1 font-mono text-[10px] text-muted-foreground">{campaign.network} · {campaign.status.replace('_', ' ')}</p><p className="mt-1 break-all text-[10px] text-muted-foreground">Campaign contract: <span className="font-mono text-foreground">{campaign.campaignContractAddress ?? 'Not attached yet'}</span></p>{(activeProject.isLocked || campaign.isLocked) && <p className="mt-1 text-[10px] font-semibold text-rose-800">{campaign.isLocked ? 'Locked by Admin' : 'Unavailable while the project is locked'}</p>}{campaign.reviewReason && <p className="mt-1 text-[10px] text-rose-800">{campaign.reviewReason}</p>}</div>
                 <div className="flex flex-wrap gap-2">
-                  <button onClick={() => { setActiveCampaignId(campaign.id); setEditor('campaign'); }} disabled={activeProject.isLocked || campaign.isLocked} title={campaign.isLocked || activeProject.isLocked ? 'This campaign cannot be edited while it is locked.' : undefined} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">Edit</button>
+                  <button data-testid={`button-edit-campaign-${campaign.id}`} onClick={() => { setActiveCampaignId(campaign.id); setEditor('campaign'); }} disabled={activeProject.isLocked || campaign.isLocked} title={campaign.isLocked || activeProject.isLocked ? 'This campaign cannot be edited while it is locked.' : undefined} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">Edit</button>
                   <button type="button" aria-expanded={fundingCampaignId === campaign.id} aria-controls={`section-campaign-funding-${campaign.id}`} data-testid={`button-campaign-funding-${campaign.id}`} onClick={() => setFundingCampaignId((current) => current === campaign.id ? null : campaign.id)} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold hover:bg-secondary">{fundingCampaignId === campaign.id ? 'Hide funding' : 'Funding details'}</button>
-                   {campaign.status !== 'review_pending' && <button onClick={() => { if (window.confirm('Submit this campaign configuration for Admin review?')) submitCampaignReview.mutate({ campaignId: campaign.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Campaign submitted for review.'); }, onError: () => setFeedback('Could not submit this campaign for review.') }); }} disabled={submitCampaignReview.isPending || activeProject.isLocked || campaign.isLocked} className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-semibold text-primary-foreground disabled:opacity-50">{submitCampaignReview.isPending && <LoaderCircle className="h-3 w-3 animate-spin" />}{submitCampaignReview.isPending ? 'Submitting…' : 'Submit review'}</button>}
+                    {campaign.status !== 'review_pending' && <button data-testid={`button-review-campaign-${campaign.id}`} onClick={() => openCampaignReview(campaign)} disabled={submitCampaignReview.isPending || isCalculatingCampaignGas || activeProject.isLocked || campaign.isLocked} className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-semibold text-primary-foreground disabled:opacity-50">Review funding & submit</button>}
                 </div>
               </div>
               {fundingCampaignId === campaign.id && <CampaignFundingPanel campaignId={campaign.id} />}
             </div>)}</div> : <p className="mt-4 rounded-lg bg-muted/60 p-4 text-center text-xs text-muted-foreground">No campaign configuration yet.</p>}
             </div>
           </>}
-          {editor === 'campaign' && activeProject && <><div className="mb-5 flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeCampaignId ? 'Edit campaign' : 'New campaign'} · {activeProject.name}</p><h3 className="font-display mt-1 text-xl font-bold">Campaign setup</h3><p className="mt-1 text-xs text-muted-foreground">Campaign edits also require Admin review before publication.</p></div><button onClick={() => setEditor(null)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Cancel</button></div><CampaignConfigurationForm key={activeCampaignId ?? 'new-campaign'} initial={campaignList.data?.items.find((item) => item.id === activeCampaignId)} tokenSymbol={activeProject.tokenSymbol} busy={createCampaign.isPending || updateCampaign.isPending} onSubmit={saveCampaign} /></>}
+          {editor === 'campaign' && activeProject && <><div className="mb-5 flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeCampaignId ? 'Edit campaign' : 'New campaign'} · {activeProject.name}</p><h3 className="font-display mt-1 text-xl font-bold">Airdrop Configuration</h3><p className="mt-1 text-xs text-muted-foreground">Campaign edits also require Admin review before publication.</p></div><button onClick={() => setEditor(null)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Cancel</button></div><CampaignConfigurationForm key={activeCampaignId ?? 'new-campaign'} initial={campaignList.data?.items.find((item) => item.id === activeCampaignId)} tokenSymbol={activeProject.tokenSymbol} busy={createCampaign.isPending || updateCampaign.isPending} onSubmit={saveCampaign} /></>}
         </div>
       </div>}
+    {campaignReviewToSubmit && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4" data-testid="dialog-campaign-funding-confirmation">
+      <section role="dialog" aria-modal="true" aria-labelledby="campaign-funding-confirmation-title" className="my-auto w-full max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6">
+        <div className="flex items-start justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-primary">Final funding summary</p><h3 id="campaign-funding-confirmation-title" className="font-display mt-1 text-xl font-bold">{campaignReviewToSubmit.name}</h3><p className="mt-1 text-xs text-muted-foreground">Network: <span className="font-semibold text-foreground">{campaignReviewToSubmit.network}</span>. Review token and native gas requirements before sending this campaign to Admin.</p></div><button type="button" data-testid="button-close-funding-summary" onClick={() => { setCampaignReviewToSubmit(null); setCampaignReviewGas(null); }} aria-label="Close funding summary" className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-secondary">Close</button></div>
+        <dl className="mt-5 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg bg-background/70 p-3"><dt className="text-[10px] text-muted-foreground">Promotion target</dt><dd className="mt-1 font-mono text-sm font-semibold">{campaignReviewToSubmit.promotionTarget?.toLocaleString() ?? 'Not set'}</dd></div>
+          <div className="rounded-lg bg-background/70 p-3"><dt className="text-[10px] text-muted-foreground">Social task tokens required</dt><dd className="mt-1 break-all font-mono text-sm font-semibold">{campaignReviewToSubmit.taskTokensRequired === null ? 'Target required' : `${campaignReviewToSubmit.taskTokensRequired} ${activeProject?.tokenSymbol ?? 'tokens'}`}</dd></div>
+          <div className="rounded-lg bg-background/70 p-3"><dt className="text-[10px] text-muted-foreground">Five-level referral tokens required</dt><dd className="mt-1 break-all font-mono text-sm font-semibold">{campaignReviewToSubmit.referralTokensRequired === null ? 'Target required' : `${campaignReviewToSubmit.referralTokensRequired} ${activeProject?.tokenSymbol ?? 'tokens'}`}</dd></div>
+          <div className="rounded-lg bg-primary/10 p-3"><dt className="text-[10px] text-muted-foreground">Total token requirement</dt><dd className="mt-1 break-all font-mono text-sm font-bold text-primary">{campaignReviewToSubmit.totalTokenRequirement === null ? 'Target required' : `${campaignReviewToSubmit.totalTokenRequirement} ${activeProject?.tokenSymbol ?? 'tokens'}`}</dd></div>
+        </dl>
+        <div className="mt-4 rounded-xl border border-border bg-background/60 p-4">
+           <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-bold">Network gas estimate</h4><p className="mt-1 text-[11px] leading-5 text-muted-foreground">Maximum claim volume assumes every targeted participant uses both allowed claim attempts.</p></div>{isCalculatingCampaignGas && <span role="status" data-testid="status-campaign-gas-calculation" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><LoaderCircle className="h-3.5 w-3.5 animate-spin" />Reading recent receipts…</span>}</div>
+           {!campaignReviewGas && !campaignReviewGasError && campaignReviewToSubmit.promotionTarget !== null && <button type="button" data-testid="button-calculate-campaign-gas" onClick={() => void calculateCampaignGasEstimate()} disabled={isCalculatingCampaignGas} className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg border border-primary/30 px-3 text-xs font-semibold text-primary hover:bg-primary/5 disabled:opacity-50">{isCalculatingCampaignGas && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}{isCalculatingCampaignGas ? 'Calculating…' : 'Calculate gas fee'}</button>}
+          {campaignReviewGas && <dl className="mt-3 grid gap-2 sm:grid-cols-2" data-testid="campaign-gas-estimate">
+            <div className="rounded-lg bg-card p-3"><dt className="text-[10px] text-muted-foreground">Average observed transaction fee</dt><dd className="mt-1 break-all font-mono text-sm font-semibold">{campaignReviewGas.averageFeePerTransaction} {campaignReviewGas.nativeCurrency}</dd></div>
+            <div className="rounded-lg bg-card p-3"><dt className="text-[10px] text-muted-foreground">Maximum estimated claim transactions</dt><dd className="mt-1 font-mono text-sm font-semibold">{campaignReviewGas.estimatedTransactionCount.toLocaleString()}</dd></div>
+            <div className="rounded-lg bg-primary/10 p-3 sm:col-span-2"><dt className="text-[10px] text-muted-foreground">Total native gas requirement</dt><dd className="mt-1 break-all font-mono text-sm font-bold text-primary">{campaignReviewGas.totalGasRequirement} {campaignReviewGas.nativeCurrency}</dd></div>
+            <div className="text-[10px] leading-5 text-muted-foreground sm:col-span-2">Observed {campaignReviewGas.sampledTransactionCount.toLocaleString()} actual transactions across {campaignReviewGas.sampledBlockCount} hourly-spaced blocks from {dateText(campaignReviewGas.dataWindowStart)} to {dateText(campaignReviewGas.dataWindowEnd)} using {campaignReviewGas.dataSource}. This network-wide estimate is not a simulation of the campaign contract. Token requirements and native gas are separate currencies.</div>
+          </dl>}
+          {campaignReviewGasError && <div role="alert" data-testid="alert-campaign-gas-estimate" className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs leading-5 text-destructive">{campaignReviewGasError}{campaignReviewToSubmit.promotionTarget !== null && <button type="button" onClick={retryCampaignGasEstimate} disabled={isCalculatingCampaignGas} className="ml-2 font-semibold underline disabled:opacity-50">Retry</button>}</div>}
+        </div>
+        {campaignReviewSubmitError && <p role="alert" className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{campaignReviewSubmitError}</p>}
+         <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" data-testid="button-cancel-campaign-review" onClick={() => { setCampaignReviewToSubmit(null); setCampaignReviewGas(null); }} className="min-h-10 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-secondary">Cancel</button><button type="button" data-testid="button-confirm-campaign-review" onClick={() => void confirmCampaignReview()} disabled={!campaignReviewGas || isCalculatingCampaignGas || submitCampaignReview.isPending} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{submitCampaignReview.isPending && <LoaderCircle className="h-4 w-4 animate-spin" />}{submitCampaignReview.isPending ? 'Submitting…' : 'Submit for Admin review'}</button></div>
+      </section>
+    </div>}
     {feedback && <div role="status" className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-primary"><Check className="h-4 w-4 shrink-0" />{feedback}<button aria-label="Dismiss message" onClick={() => setFeedback('')} className="ml-auto text-xs underline">Dismiss</button></div>}
     <SupportInbox projectContext={activeProject ? {
       projectId: activeProject.id,

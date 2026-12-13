@@ -46,7 +46,9 @@ import { isValidProjectImage, verifyProjectAssetPdf } from "../../lib/project-as
 import { requireAdmin } from "../../lib/authz";
 import {
   campaignTaskIdsWithProtectedChanges,
+  hasDuplicateCampaignTasks,
   hasDuplicateCampaignTaskIds,
+  hasInvalidCampaignTaskLinks,
   normalizeCampaignTasks,
 } from "../../lib/campaign-tasks";
 import { getAdditionalNetworkForListing, getDiscoveryStatus, readDiscoverySettings } from "../../lib/discovery";
@@ -613,6 +615,12 @@ router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Prom
     if (hasDuplicateCampaignTaskIds(patch.tasks)) {
       throw new HttpError(400, "DUPLICATE_CAMPAIGN_TASK_IDS", "Each existing campaign task can appear only once.");
     }
+    if (hasDuplicateCampaignTasks(patch.tasks, existing.tasks)) {
+      throw new HttpError(400, "DUPLICATE_CAMPAIGN_TASK", "Each campaign task must have a distinct platform, task name, or link.");
+    }
+    if (hasInvalidCampaignTaskLinks(patch.tasks, existing.tasks)) {
+      throw new HttpError(400, "CAMPAIGN_TASK_LINK_REQUIRED", "Add a valid HTTP or HTTPS link to each new campaign task.");
+    }
     const protectedTaskIds = campaignTaskIdsWithProtectedChanges(existing.tasks, patch.tasks);
     if (protectedTaskIds.length > 0) {
       const [participation] = await db.select({ id: campaignTaskCompletions.id })
@@ -652,6 +660,7 @@ router.patch("/admin/project-desk/campaigns/:campaignId", async (req, res): Prom
   if (patch.tasks !== undefined) updateValues.tasks = normalizeCampaignTasks(patch.tasks, existing.tasks);
   if (patch.referralRewardAmount !== undefined) updateValues.referralRewardAmount = patch.referralRewardAmount;
   if (patch.referralRewardDetails !== undefined) updateValues.referralRewardDetails = patch.referralRewardDetails;
+  if (patch.promotionTarget !== undefined) updateValues.promotionTarget = patch.promotionTarget;
   if (patch.tokenDistributionDetails !== undefined) updateValues.tokenDistributionDetails = patch.tokenDistributionDetails;
   if (patch.gasPayer !== undefined) updateValues.gasPayer = patch.gasPayer;
 

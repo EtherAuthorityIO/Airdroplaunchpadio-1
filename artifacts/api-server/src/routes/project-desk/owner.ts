@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
+  EstimateCampaignGasFundingBody,
+  EstimateCampaignGasFundingResponse,
   GetCampaignFundingParams,
   GetCampaignFundingResponse,
   CreateProjectBody,
@@ -19,6 +21,7 @@ import {
   RequestProjectAssetUploadUrlResponse,
   RequestProjectOwnerAccessBody,
   RequestProjectOwnerAccessResponse,
+  SubmitProjectCampaignForReviewBody,
   SubmitProjectCampaignForReviewParams,
   SubmitProjectCampaignForReviewResponse,
   SubmitProjectForReviewParams,
@@ -57,9 +60,18 @@ import {
   projectRecord,
   resolvePublicProjectStatus,
 } from "../../lib/project-desk";
-import { normalizeCampaignTasks } from "../../lib/campaign-tasks";
-import { publishedCampaignTasks, sumTokenAmounts } from "../../lib/campaign-tasks";
+import {
+  hasDuplicateCampaignTasks,
+  hasInvalidCampaignTaskLinks,
+  normalizeCampaignTasks,
+  publishedCampaignTasks,
+  sumTokenAmounts,
+} from "../../lib/campaign-tasks";
 import { calculateCampaignFunding } from "../../lib/campaign-funding";
+import {
+  CampaignGasEstimateUnavailable,
+  estimateCampaignGas,
+} from "../../lib/campaign-gas-estimate";
 import { getAdditionalNetworkForListing, readDiscoverySettings } from "../../lib/discovery";
 import {
   createProjectAssetUpload,
@@ -165,6 +177,12 @@ async function campaignValues(
   input: ReturnType<typeof CreateProjectCampaignBody.parse>,
   existingTasks: typeof projectCampaigns.$inferSelect["tasks"] = [],
 ) {
+  if (hasDuplicateCampaignTasks(input.tasks, existingTasks)) {
+    throw new HttpError(400, "DUPLICATE_CAMPAIGN_TASK", "Each campaign task must have a distinct platform, task name, or link.");
+  }
+  if (hasInvalidCampaignTaskLinks(input.tasks, existingTasks)) {
+    throw new HttpError(400, "CAMPAIGN_TASK_LINK_REQUIRED", "Add a valid HTTP or HTTPS link to each new campaign task.");
+  }
   const settings = await readDiscoverySettings();
   const network = getAdditionalNetworkForListing(input.network, settings.additionalNetworks);
   if (!network) throw new HttpError(400, "UNSUPPORTED_BLOCKCHAIN_NETWORK", "Choose one of the supported blockchain networks.");
@@ -178,6 +196,7 @@ async function campaignValues(
     tasks: normalizeCampaignTasks(input.tasks, existingTasks),
     referralRewardAmount: input.referralRewardAmount,
     referralRewardDetails: input.referralRewardDetails ?? null,
+    promotionTarget: input.promotionTarget,
   };
 }
 
@@ -599,6 +618,24 @@ router.post("/project-desk/projects/:projectId/campaigns", async (req, res): Pro
   res.status(201).json(CreateProjectCampaignResponse.parse(campaignRecord(campaign)));
 });
 
+router.post("/project-desk/campaigns/gas-estimate", async (req, res): Promise<void> => {
+  await requireProjectDesk(req);
+  const parsed = EstimateCampaignGasFundingBody.safeParse(req.body);
+  if (!parsed.success) {
+    throw new HttpError(400, "INVALID_GAS_ESTIMATE_REQUEST", "Choose a supported network and a valid promotion target.");
+  }
+  try {
+    const estimate = await estimateCampaignGas(parsed.data.network, parsed.data.promotionTarget);
+    res.json(EstimateCampaignGasFundingResponse.parse(estimate));
+  } catch (error) {
+    if (error instanceof CampaignGasEstimateUnavailable) {
+      const status = error.code === "GAS_ESTIMATE_NETWORK_UNSUPPORTED" ? 422 : 503;
+      throw new HttpError(status, error.code, error.message);
+    }
+    throw error;
+  }
+});
+
 router.patch("/project-desk/campaigns/:campaignId", async (req, res): Promise<void> => {
   const account = await requireProjectDesk(req);
   if (!hasProjectDeskAccess(account)) {
@@ -662,6 +699,10 @@ router.post("/project-desk/campaigns/:campaignId/submit", async (req, res): Prom
   }
   const params = SubmitProjectCampaignForReviewParams.safeParse(req.params);
   if (!params.success) throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "Campaign configuration not found.");
+  const precondition = SubmitProjectCampaignForReviewBody.safeParse(req.body);
+  if (!precondition.success) {
+    throw new HttpError(400, "INVALID_CAMPAIGN_REVIEW_PRECONDITION", "Refresh the campaign before submitting its funding summary.");
+  }
   const [campaign] = account.role === "super_admin"
     ? await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, params.data.campaignId)).limit(1)
     : await db.select().from(projectCampaigns).where(and(
@@ -673,9 +714,15 @@ router.post("/project-desk/campaigns/:campaignId/submit", async (req, res): Prom
   if (found.isOfficial || !found.projectId) {
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "The official campaign is managed separately by Admin.");
   }
+  if (precondition.data.expectedUpdatedAt.getTime() !== found.updatedAt.getTime()) {
+    throw new HttpError(409, "CAMPAIGN_UPDATE_CONFLICT", "The campaign changed after its funding summary was generated. Refresh and calculate the latest summary before submitting.");
+  }
   if (found.endsAt <= found.startsAt) throw new HttpError(409, "CAMPAIGN_INCOMPLETE", "Campaign end time must be after its start time.");
   if (found.airdropType !== "testnet" && found.airdropType !== "mainnet") {
     throw new HttpError(409, "CAMPAIGN_TYPE_REQUIRED", "Choose Testnet or Mainnet before submitting this campaign for review.");
+  }
+  if (found.promotionTarget === null || !Number.isSafeInteger(found.promotionTarget) || found.promotionTarget < 1) {
+    throw new HttpError(409, "CAMPAIGN_PROMOTION_TARGET_REQUIRED", "Set a valid Airdrop Promotion Target before submitting this campaign for review.");
   }
   if (found.publishedSnapshot && found.status === "approved") {
     throw new HttpError(409, "CAMPAIGN_ALREADY_APPROVED", "Make an edit before submitting this approved campaign again.");

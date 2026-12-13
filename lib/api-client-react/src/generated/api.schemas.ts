@@ -2097,6 +2097,12 @@ export interface ProjectCampaignInput {
      */
   referralRewardDetails?: string | null;
   /**
+     * @minimum 1
+     * @maximum 2147483647
+     * @nullable
+     */
+  promotionTarget?: number | null;
+  /**
      * @minLength 10
      * @maxLength 5000
      */
@@ -2111,6 +2117,11 @@ export type ProjectCampaignSubmission = ProjectCampaignInput & ({
      */
   referralRewardDetails?: string | null;
   /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  promotionTarget: number;
+  /**
      * @minItems 1
      * @maxItems 50
      */
@@ -2121,6 +2132,11 @@ export type ProjectCampaignSubmission = ProjectCampaignInput & ({
      * @nullable
      */
   referralRewardDetails?: string | null;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  promotionTarget: number;
   /**
      * @minItems 1
      * @maxItems 50
@@ -2187,6 +2203,11 @@ export interface ProjectCampaignPatch {
      * @nullable
      */
   referralRewardDetails?: string | null;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  promotionTarget?: number;
   /**
      * @minLength 10
      * @maxLength 5000
@@ -2258,6 +2279,29 @@ export type ProjectCampaignRecord = ProjectCampaignInput & ({
   adminLabels: string[];
   /** @nullable */
   reviewReason: string | null;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     * @nullable
+     */
+  promotionTarget: number | null;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  taskRewardPerParticipant: string;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  taskTokensRequired: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  referralTokensRequired: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,18})?$
+     */
+  totalTokenRequirement: string | null;
   createdAt: string;
   updatedAt: string;
 });
@@ -2349,6 +2393,55 @@ export interface CampaignFundingSummary {
   balanceCheckedAt: string | null;
   /** @nullable */
   completedAt: string | null;
+}
+
+export interface CampaignGasEstimateInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  network: string;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  promotionTarget: number;
+}
+
+export interface ProjectCampaignReviewInput {
+  expectedUpdatedAt: string;
+}
+
+export interface CampaignGasEstimate {
+  network: string;
+  /**
+     * @minLength 1
+     * @maxLength 12
+     */
+  nativeCurrency: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  averageFeePerTransaction: string;
+  /**
+     * @minimum 1
+     * @maximum 4294967294
+     */
+  estimatedTransactionCount: number;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  totalGasRequirement: string;
+  dataWindowStart: string;
+  dataWindowEnd: string;
+  /**
+     * @minimum 1
+     * @maximum 24
+     */
+  sampledBlockCount: number;
+  /** @minimum 1 */
+  sampledTransactionCount: number;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  dataSource: string;
 }
 
 export interface ProjectCampaignList {
@@ -2445,8 +2538,16 @@ export interface OfficialCampaignAdminResponse {
   announcements: OfficialCampaignAnnouncement[];
 }
 
+export type OfficialCampaignUpdateInputCampaign = ProjectCampaignInput & {
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  tasks: CampaignTaskInput[];
+};
+
 export interface OfficialCampaignUpdateInput {
-  campaign: ProjectCampaignSubmission;
+  campaign: OfficialCampaignUpdateInputCampaign;
   /** @maxLength 2048 */
   website: string;
   /** @maxItems 20 */

@@ -6,7 +6,10 @@ import {
   buildUserTaskProgress,
   campaignTaskChangesAffectParticipation,
   campaignTaskIdsWithProtectedChanges,
+  hasDuplicateCampaignTasks,
   hasDuplicateCampaignTaskIds,
+  hasInvalidCampaignTaskLinks,
+  multiplyTokenAmount,
   normalizeCampaignTasks,
   publishedCampaignTasks,
   sumTokenAmounts,
@@ -27,6 +30,27 @@ test("task reward sums keep exact 18-decimal precision and large whole values", 
   assert.equal(sumTokenAmounts([]), "0");
   assert.throws(() => sumTokenAmounts(["-1"]), /non-negative/);
   assert.throws(() => sumTokenAmounts(["1.0000000000000000001"]), /18 decimal places/);
+});
+
+test("promotion target multiplication keeps exact token precision", () => {
+  assert.equal(multiplyTokenAmount("0.300000000000000001", 10000), "3000.00000000000001");
+  assert.equal(multiplyTokenAmount("250", 0), "0");
+  assert.throws(() => multiplyTokenAmount("1", 1.5), /safe integer/);
+});
+
+test("campaign task definitions reject duplicates without invalidating unchanged legacy entries", () => {
+  const [existing] = normalizeCampaignTasks([taskInput]);
+  assert.equal(hasDuplicateCampaignTasks([taskInput], [existing]), false);
+  assert.equal(hasDuplicateCampaignTasks([taskInput, taskInput], [existing]), true);
+  assert.equal(hasDuplicateCampaignTasks([taskInput, taskInput], [existing, existing]), false);
+});
+
+test("new campaign tasks require a safe HTTP or HTTPS destination while legacy tasks may remain linkless", () => {
+  const [legacy] = normalizeCampaignTasks([{ ...taskInput, url: null }]);
+  assert.equal(hasInvalidCampaignTaskLinks([{ ...taskInput, id: legacy.id, url: null }], [legacy]), false);
+  assert.equal(hasInvalidCampaignTaskLinks([{ ...taskInput, url: null }], []), true);
+  assert.equal(hasInvalidCampaignTaskLinks([{ ...taskInput, url: "javascript:alert(1)" }]), true);
+  assert.equal(hasInvalidCampaignTaskLinks([taskInput]), false);
 });
 
 test("edited campaign tasks keep their existing IDs while untrusted cross-campaign IDs are replaced", () => {

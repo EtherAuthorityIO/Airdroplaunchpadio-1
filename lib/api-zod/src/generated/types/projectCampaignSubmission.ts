@@ -15,6 +15,11 @@ export type ProjectCampaignSubmission = ProjectCampaignInput & ({
      */
   referralRewardDetails?: string | null;
   /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  promotionTarget: number;
+  /**
      * @minItems 1
      * @maxItems 50
      */
@@ -25,6 +30,11 @@ export type ProjectCampaignSubmission = ProjectCampaignInput & ({
      * @nullable
      */
   referralRewardDetails?: string | null;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  promotionTarget: number;
   /**
      * @minItems 1
      * @maxItems 50

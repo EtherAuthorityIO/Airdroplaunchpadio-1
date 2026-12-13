@@ -47,6 +47,12 @@ export interface ProjectCampaignInput {
      */
   referralRewardDetails?: string | null;
   /**
+     * @minimum 1
+     * @maximum 2147483647
+     * @nullable
+     */
+  promotionTarget?: number | null;
+  /**
      * @minLength 10
      * @maxLength 5000
      */
