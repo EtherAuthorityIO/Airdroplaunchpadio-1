@@ -176,8 +176,10 @@ export default function SignupOtpGate({
         <div className="flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-[14px] bg-primary text-primary-foreground"><ShieldCheck className="h-5 w-5" aria-hidden="true" /></span>
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Airdrop Launchpad · account check</p>
-            <h2 id="signup-otp-heading" className="font-display mt-1 text-xl font-bold tracking-tight">Confirm your email</h2>
+            <p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Airdrop Launchpad</p>
+            <h2 id="signup-otp-heading" className="font-display mt-1 text-xl font-bold tracking-tight">
+              {readOnlyEmail ? 'Confirm your email' : 'Create your account'}
+            </h2>
           </div>
         </div>
       </div>
@@ -185,7 +187,11 @@ export default function SignupOtpGate({
       {stage === 'email' ? (
         <form className="space-y-5 px-6 py-6 sm:px-8 sm:py-7" onSubmit={requestCode}>
           <div>
-            <p className="text-sm leading-6 text-muted-foreground">We’ll check your inbox before account setup. Email confirmation is a separate step from your secure sign-in.</p>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {readOnlyEmail
+                ? 'We’ll check your inbox before account setup. Email confirmation is a separate step from your secure sign-in.'
+                : 'Continue with Google or register with your email, password, and a six-digit verification code.'}
+            </p>
           </div>
           {!readOnlyEmail && (
             <>
@@ -193,7 +199,7 @@ export default function SignupOtpGate({
                 <GoogleOAuthButton
                   mode="signup"
                   panel={panel}
-                  disabled={!countryCode || sponsorLookup.isLoading || invalidExplicitReferral}
+                  disabled={sponsorLookup.isLoading || invalidExplicitReferral}
                   beforeStart={() => {
                     const finalReferral = trimmedReferral
                       ? (sponsorLookup.data?.found ? (sponsorLookup.data.canonicalCode ?? trimmedReferral) : trimmedReferral)
@@ -201,14 +207,13 @@ export default function SignupOtpGate({
                     return onBeforeGoogleSignUp?.(countryCode, finalReferral, referralEdited);
                   }}
                 />
-                {!countryCode && (
-                  <p className="text-center text-xs leading-5 text-muted-foreground">Choose a country before continuing with Google.</p>
-                )}
-                <p className="text-center text-[10px] leading-4 text-muted-foreground">Google uses the email address verified by Google. Your selected country and Referral ID are retained.</p>
+                <p className="text-center text-[11px] leading-4 text-muted-foreground">
+                  Existing accounts link automatically. New Google users select their country to finish registration.
+                </p>
               </div>
               <div className="flex items-center gap-3 text-[11px] text-muted-foreground" aria-hidden="true">
                 <span className="h-px flex-1 bg-border" />
-                <span>or continue with email OTP</span>
+                <span>or continue with email</span>
                 <span className="h-px flex-1 bg-border" />
               </div>
             </>

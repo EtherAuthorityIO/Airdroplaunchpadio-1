@@ -31,6 +31,26 @@ export interface GoogleAccountExchangeInput {
   verifiedAt: Date;
 }
 
+export function hasVerifiedGoogleExternalAccount(
+  externalAccounts: ReadonlyArray<{
+    provider: string;
+    emailAddress: string;
+    verification?: { status?: string | null } | null;
+  }>,
+  normalizedEmail: string,
+): boolean {
+  return externalAccounts.some((account) => {
+    const provider = account.provider.toLowerCase();
+    if (provider !== "oauth_google" && provider !== "google") return false;
+    if (account.verification?.status !== "verified") return false;
+    try {
+      return normalizeEmailAddress(account.emailAddress) === normalizedEmail;
+    } catch {
+      return false;
+    }
+  });
+}
+
 export interface GoogleAccountExchangeResult {
   user: AppUser;
   created: boolean;

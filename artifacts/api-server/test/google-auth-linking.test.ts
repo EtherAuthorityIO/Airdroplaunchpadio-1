@@ -12,7 +12,7 @@ import {
 } from "@workspace/db";
 import { HttpError } from "../src/middlewares/errors";
 import { normalizeEmailAddress } from "../src/lib/email-address";
-import { resolveGoogleAppAccount } from "../src/lib/google-auth-linking";
+import { hasVerifiedGoogleExternalAccount, resolveGoogleAppAccount } from "../src/lib/google-auth-linking";
 
 const createdUserIds: string[] = [];
 const externalIdentityIds: string[] = [];
@@ -45,6 +45,25 @@ async function createUser(email: string, userId = `local_test_${randomUUID()}`) 
 }
 
 describe("Google identity exchange links app accounts safely", () => {
+  it("accepts verified Google external accounts with either oauth_google or google provider names", () => {
+    const target = normalizeEmailAddress("Member.Name+test@gmail.com");
+    assert.equal(hasVerifiedGoogleExternalAccount([
+      { provider: "oauth_google", emailAddress: "membername@gmail.com", verification: { status: "verified" } },
+    ], target), true);
+    assert.equal(hasVerifiedGoogleExternalAccount([
+      { provider: "google", emailAddress: "membername@gmail.com", verification: { status: "verified" } },
+    ], target), true);
+    assert.equal(hasVerifiedGoogleExternalAccount([
+      { provider: "oauth_google", emailAddress: "membername@gmail.com", verification: { status: "unverified" } },
+    ], target), false);
+    assert.equal(hasVerifiedGoogleExternalAccount([
+      { provider: "oauth_github", emailAddress: "membername@gmail.com", verification: { status: "verified" } },
+    ], target), false);
+    assert.equal(hasVerifiedGoogleExternalAccount([
+      { provider: "oauth_google", emailAddress: "other@gmail.com", verification: { status: "verified" } },
+    ], target), false);
+  });
+
   it("links a verified Google identity to an existing app account without changing its IDs or referral data", async () => {
     const canonical = await createUser(`google-link-${randomUUID()}@example.test`);
     const referred = await createUser(`google-referred-${randomUUID()}@example.test`);

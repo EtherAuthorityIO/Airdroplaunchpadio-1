@@ -55,7 +55,7 @@ import {
 } from "../lib/community-activity";
 import { evaluateOnboardingGate } from "../lib/telegram-onboarding";
 import { OTP_MAX_ATTEMPTS } from "../lib/otp-policy";
-import { resolveGoogleAppAccount } from "../lib/google-auth-linking";
+import { hasVerifiedGoogleExternalAccount, resolveGoogleAppAccount } from "../lib/google-auth-linking";
 import { getClerkProxyHost } from "../middlewares/clerkProxyMiddleware";
 
 const router: IRouter = Router();
@@ -203,14 +203,10 @@ router.post("/auth/google/exchange", googleClerkMiddleware, async (req, res): Pr
   } catch {
     throw new HttpError(403, "GOOGLE_EMAIL_UNVERIFIED", "Google must provide a valid verified email address.");
   }
-  const verifiedGoogleEmail = clerkUser.externalAccounts.some((account) => {
-    if (account.provider !== "google" || account.verification?.status !== "verified") return false;
-    try {
-      return normalizeEmailAddress(account.emailAddress) === normalizedEmail;
-    } catch {
-      return false;
-    }
-  });
+  const verifiedGoogleEmail = hasVerifiedGoogleExternalAccount(
+    clerkUser.externalAccounts,
+    normalizedEmail,
+  );
   if (!verifiedGoogleEmail) {
     throw new HttpError(403, "GOOGLE_PROVIDER_REQUIRED", "Continue with a verified Google account.");
   }

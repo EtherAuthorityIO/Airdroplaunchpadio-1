@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { HandleSSOCallback, useClerk, useSignIn } from "@clerk/react";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, ShieldCheck } from "lucide-react";
 import { useLocation } from "wouter";
 import { AuthApiError, exchangeGoogleIdentity } from "@/lib/app-auth";
 import { clearGoogleSignupDraft, readGoogleSignupDraft } from "@/lib/google-oauth-draft";
+import { countryOptions } from "@/lib/country-options";
 
 type PanelKey = "user" | "project_desk" | "admin";
 type GoogleMode = "signin" | "signup";
@@ -12,13 +13,29 @@ type StartGoogleOAuth = (request: GoogleRequest) => Promise<string | null>;
 
 const GoogleOAuthContext = createContext<StartGoogleOAuth | null>(null);
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+const referralStorageKey = "airdrop-launchpad-referral-code";
+const referralSourceStorageKey = "airdrop-launchpad-referral-source";
+const referralInputPattern = /^@?[A-Za-z0-9_-]{3,64}$/;
 
 function appPath(path: string): string {
   return `${basePath}${path}` || "/";
 }
 
+function readStoredReferral(): { referralCode: string; referralSource?: "referral_link" | "user_edited" } {
+  try {
+    const code = window.sessionStorage.getItem(referralStorageKey)?.trim() ?? "";
+    if (!code || !referralInputPattern.test(code)) return { referralCode: "" };
+    const source = window.sessionStorage.getItem(referralSourceStorageKey);
+    return {
+      referralCode: code,
+      referralSource: source === "user_edited" || source === "referral_link" ? source : "referral_link",
+    };
+  } catch {
+    return { referralCode: "" };
+  }
+}
+
 function callbackPath(request: GoogleRequest, destination: "callback" | "complete"): string {
-  const target = destination === "callback" ? "callback" : "complete";
   const path = destination === "callback"
     ? appPath("/auth/google/callback")
     : appPath("/auth/google/complete");
@@ -27,9 +44,17 @@ function callbackPath(request: GoogleRequest, destination: "callback" | "complet
 }
 
 export function ClerkGoogleOAuthProvider({ children }: { children: ReactNode }) {
+  const clerk = useClerk();
   const { signIn } = useSignIn();
   const startGoogleOAuth = useCallback<StartGoogleOAuth>(async (request) => {
     try {
+      if (clerk.session) {
+        try {
+          await clerk.signOut();
+        } catch {
+          // Proceed to start a fresh OAuth attempt even if clearing a stale session fails.
+        }
+      }
       const { error } = await signIn.sso({
         strategy: "oauth_google",
         redirectCallbackUrl: callbackPath(request, "callback"),
@@ -40,7 +65,7 @@ export function ClerkGoogleOAuthProvider({ children }: { children: ReactNode }) 
     } catch {
       return "Google sign-in is unavailable right now. Please try again or use email and password.";
     }
-  }, [signIn]);
+  }, [clerk, signIn]);
 
   return (
     <GoogleOAuthContext.Provider value={startGoogleOAuth}>
@@ -101,10 +126,26 @@ export function GoogleOAuthCompletePage({
 }) {
   const [statusMessage, setStatusMessage] = useState("Verifying your Google account…");
   const [errorMessage, setErrorMessage] = useState("");
-  const [accountNotRegistered, setAccountNotRegistered] = useState(false);
+  const [needsRegistrationDetails, setNeedsRegistrationDetails] = useState(false);
+  const [countryCode, setCountryCode] = useState("");
+  const initialStoredRef = readStoredReferral();
+  const [referralCode, setReferralCode] = useState(initialStoredRef.referralCode);
+  const [referralEdited, setReferralEdited] = useState(initialStoredRef.referralSource === "user_edited");
+  const [submitting, setSubmitting] = useState(false);
   const started = useRef(false);
   const clerk = useClerk();
   const [, setLocation] = useLocation();
+
+  const finalizeIntoApp = useCallback(async () => {
+    clearGoogleSignupDraft();
+    setStatusMessage("Google sign-in complete. Opening your account…");
+    const destination = appPath(`/auth/continue?panel=${panel}`);
+    try {
+      await clerk.signOut({ redirectUrl: destination });
+    } catch {
+      window.location.assign(destination);
+    }
+  }, [clerk, panel]);
 
   useEffect(() => {
     if (started.current) return;
@@ -113,30 +154,21 @@ export function GoogleOAuthCompletePage({
 
     const finish = async () => {
       const draft = mode === "signup" ? readGoogleSignupDraft() : null;
-      if (mode === "signup" && !draft) {
-        setErrorMessage("Your country and referral details were not available after Google sign-in. Restart sign-up and try again.");
-        return;
-      }
+      const useDirectSignup = mode === "signup" && Boolean(draft?.countryCode);
 
       try {
-        await exchangeGoogleIdentity({
-          mode,
-          ...(draft ?? {}),
-        });
+        await exchangeGoogleIdentity(
+          useDirectSignup && draft
+            ? { mode: "signup", ...draft }
+            : { mode: "signin" },
+        );
         if (cancelled) return;
-        clearGoogleSignupDraft();
-        setStatusMessage("Google sign-in complete. Opening your account…");
-        const destination = appPath(`/auth/continue?panel=${panel}`);
-        try {
-          await clerk.signOut({ redirectUrl: destination });
-        } catch {
-          window.location.assign(destination);
-        }
+        await finalizeIntoApp();
       } catch (error) {
         if (cancelled) return;
         if (error instanceof AuthApiError && error.code === "GOOGLE_ACCOUNT_NOT_REGISTERED") {
-          setAccountNotRegistered(true);
-          setErrorMessage("No Airdrop Launchpad account matches this Google email. If you already had an account, recover it with the six-digit email code before creating a new account.");
+          setNeedsRegistrationDetails(true);
+          setErrorMessage("");
           return;
         }
         setErrorMessage(error instanceof AuthApiError
@@ -147,37 +179,157 @@ export function GoogleOAuthCompletePage({
 
     void finish();
     return () => { cancelled = true; };
-  }, [clerk, mode, panel]);
+  }, [finalizeIntoApp, mode]);
 
-  const createAccount = async () => {
-    const destination = appPath(`/sign-up?panel=${panel}`);
+  const handleCompleteRegistration = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!countryCode) {
+      setErrorMessage("Choose your country before creating your account.");
+      return;
+    }
+    const trimmedReferral = referralCode.trim();
+    if (trimmedReferral && !referralInputPattern.test(trimmedReferral)) {
+      setErrorMessage("Enter a valid Referral ID or leave it blank to use the official default sponsor.");
+      return;
+    }
+
+    setErrorMessage("");
+    setSubmitting(true);
+    try {
+      await exchangeGoogleIdentity({
+        mode: "signup",
+        countryCode,
+        ...(trimmedReferral
+          ? {
+              referralCode: trimmedReferral,
+              referralSource: referralEdited ? "user_edited" : "referral_link",
+            }
+          : {}),
+      });
+      await finalizeIntoApp();
+    } catch (error) {
+      setSubmitting(false);
+      setErrorMessage(error instanceof AuthApiError
+        ? error.message
+        : "Could not complete your Google registration. Please try again.");
+    }
+  };
+
+  const cancelAndReturn = async () => {
+    clearGoogleSignupDraft();
+    const destination = appPath(`/sign-in?panel=${panel}`);
     try {
       await clerk.signOut({ redirectUrl: destination });
     } catch {
-      setLocation(`/sign-up?panel=${panel}`);
+      setLocation(`/sign-in?panel=${panel}`);
     }
   };
 
   return (
-    <main className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 px-4 text-center">
-      <section className="w-full max-w-md space-y-3 rounded-xl border border-border bg-card p-6 shadow-sm">
-        {errorMessage ? (
+    <main className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 px-4">
+      <section className="w-full max-w-md overflow-hidden rounded-2xl border border-card-border bg-card shadow-[0_20px_60px_-38px_hsl(174_45%_24%/0.35)]">
+        {needsRegistrationDetails ? (
           <>
+            <div className="border-b border-border/80 bg-secondary/35 px-6 py-5 sm:px-7">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground">
+                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Airdrop Launchpad</p>
+                  <h1 className="font-display mt-0.5 text-lg font-bold tracking-tight text-foreground">
+                    Finish creating your account
+                  </h1>
+                </div>
+              </div>
+            </div>
+            <form className="space-y-4 px-6 py-6 sm:px-7" onSubmit={(e) => void handleCompleteRegistration(e)} data-testid="form-google-complete-registration">
+              <p className="text-xs leading-5 text-muted-foreground">
+                Your Google email is verified. Choose your country and optional Referral ID to finish creating your Airdrop Launchpad account.
+              </p>
+              <label htmlFor="google-signup-country" className="block text-xs font-semibold text-foreground">
+                Country
+                <select
+                  id="google-signup-country"
+                  name="countryCode"
+                  required
+                  value={countryCode}
+                  onChange={(event) => setCountryCode(event.target.value)}
+                  data-testid="select-google-signup-country"
+                  className="mt-1.5 h-11 w-full rounded-lg border border-input bg-background px-3 text-sm font-normal"
+                >
+                  <option value="" disabled>Select your country</option>
+                  {countryOptions.map((country) => (
+                    <option key={country.code} value={country.code}>{country.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label htmlFor="google-signup-referral" className="block text-xs font-semibold text-foreground">
+                Sponsor / Referral ID (optional)
+                <input
+                  id="google-signup-referral"
+                  name="referralCode"
+                  type="text"
+                  maxLength={64}
+                  value={referralCode}
+                  onChange={(event) => {
+                    setReferralCode(event.target.value);
+                    setReferralEdited(true);
+                  }}
+                  placeholder="Leave blank for official default sponsor"
+                  data-testid="input-google-signup-referral"
+                  className="mt-1.5 h-11 w-full rounded-lg border border-input bg-background px-3 text-sm font-normal"
+                />
+              </label>
+              {errorMessage && (
+                <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/[.04] px-3 py-2 text-xs leading-5 text-destructive">
+                  {errorMessage}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={!countryCode || submitting}
+                data-testid="button-google-complete-signup"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                {submitting ? (
+                  <>
+                    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Creating account…
+                  </>
+                ) : (
+                  "Create account"
+                )}
+              </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs">
+                <a href={appPath(`/forgot-password?panel=${panel}`)} className="font-semibold text-primary underline-offset-4 hover:underline">
+                  Recover an existing account
+                </a>
+                <button type="button" onClick={() => void cancelAndReturn()} className="font-semibold text-muted-foreground hover:text-foreground">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </>
+        ) : errorMessage ? (
+          <div className="space-y-3 p-6 text-center">
             <h1 className="text-lg font-bold text-foreground">Google sign-in could not finish</h1>
             <p role="alert" className="text-sm leading-6 text-destructive">{errorMessage}</p>
-            <a href={appPath(`/sign-in?panel=${panel}`)} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">Return to sign in</a>
-            {accountNotRegistered && (
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <a href={appPath(`/forgot-password?panel=${panel}`)} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">Recover an existing account</a>
-                <button type="button" onClick={() => void createAccount()} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">Create a new account</button>
-              </div>
-            )}
-          </>
+            <button
+              type="button"
+              onClick={() => void cancelAndReturn()}
+              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground"
+            >
+              Return to sign in
+            </button>
+          </div>
         ) : (
-          <p role="status" className="inline-flex items-center justify-center gap-2 text-sm text-muted-foreground">
-            <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-            {statusMessage}
-          </p>
+          <div className="p-6 text-center">
+            <p role="status" className="inline-flex items-center justify-center gap-2 text-sm text-muted-foreground">
+              <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+              {statusMessage}
+            </p>
+          </div>
         )}
       </section>
     </main>

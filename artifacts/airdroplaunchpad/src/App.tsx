@@ -236,6 +236,11 @@ function SignUpPage() {
             panel={panel}
             initialReferralCode={storedReferralCode() ?? ''}
             onBeforeGoogleSignUp={(countryCode, referralCode, referralEdited) => {
+              persistConfirmedReferral(referralCode, referralEdited);
+              if (!countryCode) {
+                clearGoogleSignupDraft();
+                return true;
+              }
               const savedDraft = storeGoogleSignupDraft({
                 countryCode,
                 referralCode: referralCode || undefined,
@@ -248,7 +253,6 @@ function SignUpPage() {
                 clearGoogleSignupDraft();
                 return false;
               }
-              persistConfirmedReferral(referralCode, referralEdited);
               return true;
             }}
             onVerified={(email, countryCode, confirmedReferralCode, referralEdited) => {
