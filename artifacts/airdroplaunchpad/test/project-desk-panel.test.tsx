@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, test, vi } from 'vitest';
-import ProjectDeskPanel, { ProjectListingForm } from '../src/components/project-desk-panel';
+import ProjectDeskPanel, { CampaignConfigurationForm, ProjectListingForm } from '../src/components/project-desk-panel';
 
 const mocks = vi.hoisted(() => ({
   access: undefined as Record<string, unknown> | undefined,
@@ -277,6 +277,17 @@ test('rejected user sees Admin review reason with resubmit option while keeping 
   expect(screen.getByTestId('button-submit-owner-access')).toHaveTextContent('Resubmit request');
 });
 
+test('pending request with an Admin clarification stays unique and routes the user to support', () => {
+  mocks.access = { status: 'pending', requestId: 'req-4', message: null, reviewReason: 'Please confirm your official project website.', createdAt: '2026-12-14T10:00:00.000Z', reviewedAt: null };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><ProjectDeskPanel accessRequestOnly /></QueryClientProvider>);
+
+  expect(screen.getByTestId('text-owner-access-clarification')).toHaveTextContent('Please confirm your official project website.');
+  expect(screen.queryByTestId('form-owner-access-request')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Open Project Activity & Support/ }));
+  expect(screen.getByTestId('section-project-desk-activity')).toBeVisible();
+});
+
 test('approving access automatically notifies parent and unlocks authorized actions without another application', async () => {
   mocks.access = { status: 'approved', requestId: 'req-3', message: null, reviewReason: null, createdAt: '2026-12-14T10:00:00.000Z', reviewedAt: '2026-12-14T12:00:00.000Z' };
   const onAccessApproved = vi.fn();
@@ -287,4 +298,25 @@ test('approving access automatically notifies parent and unlocks authorized acti
   expect(screen.queryByTestId('section-project-owner-access')).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId('tab-project-desk-add_project'));
   expect(screen.getByTestId('button-save-project-draft')).toBeEnabled();
+});
+
+test('pending access cannot save a campaign through form submission or section save handlers', () => {
+  const onSubmit = vi.fn();
+  const onSectionSave = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <CampaignConfigurationForm
+        approvalRestricted
+        sectionedEdit
+        onSubmit={onSubmit}
+        onSectionSave={onSectionSave}
+      />
+    </QueryClientProvider>,
+  );
+
+  fireEvent.submit(screen.getByTestId('form-campaign'));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(onSectionSave).not.toHaveBeenCalled();
+  expect(screen.getByTestId('alert-campaign-form')).toHaveTextContent('Admin approval');
 });

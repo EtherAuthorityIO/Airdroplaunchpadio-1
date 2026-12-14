@@ -737,6 +737,10 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
     if (formRef.current) focusFormError(formRef.current, selector, message);
   };
   const saveSection = async (section: 'information' | 'tasks' | 'rewards') => {
+    if (approvalRestricted) {
+      setError('Admin approval of your Project Owner access request is required before saving campaign changes.');
+      return;
+    }
     const form = formRef.current;
     if (!form || !onSectionSave) return;
     const formData = new FormData(form);
@@ -941,6 +945,10 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (approvalRestricted) {
+      setError('Admin approval of your Project Owner access request is required before saving a campaign.');
+      return;
+    }
     if (sectionedEdit) return;
     const form = new FormData(event.currentTarget);
     if (airdropType !== 'testnet' && airdropType !== 'mainnet') {
@@ -1046,7 +1054,7 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
       gasPayer: String(form.get('gasPayer') ?? 'user') as ProjectCampaignWriteInput['gasPayer'],
     });
   };
-  const saveSectionButton = (section: 'information' | 'tasks' | 'rewards', label: string) => sectionedEdit && <button type="button" onClick={() => void saveSection(section)} disabled={busy} aria-busy={busy} data-testid={`button-save-campaign-${section}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving section…' : label}</button>;
+  const saveSectionButton = (section: 'information' | 'tasks' | 'rewards', label: string) => sectionedEdit && <button type="button" onClick={() => void saveSection(section)} disabled={approvalRestricted || busy} aria-busy={busy} title={approvalRestricted ? 'Admin approval is required before saving campaign changes.' : undefined} data-testid={`button-save-campaign-${section}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving section…' : label}</button>;
   const removeTask = (index: number) => {
     if (sectionedEdit) {
       if (tasks.length <= 1) {
@@ -1438,6 +1446,16 @@ export default function ProjectDeskPanel({ accessRequestOnly = false, onAccessAp
               <p className="font-semibold">Your application has been submitted successfully. Our Admin team is reviewing your request.</p>
               <p className="mt-1 text-xs">Submitted {dateText(access.data?.createdAt)}. You can browse the complete Project Desk dashboard and menus below; creating, editing, and submitting projects will unlock automatically once Admin approves your request.</p>
               {access.data?.message && <p className="mt-2 text-xs">Your note: {access.data.message}</p>}
+              {access.data?.reviewReason && (
+                <div className="mt-3 rounded-lg border border-amber-300 bg-white/70 p-3 text-xs" data-testid="text-owner-access-clarification">
+                  <p className="font-semibold">Admin requested clarification</p>
+                  <p className="mt-1">{access.data.reviewReason}</p>
+                  <button type="button" onClick={() => setDeskSection('activity')} className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-md border border-amber-400 px-2.5 text-[11px] font-semibold hover:bg-amber-100">
+                    Open Project Activity &amp; Support<ArrowUpRight className="h-3 w-3" />
+                  </button>
+                  <p className="mt-1 text-[10px]">Reply through Project Desk support. Your existing request remains under review; do not submit another request.</p>
+                </div>
+              )}
             </div>
           )}
           {accessStatus === 'admin_only' && (
