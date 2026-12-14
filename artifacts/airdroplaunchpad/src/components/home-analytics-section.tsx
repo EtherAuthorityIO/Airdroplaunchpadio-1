@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { getGetPublicPlatformAnalyticsQueryKey, useGetPublicPlatformAnalytics } from '@workspace/api-client-react';
 import { Activity, ChevronDown, RotateCw } from 'lucide-react';
 import type { RangeDays } from './platform-analytics';
@@ -60,8 +60,13 @@ export default function HomeAnalyticsSection({ open, onToggle }: { open: boolean
 }
 
 export function HomeAnalyticsDetails({ open, days, onDaysChange }: { open: boolean; days: RangeDays; onDaysChange: (days: RangeDays) => void }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    containerRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [open]);
   if (!open) return null;
-  return <div id="home-analytics-details" className="mx-auto mt-6 max-w-[88rem] px-5 sm:px-8" data-testid="panel-home-analytics">
+  return <div ref={containerRef} id="home-analytics-details" className="mx-auto mt-6 max-w-[88rem] scroll-mt-24 px-5 sm:px-8" data-testid="panel-home-analytics">
     <Suspense fallback={<div role="status" aria-label="Loading platform analytics" className="space-y-3"><div className="skeleton h-56 rounded-xl opacity-20" /><div className="grid gap-3 sm:grid-cols-2"><div className="skeleton h-36 rounded-xl opacity-20" /><div className="skeleton h-36 rounded-xl opacity-20" /></div></div>}>
       <HomeAnalyticsContent days={days} onDaysChange={onDaysChange} />
     </Suspense>

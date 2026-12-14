@@ -101,8 +101,11 @@ test('loads only the lightweight one-day preview initially; detailed analytics l
   expect(screen.queryByTestId('chart-platform-activity')).not.toBeInTheDocument();
   expect(screen.queryByTestId('metric-clusters')).not.toBeInTheDocument();
   expect(screen.queryByTestId('panel-home-analytics')).not.toBeInTheDocument();
+  const scrollIntoView = vi.fn();
+  HTMLElement.prototype.scrollIntoView = scrollIntoView;
   fireEvent.click(screen.getByTestId('button-toggle-home-analytics'));
   expect(await screen.findByTestId('metric-hero-visitors', {}, { timeout: 5000 })).toHaveTextContent('41');
+  expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
   const details = screen.getByTestId('panel-home-analytics');
   expect(screen.getByTestId('home-analytics-details-region')).toContainElement(details);
   expect(details.closest('section[aria-labelledby="home-hero-title"]')).toBeNull();

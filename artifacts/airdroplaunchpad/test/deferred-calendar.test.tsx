@@ -23,3 +23,9 @@ test('calendar content and its data component stay unloaded until requested', as
   expect(await screen.findByTestId('calendar-loaded')).toHaveTextContent('home-calendar-content');
   expect(mocks.calendar).toHaveBeenCalledTimes(1);
 });
+
+test('calendar page can open the calendar immediately when defaultOpen is set', async () => {
+  render(<DeferredAirdropCalendar id="calendar-page" defaultOpen />);
+  expect(await screen.findByTestId('calendar-loaded')).toHaveTextContent('calendar-page-content');
+  expect(mocks.calendar).toHaveBeenCalledTimes(1);
+});

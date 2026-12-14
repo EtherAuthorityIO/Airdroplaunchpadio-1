@@ -12,8 +12,12 @@ export type ListAdminBrowserPushNotificationsStatus = typeof ListAdminBrowserPus
 export const ListAdminBrowserPushNotificationsStatus = {
   draft: 'draft',
   scheduled: 'scheduled',
+  queued: 'queued',
   sending: 'sending',
   sent: 'sent',
   partial: 'partial',
   failed: 'failed',
+  cancelled: 'cancelled',
+  archived: 'archived',
+  history: 'history',
 } as const;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, Copy, RefreshCw, X } from 'lucide-react';
-import type { BrowserPushCounts, BrowserPushNotificationStatus } from '@workspace/api-client-react';
+import type { BrowserPushAudienceType, BrowserPushCounts, BrowserPushNotificationStatus } from '@workspace/api-client-react';
 
 export const localTimeZone = (() => {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time'; } catch { return 'local time'; }
@@ -10,13 +10,25 @@ export const pushDate = (value?: string | null) => value
   ? new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(new Date(value))
   : '—';
 
+export const AUDIENCE_OPTIONS: { value: BrowserPushAudienceType; label: string; hint: string }[] = [
+  { value: 'all_subscribed', label: 'All Subscribed Users', hint: 'Every active opted-in browser subscription.' },
+  { value: 'signed_in_users', label: 'Signed-In Users', hint: 'Active browser subscriptions linked to a registered account.' },
+  { value: 'active_recent_30d', label: 'Recently Active (30 Days)', hint: 'Active browser subscriptions updated within the last 30 days.' },
+];
+
+export const audienceLabel = (value?: BrowserPushAudienceType | null) =>
+  AUDIENCE_OPTIONS.find((item) => item.value === value)?.label ?? 'All Subscribed Users';
+
 export const STATUS_META: Record<BrowserPushNotificationStatus, { label: string; className: string; editable: boolean }> = {
   draft: { label: 'Draft', className: 'bg-muted text-foreground', editable: true },
   scheduled: { label: 'Scheduled', className: 'bg-[#ced14e]/30 text-[#17302f]', editable: true },
+  queued: { label: 'Queued', className: 'bg-sky-50 text-sky-900', editable: false },
   sending: { label: 'Sending', className: 'bg-primary/12 text-primary', editable: false },
-  sent: { label: 'Queue finished', className: 'bg-emerald-50 text-emerald-900', editable: false },
-  partial: { label: 'Partial', className: 'bg-amber-50 text-amber-900', editable: false },
+  sent: { label: 'Sent', className: 'bg-emerald-50 text-emerald-900', editable: false },
+  partial: { label: 'Partially Delivered', className: 'bg-amber-50 text-amber-900', editable: false },
   failed: { label: 'Failed', className: 'bg-rose-50 text-rose-900', editable: false },
+  cancelled: { label: 'Cancelled', className: 'bg-slate-100 text-slate-700', editable: false },
+  archived: { label: 'Archived', className: 'bg-zinc-100 text-zinc-700', editable: false },
 };
 
 export function StatusPill({ status }: { status: BrowserPushNotificationStatus }) {

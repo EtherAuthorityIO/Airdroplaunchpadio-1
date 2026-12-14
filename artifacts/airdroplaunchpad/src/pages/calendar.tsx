@@ -29,7 +29,7 @@ export default function CalendarPage() {
   return <div className="min-h-[100dvh] bg-background">
     <BrandHeader />
     <main className="mx-auto max-w-7xl px-5 pb-16 sm:px-8">
-      <DeferredAirdropCalendar id="calendar-page" />
+      <DeferredAirdropCalendar id="calendar-page" defaultOpen />
     </main>
   </div>;
 }

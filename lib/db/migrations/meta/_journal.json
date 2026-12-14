@@ -428,6 +428,13 @@
       "when": 1797241859413,
       "tag": "0060_omniscient_nuke",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797248027915,
+      "tag": "0061_shocking_cannonball",
+      "breakpoints": true
     }
   ]
 }

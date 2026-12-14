@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import * as webpush from "web-push";
 import { browserPushDeliveries as deliveries, browserPushNotifications as notifications, browserPushSubscriptions as subscriptions, db } from "@workspace/db";
-import { enqueuePushNotification, pushCounts, pushSettingsDto, readPushSettings, type PushDatabase } from "./browser-push-service";
+import { audienceWhereClause, enqueuePushNotification, pushCounts, pushSettingsDto, readPushSettings, type PushAudienceType, type PushDatabase } from "./browser-push-service";
 import { openPushSecret, pushReceiptToken, type StoredPushSubscription } from "./browser-push-security";
 import { logger } from "./logger";
 import { cleanupPushUploads } from "./browser-push-storage";
@@ -20,10 +20,11 @@ export async function processBrowserPush(database: PushDatabase = db, transport:
   const privateKey = openPushSecret(config.privateKeyCipher!);
   await database.transaction(async (tx) => {
     const scheduled = await tx.select().from(notifications).where(and(
-      eq(notifications.status, "scheduled"), lte(notifications.scheduledAt, now), isNull(notifications.deletedAt),
+      eq(notifications.status, "scheduled"), lte(notifications.scheduledAt, now), isNull(notifications.deletedAt), isNull(notifications.archivedAt),
     )).limit(10).for("update", { skipLocked: true });
     for (const row of scheduled) {
-      const [active] = await tx.select({ id: subscriptions.id }).from(subscriptions).where(eq(subscriptions.active, true)).limit(1);
+      const audienceType = (row.audienceType as PushAudienceType) ?? "all_subscribed";
+      const [active] = await tx.select({ id: subscriptions.id }).from(subscriptions).where(audienceWhereClause(audienceType, now)).limit(1);
       if (!active) {
         await tx.update(notifications).set({ status: "failed", failureCode: "PUSH_NO_SUBSCRIBERS", finishedAt: now, updatedAt: now, version: row.version + 1 }).where(eq(notifications.id, row.id));
       } else await enqueuePushNotification(tx, row, config.ttlSeconds);

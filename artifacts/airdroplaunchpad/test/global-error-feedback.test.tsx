@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import GlobalActionFeedback from '../src/components/global-action-feedback';
 import { ErrorBoundary, isDynamicModuleLoadError } from '../src/components/error-boundary';
+import { attemptChunkReload } from '../src/lib/chunk-recovery';
 
 beforeEach(() => {
   Object.defineProperty(navigator, 'clipboard', {
@@ -93,4 +94,22 @@ test('failed lazy module imports offer a full reload because the rejected module
   expect(screen.getByTestId('button-retry-global-error')).toHaveTextContent('Reload page');
   expect(isDynamicModuleLoadError(new Error('Unexpected render error'))).toBe(false);
   consoleError.mockRestore();
+});
+
+test('chunk reload recovery reloads once and prevents loops during the cooldown window', () => {
+  const store = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => { store.set(key, value); },
+  };
+  const reload = vi.fn();
+
+  expect(attemptChunkReload({ now: 1_000, storage, reload })).toBe(true);
+  expect(reload).toHaveBeenCalledTimes(1);
+
+  expect(attemptChunkReload({ now: 10_000, storage, reload })).toBe(false);
+  expect(reload).toHaveBeenCalledTimes(1);
+
+  expect(attemptChunkReload({ now: 35_000, storage, reload })).toBe(true);
+  expect(reload).toHaveBeenCalledTimes(2);
 });

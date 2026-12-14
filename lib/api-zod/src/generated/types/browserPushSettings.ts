@@ -5,10 +5,22 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { BrowserPushActivityItem } from './browserPushActivityItem';
+import type { BrowserPushSettingsVapidStatus } from './browserPushSettingsVapidStatus';
 import type { UpdateBrowserPushSettings } from './updateBrowserPushSettings';
 
 export type BrowserPushSettings = UpdateBrowserPushSettings & ({
   configured: boolean;
   /** @nullable */
   publicKey: string | null;
+  vapidStatus: BrowserPushSettingsVapidStatus;
+  serviceWorkerPath: string;
+  backendWorkerStatus: string;
+  /** @nullable */
+  lastTestAt: Date | null;
+  /** @nullable */
+  lastTestStatus: string | null;
+  /** @nullable */
+  lastTestMessage: string | null;
+  activationHistory: BrowserPushActivityItem[];
 });

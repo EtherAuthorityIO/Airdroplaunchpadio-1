@@ -5,12 +5,26 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { BrowserPushActivityItem } from './browserPushActivityItem';
+import type { BrowserPushAnalyticsActivationStatus } from './browserPushAnalyticsActivationStatus';
 import type { BrowserPushCounts } from './browserPushCounts';
 
 export interface BrowserPushAnalytics {
+  totalSubscribedUsers: number;
   totalSubscriptions: number;
   activeSubscriptions: number;
+  invalidSubscriptionsRemoved: number;
+  notificationsCreated: number;
+  draftCount: number;
+  scheduledCount: number;
+  sendingCount: number;
   sentNotifications: number;
+  partialCount: number;
+  failedCount: number;
+  cancelledCount: number;
+  archivedCount: number;
+  activationStatus: BrowserPushAnalyticsActivationStatus;
+  recentActivity: BrowserPushActivityItem[];
   counts: BrowserPushCounts;
   generatedAt: Date;
 }

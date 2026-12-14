@@ -129,7 +129,20 @@ export const GetAdminBrowserPushSettingsResponse = zod.object({
   "ttlSeconds": zod.int().min(getAdminBrowserPushSettingsResponseOneTtlSecondsMin).max(getAdminBrowserPushSettingsResponseOneTtlSecondsMax)
 }).and(zod.object({
   "configured": zod.boolean(),
-  "publicKey": zod.string().nullable()
+  "publicKey": zod.string().nullable(),
+  "vapidStatus": zod.enum(['ready', 'missing', 'decryption_error']),
+  "serviceWorkerPath": zod.string(),
+  "backendWorkerStatus": zod.string(),
+  "lastTestAt": zod.coerce.date().nullable(),
+  "lastTestStatus": zod.string().nullable(),
+  "lastTestMessage": zod.string().nullable(),
+  "activationHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "action": zod.string(),
+  "actorUserId": zod.string().nullable(),
+  "targetId": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
 }))
 
 
@@ -159,7 +172,20 @@ export const UpdateAdminBrowserPushSettingsResponse = zod.object({
   "ttlSeconds": zod.int().min(updateAdminBrowserPushSettingsResponseOneTtlSecondsMin).max(updateAdminBrowserPushSettingsResponseOneTtlSecondsMax)
 }).and(zod.object({
   "configured": zod.boolean(),
-  "publicKey": zod.string().nullable()
+  "publicKey": zod.string().nullable(),
+  "vapidStatus": zod.enum(['ready', 'missing', 'decryption_error']),
+  "serviceWorkerPath": zod.string(),
+  "backendWorkerStatus": zod.string(),
+  "lastTestAt": zod.coerce.date().nullable(),
+  "lastTestStatus": zod.string().nullable(),
+  "lastTestMessage": zod.string().nullable(),
+  "activationHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "action": zod.string(),
+  "actorUserId": zod.string().nullable(),
+  "targetId": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
 }))
 
 
@@ -176,14 +202,150 @@ export const InitializeAdminBrowserPushResponse = zod.object({
   "ttlSeconds": zod.int().min(initializeAdminBrowserPushResponseOneTtlSecondsMin).max(initializeAdminBrowserPushResponseOneTtlSecondsMax)
 }).and(zod.object({
   "configured": zod.boolean(),
-  "publicKey": zod.string().nullable()
+  "publicKey": zod.string().nullable(),
+  "vapidStatus": zod.enum(['ready', 'missing', 'decryption_error']),
+  "serviceWorkerPath": zod.string(),
+  "backendWorkerStatus": zod.string(),
+  "lastTestAt": zod.coerce.date().nullable(),
+  "lastTestStatus": zod.string().nullable(),
+  "lastTestMessage": zod.string().nullable(),
+  "activationHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "action": zod.string(),
+  "actorUserId": zod.string().nullable(),
+  "targetId": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
 }))
 
 
+export const TestAdminBrowserPushConfigurationResponse = zod.object({
+  "ok": zod.boolean(),
+  "status": zod.enum(['passed', 'failed']),
+  "message": zod.string(),
+  "testedAt": zod.coerce.date()
+})
+
+
+export const GetAdminBrowserPushAudienceEstimateQueryParams = zod.object({
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']).optional()
+})
+
+export const GetAdminBrowserPushAudienceEstimateResponse = zod.object({
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']),
+  "eligibleSubscriptions": zod.int(),
+  "estimatedUsers": zod.int()
+})
+
+
+export const ListAdminBrowserPushCategoriesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "enabled": zod.boolean(),
+  "isSystem": zod.boolean(),
+  "sortOrder": zod.int(),
+  "notificationCount": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+export const createAdminBrowserPushCategoryBodyNameMin = 2;
+export const createAdminBrowserPushCategoryBodyNameMax = 60;
+
+export const createAdminBrowserPushCategoryBodyDescriptionMax = 200;
+
+
+
+export const CreateAdminBrowserPushCategoryBody = zod.object({
+  "name": zod.string().min(createAdminBrowserPushCategoryBodyNameMin).max(createAdminBrowserPushCategoryBodyNameMax),
+  "description": zod.string().max(createAdminBrowserPushCategoryBodyDescriptionMax).nullish(),
+  "enabled": zod.boolean()
+})
+
+export const CreateAdminBrowserPushCategoryResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "enabled": zod.boolean(),
+  "isSystem": zod.boolean(),
+  "sortOrder": zod.int(),
+  "notificationCount": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+export const UpdateAdminBrowserPushCategoryParams = zod.object({
+  "categoryId": zod.uuid()
+})
+
+export const updateAdminBrowserPushCategoryBodyNameMin = 2;
+export const updateAdminBrowserPushCategoryBodyNameMax = 60;
+
+export const updateAdminBrowserPushCategoryBodyDescriptionMax = 200;
+
+
+
+export const UpdateAdminBrowserPushCategoryBody = zod.object({
+  "name": zod.string().min(updateAdminBrowserPushCategoryBodyNameMin).max(updateAdminBrowserPushCategoryBodyNameMax),
+  "description": zod.string().max(updateAdminBrowserPushCategoryBodyDescriptionMax).nullish(),
+  "enabled": zod.boolean()
+})
+
+export const UpdateAdminBrowserPushCategoryResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "enabled": zod.boolean(),
+  "isSystem": zod.boolean(),
+  "sortOrder": zod.int(),
+  "notificationCount": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+export const DeleteAdminBrowserPushCategoryParams = zod.object({
+  "categoryId": zod.uuid()
+})
+
+export const DeleteAdminBrowserPushCategoryResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
 export const GetAdminBrowserPushAnalyticsResponse = zod.object({
+  "totalSubscribedUsers": zod.int(),
   "totalSubscriptions": zod.int(),
   "activeSubscriptions": zod.int(),
+  "invalidSubscriptionsRemoved": zod.int(),
+  "notificationsCreated": zod.int(),
+  "draftCount": zod.int(),
+  "scheduledCount": zod.int(),
+  "sendingCount": zod.int(),
   "sentNotifications": zod.int(),
+  "partialCount": zod.int(),
+  "failedCount": zod.int(),
+  "cancelledCount": zod.int(),
+  "archivedCount": zod.int(),
+  "activationStatus": zod.object({
+  "configured": zod.boolean(),
+  "enabled": zod.boolean()
+}),
+  "recentActivity": zod.array(zod.object({
+  "id": zod.uuid(),
+  "action": zod.string(),
+  "actorUserId": zod.string().nullable(),
+  "targetId": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
   "counts": zod.object({
   "recipients": zod.int(),
   "pending": zod.int(),
@@ -199,12 +361,18 @@ export const GetAdminBrowserPushAnalyticsResponse = zod.object({
 })
 
 
+export const listAdminBrowserPushNotificationsQuerySearchMax = 120;
+
+export const listAdminBrowserPushNotificationsQuerySortDefault = `newest`;
 export const listAdminBrowserPushNotificationsQueryPageDefault = 1;
 
 
 
 export const ListAdminBrowserPushNotificationsQueryParams = zod.object({
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'queued', 'sending', 'sent', 'partial', 'failed', 'cancelled', 'archived', 'history']).optional(),
+  "categoryId": zod.uuid().optional(),
+  "search": zod.coerce.string().max(listAdminBrowserPushNotificationsQuerySearchMax).optional(),
+  "sort": zod.enum(['newest', 'oldest', 'scheduled', 'title']).default(listAdminBrowserPushNotificationsQuerySortDefault),
   "page": zod.coerce.number().int().min(1).default(listAdminBrowserPushNotificationsQueryPageDefault)
 })
 
@@ -215,14 +383,20 @@ export const ListAdminBrowserPushNotificationsResponse = zod.object({
   "title": zod.string(),
   "message": zod.string(),
   "destinationUrl": zod.string().nullable(),
+  "categoryId": zod.uuid().nullable(),
+  "categoryName": zod.string().nullable(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']),
   "mediaId": zod.uuid().nullable(),
   "mediaKind": zod.enum(['image', 'icon']),
   "mediaPreviewUrl": zod.string().nullable(),
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']),
+  "status": zod.enum(['draft', 'scheduled', 'queued', 'sending', 'sent', 'partial', 'failed', 'cancelled', 'archived']),
   "scheduledAt": zod.coerce.date().nullable(),
   "queuedAt": zod.coerce.date().nullable(),
   "finishedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
   "failureCode": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "counts": zod.object({
@@ -255,6 +429,8 @@ export const CreateAdminBrowserPushNotificationBody = zod.object({
   "title": zod.string().min(1).max(createAdminBrowserPushNotificationBodyTitleMax),
   "message": zod.string().min(1).max(createAdminBrowserPushNotificationBodyMessageMax),
   "destinationUrl": zod.string().max(createAdminBrowserPushNotificationBodyDestinationUrlMax).nullable(),
+  "categoryId": zod.uuid().nullish(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']).optional(),
   "mediaId": zod.uuid().nullable(),
   "mediaKind": zod.enum(['image', 'icon']),
   "status": zod.enum(['draft', 'scheduled']),
@@ -267,14 +443,20 @@ export const CreateAdminBrowserPushNotificationResponse = zod.object({
   "title": zod.string(),
   "message": zod.string(),
   "destinationUrl": zod.string().nullable(),
+  "categoryId": zod.uuid().nullable(),
+  "categoryName": zod.string().nullable(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']),
   "mediaId": zod.uuid().nullable(),
   "mediaKind": zod.enum(['image', 'icon']),
   "mediaPreviewUrl": zod.string().nullable(),
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']),
+  "status": zod.enum(['draft', 'scheduled', 'queued', 'sending', 'sent', 'partial', 'failed', 'cancelled', 'archived']),
   "scheduledAt": zod.coerce.date().nullable(),
   "queuedAt": zod.coerce.date().nullable(),
   "finishedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
   "failureCode": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "counts": zod.object({
@@ -301,14 +483,20 @@ export const GetAdminBrowserPushNotificationResponse = zod.object({
   "title": zod.string(),
   "message": zod.string(),
   "destinationUrl": zod.string().nullable(),
+  "categoryId": zod.uuid().nullable(),
+  "categoryName": zod.string().nullable(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']),
   "mediaId": zod.uuid().nullable(),
   "mediaKind": zod.enum(['image', 'icon']),
   "mediaPreviewUrl": zod.string().nullable(),
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']),
+  "status": zod.enum(['draft', 'scheduled', 'queued', 'sending', 'sent', 'partial', 'failed', 'cancelled', 'archived']),
   "scheduledAt": zod.coerce.date().nullable(),
   "queuedAt": zod.coerce.date().nullable(),
   "finishedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
   "failureCode": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "counts": zod.object({
@@ -342,6 +530,8 @@ export const UpdateAdminBrowserPushNotificationBody = zod.object({
   "title": zod.string().min(1).max(updateAdminBrowserPushNotificationBodyOneTitleMax),
   "message": zod.string().min(1).max(updateAdminBrowserPushNotificationBodyOneMessageMax),
   "destinationUrl": zod.string().max(updateAdminBrowserPushNotificationBodyOneDestinationUrlMax).nullable(),
+  "categoryId": zod.uuid().nullish(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']).optional(),
   "mediaId": zod.uuid().nullable(),
   "mediaKind": zod.enum(['image', 'icon']),
   "status": zod.enum(['draft', 'scheduled']),
@@ -356,14 +546,20 @@ export const UpdateAdminBrowserPushNotificationResponse = zod.object({
   "title": zod.string(),
   "message": zod.string(),
   "destinationUrl": zod.string().nullable(),
+  "categoryId": zod.uuid().nullable(),
+  "categoryName": zod.string().nullable(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']),
   "mediaId": zod.uuid().nullable(),
   "mediaKind": zod.enum(['image', 'icon']),
   "mediaPreviewUrl": zod.string().nullable(),
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']),
+  "status": zod.enum(['draft', 'scheduled', 'queued', 'sending', 'sent', 'partial', 'failed', 'cancelled', 'archived']),
   "scheduledAt": zod.coerce.date().nullable(),
   "queuedAt": zod.coerce.date().nullable(),
   "finishedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
   "failureCode": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "counts": zod.object({
@@ -413,14 +609,201 @@ export const SendAdminBrowserPushNotificationResponse = zod.object({
   "title": zod.string(),
   "message": zod.string(),
   "destinationUrl": zod.string().nullable(),
+  "categoryId": zod.uuid().nullable(),
+  "categoryName": zod.string().nullable(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']),
   "mediaId": zod.uuid().nullable(),
   "mediaKind": zod.enum(['image', 'icon']),
   "mediaPreviewUrl": zod.string().nullable(),
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed']),
+  "status": zod.enum(['draft', 'scheduled', 'queued', 'sending', 'sent', 'partial', 'failed', 'cancelled', 'archived']),
   "scheduledAt": zod.coerce.date().nullable(),
   "queuedAt": zod.coerce.date().nullable(),
   "finishedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
   "failureCode": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "counts": zod.object({
+  "recipients": zod.int(),
+  "pending": zod.int(),
+  "attempting": zod.int(),
+  "accepted": zod.int(),
+  "failed": zod.int(),
+  "unknown": zod.int(),
+  "skipped": zod.int(),
+  "displayRequests": zod.int(),
+  "clicks": zod.int()
+})
+})
+
+
+export const DuplicateAdminBrowserPushNotificationParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+export const DuplicateAdminBrowserPushNotificationResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "destinationUrl": zod.string().nullable(),
+  "categoryId": zod.uuid().nullable(),
+  "categoryName": zod.string().nullable(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "mediaPreviewUrl": zod.string().nullable(),
+  "status": zod.enum(['draft', 'scheduled', 'queued', 'sending', 'sent', 'partial', 'failed', 'cancelled', 'archived']),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "queuedAt": zod.coerce.date().nullable(),
+  "finishedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "failureCode": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "counts": zod.object({
+  "recipients": zod.int(),
+  "pending": zod.int(),
+  "attempting": zod.int(),
+  "accepted": zod.int(),
+  "failed": zod.int(),
+  "unknown": zod.int(),
+  "skipped": zod.int(),
+  "displayRequests": zod.int(),
+  "clicks": zod.int()
+})
+})
+
+
+export const CancelAdminBrowserPushNotificationParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+
+
+
+export const CancelAdminBrowserPushNotificationBody = zod.object({
+  "expectedVersion": zod.int().min(1)
+})
+
+export const CancelAdminBrowserPushNotificationResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "destinationUrl": zod.string().nullable(),
+  "categoryId": zod.uuid().nullable(),
+  "categoryName": zod.string().nullable(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "mediaPreviewUrl": zod.string().nullable(),
+  "status": zod.enum(['draft', 'scheduled', 'queued', 'sending', 'sent', 'partial', 'failed', 'cancelled', 'archived']),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "queuedAt": zod.coerce.date().nullable(),
+  "finishedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "failureCode": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "counts": zod.object({
+  "recipients": zod.int(),
+  "pending": zod.int(),
+  "attempting": zod.int(),
+  "accepted": zod.int(),
+  "failed": zod.int(),
+  "unknown": zod.int(),
+  "skipped": zod.int(),
+  "displayRequests": zod.int(),
+  "clicks": zod.int()
+})
+})
+
+
+export const ArchiveAdminBrowserPushNotificationParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+
+
+
+export const ArchiveAdminBrowserPushNotificationBody = zod.object({
+  "expectedVersion": zod.int().min(1)
+})
+
+export const ArchiveAdminBrowserPushNotificationResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "destinationUrl": zod.string().nullable(),
+  "categoryId": zod.uuid().nullable(),
+  "categoryName": zod.string().nullable(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "mediaPreviewUrl": zod.string().nullable(),
+  "status": zod.enum(['draft', 'scheduled', 'queued', 'sending', 'sent', 'partial', 'failed', 'cancelled', 'archived']),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "queuedAt": zod.coerce.date().nullable(),
+  "finishedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "failureCode": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "counts": zod.object({
+  "recipients": zod.int(),
+  "pending": zod.int(),
+  "attempting": zod.int(),
+  "accepted": zod.int(),
+  "failed": zod.int(),
+  "unknown": zod.int(),
+  "skipped": zod.int(),
+  "displayRequests": zod.int(),
+  "clicks": zod.int()
+})
+})
+
+
+export const RestoreAdminBrowserPushNotificationParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+
+
+
+export const RestoreAdminBrowserPushNotificationBody = zod.object({
+  "expectedVersion": zod.int().min(1)
+})
+
+export const RestoreAdminBrowserPushNotificationResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "destinationUrl": zod.string().nullable(),
+  "categoryId": zod.uuid().nullable(),
+  "categoryName": zod.string().nullable(),
+  "audienceType": zod.enum(['all_subscribed', 'signed_in_users', 'active_recent_30d']),
+  "mediaId": zod.uuid().nullable(),
+  "mediaKind": zod.enum(['image', 'icon']),
+  "mediaPreviewUrl": zod.string().nullable(),
+  "status": zod.enum(['draft', 'scheduled', 'queued', 'sending', 'sent', 'partial', 'failed', 'cancelled', 'archived']),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "queuedAt": zod.coerce.date().nullable(),
+  "finishedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "failureCode": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "counts": zod.object({

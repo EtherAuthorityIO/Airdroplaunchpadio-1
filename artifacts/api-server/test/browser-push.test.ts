@@ -47,7 +47,7 @@ test("push lifecycle enforces Admin access, private drafts, opt-in proofs, durab
   await pool.query(`CREATE SCHEMA "${namespace}"`);
   const fixture = createDatabase(process.env.DATABASE_URL!, { options: `-c search_path=${namespace}` });
   try {
-    for (const table of ["app_users", "admin_activity", "browser_push_settings", "browser_push_subscriptions", "browser_push_notifications", "browser_push_deliveries", "browser_push_media"]) await fixture.pool.query(`CREATE TABLE "${table}" (LIKE public."${table}" INCLUDING ALL)`);
+    for (const table of ["app_users", "admin_activity", "browser_push_categories", "browser_push_settings", "browser_push_subscriptions", "browser_push_notifications", "browser_push_deliveries", "browser_push_media"]) await fixture.pool.query(`CREATE TABLE "${table}" (LIKE public."${table}" INCLUDING ALL)`);
     const database = fixture.db;
     await database.insert(appUsers).values([
       { clerkUserId: "push-test-admin", role: "admin", emailVerifiedAt: new Date() },
@@ -73,19 +73,40 @@ test("push lifecycle enforces Admin access, private drafts, opt-in proofs, durab
       await request(app).get(root + route).set("x-test-user-id", "push-test-user").expect(403);
       await request(app).get(root + route).set("x-test-user-id", "push-test-suspended").expect(403);
     }
-    assert.equal((await request(app).get(publicRoot + "/config").expect(200)).body.enabled, false);
+    const uninitConfig = (await request(app).get(publicRoot + "/config").expect(200)).body;
+    assert.equal(uninitConfig.enabled, false);
+    assert.equal(uninitConfig.reason, null, "public config must never expose internal Admin setup messages");
     await request(app).put(root + "/settings").set(admin).send({ enabled: true, contactSubject: "mailto:contact@airdroplaunchpad.com", ttlSeconds: 86400 }).expect(409);
     const init = (await request(app).post(root + "/initialize").set(admin).send({}).expect(200)).body;
     assert.equal(init.configured, true); assert.equal(init.enabled, false); assert.equal("privateKey" in init, false);
+    assert.equal(init.vapidStatus, "ready");
+    const testResult = (await request(app).post(root + "/test").set(admin).send({}).expect(200)).body;
+    assert.equal(testResult.ok, true);
+    assert.equal(testResult.status, "passed");
     assert.equal((await request(app).post(root + "/initialize").set(admin).send({}).expect(200)).body.publicKey, init.publicKey);
     await request(app).put(root + "/settings").set(admin).send({ enabled: true, contactSubject: "not a contact", ttlSeconds: 86400 }).expect(400);
-    await request(app).put(root + "/settings").set(admin).send({ enabled: true, contactSubject: "mailto:contact@airdroplaunchpad.com", ttlSeconds: 86400 }).expect(200);
+    const enabledSettings = (await request(app).put(root + "/settings").set(admin).send({ enabled: true, contactSubject: "mailto:contact@airdroplaunchpad.com", ttlSeconds: 86400 }).expect(200)).body;
+    assert.equal(enabledSettings.activationHistory.length >= 2, true);
+    const cats = (await request(app).get(root + "/categories").set(admin).expect(200)).body.items;
+    assert.equal(cats.length, 9, "default 9 categories are seeded idempotently");
+    const createdCat = (await request(app).post(root + "/categories").set(admin).send({ name: "Security Notice", description: "Urgent security alerts", enabled: true }).expect(201)).body;
+    const editedCat = (await request(app).put(`${root}/categories/${createdCat.id}`).set(admin).send({ name: "Security Alerts", description: "Updated", enabled: true }).expect(200)).body;
+    assert.equal(editedCat.name, "Security Alerts");
+    const unusedCat = (await request(app).post(root + "/categories").set(admin).send({ name: "Temporary Category", enabled: true }).expect(201)).body;
+    await request(app).delete(`${root}/categories/${unusedCat.id}`).set(admin).expect(200);
     const peers = [];
     for (const label of ["a", "b", "c"]) {
       const subscription = device(label);
-      const saved = (await request(app).post(publicRoot + "/subscriptions").send({ subscription }).expect(200)).body;
+      const reqBuilder = request(app).post(publicRoot + "/subscriptions");
+      if (label === "a") reqBuilder.set("x-test-user-id", "push-test-user");
+      const saved = (await reqBuilder.send({ subscription }).expect(200)).body;
       peers.push({ ...saved, subscription });
     }
+    const allEst = (await request(app).get(root + "/audience-estimate?audienceType=all_subscribed").set(admin).expect(200)).body;
+    assert.equal(allEst.eligibleSubscriptions, 3);
+    const signedEst = (await request(app).get(root + "/audience-estimate?audienceType=signed_in_users").set(admin).expect(200)).body;
+    assert.equal(signedEst.eligibleSubscriptions, 1);
+    assert.equal(signedEst.estimatedUsers, 1);
     const stored = await database.select().from(subscriptions);
     assert.equal(stored.length, 3);
     assert.equal(JSON.stringify(stored).includes("/fcm/send/"), false);
@@ -93,8 +114,24 @@ test("push lifecycle enforces Admin access, private drafts, opt-in proofs, durab
     await request(app).post(`${publicRoot}/subscriptions/${a.id}/status`).send({ managementToken: "x".repeat(43) }).expect(403);
     await request(app).put(`${publicRoot}/subscriptions/${a.id}`).send({ managementToken: a.managementToken, active: true }).expect(409);
     await request(app).post(publicRoot + "/subscriptions").set("sec-fetch-site", "cross-site").send({ subscription: device("cross-site") }).expect(403);
-    const draftBody = { title: "A real Admin announcement", message: "An isolated test, never sent to a real device.", destinationUrl: "/blog", mediaId: null, mediaKind: "image", status: "draft", scheduledAt: null };
+    const draftBody = { title: "A real Admin announcement", message: "An isolated test, never sent to a real device.", destinationUrl: "/blog", categoryId: createdCat.id, audienceType: "all_subscribed", mediaId: null, mediaKind: "image", status: "draft", scheduledAt: null };
     let draft = (await request(app).post(root + "/notifications").set(admin).send(draftBody).expect(201)).body;
+    assert.equal(draft.categoryName, "Security Alerts");
+    await request(app).delete(`${root}/categories/${createdCat.id}`).set(admin).expect(409);
+    const duplicated = (await request(app).post(`${root}/notifications/${draft.id}/duplicate`).set(admin).send({}).expect(201)).body;
+    assert.equal(duplicated.status, "draft");
+    assert.equal(duplicated.title.includes("(Copy)"), true);
+    const archived = (await request(app).post(`${root}/notifications/${duplicated.id}/archive`).set(admin).send({ expectedVersion: duplicated.version }).expect(200)).body;
+    assert.equal(Boolean(archived.archivedAt), true);
+    const archivedList = (await request(app).get(root + "/notifications?status=archived").set(admin).expect(200)).body;
+    assert.equal(archivedList.items.some((item: { id: string }) => item.id === duplicated.id), true);
+    const restored = (await request(app).post(`${root}/notifications/${duplicated.id}/restore`).set(admin).send({ expectedVersion: archived.version }).expect(200)).body;
+    assert.equal(restored.archivedAt, null);
+    const toCancel = (await request(app).post(root + "/notifications").set(admin).send({ ...draftBody, title: "Scheduled Cancel Check", status: "scheduled", scheduledAt: new Date(Date.now() + 3600_000).toISOString() }).expect(201)).body;
+    const cancelled = (await request(app).post(`${root}/notifications/${toCancel.id}/cancel`).set(admin).send({ expectedVersion: toCancel.version }).expect(200)).body;
+    assert.equal(cancelled.status, "cancelled");
+    const searched = (await request(app).get(root + "/notifications?search=Cancel&status=cancelled").set(admin).expect(200)).body;
+    assert.equal(searched.items.length, 1);
     assert.equal((await database.select().from(deliveries)).length, 0, "saving a draft must never enqueue delivery");
     const upload = (await request(app).post(`${root}/notifications/${draft.id}/media`).set(admin).send({ contentType: "image/png", size: 120 }).expect(200)).body;
     await request(app).get(`${publicRoot}/media/${upload.mediaId}`).expect(404);

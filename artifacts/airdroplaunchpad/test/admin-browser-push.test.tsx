@@ -4,7 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PushEditor from '../src/components/browser-push/push-editor';
 
 const m = vi.hoisted(() => ({
-  detail: vi.fn(), create: vi.fn(), update: vi.fn(), del: vi.fn(), send: vi.fn(), request: vi.fn(), confirm: vi.fn(), deliveries: vi.fn(),
+  detail: vi.fn(), create: vi.fn(), update: vi.fn(), del: vi.fn(), send: vi.fn(),
+  duplicate: vi.fn(), cancel: vi.fn(), archive: vi.fn(), restore: vi.fn(),
+  request: vi.fn(), confirm: vi.fn(), deliveries: vi.fn(), categories: vi.fn(), audience: vi.fn(),
   mut: (fn: (...args: unknown[]) => unknown) => () => ({ mutate: fn, mutateAsync: fn, isPending: false }),
 }));
 
@@ -13,18 +15,32 @@ vi.mock('@workspace/api-client-react', () => ({
   getListAdminBrowserPushNotificationsQueryKey: () => ['list'],
   getGetAdminBrowserPushAnalyticsQueryKey: () => ['analytics'],
   getListAdminBrowserPushDeliveriesQueryKey: (id: string) => ['deliveries', id],
+  getListAdminBrowserPushCategoriesQueryKey: () => ['categories'],
+  getGetAdminBrowserPushAudienceEstimateQueryKey: (p?: unknown) => ['audience', p],
   useGetAdminBrowserPushNotification: m.detail,
   useCreateAdminBrowserPushNotification: m.mut(m.create),
   useUpdateAdminBrowserPushNotification: m.mut(m.update),
   useDeleteAdminBrowserPushNotification: m.mut(m.del),
   useSendAdminBrowserPushNotification: m.mut(m.send),
+  useDuplicateAdminBrowserPushNotification: m.mut(m.duplicate),
+  useCancelAdminBrowserPushNotification: m.mut(m.cancel),
+  useArchiveAdminBrowserPushNotification: m.mut(m.archive),
+  useRestoreAdminBrowserPushNotification: m.mut(m.restore),
   useRequestAdminBrowserPushMediaUpload: m.mut(m.request),
   useConfirmAdminBrowserPushMediaUpload: m.mut(m.confirm),
   useListAdminBrowserPushDeliveries: m.deliveries,
+  useListAdminBrowserPushCategories: m.categories,
+  useGetAdminBrowserPushAudienceEstimate: m.audience,
 }));
 
 const counts = { recipients: 0, pending: 0, attempting: 0, accepted: 0, failed: 0, unknown: 0, skipped: 0, displayRequests: 0, clicks: 0 };
-const draft = { id: 'n1', version: 3, title: 'Claim window', message: 'Opens soon', destinationUrl: null, mediaId: null, mediaKind: 'image', mediaPreviewUrl: null, status: 'draft', scheduledAt: null, queuedAt: null, finishedAt: null, failureCode: null, createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z', counts };
+const draft = {
+  id: 'n1', version: 3, title: 'Claim window', message: 'Opens soon', destinationUrl: null,
+  categoryId: null, categoryName: null, audienceType: 'all_subscribed' as const,
+  mediaId: null, mediaKind: 'image' as const, mediaPreviewUrl: null, status: 'draft' as const,
+  scheduledAt: null, queuedAt: null, finishedAt: null, cancelledAt: null, archivedAt: null,
+  failureCode: null, createdBy: 'admin-1', createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z', counts,
+};
 
 const renderEditor = (props: Partial<React.ComponentProps<typeof PushEditor>> = {}) => render(<QueryClientProvider client={new QueryClient()}>
   <PushEditor initialId="n1" sendBlockedReason={null} onIdAssigned={vi.fn()} onDirtyChange={vi.fn()} onClose={vi.fn()} onDeleted={vi.fn()} {...props} />
@@ -34,6 +50,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.detail.mockReturnValue({ data: draft, isLoading: false, isError: false, refetch: vi.fn() });
   m.deliveries.mockReturnValue({ data: undefined, isLoading: true, isError: false });
+  m.categories.mockReturnValue({ data: { items: [{ id: 'cat-1', slug: 'general-announcement', name: 'General Announcement', description: null, enabled: true, isSystem: true, sortOrder: 10, notificationCount: 0, createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z' }] }, isLoading: false, isError: false });
+  m.audience.mockReturnValue({ data: { audienceType: 'all_subscribed', eligibleSubscriptions: 12, estimatedUsers: 4 }, isLoading: false, isError: false });
 });
 
 test('saving an edit calls update with expectedVersion and never sends', () => {
@@ -124,4 +142,31 @@ test('save hint distinguishes draft and schedule', () => {
   expect(screen.getByTestId('text-save-hint')).toHaveTextContent('Saving a draft never sends.');
   fireEvent.click(screen.getByTestId('radio-push-scheduled'));
   expect(screen.getByTestId('text-save-hint')).toHaveTextContent('enables automatic delivery');
+});
+
+test('supports category, audience estimate, desktop/mobile preview, duplicate, cancel schedule, and archive', () => {
+  renderEditor();
+  expect(screen.getByTestId('push-audience-estimate')).toHaveTextContent('12');
+  fireEvent.change(screen.getByTestId('select-push-category'), { target: { value: 'cat-1' } });
+  fireEvent.change(screen.getByTestId('select-push-audience'), { target: { value: 'signed_in_users' } });
+  fireEvent.click(screen.getByTestId('button-preview-mobile'));
+  expect(screen.getByTestId('button-preview-mobile')).toHaveAttribute('aria-checked', 'true');
+  fireEvent.click(screen.getByTestId('button-push-save'));
+  expect(m.update.mock.calls[0][0]).toMatchObject({
+    notificationId: 'n1',
+    data: { categoryId: 'cat-1', audienceType: 'signed_in_users', expectedVersion: 3 },
+  });
+  fireEvent.click(screen.getByTestId('button-push-duplicate'));
+  expect(m.duplicate).toHaveBeenCalledWith({ notificationId: 'n1' }, expect.anything());
+  fireEvent.click(screen.getByTestId('button-push-archive'));
+  expect(m.archive).toHaveBeenCalledWith({ notificationId: 'n1', data: { expectedVersion: 3 } }, expect.anything());
+});
+
+test('scheduled notifications require confirmation before cancelling', () => {
+  m.detail.mockReturnValue({ data: { ...draft, status: 'scheduled', scheduledAt: '2099-01-01T00:00:00Z' }, isLoading: false, isError: false, refetch: vi.fn() });
+  renderEditor();
+  fireEvent.click(screen.getByTestId('button-push-cancel-schedule'));
+  expect(m.cancel).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId('dialog-push-cancel-confirm'));
+  expect(m.cancel).toHaveBeenCalledWith({ notificationId: 'n1', data: { expectedVersion: 3 } }, expect.anything());
 });

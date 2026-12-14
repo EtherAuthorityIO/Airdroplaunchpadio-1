@@ -75,9 +75,9 @@ export function mountBrowserPushControl() {
       }
       if (!alive) return;
       status.textContent = featureMessage ?? (permitted
-        ? config.enabled ? 'Enabled on this browser. You can disable future alerts at any time.' : 'This browser is registered, but Admin has paused delivery.'
+        ? 'Enabled on this browser. You can disable future alerts at any time.'
         : preference.cleanupPending ? 'Disabled on this browser. Server cleanup is pending; refresh when your connection returns.'
-        : !config.enabled ? config.reason ?? 'Notifications are unavailable.' : 'Not enabled on this browser. We only ask permission when you click Enable Notifications.');
+        : !config.enabled ? 'Browser alerts are currently unavailable.' : 'Not enabled on this browser. We only ask permission when you click Enable Notifications.');
     } catch (e) { if (alive) { status.textContent = 'Notification status could not be verified. No permission prompt was opened.'; failed(e); } }
     finally { busy = false; if (alive) controls(); }
   };

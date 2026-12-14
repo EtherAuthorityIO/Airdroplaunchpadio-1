@@ -5,10 +5,17 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { ListAdminBrowserPushNotificationsSort } from './listAdminBrowserPushNotificationsSort';
 import type { ListAdminBrowserPushNotificationsStatus } from './listAdminBrowserPushNotificationsStatus';
 
 export type ListAdminBrowserPushNotificationsParams = {
 status?: ListAdminBrowserPushNotificationsStatus;
+categoryId?: string;
+/**
+ * @maxLength 120
+ */
+search?: string;
+sort?: ListAdminBrowserPushNotificationsSort;
 /**
  * @minimum 1
  */

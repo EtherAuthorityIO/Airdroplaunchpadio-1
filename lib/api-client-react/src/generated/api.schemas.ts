@@ -3998,10 +3998,101 @@ export interface UpdateBrowserPushSettings {
   ttlSeconds: number;
 }
 
+export type BrowserPushAudienceType = typeof BrowserPushAudienceType[keyof typeof BrowserPushAudienceType];
+
+
+export const BrowserPushAudienceType = {
+  all_subscribed: 'all_subscribed',
+  signed_in_users: 'signed_in_users',
+  active_recent_30d: 'active_recent_30d',
+} as const;
+
+export interface BrowserPushAudienceEstimate {
+  audienceType: BrowserPushAudienceType;
+  eligibleSubscriptions: number;
+  estimatedUsers: number;
+}
+
+export interface BrowserPushCategoryWrite {
+  /**
+     * @minLength 2
+     * @maxLength 60
+     */
+  name: string;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  description?: string | null;
+  enabled: boolean;
+}
+
+export interface BrowserPushCategory {
+  id: string;
+  slug: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  enabled: boolean;
+  isSystem: boolean;
+  sortOrder: number;
+  notificationCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BrowserPushCategoryList {
+  items: BrowserPushCategory[];
+}
+
+export interface BrowserPushActivityItem {
+  id: string;
+  action: string;
+  /** @nullable */
+  actorUserId: string | null;
+  /** @nullable */
+  targetId: string | null;
+  createdAt: string;
+}
+
+export type BrowserPushTestResultStatus = typeof BrowserPushTestResultStatus[keyof typeof BrowserPushTestResultStatus];
+
+
+export const BrowserPushTestResultStatus = {
+  passed: 'passed',
+  failed: 'failed',
+} as const;
+
+export interface BrowserPushTestResult {
+  ok: boolean;
+  status: BrowserPushTestResultStatus;
+  message: string;
+  testedAt: string;
+}
+
+export type BrowserPushSettingsVapidStatus = typeof BrowserPushSettingsVapidStatus[keyof typeof BrowserPushSettingsVapidStatus];
+
+
+export const BrowserPushSettingsVapidStatus = {
+  ready: 'ready',
+  missing: 'missing',
+  decryption_error: 'decryption_error',
+} as const;
+
 export type BrowserPushSettings = UpdateBrowserPushSettings & ({
   configured: boolean;
   /** @nullable */
   publicKey: string | null;
+  vapidStatus: BrowserPushSettingsVapidStatus;
+  serviceWorkerPath: string;
+  backendWorkerStatus: string;
+  /** @nullable */
+  lastTestAt: string | null;
+  /** @nullable */
+  lastTestStatus: string | null;
+  /** @nullable */
+  lastTestMessage: string | null;
+  activationHistory: BrowserPushActivityItem[];
 });
 
 export interface BrowserPushVersion {
@@ -4042,6 +4133,9 @@ export interface BrowserPushNotificationWrite {
      */
   destinationUrl: string | null;
   /** @nullable */
+  categoryId?: string | null;
+  audienceType?: BrowserPushAudienceType;
+  /** @nullable */
   mediaId: string | null;
   mediaKind: BrowserPushNotificationWriteMediaKind;
   status: BrowserPushNotificationWriteStatus;
@@ -4077,10 +4171,13 @@ export type BrowserPushNotificationStatus = typeof BrowserPushNotificationStatus
 export const BrowserPushNotificationStatus = {
   draft: 'draft',
   scheduled: 'scheduled',
+  queued: 'queued',
   sending: 'sending',
   sent: 'sent',
   partial: 'partial',
   failed: 'failed',
+  cancelled: 'cancelled',
+  archived: 'archived',
 } as const;
 
 export interface BrowserPushNotification {
@@ -4090,6 +4187,11 @@ export interface BrowserPushNotification {
   message: string;
   /** @nullable */
   destinationUrl: string | null;
+  /** @nullable */
+  categoryId: string | null;
+  /** @nullable */
+  categoryName: string | null;
+  audienceType: BrowserPushAudienceType;
   /** @nullable */
   mediaId: string | null;
   mediaKind: BrowserPushNotificationMediaKind;
@@ -4103,7 +4205,13 @@ export interface BrowserPushNotification {
   /** @nullable */
   finishedAt: string | null;
   /** @nullable */
+  cancelledAt: string | null;
+  /** @nullable */
+  archivedAt: string | null;
+  /** @nullable */
   failureCode: string | null;
+  /** @nullable */
+  createdBy: string | null;
   createdAt: string;
   updatedAt: string;
   counts: BrowserPushCounts;
@@ -4154,10 +4262,27 @@ export interface BrowserPushDeliveryList {
   items: BrowserPushDeliveryListItemsItem[];
 }
 
+export type BrowserPushAnalyticsActivationStatus = {
+  configured: boolean;
+  enabled: boolean;
+};
+
 export interface BrowserPushAnalytics {
+  totalSubscribedUsers: number;
   totalSubscriptions: number;
   activeSubscriptions: number;
+  invalidSubscriptionsRemoved: number;
+  notificationsCreated: number;
+  draftCount: number;
+  scheduledCount: number;
+  sendingCount: number;
   sentNotifications: number;
+  partialCount: number;
+  failedCount: number;
+  cancelledCount: number;
+  archivedCount: number;
+  activationStatus: BrowserPushAnalyticsActivationStatus;
+  recentActivity: BrowserPushActivityItem[];
   counts: BrowserPushCounts;
   generatedAt: string;
 }
@@ -6763,8 +6888,22 @@ export type RecordBrowserPushReceipt200 = {
   ok: boolean;
 };
 
+export type GetAdminBrowserPushAudienceEstimateParams = {
+audienceType?: BrowserPushAudienceType;
+};
+
+export type DeleteAdminBrowserPushCategory200 = {
+  ok: boolean;
+};
+
 export type ListAdminBrowserPushNotificationsParams = {
 status?: ListAdminBrowserPushNotificationsStatus;
+categoryId?: string;
+/**
+ * @maxLength 120
+ */
+search?: string;
+sort?: ListAdminBrowserPushNotificationsSort;
 /**
  * @minimum 1
  */
@@ -6777,10 +6916,24 @@ export type ListAdminBrowserPushNotificationsStatus = typeof ListAdminBrowserPus
 export const ListAdminBrowserPushNotificationsStatus = {
   draft: 'draft',
   scheduled: 'scheduled',
+  queued: 'queued',
   sending: 'sending',
   sent: 'sent',
   partial: 'partial',
   failed: 'failed',
+  cancelled: 'cancelled',
+  archived: 'archived',
+  history: 'history',
+} as const;
+
+export type ListAdminBrowserPushNotificationsSort = typeof ListAdminBrowserPushNotificationsSort[keyof typeof ListAdminBrowserPushNotificationsSort];
+
+
+export const ListAdminBrowserPushNotificationsSort = {
+  newest: 'newest',
+  oldest: 'oldest',
+  scheduled: 'scheduled',
+  title: 'title',
 } as const;
 
 export type DeleteAdminBrowserPushNotification200 = {

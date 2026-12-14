@@ -7,6 +7,7 @@ import {
 import { useState } from 'react';
 import { Copy, RefreshCw } from 'lucide-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
+import { attemptChunkReload } from '@/lib/chunk-recovery';
 
 export interface ErrorFallbackProps {
   error: Error;
@@ -92,11 +93,15 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
+    const normalized = toError(error);
     console.error(
       'ErrorBoundary caught an error:',
-      toError(error),
+      normalized,
       info.componentStack,
     );
+    if (import.meta.env.PROD && isDynamicModuleLoadError(normalized)) {
+      attemptChunkReload();
+    }
   }
 
   componentDidUpdate(prevProps: ErrorBoundaryProps): void {

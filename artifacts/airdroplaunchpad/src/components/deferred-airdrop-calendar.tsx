@@ -3,8 +3,8 @@ import { CalendarDays, ChevronDown } from 'lucide-react';
 
 const AirdropCalendar = lazy(() => import('./airdrop-calendar'));
 
-export default function DeferredAirdropCalendar({ id }: { id: string }) {
-  const [open, setOpen] = useState(false);
+export default function DeferredAirdropCalendar({ id, defaultOpen = false }: { id: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   return <section id={id} className="mt-10 scroll-mt-24" aria-labelledby={`${id}-title`} data-testid={`deferred-calendar-${id}`}>
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>

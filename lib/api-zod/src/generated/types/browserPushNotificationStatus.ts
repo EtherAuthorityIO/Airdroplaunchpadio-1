@@ -12,8 +12,11 @@ export type BrowserPushNotificationStatus = typeof BrowserPushNotificationStatus
 export const BrowserPushNotificationStatus = {
   draft: 'draft',
   scheduled: 'scheduled',
+  queued: 'queued',
   sending: 'sending',
   sent: 'sent',
   partial: 'partial',
   failed: 'failed',
+  cancelled: 'cancelled',
+  archived: 'archived',
 } as const;

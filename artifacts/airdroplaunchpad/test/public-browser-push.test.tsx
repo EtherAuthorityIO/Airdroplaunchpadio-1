@@ -58,9 +58,13 @@ test('blocked browser permission gives settings guidance without opening a new p
   expect(screen.getByRole('status')).toHaveTextContent(/Blocked in browser settings/);
   expect(requestPermission).not.toHaveBeenCalled();
 });
-test('Admin pause blocks opt-in and displays the actual configuration message', async () => {
-  m.config.mockResolvedValue({ enabled: false, configured: true, publicKey: null, reason: 'Delivery is paused by Admin.' });
-  await open(); expect(enable()).toBeDisabled(); expect(screen.getByRole('status')).toHaveTextContent('Delivery is paused by Admin.');
+test('inactive browser push disables Enable Notifications without exposing internal Admin messages', async () => {
+  m.config.mockResolvedValue({ enabled: false, configured: false, publicKey: null, reason: 'Browser push has not been initialized by Admin.' });
+  await open();
+  expect(enable()).toBeDisabled();
+  expect(screen.getByRole('status')).toHaveTextContent('Browser alerts are currently unavailable.');
+  expect(screen.getByRole('status')).not.toHaveTextContent(/Admin|initialized|configuration/i);
+  expect(requestPermission).not.toHaveBeenCalled();
 });
 test('server opt-out still runs if browser unsubscribe fails; errors remain copyable', async () => {
   vi.stubGlobal('Notification', { permission: 'granted', requestPermission });

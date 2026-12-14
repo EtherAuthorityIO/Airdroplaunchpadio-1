@@ -5,6 +5,7 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { BrowserPushAudienceType } from './browserPushAudienceType';
 import type { BrowserPushNotificationWriteMediaKind } from './browserPushNotificationWriteMediaKind';
 import type { BrowserPushNotificationWriteStatus } from './browserPushNotificationWriteStatus';
 
@@ -24,6 +25,9 @@ export interface BrowserPushNotificationWrite {
      * @nullable
      */
   destinationUrl: string | null;
+  /** @nullable */
+  categoryId?: string | null;
+  audienceType?: BrowserPushAudienceType;
   /** @nullable */
   mediaId: string | null;
   mediaKind: BrowserPushNotificationWriteMediaKind;

@@ -84,7 +84,11 @@ import type {
   BlogPostInput,
   BlogUploadInput,
   BrowserPushAnalytics,
+  BrowserPushAudienceEstimate,
   BrowserPushCapability,
+  BrowserPushCategory,
+  BrowserPushCategoryList,
+  BrowserPushCategoryWrite,
   BrowserPushConfig,
   BrowserPushDeliveryList,
   BrowserPushMedia,
@@ -98,6 +102,7 @@ import type {
   BrowserPushSettings,
   BrowserPushSubscription,
   BrowserPushSubscriptionStatus,
+  BrowserPushTestResult,
   BrowserPushUploadRequest,
   BrowserPushVersion,
   CalendarCampaignInput,
@@ -140,6 +145,7 @@ import type {
   DashboardAnnouncementUpdate,
   DeleteAdminBlogCategory200,
   DeleteAdminBlogPost200,
+  DeleteAdminBrowserPushCategory200,
   DeleteAdminBrowserPushNotification200,
   DeleteFaqResult,
   DeleteOfficialSocialAccountResult,
@@ -163,6 +169,7 @@ import type {
   FoundationStatus,
   GetAdminBlogAnalytics200,
   GetAdminBlogPreview200,
+  GetAdminBrowserPushAudienceEstimateParams,
   GetAdminOfficialRoadmapPdfParams,
   GetAdminPlatformAnalyticsParams,
   GetPublicOfficialRoadmapPdfParams,
@@ -1110,6 +1117,504 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getInitializeAdminBrowserPushMutationOptions(options), queryClient);
     }
 
+export const getTestAdminBrowserPushConfigurationUrl = () => {
+
+
+
+
+  return `/api/admin/browser-push/test`
+}
+
+export const testAdminBrowserPushConfiguration = async ( options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushTestResult> => {
+
+  return customFetch<BrowserPushTestResult>(getTestAdminBrowserPushConfigurationUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTestAdminBrowserPushConfigurationMutationKey = () => ['testAdminBrowserPushConfiguration'] as const;
+
+export const getTestAdminBrowserPushConfigurationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testAdminBrowserPushConfiguration>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof testAdminBrowserPushConfiguration>>, TError,void, TContext> => {
+
+const mutationKey = getTestAdminBrowserPushConfigurationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof testAdminBrowserPushConfiguration>>, void> = () => {
+
+
+          return  testAdminBrowserPushConfiguration(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TestAdminBrowserPushConfigurationMutationResult = NonNullable<Awaited<ReturnType<typeof testAdminBrowserPushConfiguration>>>
+
+    export type TestAdminBrowserPushConfigurationMutationError = ErrorType<unknown>
+
+
+    export const useTestAdminBrowserPushConfiguration = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testAdminBrowserPushConfiguration>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof testAdminBrowserPushConfiguration>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getTestAdminBrowserPushConfigurationMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminBrowserPushAudienceEstimateUrl = (params?: GetAdminBrowserPushAudienceEstimateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/browser-push/audience-estimate?${stringifiedParams}` : `/api/admin/browser-push/audience-estimate`
+}
+
+export const getAdminBrowserPushAudienceEstimate = async (params?: GetAdminBrowserPushAudienceEstimateParams, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushAudienceEstimate> => {
+
+  return customFetch<BrowserPushAudienceEstimate>(getGetAdminBrowserPushAudienceEstimateUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminBrowserPushAudienceEstimateQueryKey = (params?: GetAdminBrowserPushAudienceEstimateParams,) => {
+    return [
+    `/api/admin/browser-push/audience-estimate`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAdminBrowserPushAudienceEstimateQueryOptions = <TData = Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError = ErrorType<unknown>>(params?: GetAdminBrowserPushAudienceEstimateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminBrowserPushAudienceEstimateQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>> = ({ signal }) => getAdminBrowserPushAudienceEstimate(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminBrowserPushAudienceEstimateQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>>
+export type GetAdminBrowserPushAudienceEstimateQueryError = ErrorType<unknown>
+
+
+export function useGetAdminBrowserPushAudienceEstimate<TData = Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetAdminBrowserPushAudienceEstimateParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBrowserPushAudienceEstimate<TData = Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError = ErrorType<unknown>>(
+ params?: GetAdminBrowserPushAudienceEstimateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBrowserPushAudienceEstimate<TData = Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError = ErrorType<unknown>>(
+ params?: GetAdminBrowserPushAudienceEstimateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdminBrowserPushAudienceEstimate<TData = Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError = ErrorType<unknown>>(
+ params?: GetAdminBrowserPushAudienceEstimateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBrowserPushAudienceEstimate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminBrowserPushAudienceEstimateQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAdminBrowserPushCategoriesUrl = () => {
+
+
+
+
+  return `/api/admin/browser-push/categories`
+}
+
+export const listAdminBrowserPushCategories = async ( options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushCategoryList> => {
+
+  return customFetch<BrowserPushCategoryList>(getListAdminBrowserPushCategoriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminBrowserPushCategoriesQueryKey = () => {
+    return [
+    `/api/admin/browser-push/categories`
+    ] as const;
+    }
+
+
+export const getListAdminBrowserPushCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminBrowserPushCategoriesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminBrowserPushCategories>>> = ({ signal }) => listAdminBrowserPushCategories({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminBrowserPushCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminBrowserPushCategories>>>
+export type ListAdminBrowserPushCategoriesQueryError = ErrorType<unknown>
+
+
+export function useListAdminBrowserPushCategories<TData = Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminBrowserPushCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminBrowserPushCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminBrowserPushCategories<TData = Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminBrowserPushCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminBrowserPushCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminBrowserPushCategories<TData = Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListAdminBrowserPushCategories<TData = Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminBrowserPushCategories>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminBrowserPushCategoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminBrowserPushCategoryUrl = () => {
+
+
+
+
+  return `/api/admin/browser-push/categories`
+}
+
+export const createAdminBrowserPushCategory = async (browserPushCategoryWrite: BrowserPushCategoryWrite, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushCategory> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushCategory>(getCreateAdminBrowserPushCategoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushCategoryWrite)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminBrowserPushCategoryMutationKey = () => ['createAdminBrowserPushCategory'] as const;
+
+export const getCreateAdminBrowserPushCategoryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminBrowserPushCategory>>, TError,CreateAdminBrowserPushCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminBrowserPushCategory>>, TError,CreateAdminBrowserPushCategoryMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminBrowserPushCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminBrowserPushCategory>>, CreateAdminBrowserPushCategoryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminBrowserPushCategory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminBrowserPushCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminBrowserPushCategory>>>
+    export type CreateAdminBrowserPushCategoryMutationBody = BodyType<BrowserPushCategoryWrite>
+    export type CreateAdminBrowserPushCategoryMutationError = ErrorType<unknown>
+    export type CreateAdminBrowserPushCategoryMutationVariables = {data: BodyType<BrowserPushCategoryWrite>}
+
+    export const useCreateAdminBrowserPushCategory = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminBrowserPushCategory>>, TError,CreateAdminBrowserPushCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminBrowserPushCategory>>,
+        TError,
+        CreateAdminBrowserPushCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminBrowserPushCategoryMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminBrowserPushCategoryUrl = (categoryId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/categories/${categoryId}`
+}
+
+export const updateAdminBrowserPushCategory = async (categoryId: string,
+    browserPushCategoryWrite: BrowserPushCategoryWrite, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushCategory> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushCategory>(getUpdateAdminBrowserPushCategoryUrl(categoryId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushCategoryWrite)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminBrowserPushCategoryMutationKey = () => ['updateAdminBrowserPushCategory'] as const;
+
+export const getUpdateAdminBrowserPushCategoryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminBrowserPushCategory>>, TError,UpdateAdminBrowserPushCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminBrowserPushCategory>>, TError,UpdateAdminBrowserPushCategoryMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminBrowserPushCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminBrowserPushCategory>>, UpdateAdminBrowserPushCategoryMutationVariables> = (props) => {
+          const {categoryId,data} = props ?? {};
+
+          return  updateAdminBrowserPushCategory(categoryId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminBrowserPushCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminBrowserPushCategory>>>
+    export type UpdateAdminBrowserPushCategoryMutationBody = BodyType<BrowserPushCategoryWrite>
+    export type UpdateAdminBrowserPushCategoryMutationError = ErrorType<unknown>
+    export type UpdateAdminBrowserPushCategoryMutationVariables = {categoryId: string;data: BodyType<BrowserPushCategoryWrite>}
+
+    export const useUpdateAdminBrowserPushCategory = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminBrowserPushCategory>>, TError,UpdateAdminBrowserPushCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminBrowserPushCategory>>,
+        TError,
+        UpdateAdminBrowserPushCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminBrowserPushCategoryMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAdminBrowserPushCategoryUrl = (categoryId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/categories/${categoryId}`
+}
+
+export const deleteAdminBrowserPushCategory = async (categoryId: string, options?: Parameters<typeof customFetch>[1]): Promise<DeleteAdminBrowserPushCategory200> => {
+
+  return customFetch<DeleteAdminBrowserPushCategory200>(getDeleteAdminBrowserPushCategoryUrl(categoryId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminBrowserPushCategoryMutationKey = () => ['deleteAdminBrowserPushCategory'] as const;
+
+export const getDeleteAdminBrowserPushCategoryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBrowserPushCategory>>, TError,DeleteAdminBrowserPushCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBrowserPushCategory>>, TError,DeleteAdminBrowserPushCategoryMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminBrowserPushCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminBrowserPushCategory>>, DeleteAdminBrowserPushCategoryMutationVariables> = (props) => {
+          const {categoryId} = props ?? {};
+
+          return  deleteAdminBrowserPushCategory(categoryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminBrowserPushCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminBrowserPushCategory>>>
+
+    export type DeleteAdminBrowserPushCategoryMutationError = ErrorType<unknown>
+    export type DeleteAdminBrowserPushCategoryMutationVariables = {categoryId: string}
+
+    export const useDeleteAdminBrowserPushCategory = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminBrowserPushCategory>>, TError,DeleteAdminBrowserPushCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminBrowserPushCategory>>,
+        TError,
+        DeleteAdminBrowserPushCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminBrowserPushCategoryMutationOptions(options), queryClient);
+    }
+
 export const getGetAdminBrowserPushAnalyticsUrl = () => {
 
 
@@ -1731,6 +2236,323 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSendAdminBrowserPushNotificationMutationOptions(options), queryClient);
+    }
+
+export const getDuplicateAdminBrowserPushNotificationUrl = (notificationId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/notifications/${notificationId}/duplicate`
+}
+
+export const duplicateAdminBrowserPushNotification = async (notificationId: string, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushNotification> => {
+
+  return customFetch<BrowserPushNotification>(getDuplicateAdminBrowserPushNotificationUrl(notificationId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getDuplicateAdminBrowserPushNotificationMutationKey = () => ['duplicateAdminBrowserPushNotification'] as const;
+
+export const getDuplicateAdminBrowserPushNotificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof duplicateAdminBrowserPushNotification>>, TError,DuplicateAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof duplicateAdminBrowserPushNotification>>, TError,DuplicateAdminBrowserPushNotificationMutationVariables, TContext> => {
+
+const mutationKey = getDuplicateAdminBrowserPushNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof duplicateAdminBrowserPushNotification>>, DuplicateAdminBrowserPushNotificationMutationVariables> = (props) => {
+          const {notificationId} = props ?? {};
+
+          return  duplicateAdminBrowserPushNotification(notificationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DuplicateAdminBrowserPushNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof duplicateAdminBrowserPushNotification>>>
+
+    export type DuplicateAdminBrowserPushNotificationMutationError = ErrorType<unknown>
+    export type DuplicateAdminBrowserPushNotificationMutationVariables = {notificationId: string}
+
+    export const useDuplicateAdminBrowserPushNotification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof duplicateAdminBrowserPushNotification>>, TError,DuplicateAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof duplicateAdminBrowserPushNotification>>,
+        TError,
+        DuplicateAdminBrowserPushNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDuplicateAdminBrowserPushNotificationMutationOptions(options), queryClient);
+    }
+
+export const getCancelAdminBrowserPushNotificationUrl = (notificationId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/notifications/${notificationId}/cancel`
+}
+
+export const cancelAdminBrowserPushNotification = async (notificationId: string,
+    browserPushVersion: BrowserPushVersion, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushNotification> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushNotification>(getCancelAdminBrowserPushNotificationUrl(notificationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushVersion)
+  }
+);}
+
+
+
+
+
+export const getCancelAdminBrowserPushNotificationMutationKey = () => ['cancelAdminBrowserPushNotification'] as const;
+
+export const getCancelAdminBrowserPushNotificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAdminBrowserPushNotification>>, TError,CancelAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelAdminBrowserPushNotification>>, TError,CancelAdminBrowserPushNotificationMutationVariables, TContext> => {
+
+const mutationKey = getCancelAdminBrowserPushNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelAdminBrowserPushNotification>>, CancelAdminBrowserPushNotificationMutationVariables> = (props) => {
+          const {notificationId,data} = props ?? {};
+
+          return  cancelAdminBrowserPushNotification(notificationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelAdminBrowserPushNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof cancelAdminBrowserPushNotification>>>
+    export type CancelAdminBrowserPushNotificationMutationBody = BodyType<BrowserPushVersion>
+    export type CancelAdminBrowserPushNotificationMutationError = ErrorType<unknown>
+    export type CancelAdminBrowserPushNotificationMutationVariables = {notificationId: string;data: BodyType<BrowserPushVersion>}
+
+    export const useCancelAdminBrowserPushNotification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAdminBrowserPushNotification>>, TError,CancelAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelAdminBrowserPushNotification>>,
+        TError,
+        CancelAdminBrowserPushNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelAdminBrowserPushNotificationMutationOptions(options), queryClient);
+    }
+
+export const getArchiveAdminBrowserPushNotificationUrl = (notificationId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/notifications/${notificationId}/archive`
+}
+
+export const archiveAdminBrowserPushNotification = async (notificationId: string,
+    browserPushVersion: BrowserPushVersion, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushNotification> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushNotification>(getArchiveAdminBrowserPushNotificationUrl(notificationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushVersion)
+  }
+);}
+
+
+
+
+
+export const getArchiveAdminBrowserPushNotificationMutationKey = () => ['archiveAdminBrowserPushNotification'] as const;
+
+export const getArchiveAdminBrowserPushNotificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveAdminBrowserPushNotification>>, TError,ArchiveAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof archiveAdminBrowserPushNotification>>, TError,ArchiveAdminBrowserPushNotificationMutationVariables, TContext> => {
+
+const mutationKey = getArchiveAdminBrowserPushNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof archiveAdminBrowserPushNotification>>, ArchiveAdminBrowserPushNotificationMutationVariables> = (props) => {
+          const {notificationId,data} = props ?? {};
+
+          return  archiveAdminBrowserPushNotification(notificationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ArchiveAdminBrowserPushNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof archiveAdminBrowserPushNotification>>>
+    export type ArchiveAdminBrowserPushNotificationMutationBody = BodyType<BrowserPushVersion>
+    export type ArchiveAdminBrowserPushNotificationMutationError = ErrorType<unknown>
+    export type ArchiveAdminBrowserPushNotificationMutationVariables = {notificationId: string;data: BodyType<BrowserPushVersion>}
+
+    export const useArchiveAdminBrowserPushNotification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveAdminBrowserPushNotification>>, TError,ArchiveAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof archiveAdminBrowserPushNotification>>,
+        TError,
+        ArchiveAdminBrowserPushNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getArchiveAdminBrowserPushNotificationMutationOptions(options), queryClient);
+    }
+
+export const getRestoreAdminBrowserPushNotificationUrl = (notificationId: string,) => {
+
+
+
+
+  return `/api/admin/browser-push/notifications/${notificationId}/restore`
+}
+
+export const restoreAdminBrowserPushNotification = async (notificationId: string,
+    browserPushVersion: BrowserPushVersion, options?: Parameters<typeof customFetch>[1]): Promise<BrowserPushNotification> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BrowserPushNotification>(getRestoreAdminBrowserPushNotificationUrl(notificationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(browserPushVersion)
+  }
+);}
+
+
+
+
+
+export const getRestoreAdminBrowserPushNotificationMutationKey = () => ['restoreAdminBrowserPushNotification'] as const;
+
+export const getRestoreAdminBrowserPushNotificationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreAdminBrowserPushNotification>>, TError,RestoreAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreAdminBrowserPushNotification>>, TError,RestoreAdminBrowserPushNotificationMutationVariables, TContext> => {
+
+const mutationKey = getRestoreAdminBrowserPushNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreAdminBrowserPushNotification>>, RestoreAdminBrowserPushNotificationMutationVariables> = (props) => {
+          const {notificationId,data} = props ?? {};
+
+          return  restoreAdminBrowserPushNotification(notificationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreAdminBrowserPushNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof restoreAdminBrowserPushNotification>>>
+    export type RestoreAdminBrowserPushNotificationMutationBody = BodyType<BrowserPushVersion>
+    export type RestoreAdminBrowserPushNotificationMutationError = ErrorType<unknown>
+    export type RestoreAdminBrowserPushNotificationMutationVariables = {notificationId: string;data: BodyType<BrowserPushVersion>}
+
+    export const useRestoreAdminBrowserPushNotification = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreAdminBrowserPushNotification>>, TError,RestoreAdminBrowserPushNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restoreAdminBrowserPushNotification>>,
+        TError,
+        RestoreAdminBrowserPushNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestoreAdminBrowserPushNotificationMutationOptions(options), queryClient);
     }
 
 export const getListAdminBrowserPushDeliveriesUrl = (notificationId: string,

@@ -136,6 +136,72 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/BrowserPushSettings" }
+  /admin/browser-push/test:
+    post:
+      operationId: testAdminBrowserPushConfiguration
+      responses:
+        "200":
+          description: Verified VAPID signing and push readiness check without broadcasting to subscribers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushTestResult" }
+  /admin/browser-push/audience-estimate:
+    get:
+      operationId: getAdminBrowserPushAudienceEstimate
+      parameters:
+        - { name: audienceType, in: query, schema: { $ref: "#/components/schemas/BrowserPushAudienceType" } }
+      responses:
+        "200":
+          description: Estimated eligible subscriptions and subscribed users for the chosen audience
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushAudienceEstimate" }
+  /admin/browser-push/categories:
+    get:
+      operationId: listAdminBrowserPushCategories
+      responses:
+        "200":
+          description: Dynamic browser push categories with notification counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushCategoryList" }
+    post:
+      operationId: createAdminBrowserPushCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushCategoryWrite" }
+      responses:
+        "201":
+          description: Created browser push category
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushCategory" }
+  /admin/browser-push/categories/{categoryId}:
+    parameters:
+      - { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updateAdminBrowserPushCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushCategoryWrite" }
+      responses:
+        "200":
+          description: Updated browser push category
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushCategory" }
+    delete:
+      operationId: deleteAdminBrowserPushCategory
+      responses:
+        "200":
+          description: Deleted unused browser push category
+          content:
+            application/json:
+              schema: { type: object, required: [ok], properties: { ok: { type: boolean } } }
   /admin/browser-push/analytics:
     get:
       operationId: getAdminBrowserPushAnalytics
@@ -149,7 +215,10 @@ paths:
     get:
       operationId: listAdminBrowserPushNotifications
       parameters:
-        - { name: status, in: query, schema: { type: string, enum: [draft, scheduled, sending, sent, partial, failed] } }
+        - { name: status, in: query, schema: { type: string, enum: [draft, scheduled, queued, sending, sent, partial, failed, cancelled, archived, history] } }
+        - { name: categoryId, in: query, schema: { type: string, format: uuid } }
+        - { name: search, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest, scheduled, title], default: newest } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
       responses:
         "200":
@@ -220,6 +289,65 @@ paths:
       responses:
         "202":
           description: Durable broadcast queued, not a delivery confirmation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushNotification" }
+  /admin/browser-push/notifications/{notificationId}/duplicate:
+    parameters:
+      - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: duplicateAdminBrowserPushNotification
+      responses:
+        "201":
+          description: New draft copy created from an existing notification without altering its history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushNotification" }
+  /admin/browser-push/notifications/{notificationId}/cancel:
+    parameters:
+      - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: cancelAdminBrowserPushNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushVersion" }
+      responses:
+        "200":
+          description: Scheduled notification cancelled before dispatch
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushNotification" }
+  /admin/browser-push/notifications/{notificationId}/archive:
+    parameters:
+      - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: archiveAdminBrowserPushNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushVersion" }
+      responses:
+        "200":
+          description: Notification archived while preserving delivery history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserPushNotification" }
+  /admin/browser-push/notifications/{notificationId}/restore:
+    parameters:
+      - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: restoreAdminBrowserPushNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrowserPushVersion" }
+      responses:
+        "200":
+          description: Archived notification restored
           content:
             application/json:
               schema: { $ref: "#/components/schemas/BrowserPushNotification" }
@@ -9737,14 +9865,74 @@ components:
         enabled: { type: boolean }
         contactSubject: { type: string, maxLength: 250 }
         ttlSeconds: { type: integer, minimum: 60, maximum: 2419200 }
+    BrowserPushAudienceType:
+      type: string
+      enum: [all_subscribed, signed_in_users, active_recent_30d]
+    BrowserPushAudienceEstimate:
+      type: object
+      required: [audienceType, eligibleSubscriptions, estimatedUsers]
+      properties:
+        audienceType: { $ref: "#/components/schemas/BrowserPushAudienceType" }
+        eligibleSubscriptions: { type: integer }
+        estimatedUsers: { type: integer }
+    BrowserPushCategoryWrite:
+      type: object
+      required: [name, enabled]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 60 }
+        description: { type: [string, "null"], maxLength: 200 }
+        enabled: { type: boolean }
+    BrowserPushCategory:
+      type: object
+      required: [id, slug, name, description, enabled, isSystem, sortOrder, notificationCount, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        enabled: { type: boolean }
+        isSystem: { type: boolean }
+        sortOrder: { type: integer }
+        notificationCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    BrowserPushCategoryList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/BrowserPushCategory" } }
+    BrowserPushActivityItem:
+      type: object
+      required: [id, action, actorUserId, targetId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string }
+        actorUserId: { type: [string, "null"] }
+        targetId: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+    BrowserPushTestResult:
+      type: object
+      required: [ok, status, message, testedAt]
+      properties:
+        ok: { type: boolean }
+        status: { type: string, enum: [passed, failed] }
+        message: { type: string }
+        testedAt: { type: string, format: date-time }
     BrowserPushSettings:
       allOf:
         - { $ref: "#/components/schemas/UpdateBrowserPushSettings" }
         - type: object
-          required: [configured, publicKey]
+          required: [configured, publicKey, vapidStatus, serviceWorkerPath, backendWorkerStatus, lastTestAt, lastTestStatus, lastTestMessage, activationHistory]
           properties:
             configured: { type: boolean }
             publicKey: { type: [string, "null"] }
+            vapidStatus: { type: string, enum: [ready, missing, decryption_error] }
+            serviceWorkerPath: { type: string }
+            backendWorkerStatus: { type: string }
+            lastTestAt: { type: [string, "null"], format: date-time }
+            lastTestStatus: { type: [string, "null"] }
+            lastTestMessage: { type: [string, "null"] }
+            activationHistory: { type: array, items: { $ref: "#/components/schemas/BrowserPushActivityItem" } }
     BrowserPushVersion:
       type: object
       required: [expectedVersion]
@@ -9757,6 +9945,8 @@ components:
         title: { type: string, minLength: 1, maxLength: 120 }
         message: { type: string, minLength: 1, maxLength: 1200 }
         destinationUrl: { type: [string, "null"], maxLength: 1000 }
+        categoryId: { type: [string, "null"], format: uuid }
+        audienceType: { $ref: "#/components/schemas/BrowserPushAudienceType" }
         mediaId: { type: [string, "null"], format: uuid }
         mediaKind: { type: string, enum: [image, icon] }
         status: { type: string, enum: [draft, scheduled] }
@@ -9780,21 +9970,27 @@ components:
         clicks: { type: integer }
     BrowserPushNotification:
       type: object
-      required: [id, version, title, message, destinationUrl, mediaId, mediaKind, mediaPreviewUrl, status, scheduledAt, queuedAt, finishedAt, failureCode, createdAt, updatedAt, counts]
+      required: [id, version, title, message, destinationUrl, categoryId, categoryName, audienceType, mediaId, mediaKind, mediaPreviewUrl, status, scheduledAt, queuedAt, finishedAt, cancelledAt, archivedAt, failureCode, createdBy, createdAt, updatedAt, counts]
       properties:
         id: { type: string, format: uuid }
         version: { type: integer }
         title: { type: string }
         message: { type: string }
         destinationUrl: { type: [string, "null"] }
+        categoryId: { type: [string, "null"], format: uuid }
+        categoryName: { type: [string, "null"] }
+        audienceType: { $ref: "#/components/schemas/BrowserPushAudienceType" }
         mediaId: { type: [string, "null"], format: uuid }
         mediaKind: { type: string, enum: [image, icon] }
         mediaPreviewUrl: { type: [string, "null"] }
-        status: { type: string, enum: [draft, scheduled, sending, sent, partial, failed] }
+        status: { type: string, enum: [draft, scheduled, queued, sending, sent, partial, failed, cancelled, archived] }
         scheduledAt: { type: [string, "null"], format: date-time }
         queuedAt: { type: [string, "null"], format: date-time }
         finishedAt: { type: [string, "null"], format: date-time }
+        cancelledAt: { type: [string, "null"], format: date-time }
+        archivedAt: { type: [string, "null"], format: date-time }
         failureCode: { type: [string, "null"] }
+        createdBy: { type: [string, "null"] }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         counts: { $ref: "#/components/schemas/BrowserPushCounts" }
@@ -9831,11 +10027,28 @@ components:
               createdAt: { type: string, format: date-time }
     BrowserPushAnalytics:
       type: object
-      required: [totalSubscriptions, activeSubscriptions, sentNotifications, counts, generatedAt]
+      required: [totalSubscribedUsers, totalSubscriptions, activeSubscriptions, invalidSubscriptionsRemoved, notificationsCreated, draftCount, scheduledCount, sendingCount, sentNotifications, partialCount, failedCount, cancelledCount, archivedCount, activationStatus, recentActivity, counts, generatedAt]
       properties:
+        totalSubscribedUsers: { type: integer }
         totalSubscriptions: { type: integer }
         activeSubscriptions: { type: integer }
+        invalidSubscriptionsRemoved: { type: integer }
+        notificationsCreated: { type: integer }
+        draftCount: { type: integer }
+        scheduledCount: { type: integer }
+        sendingCount: { type: integer }
         sentNotifications: { type: integer }
+        partialCount: { type: integer }
+        failedCount: { type: integer }
+        cancelledCount: { type: integer }
+        archivedCount: { type: integer }
+        activationStatus:
+          type: object
+          required: [configured, enabled]
+          properties:
+            configured: { type: boolean }
+            enabled: { type: boolean }
+        recentActivity: { type: array, items: { $ref: "#/components/schemas/BrowserPushActivityItem" } }
         counts: { $ref: "#/components/schemas/BrowserPushCounts" }
         generatedAt: { type: string, format: date-time }
     BrowserPushMedia:
