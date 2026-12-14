@@ -291,18 +291,50 @@ function AuthLoading({ label }: { label: string }) {
   );
 }
 
-function AccessDenied({ panel, details }: { panel: PanelKey; details: string }) {
+function AccessDenied({ panel, details, onAccessApproved }: { panel: PanelKey; details: string; onAccessApproved?: () => void }) {
+  const { signOut } = useAuth();
   const { user } = useUser();
+  const [signOutPending, setSignOutPending] = useState(false);
   const label = panel === 'project_desk' ? 'Project Desk' : panel === 'admin' ? 'Admin Panel' : 'User Panel';
   if (panel === 'project_desk') {
+    const handleSignOut = async () => {
+      setSignOutPending(true);
+      try {
+        await signOut({ redirectUrl: basePath || '/' });
+      } catch (error) {
+        setSignOutPending(false);
+        emitGlobalActionError(error);
+      }
+    };
     return (
-      <main className="min-h-[100dvh] bg-background px-4 py-8 sm:px-8 sm:py-12">
-        <section className="mx-auto max-w-5xl rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-8" data-testid="section-project-owner-application">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/80 pb-5">
-            <div><p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Airdrop Launchpad</p><h1 className="font-display mt-2 text-2xl font-bold">Project Desk access</h1><p className="mt-2 text-sm text-muted-foreground">Project-owner access is granted after an Admin reviews your request.</p></div>
-            <Link href="/" data-testid="link-return-to-launchpad" className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary">Return to Airdrop Launchpad</Link>
+      <main className="min-h-[100dvh] bg-background px-4 py-6 sm:px-7 sm:py-8">
+        <section className="mx-auto max-w-7xl rounded-[1.4rem] border border-card-border bg-card p-4 shadow-[0_20px_60px_-44px_rgba(34,62,68,.34)] sm:p-7" data-testid="section-project-owner-application">
+          <Link href="/" className="inline-block py-3" aria-label="Airdrop Launchpad home"><BrandLogo /></Link>
+          <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">Airdrop Launchpad</p>
+              <h1 className="font-display mt-2 text-3xl font-bold" data-testid="heading-panel-ready">Project Desk</h1>
+              <p className="mt-2 text-sm text-muted-foreground" data-testid="text-authenticated-email">
+                Signed in as {user?.primaryEmailAddress?.emailAddress ?? 'your account'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                disabled={signOutPending}
+                data-testid="button-sign-out"
+                className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {signOutPending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
+                {signOutPending ? 'Signing out…' : 'Sign out'}
+              </button>
+            </div>
           </div>
-          <ProjectDeskPanel accessRequestOnly />
+          <ProjectDeskPanel accessRequestOnly onAccessApproved={onAccessApproved} />
+          <Link href="/" data-testid="link-return-to-launchpad" className="mt-6 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline">
+            Return to Airdrop Launchpad
+          </Link>
         </section>
       </main>
     );
@@ -430,7 +462,13 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
   if (failure === 'authentication') {
     return <AuthPageFrame><SessionRecovery signInPath={`${basePath}/sign-in?panel=${panel}`} details={accessErrorDetails} /></AuthPageFrame>;
   }
-  if (failure === 'denied') return <AccessDenied panel={panel} details={accessErrorDetails} />;
+  if (failure === 'denied') return <AccessDenied panel={panel} details={accessErrorDetails} onAccessApproved={() => {
+    started.current = false;
+    setAllowed(false);
+    setFailure(null);
+    setAccessErrorDetails('');
+    setAttempt((current) => current + 1);
+  }} />;
   if (failure === 'signup_otp') {
     return (
       <AuthPageFrame>

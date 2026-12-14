@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowUpRight, Check, FileCheck2, FolderKanban, ImagePlus, LoaderCircle, Plus, ShieldCheck, UploadCloud } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, Bell, Check, Coins, FileCheck2, FolderKanban, History, ImagePlus, LayoutDashboard, ListChecks, LoaderCircle, Lock, Plus, ShieldCheck, UploadCloud, Vote } from 'lucide-react';
 import {
   getGetDiscoveryConfigQueryKey, getGetMyProjectAnalyticsQueryKey, getGetMyProjectQueryKey, getGetProjectOwnerAccessQueryKey, getGetProjectPricingCatalogQueryKey, getGetProjectListingSettingsQueryKey, getListMyProjectPaymentsQueryKey, getListMyProjectsQueryKey, getListMyProjectCampaignsQueryKey,
   useCreateProject, useCreateProjectCampaign, useEstimateCampaignGasFunding, useGetProjectOwnerAccess, useListMyProjectCampaigns, useListMyProjects,
@@ -94,6 +94,7 @@ type ListingFormProps = {
   busy?: boolean;
   busyMessage?: string;
   allowDraftSave?: boolean;
+  approvalRestricted?: boolean;
   paymentExemptOverride?: boolean;
   onSubmit: (data: ProjectInput, files: { logo: File | null; banner: File | null; tokenLogo: File | null; gallery: File[]; documents: { file: File; role: ProjectDocumentRole }[] }, payment: { planNumber: number; paymentMethodId: string; transactionHash: string; proof: File | null } | null, intent?: 'draft' | 'submit') => Promise<void> | void;
 };
@@ -128,12 +129,12 @@ function initialSocialLinks(initial?: ProjectRecord | null): ProjectSocialLink[]
   return [...requiredSocialLabels.map(takeMatching), ...optionalSocialLabels.map(takeMatching), ...existing];
 }
 
-export function ProjectListingForm({ initial, busy = false, busyMessage, allowDraftSave = false, paymentExemptOverride, onSubmit }: ListingFormProps) {
+export function ProjectListingForm({ initial, busy = false, busyMessage, allowDraftSave = false, approvalRestricted = false, paymentExemptOverride, onSubmit }: ListingFormProps) {
   const networkCatalog = useGetBlockchainNetworks();
   const discoveryConfig = useGetDiscoveryConfig({ query: { queryKey: getGetDiscoveryConfigQueryKey() } });
-  const listingSettings = useGetProjectListingSettings({ query: { queryKey: getGetProjectListingSettingsQueryKey() } });
-  const pricing = useGetProjectPricingCatalog({ query: { queryKey: getGetProjectPricingCatalogQueryKey() } });
-  const savedPayments = useListMyProjectPayments(initial?.id ?? '', { query: { enabled: Boolean(initial?.id), queryKey: getListMyProjectPaymentsQueryKey(initial?.id ?? '') } });
+  const listingSettings = useGetProjectListingSettings({ query: { enabled: !approvalRestricted, queryKey: getGetProjectListingSettingsQueryKey() } });
+  const pricing = useGetProjectPricingCatalog({ query: { enabled: !approvalRestricted, queryKey: getGetProjectPricingCatalogQueryKey() } });
+  const savedPayments = useListMyProjectPayments(initial?.id ?? '', { query: { enabled: Boolean(initial?.id) && !approvalRestricted, queryKey: getListMyProjectPaymentsQueryKey(initial?.id ?? '') } });
   const formRef = useRef<HTMLFormElement>(null);
   const [activeStep, setActiveStep] = useState(0);
   const [reviewSummary, setReviewSummary] = useState({ name: '', company: '', category: '', website: '', network: '', documents: 0 });
@@ -248,6 +249,10 @@ export function ProjectListingForm({ initial, busy = false, busyMessage, allowDr
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (approvalRestricted) {
+      setError('Admin approval of your Project Owner access request is required before saving or submitting a project listing.');
+      return;
+    }
     const formElement = event.currentTarget;
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const intent = submitter?.dataset.submitIntent === 'draft' ? 'draft' : 'submit';
@@ -660,15 +665,16 @@ export function ProjectListingForm({ initial, busy = false, busyMessage, allowDr
         <p className="rounded-lg border border-primary/15 bg-primary/[.035] px-3 py-2.5 text-xs leading-5 text-muted-foreground">Submitting sends this project listing to Admin. Only Admin approval adds it to a public project category.</p>
     </section>
 
+    {approvalRestricted && <div role="note" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs leading-5 text-amber-950" data-testid="notice-listing-approval-required"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>You can explore every step of the project listing workflow now. Saving a draft or submitting a listing unlocks automatically once Admin approves your Project Owner access request.</span></div>}
     {error && <FormErrorNotice message={error} testId="alert-project-form" />}
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
       {busy && <p role="status" aria-live="polite" className="w-full text-xs text-primary">{busyMessage || 'Saving project details…'}</p>}
       <button type="button" onClick={() => { setError(''); setActiveStep((step) => Math.max(0, step - 1)); }} disabled={activeStep === 0 || busy} className="min-h-10 rounded-lg border border-border px-4 text-sm font-semibold disabled:opacity-40" data-testid="button-project-step-back">Back</button>
       <p className="text-xs font-semibold text-muted-foreground">Step {activeStep + 1} of {steps.length}</p>
-      {allowDraftSave && <button type="submit" data-submit-intent="draft" disabled={busy || processingImages > 0} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-secondary disabled:opacity-50" data-testid="button-save-project-draft">{busy ? 'Saving…' : 'Save draft'}</button>}
+      {allowDraftSave && <button type="submit" data-submit-intent="draft" disabled={approvalRestricted || busy || processingImages > 0} title={approvalRestricted ? 'Admin approval is required before saving a project draft.' : undefined} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50" data-testid="button-save-project-draft">{busy ? 'Saving…' : 'Save draft'}</button>}
       {activeStep < steps.length - 1
         ? <button type="button" onClick={continueStep} disabled={busy || processingImages > 0} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50" data-testid="button-project-step-continue">{processingImages > 0 ? 'Preparing images…' : 'Continue'}<ArrowUpRight className="h-4 w-4" /></button>
-         : <button type="submit" disabled={busy || processingImages > 0 || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy || processingImages > 0 ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{processingImages > 0 ? 'Preparing images…' : busy ? 'Submitting listing…' : 'Submit project listing'}</button>}
+         : <button type="submit" disabled={approvalRestricted || busy || processingImages > 0 || networkCatalog.isPending || networkCatalog.isError} title={approvalRestricted ? 'Admin approval is required before submitting a project listing.' : undefined} data-testid="button-save-project" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">{busy || processingImages > 0 ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{processingImages > 0 ? 'Preparing images…' : busy ? 'Submitting listing…' : 'Submit project listing'}</button>}
     </div>
     {previewData && <div role="dialog" aria-modal="true" aria-labelledby="project-preview-heading" className="fixed inset-0 z-50 grid place-items-center bg-[#102d32]/55 p-4" data-testid="dialog-project-preview">
       <section className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-card-border bg-card p-5 shadow-2xl sm:p-7">
@@ -698,7 +704,7 @@ export function ProjectListingForm({ initial, busy = false, busyMessage, allowDr
   </form>;
 }
 
-export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', busy, fixedCampaignName, projectId, projectLocked = false, sectionedEdit = false, onSectionSave, onSubmit }: { initial?: ProjectCampaignInput | null; tokenSymbol?: string; busy?: boolean; fixedCampaignName?: string; projectId?: string; projectLocked?: boolean; sectionedEdit?: boolean; onSectionSave?: (data: ProjectCampaignPatch) => Promise<ProjectCampaignRecord | null>; onSubmit: (data: ProjectCampaignWriteInput) => void }) {
+export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', busy, fixedCampaignName, projectId, projectLocked = false, approvalRestricted = false, sectionedEdit = false, onSectionSave, onSubmit }: { initial?: ProjectCampaignInput | null; tokenSymbol?: string; busy?: boolean; fixedCampaignName?: string; projectId?: string; projectLocked?: boolean; approvalRestricted?: boolean; sectionedEdit?: boolean; onSectionSave?: (data: ProjectCampaignPatch) => Promise<ProjectCampaignRecord | null>; onSubmit: (data: ProjectCampaignWriteInput) => void }) {
   const networkCatalog = useGetBlockchainNetworks();
   const formRef = useRef<HTMLFormElement>(null);
   const [selectedNetwork, setSelectedNetwork] = useState(initial?.network ?? '');
@@ -1139,15 +1145,36 @@ export function CampaignConfigurationForm({ initial, tokenSymbol = 'tokens', bus
     </div>
     {!sectionedEdit && campaignContractSection}
      {sectionedEdit && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4"><p className="text-[11px] leading-5 text-muted-foreground">Task rewards are managed with the task list. Promotion target, referral allocation, and token distribution save together under reward settings.</p>{saveSectionButton('rewards', 'Save reward settings')}</div>}
+     {approvalRestricted && <div role="note" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs leading-5 text-amber-950" data-testid="notice-campaign-approval-required"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>You can review all campaign, task, reward allocation, and E-Voting settings now. Saving or submitting a campaign requires Admin approval of your Project Owner access request.</span></div>}
      {error && <FormErrorNotice message={error} testId="alert-campaign-form" />}
-    {!sectionedEdit && <button type="submit" disabled={busy || networkCatalog.isPending || networkCatalog.isError} data-testid="button-save-campaign" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving campaign…' : 'Save campaign configuration'}</button>}
+    {!sectionedEdit && <button type="submit" disabled={approvalRestricted || busy || networkCatalog.isPending || networkCatalog.isError} title={approvalRestricted ? 'Admin approval is required before saving a campaign.' : undefined} data-testid="button-save-campaign" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{busy ? 'Saving campaign…' : 'Save campaign configuration'}</button>}
   </form>;
 }
 
-export default function ProjectDeskPanel({ accessRequestOnly = false }: { accessRequestOnly: boolean }) {
+type DeskSection = 'dashboard' | 'projects' | 'add_project' | 'campaigns' | 'evoting' | 'rewards' | 'activity';
+
+export default function ProjectDeskPanel({ accessRequestOnly = false, onAccessApproved }: { accessRequestOnly: boolean; onAccessApproved?: () => void }) {
   const client = useQueryClient();
-  const access = useGetProjectOwnerAccess({ query: { enabled: accessRequestOnly, queryKey: getGetProjectOwnerAccessQueryKey() } });
-  const projects = useListMyProjects({ query: { enabled: !accessRequestOnly, queryKey: getListMyProjectsQueryKey() } });
+  const access = useGetProjectOwnerAccess({
+    query: {
+      enabled: accessRequestOnly,
+      queryKey: getGetProjectOwnerAccessQueryKey(),
+      refetchInterval: (query) => (accessRequestOnly && query.state.data?.status === 'pending' ? 15_000 : false),
+    },
+  });
+  const isApprovedOwner = !accessRequestOnly || access.data?.status === 'approved' || access.data?.status === 'already_owner';
+  const approvedCallbackRef = useRef(onAccessApproved);
+  approvedCallbackRef.current = onAccessApproved;
+  const approvedNotified = useRef(false);
+  useEffect(() => {
+    if (accessRequestOnly && (access.data?.status === 'approved' || access.data?.status === 'already_owner') && !approvedNotified.current) {
+      approvedNotified.current = true;
+      approvedCallbackRef.current?.();
+    }
+  }, [accessRequestOnly, access.data?.status]);
+
+  const projects = useListMyProjects({ query: { enabled: isApprovedOwner, queryKey: getListMyProjectsQueryKey() } });
+  const [deskSection, setDeskSection] = useState<DeskSection>('projects');
   const [applicationMessage, setApplicationMessage] = useState('');
   const [feedback, setFeedback] = useState('');
   const [activeProject, setActiveProject] = useState<ProjectRecord | null>(null);
@@ -1172,9 +1199,9 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
   const [campaignReviewGasError, setCampaignReviewGasError] = useState('');
   const [isCalculatingCampaignGas, setIsCalculatingCampaignGas] = useState(false);
   const [campaignReviewSubmitError, setCampaignReviewSubmitError] = useState('');
-  const campaignList = useListMyProjectCampaigns(activeProject?.id ?? '', { query: { enabled: !!activeProject && !accessRequestOnly, queryKey: getListMyProjectCampaignsQueryKey(activeProject?.id ?? '') } });
-  const analytics = useGetMyProjectAnalytics(activeProject?.id ?? '', { query: { enabled: Boolean(activeProject && !accessRequestOnly), queryKey: getGetMyProjectAnalyticsQueryKey(activeProject?.id ?? '') } });
-  const activeProjectDetails = useGetMyProject(activeProject?.id ?? '', { query: { enabled: Boolean(activeProject && !accessRequestOnly), queryKey: getGetMyProjectQueryKey(activeProject?.id ?? '') } });
+  const campaignList = useListMyProjectCampaigns(activeProject?.id ?? '', { query: { enabled: !!activeProject && isApprovedOwner, queryKey: getListMyProjectCampaignsQueryKey(activeProject?.id ?? '') } });
+  const analytics = useGetMyProjectAnalytics(activeProject?.id ?? '', { query: { enabled: Boolean(activeProject && isApprovedOwner), queryKey: getGetMyProjectAnalyticsQueryKey(activeProject?.id ?? '') } });
+  const activeProjectDetails = useGetMyProject(activeProject?.id ?? '', { query: { enabled: Boolean(activeProject && isApprovedOwner), queryKey: getGetMyProjectQueryKey(activeProject?.id ?? '') } });
   useEffect(() => {
     if (activeProjectDetails.data && activeProjectDetails.data.id === activeProject?.id) setActiveProject(activeProjectDetails.data);
   }, [activeProjectDetails.data?.id, activeProjectDetails.data?.updatedAt]);
@@ -1360,37 +1387,368 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
   };
   const isSavingProject = projectWorkflowBusy || createProject.isPending || updateProject.isPending || uploadUrl.isPending || submitReview.isPending || submitProjectPayment.isPending;
 
-  if (accessRequestOnly) return <div className="mt-8 space-y-6" data-testid="section-project-owner-access">
-    <header className="rounded-2xl bg-[#173f45] px-6 py-7 text-[#f3f4e8] sm:px-8 sm:py-9">
-      <p className="font-mono text-[10px] uppercase tracking-[.18em] text-[#b2d3c9]">Airdrop Launchpad · project desk</p><h2 className="font-display mt-3 text-3xl font-bold">A clearer path to launch.</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#d1e1d9]">Apply for project-owner access to create project listings and campaigns. Admin reviews each project before it appears in the public directory.</p>
-      <div className="mt-5 flex flex-wrap gap-4 text-[11px] text-[#d1e1d9]"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" />Admin-approved access</span><span className="inline-flex items-center gap-1.5"><FileCheck2 className="h-4 w-4" />Admin reviews each project submission</span></div>
-    </header>
-    {access.isLoading ? <div role="status" className={`${panel} space-y-3 p-6`}><div className="skeleton h-6 w-1/3 rounded" /><div className="skeleton h-20 rounded-xl" /></div> : access.isError ? <div role="alert" className={`${panel} flex items-center justify-between gap-3 p-5 text-sm text-destructive`}>Owner-access status is unavailable. <button onClick={() => access.refetch()} className="font-semibold underline">Retry</button></div> :
-      <section className={`${panel} p-5 sm:p-7`}>
-        <div className="flex items-start justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Access request</p><h3 className="font-display mt-1 text-xl font-bold">{access.data?.status === 'approved' || access.data?.status === 'already_owner' ? 'Access approved' : access.data?.status === 'admin_only' ? 'Use the Admin Panel' : access.data?.status === 'pending' ? 'Request in review' : access.data?.status === 'rejected' ? 'Request not approved' : 'Apply as a project owner'}</h3></div><span className={`rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-wide ${access.data?.status === 'approved' || access.data?.status === 'already_owner' ? 'bg-emerald-50 text-emerald-800' : access.data?.status === 'rejected' ? 'bg-rose-50 text-rose-800' : 'bg-amber-50 text-amber-900'}`}>{(access.data?.status ?? 'not_requested').replace('_', ' ')}</span></div>
-        {access.data?.status === 'admin_only' ? <div className="mt-5 rounded-xl bg-secondary/70 p-4 text-sm leading-6 text-secondary-foreground">Administrator accounts manage owner requests and project listings from the Admin Panel.</div> :
-          access.data?.status === 'pending' ? <div className="mt-5 rounded-xl bg-amber-50/70 p-4 text-sm leading-6 text-amber-950"><p>Your request was submitted {dateText(access.data.createdAt)}. An administrator will review your project-owner application.</p>{access.data.message && <p className="mt-2 text-xs">Your note: {access.data.message}</p>}</div> :
-          access.data?.status === 'approved' || access.data?.status === 'already_owner' ? <div role="status" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900"><p>Your account can access Project Desk. Refresh the panel to open your workspace.</p>{access.data.createdAt && <p className="mt-2 text-xs">Requested {dateText(access.data.createdAt)}{access.data.reviewedAt ? ` · reviewed ${dateText(access.data.reviewedAt)}` : ''}</p>}</div> :
-            <form onSubmit={(event) => { event.preventDefault(); requestAccess.mutate({ data: { message: applicationMessage.trim() || null } }, { onSuccess: async (result) => { await client.invalidateQueries({ queryKey: getGetProjectOwnerAccessQueryKey() }); setFeedback(`Access request ${result.status === 'pending' ? 'submitted' : 'updated'}.`); }, onError: () => setFeedback('The access request could not be submitted. Please retry.') }); }} className="mt-5 space-y-4">
-              {access.data?.reviewReason && <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-900">Review note: {access.data.reviewReason}</div>}
-              <label className={labelStyle}>Tell us about your team and project plans <span className="font-normal">(optional)</span><textarea maxLength={2000} value={applicationMessage} onChange={(e) => setApplicationMessage(e.target.value)} className={`${control} min-h-28`} placeholder="Share your project website, launch timeline, and who will manage the listing." /></label>
-              <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-[11px] text-muted-foreground">The Admin team reviews owner applications individually.</p><button type="submit" disabled={requestAccess.isPending} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{requestAccess.isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />}{requestAccess.isPending ? 'Submitting request…' : access.data?.status === 'rejected' ? 'Resubmit request' : 'Request owner access'}</button></div>
-            </form>}
-      </section>}
-    {feedback && <p role="status" className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-primary">{feedback}</p>}
-  </div>;
-
-  const projectItems = projects.data?.items ?? [];
+  const projectItems = isApprovedOwner ? (projects.data?.items ?? []) : [];
+  const campaignItems = isApprovedOwner ? (campaignList.data?.items ?? []) : [];
   const resetEditor = (next: 'project' | 'campaign' | null) => { setEditor(next); if (next === 'project') setActiveCampaignId(null); };
+  const openAddProject = () => { setActiveProject(null); resetEditor('project'); setDeskSection('add_project'); };
+  const accessStatus = access.data?.status ?? 'not_requested';
+  const accessStatusBadge = accessStatus === 'approved' || accessStatus === 'already_owner'
+    ? { label: 'APPROVED', tone: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+    : accessStatus === 'pending'
+      ? { label: 'UNDER REVIEW', tone: 'bg-amber-50 text-amber-900 border-amber-200' }
+      : accessStatus === 'rejected'
+        ? { label: 'NOT APPROVED', tone: 'bg-rose-50 text-rose-800 border-rose-200' }
+        : accessStatus === 'admin_only'
+          ? { label: 'ADMIN ACCOUNT', tone: 'bg-secondary text-secondary-foreground border-border' }
+          : { label: 'NOT REQUESTED', tone: 'bg-muted text-muted-foreground border-border' };
+
+  const deskNavItems: { key: DeskSection; label: string; icon: typeof LayoutDashboard }[] = [
+    { key: 'dashboard', label: 'Project Dashboard', icon: LayoutDashboard },
+    { key: 'projects', label: 'My Projects & Listing', icon: FolderKanban },
+    { key: 'add_project', label: 'Add New Project', icon: Plus },
+    { key: 'campaigns', label: 'Campaigns & Tasks', icon: ListChecks },
+    { key: 'evoting', label: 'E-Voting', icon: Vote },
+    { key: 'rewards', label: 'Rewards & Claims', icon: Coins },
+    { key: 'activity', label: 'Activity & Notifications', icon: Bell },
+  ];
+
+  const accessStatusCard = !isApprovedOwner ? (
+    <section className={`${panel} p-5 sm:p-6`} data-testid="section-project-owner-access">
+      {access.isLoading ? (
+        <div role="status" className="space-y-3"><div className="skeleton h-5 w-1/3 rounded" /><div className="skeleton h-14 rounded-xl" /></div>
+      ) : access.isError ? (
+        <div role="alert" className="flex items-center justify-between gap-3 text-sm text-destructive">
+          Owner-access status is unavailable. <button type="button" onClick={() => access.refetch()} className="font-semibold underline">Retry</button>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Project Owner Access Status</p>
+              <h3 className="font-display mt-1 text-lg font-bold" data-testid="heading-owner-access-status">
+                Project Owner Access: {accessStatusBadge.label}
+              </h3>
+            </div>
+            <span className={`rounded-full border px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide ${accessStatusBadge.tone}`} data-testid="badge-owner-access-status">
+              {accessStatusBadge.label}
+            </span>
+          </div>
+          {accessStatus === 'pending' && (
+            <div className="mt-4 rounded-xl border border-amber-200/80 bg-amber-50/70 p-4 text-sm leading-6 text-amber-950" data-testid="status-owner-access-pending">
+              <p className="font-semibold">Your application has been submitted successfully. Our Admin team is reviewing your request.</p>
+              <p className="mt-1 text-xs">Submitted {dateText(access.data?.createdAt)}. You can browse the complete Project Desk dashboard and menus below; creating, editing, and submitting projects will unlock automatically once Admin approves your request.</p>
+              {access.data?.message && <p className="mt-2 text-xs">Your note: {access.data.message}</p>}
+            </div>
+          )}
+          {accessStatus === 'admin_only' && (
+            <div className="mt-4 rounded-xl bg-secondary/70 p-4 text-sm leading-6 text-secondary-foreground">
+              Administrator accounts manage owner requests and project listings from the Admin Panel unless granted separate Project Desk access.
+            </div>
+          )}
+          {(accessStatus === 'not_requested' || accessStatus === 'rejected') && (
+            <form
+              data-testid="form-owner-access-request"
+              onSubmit={(event) => {
+                event.preventDefault();
+                requestAccess.mutate({ data: { message: applicationMessage.trim() || null } }, {
+                  onSuccess: async (result) => {
+                    await client.invalidateQueries({ queryKey: getGetProjectOwnerAccessQueryKey() });
+                    setApplicationMessage('');
+                    setFeedback(`Access request ${result.status === 'pending' ? 'submitted for Admin review' : 'updated'}.`);
+                  },
+                  onError: () => setFeedback('The access request could not be submitted. Please retry.'),
+                });
+              }}
+              className="mt-4 space-y-3"
+            >
+              {access.data?.reviewReason && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-900" data-testid="text-owner-access-review-reason">
+                  Admin review note: {access.data.reviewReason}
+                </div>
+              )}
+              <label className={labelStyle}>
+                Tell us about your team and project plans <span className="font-normal">(optional)</span>
+                <textarea maxLength={2000} value={applicationMessage} onChange={(e) => setApplicationMessage(e.target.value)} className={`${control} min-h-20`} placeholder="Share your project website, launch timeline, and who will manage the listing." data-testid="input-owner-access-message" />
+              </label>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[11px] text-muted-foreground">Submitting unlocks project creation and publishing after Admin approval. You can inspect all Project Desk menus below right now.</p>
+                <button type="submit" disabled={requestAccess.isPending} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50" data-testid="button-submit-owner-access">
+                  {requestAccess.isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />}
+                  {requestAccess.isPending ? 'Submitting request…' : accessStatus === 'rejected' ? 'Resubmit request' : 'Request owner access'}
+                </button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
+    </section>
+  ) : null;
+
   return <div className="mt-8 space-y-6" data-testid="section-project-desk">
-    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5"><div><p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Owner workspace / project listings</p><h2 className="font-display mt-1 text-2xl font-bold">Project Desk</h2><p className="mt-1 text-sm text-muted-foreground">Create a project listing, submit it to Admin, and track its review status.</p></div><button type="button" onClick={() => { setActiveProject(null); resetEditor('project'); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" />New project listing</button></header>
-    {projects.isLoading ? <div role="status" className={`${panel} grid gap-3 p-5 sm:grid-cols-2`}><div className="skeleton h-28 rounded-xl" /><div className="skeleton h-28 rounded-xl" /></div> : projects.isError ? <div role="alert" className={`${panel} p-6 text-sm text-destructive`}>Your project listings could not load. <button onClick={() => projects.refetch()} className="font-semibold underline">Retry</button></div> : projectItems.length === 0 && !activeProject && !editor ? <div className={`${panel} grid justify-items-center px-5 py-12 text-center`}><span className="grid h-12 w-12 place-items-center rounded-2xl bg-secondary text-primary"><FolderKanban className="h-5 w-5" /></span><h3 className="font-display mt-4 text-xl font-bold">Start with your project listing</h3><p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">Add your project details and submit one listing to Admin for review.</p><button type="button" onClick={() => { setActiveProject(null); resetEditor('project'); }} className="mt-5 inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-secondary"><Plus className="h-4 w-4" />Create first listing</button></div> :
+    {accessStatusCard}
+    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
+      <div>
+        <p className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">Owner workspace / project listings</p>
+        <h2 className="font-display mt-1 text-2xl font-bold">Project Desk</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Create and manage project listings, token &amp; reward allocations, tasks, campaigns, E-Voting, and review status.</p>
+      </div>
+      <button type="button" onClick={openAddProject} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+        <Plus className="h-4 w-4" />New project listing
+      </button>
+    </header>
+
+    <nav aria-label="Project Desk menu" className="flex gap-1.5 overflow-x-auto pb-1" data-testid="project-desk-navigation">
+      {deskNavItems.map(({ key, label, icon: Icon }) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={deskSection === key}
+          onClick={() => {
+            setDeskSection(key);
+            if (key === 'add_project') { setActiveProject(null); resetEditor('project'); }
+            else if (key === 'projects' && editor === 'project' && !activeProject) setEditor(null);
+          }}
+          data-testid={`tab-project-desk-${key}`}
+          className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${deskSection === key ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground/80 hover:bg-secondary'}`}
+        >
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          {label}
+        </button>
+      ))}
+    </nav>
+
+    {deskSection === 'dashboard' && (
+      <section className="space-y-5" data-testid="section-project-desk-dashboard">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ['My Projects', projectItems.length, isApprovedOwner ? 'Total project listings' : 'Available after Admin approval'],
+            ['Approved Listings', projectItems.filter((p) => p.status === 'approved').length, 'Published to discovery'],
+            ['Pending Review', projectItems.filter((p) => p.status === 'review_pending' || p.status === 'changes_requested').length, 'Awaiting Admin review'],
+            ['Project Owner Access', isApprovedOwner ? 'Approved' : accessStatusBadge.label, isApprovedOwner ? 'Full creation & publishing enabled' : 'Protected actions unlock on approval'],
+          ].map(([label, value, sub]) => (
+            <div key={String(label)} className={`${panel} p-4`}>
+              <p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">{label}</p>
+              <p className="mt-1 font-display text-2xl font-bold">{value}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">{sub}</p>
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {[
+            { title: 'Project Listing & Submission', desc: 'Configure project details, branding, token & smart-contract details, listing plan, documents, and official links.', action: 'Open Project Listing', section: 'add_project' as DeskSection },
+            { title: 'My Projects & Review Status', desc: 'Track Draft, Pending, Changes Requested, Approved, and Rejected project listings with Admin feedback.', action: 'Open My Projects', section: 'projects' as DeskSection },
+            { title: 'Campaigns, Tasks & Rewards', desc: 'Configure airdrop campaigns, add and manage tasks, set promotion targets, and configure five-level referral rewards.', action: 'Open Campaigns & Tasks', section: 'campaigns' as DeskSection },
+            { title: 'E-Voting Configuration', desc: 'Review Community E-Voting eligibility, 72-hour voting rounds, and Community E-Voting Reward settings.', action: 'Open E-Voting', section: 'evoting' as DeskSection },
+            { title: 'Reward & Claim Management', desc: 'Inspect campaign funding, token allocation requirements, native network gas estimates, and claim readiness.', action: 'Open Rewards & Claims', section: 'rewards' as DeskSection },
+            { title: 'Activity, History & Notifications', desc: 'View project submission history, review updates, and communicate with Admin support.', action: 'Open Activity & Support', section: 'activity' as DeskSection },
+          ].map((card) => (
+            <div key={card.title} className={`${panel} flex flex-col justify-between p-5`}>
+              <div>
+                <h3 className="font-display text-base font-bold">{card.title}</h3>
+                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{card.desc}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeskSection(card.section);
+                  if (card.section === 'add_project') openAddProject();
+                }}
+                className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary"
+              >
+                {card.action}<ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {deskSection === 'add_project' && (
+      <section className={`${panel} p-4 sm:p-6`} data-testid="section-project-desk-add-project">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Add New Project · 6-step wizard</p>
+            <h3 className="font-display mt-1 text-xl font-bold">Project Listing &amp; Token Configuration</h3>
+          </div>
+          <button type="button" onClick={() => { setEditor(null); setDeskSection('projects'); }} disabled={isSavingProject} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">Back to My Projects</button>
+        </div>
+        <ProjectListingForm
+          key="new-project-tab"
+          initial={null}
+          busy={isSavingProject}
+          busyMessage={projectWorkflowMessage}
+          allowDraftSave
+          approvalRestricted={!isApprovedOwner}
+          onSubmit={submitOwnerProject}
+        />
+      </section>
+    )}
+
+    {deskSection === 'campaigns' && (
+      <section className={`${panel} space-y-5 p-4 sm:p-6`} data-testid="section-project-desk-campaigns">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Campaign Management · Add &amp; Manage Tasks · Reward Allocation</p>
+            <h3 className="font-display mt-1 text-xl font-bold">Campaigns, Tasks &amp; Reward Allocation</h3>
+          </div>
+          {isApprovedOwner && projectItems.length > 0 && (
+            <select
+              aria-label="Select project for campaigns"
+              value={activeProject?.id ?? ''}
+              onChange={(e) => {
+                const found = projectItems.find((p) => p.id === e.target.value) ?? null;
+                setActiveProject(found);
+                setActiveCampaignId(null);
+              }}
+              className="rounded-lg border border-input bg-background px-3 py-2 text-xs font-semibold"
+            >
+              <option value="">Choose a project…</option>
+              {projectItems.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          )}
+        </div>
+        {!isApprovedOwner ? (
+          <CampaignConfigurationForm
+            key="preview-campaign-form"
+            tokenSymbol="TOKENS"
+            approvalRestricted
+            onSubmit={() => undefined}
+          />
+        ) : !activeProject ? (
+          <div className="rounded-xl border border-dashed border-border p-8 text-center">
+            <ListChecks className="mx-auto h-7 w-7 text-primary/60" />
+            <p className="mt-3 text-sm font-semibold">{projectItems.length ? 'Select one of your projects above to manage its campaigns and tasks.' : 'Create your first project listing to add campaigns and tasks.'}</p>
+            {!projectItems.length && <button type="button" onClick={openAddProject} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"><Plus className="h-3.5 w-3.5" />Add New Project</button>}
+          </div>
+        ) : (
+          <CampaignConfigurationForm
+            key={activeCampaignId ?? `campaign-tab-${activeProject.id}`}
+            initial={campaignItems.find((item) => item.id === activeCampaignId)}
+            tokenSymbol={activeProject.tokenSymbol}
+            projectId={activeProject.id}
+            projectLocked={activeProject.isLocked}
+            busy={createCampaign.isPending || updateCampaign.isPending}
+            onSubmit={saveCampaign}
+          />
+        )}
+      </section>
+    )}
+
+    {deskSection === 'evoting' && (
+      <section className={`${panel} space-y-4 p-4 sm:p-6`} data-testid="section-project-desk-evoting">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">E-Voting Configuration · Community E-Voting Reward</p>
+            <h3 className="font-display mt-1 text-xl font-bold">Community E-Voting</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Configure 72-hour simple-majority governance proposals and owner-funded Community E-Voting Rewards for approved campaigns.</p>
+          </div>
+          {isApprovedOwner && projectItems.length > 0 && (
+            <select
+              aria-label="Select project for E-Voting"
+              value={activeProject?.id ?? ''}
+              onChange={(e) => setActiveProject(projectItems.find((p) => p.id === e.target.value) ?? null)}
+              className="rounded-lg border border-input bg-background px-3 py-2 text-xs font-semibold"
+            >
+              <option value="">Choose a project…</option>
+              {projectItems.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          )}
+        </div>
+        {!isApprovedOwner ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-6 text-amber-950">
+            <p className="flex items-center gap-1.5 font-semibold"><Lock className="h-3.5 w-3.5" />E-Voting configuration unlocks after Project Owner approval</p>
+            <p className="mt-1">Once approved by Admin and your project has an eligible campaign, you can propose Community E-Voting rounds, fund voter rewards, and track live outcomes directly from this tab.</p>
+          </div>
+        ) : activeProject ? (
+          <CommunityVotingOwner
+            projectId={activeProject.id}
+            locked={activeProject.isLocked}
+          />
+        ) : (
+          <div className="rounded-xl border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
+            Select a project with an active campaign configuration to manage Community E-Voting rounds and voter rewards.
+          </div>
+        )}
+      </section>
+    )}
+
+    {deskSection === 'rewards' && (
+      <section className={`${panel} space-y-4 p-4 sm:p-6`} data-testid="section-project-desk-rewards">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Reward &amp; Claim Management · Token &amp; Gas Funding</p>
+            <h3 className="font-display mt-1 text-xl font-bold">Rewards, Funding &amp; Claims</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Inspect token funding requirements, five-level referral reserves, native gas estimates, and claim readiness for each campaign.</p>
+          </div>
+          {isApprovedOwner && projectItems.length > 0 && (
+            <select
+              aria-label="Select project for rewards"
+              value={activeProject?.id ?? ''}
+              onChange={(e) => setActiveProject(projectItems.find((p) => p.id === e.target.value) ?? null)}
+              className="rounded-lg border border-input bg-background px-3 py-2 text-xs font-semibold"
+            >
+              <option value="">Choose a project…</option>
+              {projectItems.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          )}
+        </div>
+        {!isApprovedOwner ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-6 text-amber-950">
+            <p className="flex items-center gap-1.5 font-semibold"><Lock className="h-3.5 w-3.5" />Reward funding and claim controls unlock after Admin approval</p>
+            <p className="mt-1">After your Project Owner access is approved and you configure a campaign, this section tracks social task tokens, five-level referral allocations, live network gas estimates, and verified claim balances.</p>
+          </div>
+        ) : activeProject && campaignItems.length > 0 ? (
+          <div className="space-y-4">
+            {campaignItems.map((campaign) => (
+              <div key={campaign.id} className="rounded-xl border border-border p-4">
+                <p className="text-sm font-bold">{campaign.name} <span className="font-mono text-[10px] font-normal text-muted-foreground">· {campaign.network}</span></p>
+                <CampaignFundingPanel campaignId={campaign.id} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
+            Select a project with a saved campaign to inspect reward allocations, funding status, and claim management.
+          </div>
+        )}
+      </section>
+    )}
+
+    {deskSection === 'activity' && (
+      <section className="space-y-5" data-testid="section-project-desk-activity">
+        <div className={`${panel} p-5`}>
+          <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground"><History className="h-3.5 w-3.5" />Project Activity, Notifications &amp; History</p>
+          <h3 className="font-display mt-1 text-xl font-bold">Submission &amp; Review History</h3>
+          {projectItems.length === 0 ? (
+            <p className="mt-3 text-xs text-muted-foreground">{isApprovedOwner ? 'No project submissions yet. Once you create or submit a listing, its review timeline and notifications appear here.' : 'Your access request status is tracked at the top of Project Desk. Project submission history will appear here once approved and submitted.'}</p>
+          ) : (
+            <ul className="mt-4 divide-y divide-border/70 text-xs">
+              {projectItems.map((project) => (
+                <li key={project.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <div>
+                    <p className="font-semibold">{project.name}</p>
+                    <p className="text-[11px] text-muted-foreground">Status: {ownerApprovalLabel(project.status)}{project.reviewReason ? ` · Note: ${project.reviewReason}` : ''}</p>
+                  </div>
+                  <span className="font-mono text-[10px] text-muted-foreground">Updated {dateText(project.updatedAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <SupportInbox projectContext={activeProject ? {
+          projectId: activeProject.id,
+          projectName: activeProject.name,
+          campaigns: campaignItems.map(({ id, name }) => ({ id, name })),
+        } : undefined} />
+      </section>
+    )}
+
+    {deskSection === 'projects' && (isApprovedOwner && projects.isLoading ? <div role="status" className={`${panel} grid gap-3 p-5 sm:grid-cols-2`}><div className="skeleton h-28 rounded-xl" /><div className="skeleton h-28 rounded-xl" /></div> : isApprovedOwner && projects.isError ? <div role="alert" className={`${panel} p-6 text-sm text-destructive`}>Your project listings could not load. <button onClick={() => projects.refetch()} className="font-semibold underline">Retry</button></div> : projectItems.length === 0 && !activeProject && !editor ? <div className={`${panel} grid justify-items-center px-5 py-12 text-center`}><span className="grid h-12 w-12 place-items-center rounded-2xl bg-secondary text-primary"><FolderKanban className="h-5 w-5" /></span><h3 className="font-display mt-4 text-xl font-bold">Start with your project listing</h3><p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">{isApprovedOwner ? 'Add your project details and submit one listing to Admin for review.' : 'Explore the complete project listing wizard, campaign setup, and E-Voting menus. Submitting a listing unlocks once Admin approves your access request.'}</p><button type="button" onClick={openAddProject} className="mt-5 inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-secondary"><Plus className="h-4 w-4" />Create first listing</button></div> :
       <div className="grid gap-5 lg:grid-cols-[minmax(240px,.72fr)_minmax(0,1.28fr)]">
           <section className={`${panel} overflow-hidden`}><div className="border-b border-border/70 px-4 py-4"><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Your projects</p><p className="mt-1 text-sm font-semibold">{projectItems.length} {projectItems.length === 1 ? 'project' : 'projects'}</p></div><div className="divide-y divide-border/70">{projectItems.map((project) => <button key={project.id} onClick={() => { setActiveProject(project); setEditor(null); setActiveCampaignId(null); }} aria-pressed={activeProject?.id === project.id} className={`w-full p-4 text-left transition-colors hover:bg-secondary/50 ${activeProject?.id === project.id ? 'bg-primary/5' : ''}`}><div className="flex items-start justify-between gap-2"><span className="truncate text-sm font-semibold">{project.name}</span><span className={`shrink-0 rounded-full px-2 py-1 font-mono text-[9px] uppercase ${project.status === 'approved' ? 'bg-emerald-50 text-emerald-800' : project.status === 'rejected' ? 'bg-rose-50 text-rose-800' : project.status === 'review_pending' || project.status === 'changes_requested' ? 'bg-amber-50 text-amber-900' : 'bg-muted text-muted-foreground'}`}>{ownerApprovalLabel(project.status)}</span></div><p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{project.network} · {project.tokenSymbol}</p>{project.status === 'approved' ? <p className="mt-1 text-[10px] capitalize text-primary">Lifecycle: {project.projectStatus} · Rank {project.displayOrder}</p> : <p className="mt-1 text-[10px] text-muted-foreground">Lifecycle status and rank are assigned after approval.</p>}{project.reviewReason && <p className="mt-2 line-clamp-2 text-[11px] text-amber-900">Admin feedback: {project.reviewReason}</p>}</button>)}</div></section>
         <div className={`${panel} min-w-0 p-4 sm:p-6`}>
           {!activeProject && !editor && <div className="grid min-h-64 place-items-center text-center"><div><FolderKanban className="mx-auto h-8 w-8 text-primary/60" /><p className="mt-3 text-sm font-semibold">Choose a listing to manage</p><p className="mt-1 text-xs text-muted-foreground">Your review status and campaign controls will appear here.</p></div></div>}
-           {editor === 'project' && <><div className="mb-5 flex items-center justify-between"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeProject ? 'Edit listing' : 'New draft'}</p><h3 className="font-display mt-1 text-xl font-bold">{activeProject?.name ?? 'Project details'}</h3></div><button onClick={() => setEditor(null)} disabled={isSavingProject} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">Cancel</button></div><ProjectListingForm key={activeProject?.id ?? 'new-project'} initial={activeProject} busy={isSavingProject} busyMessage={projectWorkflowMessage} allowDraftSave onSubmit={submitOwnerProject} /></>}
+           {editor === 'project' && <><div className="mb-5 flex items-center justify-between"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeProject ? 'Edit listing' : 'New draft'}</p><h3 className="font-display mt-1 text-xl font-bold">{activeProject?.name ?? 'Project details'}</h3></div><button onClick={() => setEditor(null)} disabled={isSavingProject} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">Cancel</button></div><ProjectListingForm key={activeProject?.id ?? 'new-project'} initial={activeProject} busy={isSavingProject} busyMessage={projectWorkflowMessage} allowDraftSave approvalRestricted={!isApprovedOwner} onSubmit={submitOwnerProject} /></>}
             {activeProject && !editor && <><div className="flex flex-wrap items-start justify-between gap-4"><div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl bg-secondary font-display text-lg font-bold text-primary">{activeProject.logoPath ? <img className="h-full w-full object-cover" src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/projects/${activeProject.id}/assets/logo`} alt="" /> : activeProject.name.slice(0, 1).toUpperCase()}</span><div><p className="font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground">Project / {activeProject.network}</p><h3 className="font-display text-xl font-bold">{activeProject.name}</h3><p className="text-xs text-muted-foreground">{activeProject.tokenName} ({activeProject.tokenSymbol})</p></div></div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-secondary px-3 py-1.5 text-[10px] font-semibold">{ownerApprovalLabel(activeProject.status)}</span>{activeProject.isLocked && <span data-testid={`status-project-locked-${activeProject.id}`} className="rounded-full bg-rose-50 px-3 py-1.5 text-[10px] font-semibold">Editing paused by Admin</span>}</div></div>
             {activeProject.reviewReason && <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Admin review note: {activeProject.reviewReason}</p>}
              {activeProject.status === 'changes_requested' && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Update and save the requested changes before you submit this listing for review again.</p>}
@@ -1398,24 +1756,24 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
             <section className="mt-4 rounded-xl border border-border/70 bg-background/50 p-4" data-testid={`owner-project-analytics-${activeProject.id}`}><div className="flex flex-wrap items-end justify-between gap-2"><div><p className="font-mono text-[9px] uppercase tracking-wider text-primary">Owner analytics</p><h4 className="mt-1 text-sm font-bold">Project performance</h4></div>{analytics.data && <span className="text-[9px] text-muted-foreground">Updated {dateText(analytics.data.generatedAt)}</span>}</div>
               {analytics.isLoading ? <div role="status" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : analytics.isError ? <p role="alert" className="mt-3 text-xs text-destructive" data-testid="alert-owner-analytics">Analytics could not load. <button type="button" onClick={() => void analytics.refetch()} className="underline" data-testid="button-retry-owner-analytics">Retry</button></p> : analytics.data && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{[['Participants', analytics.data.participants], ['Unique visitors', analytics.data.uniqueVisitors], ['Likes', analytics.data.likes], ['Task completions', analytics.data.taskCompletions], ['Successful claims', analytics.data.successfulClaims], ['Rewards claimed', analytics.data.totalRewardsClaimed], ['Remaining balance', analytics.data.remainingRewardBalance], ['7-day activity', analytics.data.engagementLastSevenDays]].map(([title, value]) => <div key={String(title)} className="rounded-lg bg-card px-3 py-2"><p className="text-[9px] text-muted-foreground">{title}</p><p className="mt-1 font-mono text-xs font-semibold">{value === null ? 'Not reported' : value}</p></div>)}</div>}
             </section>
-              <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => setEditor('project')} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">Edit listing</button>{activeProject.status !== 'review_pending' && activeProject.status !== 'changes_requested' && <button onClick={() => { if (window.confirm('Submit this project listing to Admin for review?')) submitReview.mutate({ projectId: activeProject.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Listing submitted for Admin review.'); }, onError: () => setFeedback('Could not submit this listing. Save complete project details and try again.') }); }} disabled={submitReview.isPending || activeProject.isLocked} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{submitReview.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <FileCheck2 className="h-3.5 w-3.5" />}{submitReview.isPending ? 'Submitting…' : 'Submit for review'}</button>}</div>
-            <div className="mt-7 border-t border-border/70 pt-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Campaigns</p><h4 className="mt-1 text-base font-bold">Campaign configurations</h4></div><button data-testid="button-add-campaign" onClick={() => { setActiveCampaignId(null); setEditor('campaign'); }} disabled={activeProject.isLocked} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-3.5 w-3.5" />Add campaign</button></div>
-            {campaignList.isLoading ? <div role="status" className="mt-4 space-y-2"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : campaignList.isError ? <p className="mt-4 text-xs text-destructive">Campaigns could not load. <button onClick={() => campaignList.refetch()} className="underline">Retry</button></p> : campaignList.data?.items.length ? <div className="mt-3 divide-y divide-border/70 rounded-lg border border-border/70">{campaignList.data.items.map((campaign) => <div key={campaign.id} className="p-3">
+              <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => setEditor('project')} disabled={activeProject.isLocked || !isApprovedOwner} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50">Edit listing</button>{activeProject.status !== 'review_pending' && activeProject.status !== 'changes_requested' && <button onClick={() => { if (window.confirm('Submit this project listing to Admin for review?')) submitReview.mutate({ projectId: activeProject.id }, { onSuccess: async () => { await refreshAll(activeProject.id); setFeedback('Listing submitted for Admin review.'); }, onError: () => setFeedback('Could not submit this listing. Save complete project details and try again.') }); }} disabled={submitReview.isPending || activeProject.isLocked || !isApprovedOwner} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{submitReview.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <FileCheck2 className="h-3.5 w-3.5" />}{submitReview.isPending ? 'Submitting…' : 'Submit for review'}</button>}</div>
+            <div className="mt-7 border-t border-border/70 pt-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">Campaigns</p><h4 className="mt-1 text-base font-bold">Campaign configurations</h4></div><button data-testid="button-add-campaign" onClick={() => { setActiveCampaignId(null); setEditor('campaign'); }} disabled={activeProject.isLocked || !isApprovedOwner} title={activeProject.isLocked ? 'This listing is locked by Admin.' : undefined} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-3.5 w-3.5" />Add campaign</button></div>
+            {campaignList.isLoading ? <div role="status" className="mt-4 space-y-2"><div className="skeleton h-14 rounded-lg" /><div className="skeleton h-14 rounded-lg" /></div> : campaignList.isError ? <p className="mt-4 text-xs text-destructive">Campaigns could not load. <button onClick={() => campaignList.refetch()} className="underline">Retry</button></p> : campaignItems.length ? <div className="mt-3 divide-y divide-border/70 rounded-lg border border-border/70">{campaignItems.map((campaign) => <div key={campaign.id} className="p-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0"><p className="text-sm font-semibold">{campaign.name}</p><p className="mt-1 font-mono text-[10px] text-muted-foreground">{campaign.network} · {campaign.status.replace('_', ' ')}</p><p className="mt-1 break-all text-[10px] text-muted-foreground">Campaign contract: <span className="font-mono text-foreground">{campaign.campaignContractAddress ?? 'Not attached yet'}</span></p>{(activeProject.isLocked || campaign.isLocked) && <p className="mt-1 text-[10px] font-semibold text-rose-800">{campaign.isLocked ? 'Locked by Admin' : 'Unavailable while the project is locked'}</p>}{campaign.reviewReason && <p className="mt-1 text-[10px] text-rose-800">{campaign.reviewReason}</p>}</div>
                 <div className="flex flex-wrap gap-2">
-                  <button data-testid={`button-edit-campaign-${campaign.id}`} onClick={() => { setActiveCampaignId(campaign.id); setEditor('campaign'); }} disabled={activeProject.isLocked || campaign.isLocked} title={campaign.isLocked || activeProject.isLocked ? 'This campaign cannot be edited while it is locked.' : undefined} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">Edit</button>
+                  <button data-testid={`button-edit-campaign-${campaign.id}`} onClick={() => { setActiveCampaignId(campaign.id); setEditor('campaign'); }} disabled={activeProject.isLocked || campaign.isLocked || !isApprovedOwner} title={campaign.isLocked || activeProject.isLocked ? 'This campaign cannot be edited while it is locked.' : undefined} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">Edit</button>
                   <button type="button" aria-expanded={fundingCampaignId === campaign.id} aria-controls={`section-campaign-funding-${campaign.id}`} data-testid={`button-campaign-funding-${campaign.id}`} onClick={() => setFundingCampaignId((current) => current === campaign.id ? null : campaign.id)} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold hover:bg-secondary">{fundingCampaignId === campaign.id ? 'Hide funding' : 'Funding details'}</button>
-                    {campaign.status !== 'review_pending' && <button data-testid={`button-review-campaign-${campaign.id}`} onClick={() => openCampaignReview(campaign)} disabled={submitCampaignReview.isPending || isCalculatingCampaignGas || activeProject.isLocked || campaign.isLocked} className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-semibold text-primary-foreground disabled:opacity-50">Review funding & submit</button>}
+                    {campaign.status !== 'review_pending' && <button data-testid={`button-review-campaign-${campaign.id}`} onClick={() => openCampaignReview(campaign)} disabled={submitCampaignReview.isPending || isCalculatingCampaignGas || activeProject.isLocked || campaign.isLocked || !isApprovedOwner} className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-semibold text-primary-foreground disabled:opacity-50">Review funding & submit</button>}
                 </div>
               </div>
               {fundingCampaignId === campaign.id && <CampaignFundingPanel campaignId={campaign.id} />}
             </div>)}</div> : <p className="mt-4 rounded-lg bg-muted/60 p-4 text-center text-xs text-muted-foreground">No campaign configuration yet.</p>}
             </div>
           </>}
-          {editor === 'campaign' && activeProject && <><div className="mb-5 flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeCampaignId ? 'Edit campaign' : 'New campaign'} · {activeProject.name}</p><h3 className="font-display mt-1 text-xl font-bold">Airdrop Configuration</h3><p className="mt-1 text-xs text-muted-foreground">Campaign edits also require Admin review before publication.</p></div><button onClick={() => setEditor(null)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Cancel</button></div><CampaignConfigurationForm key={activeCampaignId ?? 'new-campaign'} initial={campaignList.data?.items.find((item) => item.id === activeCampaignId)} tokenSymbol={activeProject.tokenSymbol} projectId={activeProject.id} projectLocked={activeProject.isLocked} busy={createCampaign.isPending || updateCampaign.isPending} onSubmit={saveCampaign} /></>}
+          {editor === 'campaign' && activeProject && <><div className="mb-5 flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-muted-foreground">{activeCampaignId ? 'Edit campaign' : 'New campaign'} · {activeProject.name}</p><h3 className="font-display mt-1 text-xl font-bold">Airdrop Configuration</h3><p className="mt-1 text-xs text-muted-foreground">Campaign edits also require Admin review before publication.</p></div><button onClick={() => setEditor(null)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary">Cancel</button></div><CampaignConfigurationForm key={activeCampaignId ?? 'new-campaign'} initial={campaignItems.find((item) => item.id === activeCampaignId)} tokenSymbol={activeProject.tokenSymbol} projectId={activeProject.id} projectLocked={activeProject.isLocked} approvalRestricted={!isApprovedOwner} busy={createCampaign.isPending || updateCampaign.isPending} onSubmit={saveCampaign} /></>}
         </div>
-      </div>}
+      </div>)}
     {campaignReviewToSubmit && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4" data-testid="dialog-campaign-funding-confirmation">
       <section role="dialog" aria-modal="true" aria-labelledby="campaign-funding-confirmation-title" className="my-auto w-full max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6">
         <div className="flex items-start justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-primary">Final funding summary</p><h3 id="campaign-funding-confirmation-title" className="font-display mt-1 text-xl font-bold">{campaignReviewToSubmit.name}</h3><p className="mt-1 text-xs text-muted-foreground">Network: <span className="font-semibold text-foreground">{campaignReviewToSubmit.network}</span>. Review token and native gas requirements before sending this campaign to Admin.</p></div><button type="button" data-testid="button-close-funding-summary" onClick={() => { setCampaignReviewToSubmit(null); setCampaignReviewGas(null); }} aria-label="Close funding summary" className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-secondary">Close</button></div>
@@ -1441,11 +1799,11 @@ export default function ProjectDeskPanel({ accessRequestOnly = false }: { access
       </section>
     </div>}
     {feedback && <div role="status" className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-primary"><Check className="h-4 w-4 shrink-0" />{feedback}<button aria-label="Dismiss message" onClick={() => setFeedback('')} className="ml-auto text-xs underline">Dismiss</button></div>}
-    <SupportInbox projectContext={activeProject ? {
+    {deskSection !== 'activity' && <SupportInbox projectContext={activeProject ? {
       projectId: activeProject.id,
       projectName: activeProject.name,
-      campaigns: (campaignList.data?.items ?? []).map(({ id, name }) => ({ id, name })),
-    } : undefined} />
+      campaigns: campaignItems.map(({ id, name }) => ({ id, name })),
+    } : undefined} />}
     <p className="flex items-center gap-2 text-[11px] leading-5 text-muted-foreground"><UploadCloud className="h-4 w-4 shrink-0" />Project media uses private signed uploads. Admin approval controls when listing and campaign details become public.</p>
   </div>;
 }

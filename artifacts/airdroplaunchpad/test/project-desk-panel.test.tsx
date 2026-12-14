@@ -4,11 +4,13 @@ import { afterEach, expect, test, vi } from 'vitest';
 import ProjectDeskPanel, { ProjectListingForm } from '../src/components/project-desk-panel';
 
 const mocks = vi.hoisted(() => ({
+  access: undefined as Record<string, unknown> | undefined,
   projects: { items: [] as unknown[] },
   campaigns: { items: [] as unknown[] },
   estimateCampaignGas: vi.fn(),
   submitCampaignReview: vi.fn(),
   submitProjectPayment: vi.fn(),
+  requestOwnerAccess: vi.fn(),
 }));
 
 vi.mock('@workspace/api-client-react', () => ({
@@ -24,7 +26,7 @@ vi.mock('@workspace/api-client-react', () => ({
   useCreateProject: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useCreateProjectCampaign: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useEstimateCampaignGasFunding: () => ({ isPending: false, mutateAsync: mocks.estimateCampaignGas }),
-  useGetProjectOwnerAccess: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
+  useGetProjectOwnerAccess: () => ({ data: mocks.access, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetMyProject: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetProjectListingSettings: () => ({ data: { maxDocumentSizeBytes: 20 * 1024 * 1024, requiredDocuments: ['whitepaper'] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetProjectPricingCatalog: () => ({ data: { plans: [{ planNumber: 1, name: 'Test plan', description: null, priceUsd: '10', displayOrder: 0, paymentMethods: [{ method: { id: 'method-1', label: 'Test method', networkId: 'Ethereum', currencySymbol: 'TST', receivingAddress: 'test-address', instructions: null }, tokenAmount: '10' }] }] }, isLoading: false, isError: false, refetch: vi.fn() }),
@@ -40,7 +42,7 @@ vi.mock('@workspace/api-client-react', () => ({
   useGetDiscoveryConfig: () => ({ data: { categories: ['DeFi', 'Other'] }, isPending: false, isError: false, refetch: vi.fn() }),
   useGetMyProjectAnalytics: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
   useRequestProjectAssetUploadUrl: () => ({ isPending: false, mutateAsync: vi.fn() }),
-  useRequestProjectOwnerAccess: () => ({ isPending: false, mutate: vi.fn() }),
+  useRequestProjectOwnerAccess: () => ({ isPending: false, mutate: mocks.requestOwnerAccess }),
   useSubmitProjectCampaignForReview: () => ({ isPending: false, mutate: vi.fn(), mutateAsync: mocks.submitCampaignReview }),
   useSubmitProjectForReview: () => ({ isPending: false, mutate: vi.fn() }),
   useSubmitProjectPayment: () => ({ isPending: false, mutateAsync: mocks.submitProjectPayment }),
@@ -49,10 +51,12 @@ vi.mock('@workspace/api-client-react', () => ({
 }));
 
 afterEach(() => {
+  mocks.access = undefined;
   mocks.projects = { items: [] };
   mocks.campaigns = { items: [] };
   mocks.estimateCampaignGas.mockReset();
   mocks.submitCampaignReview.mockReset();
+  mocks.requestOwnerAccess.mockReset();
 });
 
 vi.mock('@/components/support-inbox', () => ({ default: () => null }));
@@ -212,4 +216,75 @@ test('campaign review shows the token and real-receipt gas summary before submis
     data: { expectedUpdatedAt: updatedAt },
   }));
   expect(await screen.findByText('Campaign submitted for review.')).toBeVisible();
+});
+
+test('new user without an access request sees the complete Project Desk menu and can submit one request', () => {
+  mocks.access = { status: 'not_requested', requestId: null, message: null, reviewReason: null, createdAt: null, reviewedAt: null };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><ProjectDeskPanel accessRequestOnly /></QueryClientProvider>);
+
+  expect(screen.getByTestId('section-project-desk')).toBeVisible();
+  expect(screen.getByTestId('project-desk-navigation')).toBeVisible();
+  for (const tab of ['dashboard', 'projects', 'add_project', 'campaigns', 'evoting', 'rewards', 'activity']) {
+    expect(screen.getByTestId(`tab-project-desk-${tab}`)).toBeVisible();
+  }
+  expect(screen.getByTestId('heading-owner-access-status')).toHaveTextContent('NOT REQUESTED');
+  fireEvent.change(screen.getByTestId('input-owner-access-message'), { target: { value: 'Launching our token campaign' } });
+  fireEvent.click(screen.getByTestId('button-submit-owner-access'));
+  expect(mocks.requestOwnerAccess).toHaveBeenCalledWith({ data: { message: 'Launching our token campaign' } }, expect.anything());
+});
+
+test('pending user continues to see the complete Project Desk menu, sees UNDER REVIEW separately, cannot submit duplicates, and has write actions restricted', () => {
+  mocks.access = { status: 'pending', requestId: 'req-1', message: 'Launching Q3', reviewReason: null, createdAt: '2026-12-14T10:00:00.000Z', reviewedAt: null };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><ProjectDeskPanel accessRequestOnly /></QueryClientProvider>);
+
+  expect(screen.getByTestId('section-project-desk')).toBeVisible();
+  expect(screen.getByTestId('heading-owner-access-status')).toHaveTextContent('UNDER REVIEW');
+  expect(screen.getByTestId('status-owner-access-pending')).toHaveTextContent('Your application has been submitted successfully');
+  expect(screen.queryByTestId('form-owner-access-request')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId('tab-project-desk-dashboard'));
+  expect(screen.getByTestId('section-project-desk-dashboard')).toBeVisible();
+
+  fireEvent.click(screen.getByTestId('tab-project-desk-add_project'));
+  expect(screen.getByTestId('form-project-listing')).toBeVisible();
+  expect(screen.getByTestId('notice-listing-approval-required')).toBeVisible();
+  expect(screen.getByTestId('button-save-project-draft')).toBeDisabled();
+
+  fireEvent.click(screen.getByTestId('tab-project-desk-campaigns'));
+  expect(screen.getByTestId('notice-campaign-approval-required')).toBeVisible();
+  expect(screen.getByTestId('button-save-campaign')).toBeDisabled();
+
+  fireEvent.click(screen.getByTestId('tab-project-desk-evoting'));
+  expect(screen.getByTestId('section-project-desk-evoting')).toBeVisible();
+
+  fireEvent.click(screen.getByTestId('tab-project-desk-rewards'));
+  expect(screen.getByTestId('section-project-desk-rewards')).toBeVisible();
+
+  fireEvent.click(screen.getByTestId('tab-project-desk-activity'));
+  expect(screen.getByTestId('section-project-desk-activity')).toBeVisible();
+});
+
+test('rejected user sees Admin review reason with resubmit option while keeping full Project Desk menu', () => {
+  mocks.access = { status: 'rejected', requestId: 'req-2', message: 'Old note', reviewReason: 'Please include your official project domain.', createdAt: '2026-12-14T10:00:00.000Z', reviewedAt: '2026-12-14T11:00:00.000Z' };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><ProjectDeskPanel accessRequestOnly /></QueryClientProvider>);
+
+  expect(screen.getByTestId('section-project-desk')).toBeVisible();
+  expect(screen.getByTestId('heading-owner-access-status')).toHaveTextContent('NOT APPROVED');
+  expect(screen.getByTestId('text-owner-access-review-reason')).toHaveTextContent('Please include your official project domain.');
+  expect(screen.getByTestId('button-submit-owner-access')).toHaveTextContent('Resubmit request');
+});
+
+test('approving access automatically notifies parent and unlocks authorized actions without another application', async () => {
+  mocks.access = { status: 'approved', requestId: 'req-3', message: null, reviewReason: null, createdAt: '2026-12-14T10:00:00.000Z', reviewedAt: '2026-12-14T12:00:00.000Z' };
+  const onAccessApproved = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><ProjectDeskPanel accessRequestOnly onAccessApproved={onAccessApproved} /></QueryClientProvider>);
+
+  await waitFor(() => expect(onAccessApproved).toHaveBeenCalledTimes(1));
+  expect(screen.queryByTestId('section-project-owner-access')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByTestId('tab-project-desk-add_project'));
+  expect(screen.getByTestId('button-save-project-draft')).toBeEnabled();
 });
