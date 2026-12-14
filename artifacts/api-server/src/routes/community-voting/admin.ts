@@ -1,11 +1,14 @@
 import { Router, type IRouter } from "express";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   ActivateAdminCommunityVotingCampaignBody,
   ActivateAdminCommunityVotingCampaignParams,
   ActivateAdminCommunityVotingCampaignResponse,
   GetAdminCommunityVotingSettingsResponse,
   ListAdminCommunityVotingCampaignsResponse,
+  ResolveAdminCommunityVotingWorkItemParams,
+  ResolveAdminCommunityVotingWorkItemBody,
+  ResolveAdminCommunityVotingWorkItemResponse,
   ReviewCommunityVotingCampaignBody,
   ReviewCommunityVotingCampaignParams,
   ReviewCommunityVotingCampaignResponse,
@@ -17,7 +20,10 @@ import {
 } from "@workspace/api-zod";
 import {
   communityVotingAuditLogs,
+  communityVotingAdminWorkItems,
   communityVotingCampaigns,
+  communityVotingGasAccounts,
+  communityVotingGasTransactions,
   communityVotingSettings,
   communityVotingVotes,
   db,
@@ -36,6 +42,40 @@ import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
 
+async function gasAccountResponse(campaignId: string) {
+  const [account] = await db.select().from(communityVotingGasAccounts)
+    .where(eq(communityVotingGasAccounts.campaignId, campaignId))
+    .limit(1);
+  if (!account) return null;
+  const transactions = await db.select().from(communityVotingGasTransactions)
+    .where(eq(communityVotingGasTransactions.campaignId, campaignId))
+    .orderBy(desc(communityVotingGasTransactions.confirmedAt))
+    .limit(50);
+  const totalReceivedWei = transactions
+    .filter((transaction) => transaction.kind === "top_up")
+    .reduce((total, transaction) => total + BigInt(transaction.nativeAmountWei), 0n);
+  const totalGasSpentWei = transactions
+    .reduce((total, transaction) => total + BigInt(transaction.gasUsed ?? 0) * BigInt(transaction.effectiveGasPriceWei ?? 0), 0n);
+  return {
+    walletAddress: account.walletAddress,
+    balanceWei: account.balanceStatus === "read_failed" ? null : account.currentBalanceWei,
+    balanceStatus: account.balanceStatus,
+    lastCheckedAt: account.lastCheckedAt,
+    totalReceivedWei: totalReceivedWei.toString(),
+    totalGasSpentWei: totalGasSpentWei.toString(),
+    transactions: transactions.map((transaction) => ({
+      id: transaction.id,
+      kind: transaction.kind,
+      transactionHash: transaction.transactionHash,
+      walletAddress: transaction.walletAddress,
+      nativeAmountWei: transaction.nativeAmountWei,
+      gasUsed: transaction.gasUsed,
+      effectiveGasPriceWei: transaction.effectiveGasPriceWei,
+      confirmedAt: transaction.confirmedAt,
+    })),
+  };
+}
+
 async function adminCampaignResponse(campaignId: string) {
   const [row] = await db.select({
     campaign: communityVotingCampaigns,
@@ -48,6 +88,10 @@ async function adminCampaignResponse(campaignId: string) {
   const counts = await getCommunityVotingVoteCounts([row.campaign.id]);
   const { yesVotes, noVotes } = counts.get(row.campaign.id) ?? { yesVotes: 0, noVotes: 0 };
   const rewardedVotes = yesVotes + noVotes;
+  const [closureWork] = await db.select().from(communityVotingAdminWorkItems)
+    .where(eq(communityVotingAdminWorkItems.campaignId, row.campaign.id))
+    .limit(1);
+  const gasAccount = await gasAccountResponse(row.campaign.id);
   return {
     id: row.campaign.id,
     projectId: row.project.id,
@@ -76,6 +120,14 @@ async function adminCampaignResponse(campaignId: string) {
     contractCampaignCreated: Boolean(row.campaign.contractConfigTxHash),
     finalizedAt: row.campaign.finalizedAt,
     finalResult: row.campaign.finalResult,
+    closureWork: closureWork ? {
+      id: closureWork.id,
+      status: closureWork.status,
+      closedAt: closureWork.closedAt,
+      resolvedAt: closureWork.resolvedAt,
+      resolutionNote: closureWork.resolutionNote,
+    } : null,
+    gasAccount,
     updatedAt: row.campaign.updatedAt,
   };
 }
@@ -97,9 +149,15 @@ router.get("/admin/community-voting/campaigns", async (req, res): Promise<void> 
     .innerJoin(projects, eq(communityVotingCampaigns.projectId, projects.id))
     .orderBy(communityVotingCampaigns.updatedAt);
   const counts = await getCommunityVotingVoteCounts(rows.map(({ campaign }) => campaign.id));
-  const items = rows.map(({ campaign, project }) => {
+  const closureWorkRows = rows.length
+    ? await db.select().from(communityVotingAdminWorkItems)
+      .where(inArray(communityVotingAdminWorkItems.campaignId, rows.map(({ campaign }) => campaign.id)))
+    : [];
+  const closureWorkByCampaign = new Map(closureWorkRows.map((item) => [item.campaignId, item]));
+  const items = await Promise.all(rows.map(async ({ campaign, project }) => {
     const { yesVotes, noVotes } = counts.get(campaign.id) ?? { yesVotes: 0, noVotes: 0 };
     const rewardedVotes = yesVotes + noVotes;
+    const closureWork = closureWorkByCampaign.get(campaign.id);
     return {
       id: campaign.id,
       projectId: project.id,
@@ -128,9 +186,17 @@ router.get("/admin/community-voting/campaigns", async (req, res): Promise<void> 
       contractCampaignCreated: Boolean(campaign.contractConfigTxHash),
       finalizedAt: campaign.finalizedAt,
       finalResult: campaign.finalResult,
+      closureWork: closureWork ? {
+        id: closureWork.id,
+        status: closureWork.status,
+        closedAt: closureWork.closedAt,
+        resolvedAt: closureWork.resolvedAt,
+        resolutionNote: closureWork.resolutionNote,
+      } : null,
+      gasAccount: await gasAccountResponse(campaign.id),
       updatedAt: campaign.updatedAt,
     };
-  });
+  }));
   res.json(ListAdminCommunityVotingCampaignsResponse.parse({ items }));
 });
 
@@ -287,6 +353,45 @@ router.post("/admin/community-voting/campaigns/:campaignId/activate", async (req
     });
   });
   res.json(ActivateAdminCommunityVotingCampaignResponse.parse(await adminCampaignResponse(campaign.id)));
+});
+
+router.patch("/admin/community-voting/campaigns/:campaignId/work-item", async (req, res): Promise<void> => {
+  const account = await requireAdmin(req);
+  const { campaignId } = ResolveAdminCommunityVotingWorkItemParams.parse(req.params);
+  const { resolutionNote } = ResolveAdminCommunityVotingWorkItemBody.parse(req.body);
+  const note = resolutionNote.trim();
+  if (!note) throw new HttpError(400, "COMMUNITY_VOTING_WORK_NOTE_REQUIRED", "Add a short note about the completed closure review.");
+
+  await db.transaction(async (tx) => {
+    const [campaign] = await tx.select().from(communityVotingCampaigns)
+      .where(eq(communityVotingCampaigns.id, campaignId))
+      .for("update")
+      .limit(1);
+    if (!campaign?.finalizedAt) {
+      throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_NOT_CLOSED", "The Admin follow-up is available only after a campaign closes.");
+    }
+    const [workItem] = await tx.select().from(communityVotingAdminWorkItems)
+      .where(eq(communityVotingAdminWorkItems.campaignId, campaignId))
+      .for("update")
+      .limit(1);
+    if (!workItem) throw new HttpError(404, "COMMUNITY_VOTING_WORK_ITEM_NOT_FOUND", "The voting closure follow-up was not found.");
+    if (workItem.status === "resolved") {
+      throw new HttpError(409, "COMMUNITY_VOTING_WORK_ITEM_RESOLVED", "This closure follow-up has already been resolved.");
+    }
+    const now = new Date();
+    await tx.update(communityVotingAdminWorkItems)
+      .set({ status: "resolved", resolvedAt: now, resolvedBy: account.clerkUserId, resolutionNote: note, updatedAt: now })
+      .where(eq(communityVotingAdminWorkItems.id, workItem.id));
+    await tx.insert(communityVotingAuditLogs).values({
+      campaignId,
+      actorUserId: account.clerkUserId,
+      action: "admin_resolved_closure_follow_up",
+      reason: note,
+      details: { workItemId: workItem.id },
+    });
+  });
+
+  res.json(ResolveAdminCommunityVotingWorkItemResponse.parse(await adminCampaignResponse(campaignId)));
 });
 
 router.get("/admin/community-voting/settings", async (req, res): Promise<void> => {

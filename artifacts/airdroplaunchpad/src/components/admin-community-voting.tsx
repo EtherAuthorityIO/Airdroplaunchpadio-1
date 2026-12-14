@@ -9,13 +9,14 @@ import {
   useGetAdminCommunityVotingSettings,
   useListAdminCommunityVotingCampaigns,
   useReviewCommunityVotingCampaign,
+  useResolveAdminCommunityVotingWorkItem,
   useUpdateAdminCommunityVotingCampaign,
   useUpdateAdminCommunityVotingSettings,
 } from '@workspace/api-client-react';
 import type { CommunityVotingAdminCampaign } from '@workspace/api-client-react';
 import { Check, CircleAlert, CircleCheck, CircleX, Gauge, LoaderCircle, Save, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { bscTestnet } from 'viem/chains';
-import { createWalletClient, custom } from 'viem';
+import { createWalletClient, custom, formatEther } from 'viem';
 import { COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED, communityVotingAbi, communityVotingCampaignIdToBytes32 } from '@workspace/community-voting-contract';
 
 const inputClass = 'mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
@@ -102,10 +103,12 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
   const update = useUpdateAdminCommunityVotingCampaign();
   const review = useReviewCommunityVotingCampaign();
   const activate = useActivateAdminCommunityVotingCampaign();
+  const resolveWorkItem = useResolveAdminCommunityVotingWorkItem();
   const [displayOrder, setDisplayOrder] = useState(String(campaign.displayOrder));
   const [visible, setVisible] = useState(campaign.isPubliclyVisible);
   const [enabled, setEnabled] = useState(campaign.isEnabled);
   const [reason, setReason] = useState(campaign.reviewReason ?? '');
+  const [closureResolutionNote, setClosureResolutionNote] = useState('');
   const [txHash, setTxHash] = useState('');
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
@@ -188,6 +191,18 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
       setConfigurePending(false);
     }
   };
+  const resolveClosureWork = async () => {
+    setError('');
+    try {
+      await resolveWorkItem.mutateAsync({
+        campaignId: campaign.id,
+        data: { resolutionNote: closureResolutionNote.trim() || 'Reviewed the finalized vote count, result, and owner notification.' },
+      });
+      setClosureResolutionNote('');
+      await refresh();
+      setFeedback('Admin closure follow-up resolved and audited.');
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Closure follow-up could not be resolved.'); }
+  };
   const pendingReview = campaign.status === 'review_pending';
   return <article className="rounded-2xl border border-border bg-card p-4 sm:p-5" data-testid={`admin-voting-campaign-${campaign.id}`}>
     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -216,6 +231,15 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
     </section>}
       {campaign.status === 'approved' && !campaign.contractCampaignCreated && <section className="mt-3 rounded-xl border border-amber-300 bg-amber-50/50 p-3" data-testid={`activation-voting-campaign-${campaign.id}`}><p className="text-[10px] leading-5 text-amber-950">Activation is unavailable. The current contract records votes but does not escrow, verify, or pay the owner-configured per-vote reward. Do not send tokens or submit a contract transaction.</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => void configureOnChain()} disabled={!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED || !settingsReady || !contractAddress || activate.isPending || configurePending} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid={`button-configure-voting-onchain-${campaign.id}`}>{configurePending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}Activation unavailable</button><input value={txHash} onChange={(event) => setTxHash(event.target.value)} disabled className="min-w-0 flex-1 rounded-lg border border-input bg-card px-3 py-2 font-mono text-[10px] disabled:opacity-50" placeholder="Transaction hash" aria-label="Campaign activation transaction hash" data-testid={`input-admin-voting-activation-hash-${campaign.id}`} /><button type="button" onClick={() => void recordActivation()} disabled={!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED || !settingsReady || activate.isPending || !txHash} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-bold disabled:opacity-50" data-testid={`button-record-voting-activation-${campaign.id}`}>{activate.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}Verify finalized setup</button></div></section>}
     {(feedback || error) && <p role={error ? 'alert' : 'status'} className={`mt-3 text-[10px] ${error ? 'text-destructive' : 'text-primary'}`} data-testid={`feedback-admin-voting-${campaign.id}`}>{error || feedback}</p>}
+      {campaign.gasAccount && <section className="mt-3 rounded-xl border border-border bg-background/60 p-3" data-testid={`admin-voting-gas-account-${campaign.id}`}>
+        <h4 className="text-[10px] font-bold">Project gas activity · BNB Testnet</h4>
+        <div className="mt-2 grid gap-2 sm:grid-cols-3"><div className="rounded-lg bg-card p-2"><p className="text-[9px] text-muted-foreground">Verified source wallet</p><p className="mt-1 break-all font-mono text-[9px]">{campaign.gasAccount.walletAddress}</p></div><div className="rounded-lg bg-card p-2"><p className="text-[9px] text-muted-foreground">Latest available balance</p><p className="mt-1 font-mono text-[10px]">{campaign.gasAccount.balanceWei === null ? 'Not readable' : `${formatEther(BigInt(campaign.gasAccount.balanceWei))} BNB`}</p><p className="mt-1 text-[8px] capitalize">{campaign.gasAccount.balanceStatus.replace('_', ' ')}</p></div><div className="rounded-lg bg-card p-2"><p className="text-[9px] text-muted-foreground">Received · gas consumed</p><p className="mt-1 font-mono text-[10px]">{formatEther(BigInt(campaign.gasAccount.totalReceivedWei))} · {formatEther(BigInt(campaign.gasAccount.totalGasSpentWei))} BNB</p></div></div>
+        <details className="mt-2"><summary className="cursor-pointer text-[9px] font-semibold">Transaction and top-up history ({campaign.gasAccount.transactions.length})</summary><ul className="mt-2 max-h-40 space-y-1 overflow-auto">{campaign.gasAccount.transactions.map((transaction) => <li key={transaction.id} className="break-all rounded bg-card p-2 text-[8px]"><span className="font-semibold capitalize">{transaction.kind.replace('_', ' ')}</span> · {transaction.walletAddress} · {transaction.nativeAmountWei} wei · {transaction.transactionHash}</li>)}</ul></details>
+      </section>}
+      {campaign.closureWork && <section className="mt-3 rounded-xl border border-primary/20 bg-primary/[.035] p-3" data-testid={`admin-voting-closure-work-${campaign.id}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-[10px] font-bold">Admin closure follow-up</h4><p className="mt-1 text-[9px] text-muted-foreground">Closed {new Date(campaign.closureWork.closedAt).toLocaleString()} · {campaign.closureWork.status.replace('_', ' ')}</p></div>{campaign.closureWork.resolvedAt && <p className="text-[9px] text-primary">Resolved {new Date(campaign.closureWork.resolvedAt).toLocaleString()}</p>}</div>
+        {campaign.closureWork.status !== 'resolved' ? <div className="mt-2 flex flex-col gap-2 sm:flex-row"><input value={closureResolutionNote} onChange={(event) => setClosureResolutionNote(event.target.value)} maxLength={500} className={inputClass} placeholder="Optional review note" aria-label="Closure review note" data-testid={`input-admin-voting-closure-note-${campaign.id}`} /><button type="button" onClick={() => void resolveClosureWork()} disabled={resolveWorkItem.isPending} className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-[9px] font-bold text-primary-foreground disabled:opacity-50" data-testid={`button-resolve-admin-voting-work-${campaign.id}`}>{resolveWorkItem.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}Resolve follow-up</button></div> : <p className="mt-2 text-[9px] text-muted-foreground">Review note: {campaign.closureWork.resolutionNote}</p>}
+      </section>}
   </article>;
 }
 

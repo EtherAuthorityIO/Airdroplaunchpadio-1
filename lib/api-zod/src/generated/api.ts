@@ -5275,6 +5275,16 @@ export const GetMyCommunityVotingCampaignParams = zod.object({
 export const getMyCommunityVotingCampaignResponseCampaignRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const getMyCommunityVotingCampaignResponseCampaignRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
+export const getMyCommunityVotingCampaignResponseCampaignGasAccountOneWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const getMyCommunityVotingCampaignResponseCampaignGasAccountOneBalanceWeiRegExp = new RegExp('^[0-9]+$');
+export const getMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalReceivedWeiRegExp = new RegExp('^[0-9]+$');
+export const getMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalGasSpentWeiRegExp = new RegExp('^[0-9]+$');
+export const getMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemTransactionHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+export const getMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const getMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemNativeAmountWeiRegExp = new RegExp('^[0-9]+$');
+export const getMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemGasUsedMin = 0;
+
+export const getMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp = new RegExp('^[0-9]+$');
 
 
 export const GetMyCommunityVotingCampaignResponse = zod.object({
@@ -5296,6 +5306,24 @@ export const GetMyCommunityVotingCampaignResponse = zod.object({
   "reviewReason": zod.string().nullable(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
+  "gasAccount": zod.union([zod.object({
+  "walletAddress": zod.string().regex(getMyCommunityVotingCampaignResponseCampaignGasAccountOneWalletAddressRegExp),
+  "balanceWei": zod.string().regex(getMyCommunityVotingCampaignResponseCampaignGasAccountOneBalanceWeiRegExp).nullable(),
+  "balanceStatus": zod.enum(['unknown', 'funded', 'empty', 'read_failed']),
+  "lastCheckedAt": zod.coerce.date().nullable(),
+  "totalReceivedWei": zod.string().regex(getMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalReceivedWeiRegExp),
+  "totalGasSpentWei": zod.string().regex(getMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalGasSpentWeiRegExp),
+  "transactions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['top_up', 'vote']),
+  "transactionHash": zod.string().regex(getMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemTransactionHashRegExp),
+  "walletAddress": zod.string().regex(getMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemWalletAddressRegExp),
+  "nativeAmountWei": zod.string().regex(getMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemNativeAmountWeiRegExp),
+  "gasUsed": zod.int().min(getMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemGasUsedMin).nullable(),
+  "effectiveGasPriceWei": zod.string().regex(getMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp).nullable(),
+  "confirmedAt": zod.coerce.date()
+}))
+}),zod.null()]),
   "updatedAt": zod.coerce.date()
 })
 })
@@ -5320,6 +5348,16 @@ export const UpdateMyCommunityVotingCampaignBody = zod.object({
 export const updateMyCommunityVotingCampaignResponseCampaignRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const updateMyCommunityVotingCampaignResponseCampaignRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
+export const updateMyCommunityVotingCampaignResponseCampaignGasAccountOneWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const updateMyCommunityVotingCampaignResponseCampaignGasAccountOneBalanceWeiRegExp = new RegExp('^[0-9]+$');
+export const updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalReceivedWeiRegExp = new RegExp('^[0-9]+$');
+export const updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalGasSpentWeiRegExp = new RegExp('^[0-9]+$');
+export const updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemTransactionHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+export const updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemNativeAmountWeiRegExp = new RegExp('^[0-9]+$');
+export const updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemGasUsedMin = 0;
+
+export const updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp = new RegExp('^[0-9]+$');
 
 
 export const UpdateMyCommunityVotingCampaignResponse = zod.object({
@@ -5341,6 +5379,24 @@ export const UpdateMyCommunityVotingCampaignResponse = zod.object({
   "reviewReason": zod.string().nullable(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
+  "gasAccount": zod.union([zod.object({
+  "walletAddress": zod.string().regex(updateMyCommunityVotingCampaignResponseCampaignGasAccountOneWalletAddressRegExp),
+  "balanceWei": zod.string().regex(updateMyCommunityVotingCampaignResponseCampaignGasAccountOneBalanceWeiRegExp).nullable(),
+  "balanceStatus": zod.enum(['unknown', 'funded', 'empty', 'read_failed']),
+  "lastCheckedAt": zod.coerce.date().nullable(),
+  "totalReceivedWei": zod.string().regex(updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalReceivedWeiRegExp),
+  "totalGasSpentWei": zod.string().regex(updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalGasSpentWeiRegExp),
+  "transactions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['top_up', 'vote']),
+  "transactionHash": zod.string().regex(updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemTransactionHashRegExp),
+  "walletAddress": zod.string().regex(updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemWalletAddressRegExp),
+  "nativeAmountWei": zod.string().regex(updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemNativeAmountWeiRegExp),
+  "gasUsed": zod.int().min(updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemGasUsedMin).nullable(),
+  "effectiveGasPriceWei": zod.string().regex(updateMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp).nullable(),
+  "confirmedAt": zod.coerce.date()
+}))
+}),zod.null()]),
   "updatedAt": zod.coerce.date()
 })
 })
@@ -5356,6 +5412,16 @@ export const SubmitMyCommunityVotingCampaignParams = zod.object({
 export const submitMyCommunityVotingCampaignResponseCampaignRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 export const submitMyCommunityVotingCampaignResponseCampaignRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
+export const submitMyCommunityVotingCampaignResponseCampaignGasAccountOneWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const submitMyCommunityVotingCampaignResponseCampaignGasAccountOneBalanceWeiRegExp = new RegExp('^[0-9]+$');
+export const submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalReceivedWeiRegExp = new RegExp('^[0-9]+$');
+export const submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalGasSpentWeiRegExp = new RegExp('^[0-9]+$');
+export const submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemTransactionHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+export const submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemNativeAmountWeiRegExp = new RegExp('^[0-9]+$');
+export const submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemGasUsedMin = 0;
+
+export const submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp = new RegExp('^[0-9]+$');
 
 
 export const SubmitMyCommunityVotingCampaignResponse = zod.object({
@@ -5377,6 +5443,95 @@ export const SubmitMyCommunityVotingCampaignResponse = zod.object({
   "reviewReason": zod.string().nullable(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
+  "gasAccount": zod.union([zod.object({
+  "walletAddress": zod.string().regex(submitMyCommunityVotingCampaignResponseCampaignGasAccountOneWalletAddressRegExp),
+  "balanceWei": zod.string().regex(submitMyCommunityVotingCampaignResponseCampaignGasAccountOneBalanceWeiRegExp).nullable(),
+  "balanceStatus": zod.enum(['unknown', 'funded', 'empty', 'read_failed']),
+  "lastCheckedAt": zod.coerce.date().nullable(),
+  "totalReceivedWei": zod.string().regex(submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalReceivedWeiRegExp),
+  "totalGasSpentWei": zod.string().regex(submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTotalGasSpentWeiRegExp),
+  "transactions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['top_up', 'vote']),
+  "transactionHash": zod.string().regex(submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemTransactionHashRegExp),
+  "walletAddress": zod.string().regex(submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemWalletAddressRegExp),
+  "nativeAmountWei": zod.string().regex(submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemNativeAmountWeiRegExp),
+  "gasUsed": zod.int().min(submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemGasUsedMin).nullable(),
+  "effectiveGasPriceWei": zod.string().regex(submitMyCommunityVotingCampaignResponseCampaignGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp).nullable(),
+  "confirmedAt": zod.coerce.date()
+}))
+}),zod.null()]),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Verify and record a finalized native-token gas-wallet top-up
+ */
+export const RecordCommunityVotingGasTopUpParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const recordCommunityVotingGasTopUpBodyTransactionHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+
+
+export const RecordCommunityVotingGasTopUpBody = zod.object({
+  "transactionHash": zod.string().regex(recordCommunityVotingGasTopUpBodyTransactionHashRegExp)
+})
+
+export const recordCommunityVotingGasTopUpResponseCampaignRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const recordCommunityVotingGasTopUpResponseCampaignRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+
+export const recordCommunityVotingGasTopUpResponseCampaignGasAccountOneWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const recordCommunityVotingGasTopUpResponseCampaignGasAccountOneBalanceWeiRegExp = new RegExp('^[0-9]+$');
+export const recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTotalReceivedWeiRegExp = new RegExp('^[0-9]+$');
+export const recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTotalGasSpentWeiRegExp = new RegExp('^[0-9]+$');
+export const recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTransactionsItemTransactionHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+export const recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTransactionsItemWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTransactionsItemNativeAmountWeiRegExp = new RegExp('^[0-9]+$');
+export const recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTransactionsItemGasUsedMin = 0;
+
+export const recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp = new RegExp('^[0-9]+$');
+
+
+export const RecordCommunityVotingGasTopUpResponse = zod.object({
+  "campaign": zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "projectName": zod.string(),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
+  "startsAt": zod.coerce.date().nullable(),
+  "endsAt": zod.coerce.date().nullable(),
+  "rewardAllocation": zod.string().regex(recordCommunityVotingGasTopUpResponseCampaignRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(recordCommunityVotingGasTopUpResponseCampaignRewardPerVoteRegExp),
+  "rewardTokenSymbol": zod.string(),
+  "maxRewardedVotes": zod.int().min(1).nullable(),
+  "isEnabled": zod.boolean(),
+  "isPubliclyVisible": zod.boolean(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "finalizedAt": zod.coerce.date().nullable(),
+  "reviewReason": zod.string().nullable(),
+  "submittedAt": zod.coerce.date().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "gasAccount": zod.union([zod.object({
+  "walletAddress": zod.string().regex(recordCommunityVotingGasTopUpResponseCampaignGasAccountOneWalletAddressRegExp),
+  "balanceWei": zod.string().regex(recordCommunityVotingGasTopUpResponseCampaignGasAccountOneBalanceWeiRegExp).nullable(),
+  "balanceStatus": zod.enum(['unknown', 'funded', 'empty', 'read_failed']),
+  "lastCheckedAt": zod.coerce.date().nullable(),
+  "totalReceivedWei": zod.string().regex(recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTotalReceivedWeiRegExp),
+  "totalGasSpentWei": zod.string().regex(recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTotalGasSpentWeiRegExp),
+  "transactions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['top_up', 'vote']),
+  "transactionHash": zod.string().regex(recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTransactionsItemTransactionHashRegExp),
+  "walletAddress": zod.string().regex(recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTransactionsItemWalletAddressRegExp),
+  "nativeAmountWei": zod.string().regex(recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTransactionsItemNativeAmountWeiRegExp),
+  "gasUsed": zod.int().min(recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTransactionsItemGasUsedMin).nullable(),
+  "effectiveGasPriceWei": zod.string().regex(recordCommunityVotingGasTopUpResponseCampaignGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp).nullable(),
+  "confirmedAt": zod.coerce.date()
+}))
+}),zod.null()]),
   "updatedAt": zod.coerce.date()
 })
 })
@@ -5966,6 +6121,18 @@ export const listAdminCommunityVotingCampaignsResponseItemsItemNoVotesMin = 0;
 
 export const listAdminCommunityVotingCampaignsResponseItemsItemTotalVotesMin = 0;
 
+export const listAdminCommunityVotingCampaignsResponseItemsItemClosureWorkOneResolutionNoteMax = 500;
+
+export const listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneBalanceWeiRegExp = new RegExp('^[0-9]+$');
+export const listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTotalReceivedWeiRegExp = new RegExp('^[0-9]+$');
+export const listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTotalGasSpentWeiRegExp = new RegExp('^[0-9]+$');
+export const listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTransactionsItemTransactionHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+export const listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTransactionsItemWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTransactionsItemNativeAmountWeiRegExp = new RegExp('^[0-9]+$');
+export const listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTransactionsItemGasUsedMin = 0;
+
+export const listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp = new RegExp('^[0-9]+$');
 
 
 export const ListAdminCommunityVotingCampaignsResponse = zod.object({
@@ -5997,6 +6164,31 @@ export const ListAdminCommunityVotingCampaignsResponse = zod.object({
   "contractCampaignCreated": zod.boolean(),
   "finalizedAt": zod.coerce.date().nullable(),
   "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "closureWork": zod.union([zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'in_review', 'resolved']),
+  "closedAt": zod.coerce.date(),
+  "resolvedAt": zod.coerce.date().nullable(),
+  "resolutionNote": zod.string().max(listAdminCommunityVotingCampaignsResponseItemsItemClosureWorkOneResolutionNoteMax).nullable()
+}),zod.null()]),
+  "gasAccount": zod.union([zod.object({
+  "walletAddress": zod.string().regex(listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneWalletAddressRegExp),
+  "balanceWei": zod.string().regex(listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneBalanceWeiRegExp).nullable(),
+  "balanceStatus": zod.enum(['unknown', 'funded', 'empty', 'read_failed']),
+  "lastCheckedAt": zod.coerce.date().nullable(),
+  "totalReceivedWei": zod.string().regex(listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTotalReceivedWeiRegExp),
+  "totalGasSpentWei": zod.string().regex(listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTotalGasSpentWeiRegExp),
+  "transactions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['top_up', 'vote']),
+  "transactionHash": zod.string().regex(listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTransactionsItemTransactionHashRegExp),
+  "walletAddress": zod.string().regex(listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTransactionsItemWalletAddressRegExp),
+  "nativeAmountWei": zod.string().regex(listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTransactionsItemNativeAmountWeiRegExp),
+  "gasUsed": zod.int().min(listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTransactionsItemGasUsedMin).nullable(),
+  "effectiveGasPriceWei": zod.string().regex(listAdminCommunityVotingCampaignsResponseItemsItemGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp).nullable(),
+  "confirmedAt": zod.coerce.date()
+}))
+}),zod.null()]),
   "updatedAt": zod.coerce.date()
 }))
 })
@@ -6032,6 +6224,18 @@ export const updateAdminCommunityVotingCampaignResponseNoVotesMin = 0;
 
 export const updateAdminCommunityVotingCampaignResponseTotalVotesMin = 0;
 
+export const updateAdminCommunityVotingCampaignResponseClosureWorkOneResolutionNoteMax = 500;
+
+export const updateAdminCommunityVotingCampaignResponseGasAccountOneWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const updateAdminCommunityVotingCampaignResponseGasAccountOneBalanceWeiRegExp = new RegExp('^[0-9]+$');
+export const updateAdminCommunityVotingCampaignResponseGasAccountOneTotalReceivedWeiRegExp = new RegExp('^[0-9]+$');
+export const updateAdminCommunityVotingCampaignResponseGasAccountOneTotalGasSpentWeiRegExp = new RegExp('^[0-9]+$');
+export const updateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemTransactionHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+export const updateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const updateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemNativeAmountWeiRegExp = new RegExp('^[0-9]+$');
+export const updateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemGasUsedMin = 0;
+
+export const updateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp = new RegExp('^[0-9]+$');
 
 
 export const UpdateAdminCommunityVotingCampaignResponse = zod.object({
@@ -6062,6 +6266,31 @@ export const UpdateAdminCommunityVotingCampaignResponse = zod.object({
   "contractCampaignCreated": zod.boolean(),
   "finalizedAt": zod.coerce.date().nullable(),
   "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "closureWork": zod.union([zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'in_review', 'resolved']),
+  "closedAt": zod.coerce.date(),
+  "resolvedAt": zod.coerce.date().nullable(),
+  "resolutionNote": zod.string().max(updateAdminCommunityVotingCampaignResponseClosureWorkOneResolutionNoteMax).nullable()
+}),zod.null()]),
+  "gasAccount": zod.union([zod.object({
+  "walletAddress": zod.string().regex(updateAdminCommunityVotingCampaignResponseGasAccountOneWalletAddressRegExp),
+  "balanceWei": zod.string().regex(updateAdminCommunityVotingCampaignResponseGasAccountOneBalanceWeiRegExp).nullable(),
+  "balanceStatus": zod.enum(['unknown', 'funded', 'empty', 'read_failed']),
+  "lastCheckedAt": zod.coerce.date().nullable(),
+  "totalReceivedWei": zod.string().regex(updateAdminCommunityVotingCampaignResponseGasAccountOneTotalReceivedWeiRegExp),
+  "totalGasSpentWei": zod.string().regex(updateAdminCommunityVotingCampaignResponseGasAccountOneTotalGasSpentWeiRegExp),
+  "transactions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['top_up', 'vote']),
+  "transactionHash": zod.string().regex(updateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemTransactionHashRegExp),
+  "walletAddress": zod.string().regex(updateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemWalletAddressRegExp),
+  "nativeAmountWei": zod.string().regex(updateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemNativeAmountWeiRegExp),
+  "gasUsed": zod.int().min(updateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemGasUsedMin).nullable(),
+  "effectiveGasPriceWei": zod.string().regex(updateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp).nullable(),
+  "confirmedAt": zod.coerce.date()
+}))
+}),zod.null()]),
   "updatedAt": zod.coerce.date()
 })
 
@@ -6095,6 +6324,18 @@ export const reviewCommunityVotingCampaignResponseNoVotesMin = 0;
 
 export const reviewCommunityVotingCampaignResponseTotalVotesMin = 0;
 
+export const reviewCommunityVotingCampaignResponseClosureWorkOneResolutionNoteMax = 500;
+
+export const reviewCommunityVotingCampaignResponseGasAccountOneWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const reviewCommunityVotingCampaignResponseGasAccountOneBalanceWeiRegExp = new RegExp('^[0-9]+$');
+export const reviewCommunityVotingCampaignResponseGasAccountOneTotalReceivedWeiRegExp = new RegExp('^[0-9]+$');
+export const reviewCommunityVotingCampaignResponseGasAccountOneTotalGasSpentWeiRegExp = new RegExp('^[0-9]+$');
+export const reviewCommunityVotingCampaignResponseGasAccountOneTransactionsItemTransactionHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+export const reviewCommunityVotingCampaignResponseGasAccountOneTransactionsItemWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const reviewCommunityVotingCampaignResponseGasAccountOneTransactionsItemNativeAmountWeiRegExp = new RegExp('^[0-9]+$');
+export const reviewCommunityVotingCampaignResponseGasAccountOneTransactionsItemGasUsedMin = 0;
+
+export const reviewCommunityVotingCampaignResponseGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp = new RegExp('^[0-9]+$');
 
 
 export const ReviewCommunityVotingCampaignResponse = zod.object({
@@ -6125,6 +6366,31 @@ export const ReviewCommunityVotingCampaignResponse = zod.object({
   "contractCampaignCreated": zod.boolean(),
   "finalizedAt": zod.coerce.date().nullable(),
   "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "closureWork": zod.union([zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'in_review', 'resolved']),
+  "closedAt": zod.coerce.date(),
+  "resolvedAt": zod.coerce.date().nullable(),
+  "resolutionNote": zod.string().max(reviewCommunityVotingCampaignResponseClosureWorkOneResolutionNoteMax).nullable()
+}),zod.null()]),
+  "gasAccount": zod.union([zod.object({
+  "walletAddress": zod.string().regex(reviewCommunityVotingCampaignResponseGasAccountOneWalletAddressRegExp),
+  "balanceWei": zod.string().regex(reviewCommunityVotingCampaignResponseGasAccountOneBalanceWeiRegExp).nullable(),
+  "balanceStatus": zod.enum(['unknown', 'funded', 'empty', 'read_failed']),
+  "lastCheckedAt": zod.coerce.date().nullable(),
+  "totalReceivedWei": zod.string().regex(reviewCommunityVotingCampaignResponseGasAccountOneTotalReceivedWeiRegExp),
+  "totalGasSpentWei": zod.string().regex(reviewCommunityVotingCampaignResponseGasAccountOneTotalGasSpentWeiRegExp),
+  "transactions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['top_up', 'vote']),
+  "transactionHash": zod.string().regex(reviewCommunityVotingCampaignResponseGasAccountOneTransactionsItemTransactionHashRegExp),
+  "walletAddress": zod.string().regex(reviewCommunityVotingCampaignResponseGasAccountOneTransactionsItemWalletAddressRegExp),
+  "nativeAmountWei": zod.string().regex(reviewCommunityVotingCampaignResponseGasAccountOneTransactionsItemNativeAmountWeiRegExp),
+  "gasUsed": zod.int().min(reviewCommunityVotingCampaignResponseGasAccountOneTransactionsItemGasUsedMin).nullable(),
+  "effectiveGasPriceWei": zod.string().regex(reviewCommunityVotingCampaignResponseGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp).nullable(),
+  "confirmedAt": zod.coerce.date()
+}))
+}),zod.null()]),
   "updatedAt": zod.coerce.date()
 })
 
@@ -6156,6 +6422,18 @@ export const activateAdminCommunityVotingCampaignResponseNoVotesMin = 0;
 
 export const activateAdminCommunityVotingCampaignResponseTotalVotesMin = 0;
 
+export const activateAdminCommunityVotingCampaignResponseClosureWorkOneResolutionNoteMax = 500;
+
+export const activateAdminCommunityVotingCampaignResponseGasAccountOneWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const activateAdminCommunityVotingCampaignResponseGasAccountOneBalanceWeiRegExp = new RegExp('^[0-9]+$');
+export const activateAdminCommunityVotingCampaignResponseGasAccountOneTotalReceivedWeiRegExp = new RegExp('^[0-9]+$');
+export const activateAdminCommunityVotingCampaignResponseGasAccountOneTotalGasSpentWeiRegExp = new RegExp('^[0-9]+$');
+export const activateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemTransactionHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+export const activateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const activateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemNativeAmountWeiRegExp = new RegExp('^[0-9]+$');
+export const activateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemGasUsedMin = 0;
+
+export const activateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp = new RegExp('^[0-9]+$');
 
 
 export const ActivateAdminCommunityVotingCampaignResponse = zod.object({
@@ -6186,6 +6464,130 @@ export const ActivateAdminCommunityVotingCampaignResponse = zod.object({
   "contractCampaignCreated": zod.boolean(),
   "finalizedAt": zod.coerce.date().nullable(),
   "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "closureWork": zod.union([zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'in_review', 'resolved']),
+  "closedAt": zod.coerce.date(),
+  "resolvedAt": zod.coerce.date().nullable(),
+  "resolutionNote": zod.string().max(activateAdminCommunityVotingCampaignResponseClosureWorkOneResolutionNoteMax).nullable()
+}),zod.null()]),
+  "gasAccount": zod.union([zod.object({
+  "walletAddress": zod.string().regex(activateAdminCommunityVotingCampaignResponseGasAccountOneWalletAddressRegExp),
+  "balanceWei": zod.string().regex(activateAdminCommunityVotingCampaignResponseGasAccountOneBalanceWeiRegExp).nullable(),
+  "balanceStatus": zod.enum(['unknown', 'funded', 'empty', 'read_failed']),
+  "lastCheckedAt": zod.coerce.date().nullable(),
+  "totalReceivedWei": zod.string().regex(activateAdminCommunityVotingCampaignResponseGasAccountOneTotalReceivedWeiRegExp),
+  "totalGasSpentWei": zod.string().regex(activateAdminCommunityVotingCampaignResponseGasAccountOneTotalGasSpentWeiRegExp),
+  "transactions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['top_up', 'vote']),
+  "transactionHash": zod.string().regex(activateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemTransactionHashRegExp),
+  "walletAddress": zod.string().regex(activateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemWalletAddressRegExp),
+  "nativeAmountWei": zod.string().regex(activateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemNativeAmountWeiRegExp),
+  "gasUsed": zod.int().min(activateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemGasUsedMin).nullable(),
+  "effectiveGasPriceWei": zod.string().regex(activateAdminCommunityVotingCampaignResponseGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp).nullable(),
+  "confirmedAt": zod.coerce.date()
+}))
+}),zod.null()]),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Resolve the Admin follow-up created when a voting campaign closes
+ */
+export const ResolveAdminCommunityVotingWorkItemParams = zod.object({
+  "campaignId": zod.uuid()
+})
+
+export const resolveAdminCommunityVotingWorkItemBodyResolutionNoteMax = 500;
+
+
+
+export const ResolveAdminCommunityVotingWorkItemBody = zod.object({
+  "resolutionNote": zod.string().min(1).max(resolveAdminCommunityVotingWorkItemBodyResolutionNoteMax)
+})
+
+export const resolveAdminCommunityVotingWorkItemResponseRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const resolveAdminCommunityVotingWorkItemResponseRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+
+export const resolveAdminCommunityVotingWorkItemResponseRewardedVotesMin = 0;
+
+export const resolveAdminCommunityVotingWorkItemResponseDisplayOrderMin = 0;
+
+export const resolveAdminCommunityVotingWorkItemResponseYesVotesMin = 0;
+
+export const resolveAdminCommunityVotingWorkItemResponseNoVotesMin = 0;
+
+export const resolveAdminCommunityVotingWorkItemResponseTotalVotesMin = 0;
+
+export const resolveAdminCommunityVotingWorkItemResponseClosureWorkOneResolutionNoteMax = 500;
+
+export const resolveAdminCommunityVotingWorkItemResponseGasAccountOneWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const resolveAdminCommunityVotingWorkItemResponseGasAccountOneBalanceWeiRegExp = new RegExp('^[0-9]+$');
+export const resolveAdminCommunityVotingWorkItemResponseGasAccountOneTotalReceivedWeiRegExp = new RegExp('^[0-9]+$');
+export const resolveAdminCommunityVotingWorkItemResponseGasAccountOneTotalGasSpentWeiRegExp = new RegExp('^[0-9]+$');
+export const resolveAdminCommunityVotingWorkItemResponseGasAccountOneTransactionsItemTransactionHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+export const resolveAdminCommunityVotingWorkItemResponseGasAccountOneTransactionsItemWalletAddressRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const resolveAdminCommunityVotingWorkItemResponseGasAccountOneTransactionsItemNativeAmountWeiRegExp = new RegExp('^[0-9]+$');
+export const resolveAdminCommunityVotingWorkItemResponseGasAccountOneTransactionsItemGasUsedMin = 0;
+
+export const resolveAdminCommunityVotingWorkItemResponseGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp = new RegExp('^[0-9]+$');
+
+
+export const ResolveAdminCommunityVotingWorkItemResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "projectName": zod.string(),
+  "projectStatus": zod.string(),
+  "ownerUserId": zod.string(),
+  "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
+  "startsAt": zod.coerce.date().nullable(),
+  "endsAt": zod.coerce.date().nullable(),
+  "rewardAllocation": zod.string().regex(resolveAdminCommunityVotingWorkItemResponseRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(resolveAdminCommunityVotingWorkItemResponseRewardPerVoteRegExp),
+  "rewardTokenSymbol": zod.string(),
+  "maxRewardedVotes": zod.int().min(1).nullable(),
+  "rewardedVotes": zod.int().min(resolveAdminCommunityVotingWorkItemResponseRewardedVotesMin),
+  "rewardPoolExhausted": zod.boolean(),
+  "isEnabled": zod.boolean(),
+  "isPubliclyVisible": zod.boolean(),
+  "displayOrder": zod.int().min(resolveAdminCommunityVotingWorkItemResponseDisplayOrderMin),
+  "reviewReason": zod.string().nullable(),
+  "submittedAt": zod.coerce.date().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "yesVotes": zod.int().min(resolveAdminCommunityVotingWorkItemResponseYesVotesMin),
+  "noVotes": zod.int().min(resolveAdminCommunityVotingWorkItemResponseNoVotesMin),
+  "totalVotes": zod.int().min(resolveAdminCommunityVotingWorkItemResponseTotalVotesMin),
+  "recommendation": zod.enum(['pending', 'approved', 'rejected']),
+  "contractCampaignCreated": zod.boolean(),
+  "finalizedAt": zod.coerce.date().nullable(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "closureWork": zod.union([zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'in_review', 'resolved']),
+  "closedAt": zod.coerce.date(),
+  "resolvedAt": zod.coerce.date().nullable(),
+  "resolutionNote": zod.string().max(resolveAdminCommunityVotingWorkItemResponseClosureWorkOneResolutionNoteMax).nullable()
+}),zod.null()]),
+  "gasAccount": zod.union([zod.object({
+  "walletAddress": zod.string().regex(resolveAdminCommunityVotingWorkItemResponseGasAccountOneWalletAddressRegExp),
+  "balanceWei": zod.string().regex(resolveAdminCommunityVotingWorkItemResponseGasAccountOneBalanceWeiRegExp).nullable(),
+  "balanceStatus": zod.enum(['unknown', 'funded', 'empty', 'read_failed']),
+  "lastCheckedAt": zod.coerce.date().nullable(),
+  "totalReceivedWei": zod.string().regex(resolveAdminCommunityVotingWorkItemResponseGasAccountOneTotalReceivedWeiRegExp),
+  "totalGasSpentWei": zod.string().regex(resolveAdminCommunityVotingWorkItemResponseGasAccountOneTotalGasSpentWeiRegExp),
+  "transactions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['top_up', 'vote']),
+  "transactionHash": zod.string().regex(resolveAdminCommunityVotingWorkItemResponseGasAccountOneTransactionsItemTransactionHashRegExp),
+  "walletAddress": zod.string().regex(resolveAdminCommunityVotingWorkItemResponseGasAccountOneTransactionsItemWalletAddressRegExp),
+  "nativeAmountWei": zod.string().regex(resolveAdminCommunityVotingWorkItemResponseGasAccountOneTransactionsItemNativeAmountWeiRegExp),
+  "gasUsed": zod.int().min(resolveAdminCommunityVotingWorkItemResponseGasAccountOneTransactionsItemGasUsedMin).nullable(),
+  "effectiveGasPriceWei": zod.string().regex(resolveAdminCommunityVotingWorkItemResponseGasAccountOneTransactionsItemEffectiveGasPriceWeiRegExp).nullable(),
+  "confirmedAt": zod.coerce.date()
+}))
+}),zod.null()]),
   "updatedAt": zod.coerce.date()
 })
 
@@ -9309,7 +9711,9 @@ export const createCommunityVotingWalletChallengeBodyWalletAddressRegExp = new R
 
 
 export const CreateCommunityVotingWalletChallengeBody = zod.object({
-  "walletAddress": zod.string().regex(createCommunityVotingWalletChallengeBodyWalletAddressRegExp)
+  "walletAddress": zod.string().regex(createCommunityVotingWalletChallengeBodyWalletAddressRegExp),
+  "purpose": zod.enum(['vote', 'gas_account']).optional(),
+  "projectId": zod.uuid().optional()
 })
 
 export const CreateCommunityVotingWalletChallengeResponse = zod.object({

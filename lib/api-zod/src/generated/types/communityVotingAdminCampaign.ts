@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CommunityVotingAdminCampaignFinalResult } from './communityVotingAdminCampaignFinalResult';
+import type { CommunityVotingAdminWorkItem } from './communityVotingAdminWorkItem';
 import type { CommunityVotingCampaignStatus } from './communityVotingCampaignStatus';
+import type { CommunityVotingGasAccount } from './communityVotingGasAccount';
 import type { CommunityVotingRecommendation } from './communityVotingRecommendation';
 
 export interface CommunityVotingAdminCampaign {
@@ -55,5 +57,7 @@ export interface CommunityVotingAdminCampaign {
   finalizedAt: Date | null;
   /** @nullable */
   finalResult: CommunityVotingAdminCampaignFinalResult;
+  closureWork: CommunityVotingAdminWorkItem | null;
+  gasAccount: CommunityVotingGasAccount | null;
   updatedAt: Date;
 }

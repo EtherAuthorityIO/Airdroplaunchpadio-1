@@ -6067,6 +6067,64 @@ export const CommunityVotingOwnerCampaignFinalResult = {
   rejected: 'rejected',
 } as const;
 
+export type CommunityVotingGasAccountBalanceStatus = typeof CommunityVotingGasAccountBalanceStatus[keyof typeof CommunityVotingGasAccountBalanceStatus];
+
+
+export const CommunityVotingGasAccountBalanceStatus = {
+  unknown: 'unknown',
+  funded: 'funded',
+  empty: 'empty',
+  read_failed: 'read_failed',
+} as const;
+
+export type CommunityVotingGasTransactionKind = typeof CommunityVotingGasTransactionKind[keyof typeof CommunityVotingGasTransactionKind];
+
+
+export const CommunityVotingGasTransactionKind = {
+  top_up: 'top_up',
+  vote: 'vote',
+} as const;
+
+export interface CommunityVotingGasTransaction {
+  id: string;
+  kind: CommunityVotingGasTransactionKind;
+  /** @pattern ^0x[0-9a-fA-F]{64}$ */
+  transactionHash: string;
+  /** @pattern ^0x[0-9a-fA-F]{40}$ */
+  walletAddress: string;
+  /** @pattern ^[0-9]+$ */
+  nativeAmountWei: string;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  gasUsed: number | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  effectiveGasPriceWei: string | null;
+  confirmedAt: string;
+}
+
+export interface CommunityVotingGasAccount {
+  /** @pattern ^0x[0-9a-fA-F]{40}$ */
+  walletAddress: string;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  balanceWei: string | null;
+  balanceStatus: CommunityVotingGasAccountBalanceStatus;
+  /** @nullable */
+  lastCheckedAt: string | null;
+  /** @pattern ^[0-9]+$ */
+  totalReceivedWei: string;
+  /** @pattern ^[0-9]+$ */
+  totalGasSpentWei: string;
+  transactions: CommunityVotingGasTransaction[];
+}
+
 export interface CommunityVotingOwnerCampaign {
   id: string;
   projectId: string;
@@ -6098,6 +6156,7 @@ export interface CommunityVotingOwnerCampaign {
   submittedAt: string | null;
   /** @nullable */
   reviewedAt: string | null;
+  gasAccount: CommunityVotingGasAccount | null;
   updatedAt: string;
 }
 
@@ -6122,6 +6181,28 @@ export const CommunityVotingAdminCampaignFinalResult = {
   approved: 'approved',
   rejected: 'rejected',
 } as const;
+
+export type CommunityVotingAdminWorkItemStatus = typeof CommunityVotingAdminWorkItemStatus[keyof typeof CommunityVotingAdminWorkItemStatus];
+
+
+export const CommunityVotingAdminWorkItemStatus = {
+  pending: 'pending',
+  in_review: 'in_review',
+  resolved: 'resolved',
+} as const;
+
+export interface CommunityVotingAdminWorkItem {
+  id: string;
+  status: CommunityVotingAdminWorkItemStatus;
+  closedAt: string;
+  /** @nullable */
+  resolvedAt: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  resolutionNote: string | null;
+}
 
 export interface CommunityVotingAdminCampaign {
   id: string;
@@ -6169,7 +6250,22 @@ export interface CommunityVotingAdminCampaign {
   finalizedAt: string | null;
   /** @nullable */
   finalResult: CommunityVotingAdminCampaignFinalResult;
+  closureWork: CommunityVotingAdminWorkItem | null;
+  gasAccount: CommunityVotingGasAccount | null;
   updatedAt: string;
+}
+
+export interface CommunityVotingGasTopUpInput {
+  /** @pattern ^0x[0-9a-fA-F]{64}$ */
+  transactionHash: string;
+}
+
+export interface CommunityVotingWorkResolutionInput {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  resolutionNote: string;
 }
 
 export interface CommunityVotingAdminList {
@@ -6325,9 +6421,19 @@ export interface CommunityVotingPublicList {
   items: CommunityVotingPublicCampaign[];
 }
 
+export type CommunityVotingWalletChallengeInputPurpose = typeof CommunityVotingWalletChallengeInputPurpose[keyof typeof CommunityVotingWalletChallengeInputPurpose];
+
+
+export const CommunityVotingWalletChallengeInputPurpose = {
+  vote: 'vote',
+  gas_account: 'gas_account',
+} as const;
+
 export interface CommunityVotingWalletChallengeInput {
   /** @pattern ^0x[0-9a-fA-F]{40}$ */
   walletAddress: string;
+  purpose?: CommunityVotingWalletChallengeInputPurpose;
+  projectId?: string;
 }
 
 export interface CommunityVotingWalletChallenge {

@@ -23,6 +23,8 @@ import {
 import {
   communityVotingAuditLogs,
   communityVotingCampaigns,
+  communityVotingGasAccounts,
+  communityVotingGasTransactions,
   communityVotingVotePermits,
   communityVotingVoteSubmissions,
   communityVotingVotes,
@@ -39,10 +41,12 @@ import {
   communityVotingCampaignIdToBytes32,
 } from "@workspace/community-voting-contract";
 import { requireAccount } from "../../lib/authz";
-import { getCampaignRecommendation, getCommunityVotingVoteCounts, indexFinalizedCommunityVotingVotes } from "../../lib/community-voting-data";
+import { hasProjectDeskAccess } from "../../lib/panel-access";
+import { ensureCommunityVotingDraft, getCampaignRecommendation, getCommunityVotingVoteCounts, indexFinalizedCommunityVotingVotes } from "../../lib/community-voting-data";
 import {
   getCommunityVotingReadiness,
   inspectCommunityVotingTransaction,
+  requireTestnetClient,
   requireCommunityVotingReady,
   signCommunityVotingPermit,
   verifyCommunityVotingWalletSignature,
@@ -215,6 +219,21 @@ router.post("/community-voting/wallet-challenges", async (req, res): Promise<voi
   const body = CreateCommunityVotingWalletChallengeBody.parse(req.body);
   if (!isAddress(body.walletAddress)) throw new HttpError(400, "COMMUNITY_VOTING_WALLET_INVALID", "Enter a valid EVM wallet address.");
   const walletAddress = getAddress(body.walletAddress);
+  const purpose = body.purpose ?? "vote";
+  let gasCampaignId: string | null = null;
+  if (purpose === "gas_account") {
+    if (!body.projectId || !hasProjectDeskAccess(account)) {
+      throw new HttpError(403, "PROJECT_OWNER_ACCESS_REQUIRED", "Project Desk access and a project are required to register its gas wallet.");
+    }
+    const [project] = await db.select().from(projects).where(eq(projects.id, body.projectId)).limit(1);
+    if (!project || project.ownerUserId !== account.clerkUserId || project.isLocked) {
+      throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found or unavailable for gas-wallet setup.");
+    }
+    const campaign = await ensureCommunityVotingDraft(project.id, project.ownerUserId);
+    gasCampaignId = campaign.id;
+  } else if (body.projectId) {
+    throw new HttpError(400, "COMMUNITY_VOTING_WALLET_PURPOSE_INVALID", "Project ID is only accepted for a gas-wallet verification.");
+  }
   const now = new Date();
   const [recentChallenges] = await db.select({ count: count() })
     .from(communityVotingWalletChallenges)
@@ -228,9 +247,12 @@ router.post("/community-voting/wallet-challenges", async (req, res): Promise<voi
   const challengeId = randomUUID();
   const expiresAt = new Date(now.getTime() + WALLET_CHALLENGE_LIFETIME_MS);
   const message = [
-    "Airdrop Launchpad BNB Smart Chain Testnet wallet verification",
+    purpose === "gas_account"
+      ? "Airdrop Launchpad BNB Smart Chain Testnet project gas wallet verification"
+      : "Airdrop Launchpad BNB Smart Chain Testnet wallet verification",
     `Address: ${walletAddress}`,
     `Chain ID: ${COMMUNITY_VOTING_CHAIN_ID}`,
+    ...(gasCampaignId ? [`Campaign: ${gasCampaignId}`] : []),
     `Challenge: ${challengeId}`,
     `Expires at: ${expiresAt.toISOString()}`,
   ].join("\n");
@@ -245,6 +267,8 @@ router.post("/community-voting/wallet-challenges", async (req, res): Promise<voi
       id: challengeId,
       clerkUserId: account.clerkUserId,
       walletAddress,
+      purpose,
+      campaignId: gasCampaignId,
       message,
       expiresAt,
     });
@@ -280,6 +304,81 @@ router.post("/community-voting/wallet-links", async (req, res): Promise<void> =>
   }
 
   const walletIdentity = challenge.walletAddress.toLowerCase();
+  if (challenge.purpose === "gas_account") {
+    if (!challenge.campaignId) throw new HttpError(409, "COMMUNITY_VOTING_GAS_CHALLENGE_INVALID", "The gas-wallet challenge is missing its project context.");
+    const [campaign] = await db.select({
+      campaign: communityVotingCampaigns,
+      project: projects,
+    }).from(communityVotingCampaigns)
+      .innerJoin(projects, eq(communityVotingCampaigns.projectId, projects.id))
+      .where(eq(communityVotingCampaigns.id, challenge.campaignId))
+      .limit(1);
+    if (!campaign || campaign.project.ownerUserId !== account.clerkUserId || campaign.project.isLocked) {
+      throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found or unavailable for gas-wallet setup.");
+    }
+    await db.transaction(async (tx) => {
+      const [lockedChallenge] = await tx.select().from(communityVotingWalletChallenges)
+        .where(eq(communityVotingWalletChallenges.id, challenge.id))
+        .for("update")
+        .limit(1);
+      if (!lockedChallenge || lockedChallenge.consumedAt || lockedChallenge.expiresAt <= new Date()) {
+        throw new HttpError(409, "COMMUNITY_VOTING_CHALLENGE_EXPIRED", "Request and sign a new gas-wallet verification message.");
+      }
+      const [duplicateWallet] = await tx.select().from(communityVotingGasAccounts)
+        .where(eq(communityVotingGasAccounts.walletIdentity, walletIdentity))
+        .limit(1);
+      if (duplicateWallet && duplicateWallet.campaignId !== campaign.campaign.id) {
+        throw new HttpError(409, "COMMUNITY_VOTING_GAS_WALLET_ALREADY_USED", "Use a separate gas wallet for each project.");
+      }
+      const [currentGasAccount] = await tx.select().from(communityVotingGasAccounts)
+        .where(eq(communityVotingGasAccounts.campaignId, campaign.campaign.id))
+        .for("update")
+        .limit(1);
+      if (currentGasAccount && currentGasAccount.walletIdentity !== walletIdentity) {
+        const [history] = await tx.select({ id: communityVotingGasTransactions.id })
+          .from(communityVotingGasTransactions)
+          .where(eq(communityVotingGasTransactions.campaignId, campaign.campaign.id))
+          .limit(1);
+        if (history) throw new HttpError(409, "COMMUNITY_VOTING_GAS_WALLET_CHANGE_LOCKED", "This gas wallet already has recorded activity and cannot be replaced.");
+      }
+      const now = new Date();
+      if (currentGasAccount) {
+        await tx.update(communityVotingGasAccounts)
+          .set({
+            walletAddress: challenge.walletAddress,
+            walletIdentity,
+            currentBalanceWei: "0",
+            balanceStatus: "unknown",
+            lastCheckedAt: null,
+            updatedAt: now,
+          })
+          .where(eq(communityVotingGasAccounts.id, currentGasAccount.id));
+      } else {
+        await tx.insert(communityVotingGasAccounts).values({
+          campaignId: campaign.campaign.id,
+          projectId: campaign.project.id,
+          ownerUserId: campaign.project.ownerUserId,
+          walletAddress: challenge.walletAddress,
+          walletIdentity,
+        });
+      }
+      await tx.update(communityVotingWalletChallenges)
+        .set({ consumedAt: now })
+        .where(eq(communityVotingWalletChallenges.id, challenge.id));
+      await tx.insert(communityVotingAuditLogs).values({
+        campaignId: campaign.campaign.id,
+        actorUserId: account.clerkUserId,
+        action: "owner_verified_project_gas_wallet",
+        details: { walletIdentity },
+      });
+    });
+    res.json(VerifyCommunityVotingWalletResponse.parse({
+      walletAddress: challenge.walletAddress,
+      verifiedAt: new Date(),
+    }));
+    return;
+  }
+
   await db.transaction(async (tx) => {
     const [lockedChallenge] = await tx.select().from(communityVotingWalletChallenges)
       .where(eq(communityVotingWalletChallenges.id, challenge.id))
@@ -487,6 +586,23 @@ router.post("/community-voting/campaigns/:campaignId/votes", async (req, res): P
     contractAddress: readiness.contractAddress,
     client: configuration.client,
   });
+  if (inspection.blockNumber !== null && inspection.blockHash && inspection.gasPayerAddress
+    && inspection.gasUsed !== null && inspection.effectiveGasPriceWei !== null
+    && inspection.nativeAmountWei !== null && inspection.reason !== "The transaction is not in the finalized chain.") {
+    await db.insert(communityVotingGasTransactions).values({
+      campaignId: row.campaign.id,
+      projectId: row.project.id,
+      transactionHash: body.transactionHash.toLowerCase(),
+      kind: "vote",
+      walletAddress: inspection.gasPayerAddress,
+      nativeAmountWei: inspection.nativeAmountWei,
+      gasUsed: inspection.gasUsed,
+      effectiveGasPriceWei: inspection.effectiveGasPriceWei,
+      blockNumber: inspection.blockNumber,
+      blockHash: inspection.blockHash,
+      confirmedAt: new Date(),
+    }).onConflictDoNothing();
+  }
   const [permit] = await db.select().from(communityVotingVotePermits)
     .where(and(
       eq(communityVotingVotePermits.campaignId, row.campaign.id),

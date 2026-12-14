@@ -1,6 +1,10 @@
 import { Router, type IRouter } from "express";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
+import type { Address } from "viem";
 import {
+  RecordCommunityVotingGasTopUpBody,
+  RecordCommunityVotingGasTopUpParams,
+  RecordCommunityVotingGasTopUpResponse,
   GetMyCommunityVotingCampaignParams,
   GetMyCommunityVotingCampaignResponse,
   SubmitMyCommunityVotingCampaignParams,
@@ -12,12 +16,15 @@ import {
 import {
   communityVotingAuditLogs,
   communityVotingCampaigns,
+  communityVotingGasAccounts,
+  communityVotingGasTransactions,
   db,
   projects,
 } from "@workspace/db";
 import { requireAccount } from "../../lib/authz";
 import { hasProjectDeskAccess } from "../../lib/panel-access";
 import { ensureCommunityVotingDraft } from "../../lib/community-voting-data";
+import { requireTestnetClient } from "../../lib/community-voting-chain";
 import { calculateRewardVoteLimit } from "../../lib/campaign-tasks";
 import { HttpError } from "../../middlewares/errors";
 
@@ -43,6 +50,39 @@ async function ownerResponse(projectId: string) {
     .limit(1);
   if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   const campaign = await ensureCommunityVotingDraft(project.id, project.ownerUserId);
+  const [gasAccount] = await db.select().from(communityVotingGasAccounts)
+    .where(eq(communityVotingGasAccounts.campaignId, campaign.id))
+    .limit(1);
+  let balanceWei: string | null = null;
+  let balanceStatus = gasAccount?.balanceStatus ?? "unknown";
+  let lastCheckedAt = gasAccount?.lastCheckedAt ?? null;
+  if (gasAccount) {
+    try {
+      const client = requireTestnetClient();
+      if (await client.getChainId() !== 97) throw new Error("RPC is not BNB Smart Chain Testnet.");
+      const balance = await client.getBalance({ address: gasAccount.walletAddress as Address });
+      balanceWei = balance.toString();
+      balanceStatus = balance > 0n ? "funded" : "empty";
+      lastCheckedAt = new Date();
+      await db.update(communityVotingGasAccounts)
+        .set({ currentBalanceWei: balanceWei, balanceStatus, lastCheckedAt, updatedAt: lastCheckedAt })
+        .where(eq(communityVotingGasAccounts.id, gasAccount.id));
+    } catch {
+      balanceStatus = "read_failed";
+      await db.update(communityVotingGasAccounts)
+        .set({ balanceStatus, updatedAt: new Date() })
+        .where(eq(communityVotingGasAccounts.id, gasAccount.id));
+    }
+  }
+  const gasTransactions = gasAccount ? await db.select().from(communityVotingGasTransactions)
+    .where(eq(communityVotingGasTransactions.campaignId, campaign.id))
+    .orderBy(desc(communityVotingGasTransactions.confirmedAt))
+    .limit(50) : [];
+  const totalReceivedWei = gasTransactions
+    .filter((transaction) => transaction.kind === "top_up")
+    .reduce((total, transaction) => total + BigInt(transaction.nativeAmountWei), 0n);
+  const totalGasSpentWei = gasTransactions
+    .reduce((total, transaction) => total + BigInt(transaction.gasUsed ?? 0) * BigInt(transaction.effectiveGasPriceWei ?? 0), 0n);
   return GetMyCommunityVotingCampaignResponse.parse({
     campaign: {
       id: campaign.id,
@@ -62,6 +102,24 @@ async function ownerResponse(projectId: string) {
       reviewReason: campaign.reviewReason,
       submittedAt: campaign.submittedAt,
       reviewedAt: campaign.reviewedAt,
+      gasAccount: gasAccount ? {
+        walletAddress: gasAccount.walletAddress,
+        balanceWei,
+        balanceStatus,
+        lastCheckedAt,
+        totalReceivedWei: totalReceivedWei.toString(),
+        totalGasSpentWei: totalGasSpentWei.toString(),
+        transactions: gasTransactions.map((transaction) => ({
+          id: transaction.id,
+          kind: transaction.kind,
+          transactionHash: transaction.transactionHash,
+          walletAddress: transaction.walletAddress,
+          nativeAmountWei: transaction.nativeAmountWei,
+          gasUsed: transaction.gasUsed,
+          effectiveGasPriceWei: transaction.effectiveGasPriceWei,
+          confirmedAt: transaction.confirmedAt,
+        })),
+      } : null,
       updatedAt: campaign.updatedAt,
     },
   });
@@ -171,6 +229,78 @@ router.post("/project-desk/projects/:projectId/community-voting/submit", async (
     });
   });
   res.json(SubmitMyCommunityVotingCampaignResponse.parse({ campaign: await ownerResponse(projectId).then((result) => result.campaign) }));
+});
+
+router.post("/project-desk/projects/:projectId/community-voting/gas-top-ups", async (req, res): Promise<void> => {
+  const { projectId } = RecordCommunityVotingGasTopUpParams.parse(req.params);
+  const { transactionHash } = RecordCommunityVotingGasTopUpBody.parse(req.body);
+  const { account, project } = await requireOwnedProject(req, projectId);
+  if (project.ownerUserId !== account.clerkUserId) {
+    throw new HttpError(403, "PROJECT_OWNER_REQUIRED", "Only the verified project owner can record this gas-wallet top-up.");
+  }
+  const campaign = await ensureCommunityVotingDraft(project.id, project.ownerUserId);
+  const [gasAccount] = await db.select().from(communityVotingGasAccounts)
+    .where(eq(communityVotingGasAccounts.campaignId, campaign.id))
+    .limit(1);
+  if (!gasAccount) throw new HttpError(409, "COMMUNITY_VOTING_GAS_WALLET_REQUIRED", "Verify a dedicated project gas wallet before recording a top-up.");
+
+  const client = requireTestnetClient();
+  if (await client.getChainId() !== 97) throw new HttpError(503, "COMMUNITY_VOTING_WRONG_CHAIN", "The configured RPC is not BNB Smart Chain Testnet.");
+  let transaction;
+  let receipt;
+  try {
+    transaction = await client.getTransaction({ hash: transactionHash as `0x${string}` });
+    receipt = await client.getTransactionReceipt({ hash: transactionHash as `0x${string}` });
+  } catch {
+    throw new HttpError(409, "COMMUNITY_VOTING_GAS_TOP_UP_PENDING", "The top-up transaction is not confirmed on BNB Smart Chain Testnet yet.");
+  }
+  if (transaction.chainId !== 97
+    || transaction.to?.toLowerCase() !== gasAccount.walletIdentity
+    || transaction.value <= 0n
+    || receipt.status !== "success") {
+    throw new HttpError(409, "COMMUNITY_VOTING_GAS_TOP_UP_INVALID", "The finalized transaction must send native BNB to this project's verified gas wallet.");
+  }
+  const finalized = await client.getBlock({ blockTag: "finalized" });
+  if (receipt.blockNumber > finalized.number) {
+    throw new HttpError(409, "COMMUNITY_VOTING_GAS_TOP_UP_PENDING", "Wait for Testnet finality, then retry the top-up hash.");
+  }
+  const canonicalBlock = await client.getBlock({ blockNumber: receipt.blockNumber });
+  if (canonicalBlock.hash !== receipt.blockHash) {
+    throw new HttpError(409, "COMMUNITY_VOTING_GAS_TOP_UP_REORGED", "This top-up is not in the finalized Testnet chain.");
+  }
+  const normalizedHash = transactionHash.toLowerCase();
+  const [existing] = await db.select().from(communityVotingGasTransactions)
+    .where(eq(communityVotingGasTransactions.transactionHash, normalizedHash))
+    .limit(1);
+  if (existing && (existing.campaignId !== campaign.id || existing.kind !== "top_up")) {
+    throw new HttpError(409, "COMMUNITY_VOTING_GAS_TOP_UP_ALREADY_USED", "This transaction is already recorded for another gas activity.");
+  }
+  if (!existing) {
+    await db.insert(communityVotingGasTransactions).values({
+      campaignId: campaign.id,
+      projectId: project.id,
+      transactionHash: normalizedHash,
+      kind: "top_up",
+      walletAddress: transaction.from,
+      nativeAmountWei: transaction.value.toString(),
+      gasUsed: Number(receipt.gasUsed),
+      effectiveGasPriceWei: receipt.effectiveGasPrice.toString(),
+      blockNumber: Number(receipt.blockNumber),
+      blockHash: receipt.blockHash,
+      confirmedAt: new Date(Number(canonicalBlock.timestamp) * 1_000),
+    }).onConflictDoNothing();
+  }
+  const balance = await client.getBalance({ address: gasAccount.walletAddress as Address });
+  const checkedAt = new Date();
+  await db.update(communityVotingGasAccounts)
+    .set({
+      currentBalanceWei: balance.toString(),
+      balanceStatus: balance > 0n ? "funded" : "empty",
+      lastCheckedAt: checkedAt,
+      updatedAt: checkedAt,
+    })
+    .where(eq(communityVotingGasAccounts.id, gasAccount.id));
+  res.json(RecordCommunityVotingGasTopUpResponse.parse(await ownerResponse(projectId)));
 });
 
 async function ensureCommunityVotingDraftsForProject(projectId: string) {

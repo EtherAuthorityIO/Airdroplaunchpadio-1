@@ -84,8 +84,8 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => {
     }),
     useCreateCommunityVotingVotePermit: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
     useCreateCommunityVotingWalletChallenge: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
-    useSubmitCommunityVotingVote: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
     useVerifyCommunityVotingWallet: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
+    useSubmitCommunityVotingVote: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
     useGetMyCommunityVotingCampaign: () => ({
       data: mocks.ownerData,
       isLoading: false,
@@ -94,6 +94,7 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => {
     }),
     useUpdateMyCommunityVotingCampaign: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
     useSubmitMyCommunityVotingCampaign: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
+    useRecordCommunityVotingGasTopUp: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
   };
 });
 

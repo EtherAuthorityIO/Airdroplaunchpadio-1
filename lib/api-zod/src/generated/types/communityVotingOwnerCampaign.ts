@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CommunityVotingCampaignStatus } from './communityVotingCampaignStatus';
+import type { CommunityVotingGasAccount } from './communityVotingGasAccount';
 import type { CommunityVotingOwnerCampaignFinalResult } from './communityVotingOwnerCampaignFinalResult';
 
 export interface CommunityVotingOwnerCampaign {
@@ -39,5 +40,6 @@ export interface CommunityVotingOwnerCampaign {
   submittedAt: Date | null;
   /** @nullable */
   reviewedAt: Date | null;
+  gasAccount: CommunityVotingGasAccount | null;
   updatedAt: Date;
 }

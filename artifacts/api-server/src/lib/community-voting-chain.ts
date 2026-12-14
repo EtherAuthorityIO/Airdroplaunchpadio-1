@@ -376,7 +376,17 @@ export async function inspectCommunityVotingTransaction(input: {
   walletAddress: string;
   contractAddress: string;
   client: PublicClient;
-}): Promise<{ state: "pending" | "failed" | "confirmed"; choice: "yes" | "no"; blockNumber: number | null; blockHash: string | null; reason: string | null }> {
+}): Promise<{
+  state: "pending" | "failed" | "confirmed";
+  choice: "yes" | "no";
+  blockNumber: number | null;
+  blockHash: string | null;
+  reason: string | null;
+  gasPayerAddress: string | null;
+  gasUsed: number | null;
+  effectiveGasPriceWei: string | null;
+  nativeAmountWei: string | null;
+}> {
   let transaction;
   try {
     transaction = await input.client.getTransaction({ hash: input.transactionHash as Hex });
@@ -407,18 +417,26 @@ export async function inspectCommunityVotingTransaction(input: {
   try {
     receipt = await input.client.getTransactionReceipt({ hash: input.transactionHash as Hex });
   } catch {
-    return { state: "pending", choice, blockNumber: null, blockHash: null, reason: null };
+    return { state: "pending", choice, blockNumber: null, blockHash: null, reason: null, gasPayerAddress: null, gasUsed: null, effectiveGasPriceWei: null, nativeAmountWei: null };
   }
+  const gasUsed = Number(receipt.gasUsed);
+  const effectiveGasPriceWei = receipt.effectiveGasPrice.toString();
+  const gas = {
+    gasPayerAddress: transaction.from,
+    gasUsed,
+    effectiveGasPriceWei,
+    nativeAmountWei: (receipt.gasUsed * receipt.effectiveGasPrice).toString(),
+  };
   if (receipt.status !== "success") {
-    return { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The Testnet transaction reverted." };
+    return { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The Testnet transaction reverted.", ...gas };
   }
   const finalized = await input.client.getBlock({ blockTag: "finalized" });
   if (receipt.blockNumber > finalized.number) {
-    return { state: "pending", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: null };
+    return { state: "pending", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: null, ...gas };
   }
   const canonicalBlock = await input.client.getBlock({ blockNumber: receipt.blockNumber });
   if (canonicalBlock.hash !== receipt.blockHash) {
-    return { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The transaction is not in the finalized chain." };
+    return { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The transaction is not in the finalized chain.", ...gas };
   }
   const voteEvent = parseEventLogs({
     abi: communityVotingAbi,
@@ -433,6 +451,6 @@ export async function inspectCommunityVotingTransaction(input: {
       && event.args.support === (choice === "yes")
   ));
   return voteEvent
-    ? { state: "confirmed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: null }
-    : { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The finalized receipt does not contain the expected vote event." };
+    ? { state: "confirmed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: null, ...gas }
+    : { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The finalized receipt does not contain the expected vote event.", ...gas };
 }

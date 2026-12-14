@@ -400,6 +400,13 @@
       "when": 1797226735338,
       "tag": "0056_last_alex_power",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797239779282,
+      "tag": "0057_yellow_demogoblin",
+      "breakpoints": true
     }
   ]
 }

@@ -5,8 +5,11 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { CommunityVotingWalletChallengeInputPurpose } from './communityVotingWalletChallengeInputPurpose';
 
 export interface CommunityVotingWalletChallengeInput {
   /** @pattern ^0x[0-9a-fA-F]{40}$ */
   walletAddress: string;
+  purpose?: CommunityVotingWalletChallengeInputPurpose;
+  projectId?: string;
 }

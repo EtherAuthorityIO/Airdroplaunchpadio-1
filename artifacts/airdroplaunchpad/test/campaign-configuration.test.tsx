@@ -296,6 +296,16 @@ test('an empty campaign task list directs the owner to add a task', () => {
   expect(screen.getByTestId('alert-campaign-form')).toHaveTextContent('Add at least one complete campaign task');
 });
 
+test('Community E-Voting appears first without becoming an ordinary campaign task', () => {
+  render(<CampaignConfigurationForm initial={{ ...initial, tasks: [] }} tokenSymbol="ALC" onSubmit={vi.fn()} />);
+  const eVoting = screen.getByTestId('default-community-voting-task');
+  const socialTasks = screen.getByText('Social Media Airdrop Tasks');
+  expect(eVoting).toHaveTextContent('Community E-Voting Reward');
+  expect(eVoting.compareDocumentPosition(socialTasks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByText(/No tasks yet/)).toBeInTheDocument();
+  expect(screen.queryByTestId('select-task-type-0')).not.toBeInTheDocument();
+});
+
 test('invalid project social links focus the URL field and show a copyable message', () => {
   render(<ProjectListingForm onSubmit={vi.fn()} />);
   const socialUrl = screen.getByLabelText('Social link 2 URL');

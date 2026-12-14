@@ -2,20 +2,41 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   adminActivity,
   appUsers,
+  browserPushNotifications,
+  browserPushSubscriptions,
   communityVotingCampaigns,
+  communityVotingAdminWorkItems,
   communityVotingVotes,
   db,
   inAppNotifications,
   projects,
 } from "@workspace/db";
 import { getCommunityVotingVoteCounts, indexFinalizedCommunityVotingVotes } from "./community-voting-data";
-import { getCommunityVotingReadiness, requireCommunityVotingConfiguration } from "./community-voting-chain";
+import { getCommunityVotingReadiness, readOnChainCampaign, requireCommunityVotingConfiguration } from "./community-voting-chain";
+import { enqueuePushNotification, pushSettingsDto, readPushSettings } from "./browser-push-service";
 import { logger } from "./logger";
 
 const INTERVAL_MS = 15_000;
 
 export function calculateFinalCommunityVotingResult(yesVotes: number, noVotes: number): "approved" | "rejected" {
   return yesVotes > noVotes ? "approved" : "rejected";
+}
+
+export function getCommunityVotingClosureReason(input: {
+  now: Date;
+  finalizedBlockTimestamp: bigint;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  totalVotes: number;
+  maxRewardedVotes: number | null;
+}): "reward_pool_exhausted" | "duration_elapsed" | null {
+  if (input.maxRewardedVotes !== null && input.totalVotes >= input.maxRewardedVotes) return "reward_pool_exhausted";
+  if (!input.endsAt || !input.startsAt) return null;
+  const endedAt = BigInt(Math.floor(input.endsAt.getTime() / 1_000));
+  const startsAt = BigInt(Math.floor(input.startsAt.getTime() / 1_000));
+  return input.endsAt <= input.now && endedAt <= input.finalizedBlockTimestamp && startsAt <= input.finalizedBlockTimestamp
+    ? "duration_elapsed"
+    : null;
 }
 
 async function finalizeExpiredCampaigns(): Promise<void> {
@@ -26,7 +47,6 @@ async function finalizeExpiredCampaigns(): Promise<void> {
   const { client, readiness: configuredReadiness } = await requireCommunityVotingConfiguration();
   await indexFinalizedCommunityVotingVotes(db, { client, readiness: configuredReadiness });
   const finalizedBlock = await client.getBlock({ blockTag: "finalized" });
-  const now = new Date();
   const campaigns = await db.select({
     campaign: communityVotingCampaigns,
     project: projects,
@@ -35,15 +55,29 @@ async function finalizeExpiredCampaigns(): Promise<void> {
     .where(and(
       eq(communityVotingCampaigns.status, "approved"),
       isNull(communityVotingCampaigns.finalizedAt),
-      sql`${communityVotingCampaigns.endsAt} IS NOT NULL AND ${communityVotingCampaigns.endsAt} <= ${now}`,
     ));
 
   for (const { campaign, project } of campaigns) {
-    if (!campaign.endsAt || BigInt(Math.floor(campaign.endsAt.getTime() / 1_000)) > finalizedBlock.timestamp) continue;
     const counts = await getCommunityVotingVoteCounts([campaign.id]);
     const { yesVotes, noVotes } = counts.get(campaign.id) ?? { yesVotes: 0, noVotes: 0 };
+    const closureReason = getCommunityVotingClosureReason({
+      now: new Date(),
+      finalizedBlockTimestamp: finalizedBlock.timestamp,
+      startsAt: campaign.startsAt,
+      endsAt: campaign.endsAt,
+      totalVotes: yesVotes + noVotes,
+      maxRewardedVotes: campaign.maxRewardedVotes,
+    });
+    if (!closureReason) continue;
+    if (closureReason === "reward_pool_exhausted") {
+      const onChain = await readOnChainCampaign(client, configuredReadiness.contractAddress!, campaign.id);
+      if (!onChain[0] || onChain[1] || onChain[5] < BigInt(campaign.maxRewardedVotes ?? 0)) continue;
+    }
     const finalResult = calculateFinalCommunityVotingResult(yesVotes, noVotes);
+    const projectName = project.publishedSnapshot?.name ?? project.name;
+    const resultText = finalResult === "approved" ? "APPROVED" : "REJECTED";
     const transactionTime = new Date();
+    let finalizedNow = false;
 
     await db.transaction(async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${campaign.id}), hashtext('community-voting-finalizer'))`);
@@ -51,6 +85,8 @@ async function finalizeExpiredCampaigns(): Promise<void> {
         .set({
           finalizedAt: transactionTime,
           finalResult,
+          closureReason,
+          isEnabled: false,
           isPubliclyVisible: true,
           updatedAt: transactionTime,
         })
@@ -60,6 +96,13 @@ async function finalizeExpiredCampaigns(): Promise<void> {
         ))
         .returning({ id: communityVotingCampaigns.id });
       if (!finalized) return;
+      finalizedNow = true;
+
+      await tx.insert(communityVotingAdminWorkItems).values({
+        campaignId: campaign.id,
+        projectId: project.id,
+        closedAt: transactionTime,
+      }).onConflictDoNothing();
 
       const admins = await tx.select({ clerkUserId: appUsers.clerkUserId }).from(appUsers)
         .where(and(
@@ -77,8 +120,6 @@ async function finalizeExpiredCampaigns(): Promise<void> {
         ...admins.map((admin) => admin.clerkUserId),
         ...voterRows.flatMap((voter) => voter.clerkUserId ? [voter.clerkUserId] : []),
       ]);
-      const projectName = project.publishedSnapshot?.name ?? project.name;
-      const resultText = finalResult === "approved" ? "APPROVED" : "REJECTED";
       await tx.insert(inAppNotifications).values(Array.from(recipients, (clerkUserId) => ({
         clerkUserId,
         subject: `${projectName} voting result: ${resultText}`,
@@ -91,6 +132,27 @@ async function finalizeExpiredCampaigns(): Promise<void> {
         targetId: campaign.id,
       });
     });
+    if (!finalizedNow) continue;
+    try {
+      const pushConfig = await readPushSettings(db);
+      if (!pushConfig?.enabled || !pushSettingsDto(pushConfig).configured) continue;
+      const activeSubscriptions = await db.select({ id: browserPushSubscriptions.id })
+        .from(browserPushSubscriptions)
+        .where(eq(browserPushSubscriptions.active, true))
+        .limit(1);
+      if (!activeSubscriptions.length) continue;
+      await db.transaction(async (tx) => {
+        const [notification] = await tx.insert(browserPushNotifications).values({
+          title: `${projectName} voting closed`,
+          message: `${yesVotes} YES and ${noVotes} NO votes. Final result: ${resultText}.`,
+          destinationUrl: null,
+          status: "draft",
+        }).returning();
+        await enqueuePushNotification(tx, notification, pushConfig.ttlSeconds);
+      });
+    } catch {
+      logger.error("Community voting closed, but its optional browser-push announcement could not be queued.");
+    }
   }
 }
 

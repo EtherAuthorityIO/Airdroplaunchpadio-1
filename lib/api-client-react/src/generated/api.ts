@@ -114,6 +114,7 @@ import type {
   CommunityVotingAdminCampaign,
   CommunityVotingAdminInput,
   CommunityVotingAdminList,
+  CommunityVotingGasTopUpInput,
   CommunityVotingHistoryList,
   CommunityVotingMyCampaignStatus,
   CommunityVotingOwnerInput,
@@ -131,6 +132,7 @@ import type {
   CommunityVotingWalletChallengeInput,
   CommunityVotingWalletLink,
   CommunityVotingWalletLinkInput,
+  CommunityVotingWorkResolutionInput,
   DashboardAnnouncement,
   DashboardAnnouncementInput,
   DashboardAnnouncementList,
@@ -10083,6 +10085,95 @@ export const useSubmitMyCommunityVotingCampaign = <TError = ErrorType<ApiError>,
       return useMutation(getSubmitMyCommunityVotingCampaignMutationOptions(options), queryClient);
     }
 
+export const getRecordCommunityVotingGasTopUpUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/project-desk/projects/${projectId}/community-voting/gas-top-ups`
+}
+
+/**
+ * @summary Verify and record a finalized native-token gas-wallet top-up
+ */
+export const recordCommunityVotingGasTopUp = async (projectId: string,
+    communityVotingGasTopUpInput: CommunityVotingGasTopUpInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingOwnerResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingOwnerResponse>(getRecordCommunityVotingGasTopUpUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingGasTopUpInput)
+  }
+);}
+
+
+
+
+
+export const getRecordCommunityVotingGasTopUpMutationKey = () => ['recordCommunityVotingGasTopUp'] as const;
+
+export const getRecordCommunityVotingGasTopUpMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCommunityVotingGasTopUp>>, TError,RecordCommunityVotingGasTopUpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCommunityVotingGasTopUp>>, TError,RecordCommunityVotingGasTopUpMutationVariables, TContext> => {
+
+const mutationKey = getRecordCommunityVotingGasTopUpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCommunityVotingGasTopUp>>, RecordCommunityVotingGasTopUpMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  recordCommunityVotingGasTopUp(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCommunityVotingGasTopUpMutationResult = NonNullable<Awaited<ReturnType<typeof recordCommunityVotingGasTopUp>>>
+    export type RecordCommunityVotingGasTopUpMutationBody = BodyType<CommunityVotingGasTopUpInput>
+    export type RecordCommunityVotingGasTopUpMutationError = ErrorType<ApiError>
+    export type RecordCommunityVotingGasTopUpMutationVariables = {projectId: string;data: BodyType<CommunityVotingGasTopUpInput>}
+
+    /**
+ * @summary Verify and record a finalized native-token gas-wallet top-up
+ */
+export const useRecordCommunityVotingGasTopUp = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCommunityVotingGasTopUp>>, TError,RecordCommunityVotingGasTopUpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordCommunityVotingGasTopUp>>,
+        TError,
+        RecordCommunityVotingGasTopUpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordCommunityVotingGasTopUpMutationOptions(options), queryClient);
+    }
+
 export const getGetCampaignFundingUrl = (campaignId: string,) => {
 
 
@@ -11186,6 +11277,95 @@ export const useActivateAdminCommunityVotingCampaign = <TError = ErrorType<ApiEr
         TContext
       > => {
       return useMutation(getActivateAdminCommunityVotingCampaignMutationOptions(options), queryClient);
+    }
+
+export const getResolveAdminCommunityVotingWorkItemUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/admin/community-voting/campaigns/${campaignId}/work-item`
+}
+
+/**
+ * @summary Resolve the Admin follow-up created when a voting campaign closes
+ */
+export const resolveAdminCommunityVotingWorkItem = async (campaignId: string,
+    communityVotingWorkResolutionInput: CommunityVotingWorkResolutionInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingAdminCampaign> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingAdminCampaign>(getResolveAdminCommunityVotingWorkItemUrl(campaignId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingWorkResolutionInput)
+  }
+);}
+
+
+
+
+
+export const getResolveAdminCommunityVotingWorkItemMutationKey = () => ['resolveAdminCommunityVotingWorkItem'] as const;
+
+export const getResolveAdminCommunityVotingWorkItemMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveAdminCommunityVotingWorkItem>>, TError,ResolveAdminCommunityVotingWorkItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveAdminCommunityVotingWorkItem>>, TError,ResolveAdminCommunityVotingWorkItemMutationVariables, TContext> => {
+
+const mutationKey = getResolveAdminCommunityVotingWorkItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveAdminCommunityVotingWorkItem>>, ResolveAdminCommunityVotingWorkItemMutationVariables> = (props) => {
+          const {campaignId,data} = props ?? {};
+
+          return  resolveAdminCommunityVotingWorkItem(campaignId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveAdminCommunityVotingWorkItemMutationResult = NonNullable<Awaited<ReturnType<typeof resolveAdminCommunityVotingWorkItem>>>
+    export type ResolveAdminCommunityVotingWorkItemMutationBody = BodyType<CommunityVotingWorkResolutionInput>
+    export type ResolveAdminCommunityVotingWorkItemMutationError = ErrorType<ApiError>
+    export type ResolveAdminCommunityVotingWorkItemMutationVariables = {campaignId: string;data: BodyType<CommunityVotingWorkResolutionInput>}
+
+    /**
+ * @summary Resolve the Admin follow-up created when a voting campaign closes
+ */
+export const useResolveAdminCommunityVotingWorkItem = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveAdminCommunityVotingWorkItem>>, TError,ResolveAdminCommunityVotingWorkItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveAdminCommunityVotingWorkItem>>,
+        TError,
+        ResolveAdminCommunityVotingWorkItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolveAdminCommunityVotingWorkItemMutationOptions(options), queryClient);
     }
 
 export const getGetAdminCommunityVotingSettingsUrl = () => {

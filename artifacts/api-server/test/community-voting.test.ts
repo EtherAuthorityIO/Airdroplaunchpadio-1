@@ -16,7 +16,10 @@ import {
 import {
   appUsers,
   communityVotingAuditLogs,
+  communityVotingAdminWorkItems,
   communityVotingCampaigns,
+  communityVotingGasAccounts,
+  communityVotingGasTransactions,
   communityVotingSettings,
   communityVotingVotePermits,
   communityVotingVoteSubmissions,
@@ -29,7 +32,7 @@ import {
 import type { PublicClient } from "viem";
 import { ensureCommunityVotingSettings, verifyCommunityVotingWalletSignature } from "../src/lib/community-voting-chain";
 import { ensureCommunityVotingDraft, indexFinalizedCommunityVotingVotes } from "../src/lib/community-voting-data";
-import { calculateFinalCommunityVotingResult } from "../src/lib/community-voting-finalizer";
+import { calculateFinalCommunityVotingResult, getCommunityVotingClosureReason } from "../src/lib/community-voting-finalizer";
 import { calculateRewardVoteLimit } from "../src/lib/campaign-tasks";
 import communityVotingRouter from "../src/routes/community-voting";
 import { HttpError } from "../src/middlewares/errors";
@@ -39,6 +42,7 @@ const secondRouteTestUserId = `community-voting-test-second-${process.pid}`;
 const adminRouteTestUserId = `community-voting-admin-${process.pid}`;
 const ownerRouteTestUserId = `community-voting-owner-${process.pid}`;
 const routeTestWallet = privateKeyToAccount(`0x${BigInt(process.pid).toString(16).padStart(64, "0")}`);
+const gasAccountTestWallet = privateKeyToAccount(`0x${(BigInt(process.pid) + 2n).toString(16).padStart(64, "0")}`);
 const indexerTestUserId = `community-voting-indexer-${process.pid}`;
 const indexerTestWallet = privateKeyToAccount(`0x${(BigInt(process.pid) + 1n).toString(16).padStart(64, "0")}`);
 const testProjectIds = new Set<string>();
@@ -54,6 +58,9 @@ async function removeTestProjects(projectIds: string[]) {
     .where(inArray(communityVotingCampaigns.projectId, projectIds));
   const campaignIds = campaigns.map(({ id }) => id);
   if (campaignIds.length) {
+    await db.delete(communityVotingAdminWorkItems).where(inArray(communityVotingAdminWorkItems.campaignId, campaignIds));
+    await db.delete(communityVotingGasTransactions).where(inArray(communityVotingGasTransactions.campaignId, campaignIds));
+    await db.delete(communityVotingGasAccounts).where(inArray(communityVotingGasAccounts.campaignId, campaignIds));
     await db.delete(communityVotingVotes).where(inArray(communityVotingVotes.campaignId, campaignIds));
     await db.delete(communityVotingVoteSubmissions).where(inArray(communityVotingVoteSubmissions.campaignId, campaignIds));
     await db.delete(communityVotingVotePermits).where(inArray(communityVotingVotePermits.campaignId, campaignIds));
@@ -117,6 +124,36 @@ test("final results use a simple majority only after the fixed voting period clo
   assert.equal(getCommunityVotingRecommendation({ yesVotes: 50, noVotes: 50, isFinalized: true }), "rejected");
   assert.equal(calculateFinalCommunityVotingResult(2, 1), "approved");
   assert.equal(calculateFinalCommunityVotingResult(1, 1), "rejected");
+});
+
+test("campaign closure is detected at the reward cap or only after finalized duration", () => {
+  const now = new Date("2027-01-01T03:00:00.000Z");
+  const startsAt = new Date("2027-01-01T00:00:00.000Z");
+  const endsAt = new Date("2027-01-04T00:00:00.000Z");
+  assert.equal(getCommunityVotingClosureReason({
+    now,
+    finalizedBlockTimestamp: BigInt(now.getTime() / 1_000),
+    startsAt,
+    endsAt,
+    totalVotes: 10,
+    maxRewardedVotes: 10,
+  }), "reward_pool_exhausted");
+  assert.equal(getCommunityVotingClosureReason({
+    now: endsAt,
+    finalizedBlockTimestamp: BigInt(endsAt.getTime() / 1_000) - 1n,
+    startsAt,
+    endsAt,
+    totalVotes: 0,
+    maxRewardedVotes: 10,
+  }), null);
+  assert.equal(getCommunityVotingClosureReason({
+    now: endsAt,
+    finalizedBlockTimestamp: BigInt(endsAt.getTime() / 1_000),
+    startsAt,
+    endsAt,
+    totalVotes: 0,
+    maxRewardedVotes: 10,
+  }), "duration_elapsed");
 });
 
 test("wallet challenge signatures verify against the linked wallet address", async () => {
@@ -270,6 +307,49 @@ test("Owner-set E-Voting allocation stays separate and uses exact token arithmet
   assert.equal(saved.body.campaign.maxRewardedVotes, 40);
 });
 
+test("owner gas wallet requires a signed project-specific challenge and never links the wallet as a voter", async () => {
+  await db.insert(appUsers).values({ clerkUserId: ownerRouteTestUserId, role: "project_owner", status: "active" }).onConflictDoNothing();
+  const [project] = await db.insert(projects).values({
+    ownerUserId: ownerRouteTestUserId,
+    name: `Voting gas wallet ${process.pid}`,
+    description: "Isolated gas-wallet registration test.",
+    tokenName: "Test Token",
+    tokenSymbol: "TST",
+    tokenDetails: "Test token details.",
+    network: "BNB Smart Chain",
+    smartContractDetails: "Test-only gas account fixture.",
+    website: "https://example.com",
+  }).returning();
+  const projectId = trackProject(project.id);
+  const ownerApp = appForUser(ownerRouteTestUserId);
+  const challenge = await request(ownerApp)
+    .post("/community-voting/wallet-challenges")
+    .send({ walletAddress: gasAccountTestWallet.address, purpose: "gas_account", projectId })
+    .expect(201);
+  const signature = await gasAccountTestWallet.signMessage({ message: challenge.body.message });
+  await request(ownerApp)
+    .post("/community-voting/wallet-links")
+    .send({ challengeId: challenge.body.challengeId, signature })
+    .expect(200);
+
+  const [campaign] = await db.select().from(communityVotingCampaigns)
+    .where(eq(communityVotingCampaigns.projectId, projectId))
+    .limit(1);
+  const [gasAccount] = await db.select().from(communityVotingGasAccounts)
+    .where(eq(communityVotingGasAccounts.campaignId, campaign.id))
+    .limit(1);
+  const [voterLink] = await db.select().from(communityVotingWalletLinks)
+    .where(eq(communityVotingWalletLinks.clerkUserId, ownerRouteTestUserId))
+    .limit(1);
+  assert.equal(gasAccount.walletIdentity, gasAccountTestWallet.address.toLowerCase());
+  assert.equal(voterLink, undefined);
+  const ownerCampaign = await request(ownerApp)
+    .get(`/project-desk/projects/${projectId}/community-voting`)
+    .expect(200);
+  assert.equal(ownerCampaign.body.campaign.gasAccount.walletAddress, gasAccountTestWallet.address);
+  assert.equal(ownerCampaign.body.campaign.gasAccount.balanceWei, null);
+});
+
 test("Admin review decisions require a reason and appear in the protected campaign report", async () => {
   await db.insert(appUsers).values([
     { clerkUserId: routeTestUserId, role: "user", status: "active" },
@@ -352,6 +432,52 @@ test("Admin review decisions require a reason and appear in the protected campai
       .set({ isEnabled: originalSettings.isEnabled })
       .where(eq(communityVotingSettings.id, "primary"));
   }
+});
+
+test("Admin closure follow-up is recorded, resolved with a note, and cannot be resolved twice", async () => {
+  await db.insert(appUsers).values([
+    { clerkUserId: routeTestUserId, role: "user", status: "active" },
+    { clerkUserId: adminRouteTestUserId, role: "admin", status: "active" },
+  ]).onConflictDoNothing();
+  const [project] = await db.insert(projects).values({
+    ownerUserId: routeTestUserId,
+    name: `Voting closure work ${process.pid}`,
+    description: "Isolated closure work test.",
+    tokenName: "Test Token",
+    tokenSymbol: "TST",
+    tokenDetails: "Test token details.",
+    network: "BNB Smart Chain",
+    smartContractDetails: "Test-only closure fixture.",
+    website: "https://example.com",
+  }).returning();
+  trackProject(project.id);
+  const now = new Date();
+  const [campaign] = await db.insert(communityVotingCampaigns).values({
+    projectId: project.id,
+    ownerUserId: routeTestUserId,
+    status: "approved",
+    startsAt: new Date(now.getTime() - 73 * 60 * 60 * 1_000),
+    endsAt: new Date(now.getTime() - 60 * 60 * 1_000),
+    finalizedAt: now,
+    finalResult: "approved",
+    closureReason: "duration_elapsed",
+  }).returning();
+  await db.insert(communityVotingAdminWorkItems).values({
+    campaignId: campaign.id,
+    projectId: project.id,
+    closedAt: now,
+  });
+  const admin = appForUser(adminRouteTestUserId);
+  const resolved = await request(admin)
+    .patch(`/admin/community-voting/campaigns/${campaign.id}/work-item`)
+    .send({ resolutionNote: "Reviewed the final result and owner notification." })
+    .expect(200);
+  assert.equal(resolved.body.closureWork.status, "resolved");
+  assert.equal(resolved.body.closureWork.resolutionNote, "Reviewed the final result and owner notification.");
+  await request(admin)
+    .patch(`/admin/community-voting/campaigns/${campaign.id}/work-item`)
+    .send({ resolutionNote: "Repeat" })
+    .expect(409);
 });
 
 test("vote synchronization counts only linked, authorized events at or below the finalized block", async () => {

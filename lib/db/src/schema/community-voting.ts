@@ -44,6 +44,7 @@ export const communityVotingCampaigns = pgTable("community_voting_campaigns", {
   displayOrder: integer("display_order").notNull().default(0),
   contractConfigTxHash: text("contract_config_tx_hash"),
   contractConfiguredAt: timestamp("contract_configured_at", { withTimezone: true }),
+  closureReason: text("closure_reason"),
   reviewReason: text("review_reason"),
   submittedAt: timestamp("submitted_at", { withTimezone: true }),
   reviewedBy: text("reviewed_by").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
@@ -66,6 +67,7 @@ export const communityVotingCampaigns = pgTable("community_voting_campaigns", {
   check("community_voting_campaign_max_rewarded_votes_positive", sql`${table.maxRewardedVotes} IS NULL OR ${table.maxRewardedVotes} > 0`),
   check("community_voting_campaign_final_result_valid", sql`${table.finalResult} IS NULL OR ${table.finalResult} IN ('approved', 'rejected')`),
   check("community_voting_campaign_final_result_timestamp", sql`${table.finalResult} IS NULL OR ${table.finalizedAt} IS NOT NULL`),
+  check("community_voting_campaign_closure_reason_valid", sql`${table.closureReason} IS NULL OR ${table.closureReason} IN ('duration_elapsed', 'reward_pool_exhausted', 'underfunded', 'admin_paused')`),
   check("community_voting_campaign_display_order_nonnegative", sql`${table.displayOrder} >= 0`),
   uniqueIndex("community_voting_campaign_project_unique").on(table.projectId),
   uniqueIndex("community_voting_campaign_contract_config_tx_unique")
@@ -96,11 +98,14 @@ export const communityVotingWalletChallenges = pgTable("community_voting_wallet_
   id: uuid("id").primaryKey().defaultRandom(),
   clerkUserId: text("clerk_user_id").notNull().references(() => appUsers.clerkUserId, { onDelete: "cascade" }),
   walletAddress: text("wallet_address").notNull(),
+  purpose: text("purpose").notNull().default("vote"),
+  campaignId: uuid("campaign_id").references(() => communityVotingCampaigns.id, { onDelete: "cascade" }),
   message: text("message").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   consumedAt: timestamp("consumed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
+  check("community_voting_wallet_challenge_purpose_valid", sql`${table.purpose} IN ('vote', 'gas_account')`),
   index("community_voting_wallet_challenge_user_idx").on(table.clerkUserId, table.createdAt),
   index("community_voting_wallet_challenge_expiry_idx").on(table.expiresAt),
 ]);
@@ -170,6 +175,11 @@ export const communityVotingVotes = pgTable("community_voting_votes", {
   logIndex: integer("log_index").notNull(),
   blockNumber: bigint("block_number", { mode: "number" }).notNull(),
   blockHash: text("block_hash").notNull(),
+  rewardTokenAddress: text("reward_token_address"),
+  rewardAmountRaw: text("reward_amount_raw"),
+  gasPayerAddress: text("gas_payer_address"),
+  gasUsed: bigint("gas_used", { mode: "number" }),
+  effectiveGasPriceWei: text("effective_gas_price_wei"),
   confirmedAt: timestamp("confirmed_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   check("community_voting_vote_choice_valid", sql`${table.choice} IN ('yes', 'no')`),
@@ -178,6 +188,67 @@ export const communityVotingVotes = pgTable("community_voting_votes", {
   uniqueIndex("community_voting_vote_chain_log_unique").on(table.transactionHash, table.logIndex),
   index("community_voting_vote_campaign_choice_idx").on(table.campaignId, table.choice, table.blockNumber),
   index("community_voting_vote_user_history_idx").on(table.clerkUserId, table.confirmedAt),
+]);
+
+export const communityVotingGasAccounts = pgTable("community_voting_gas_accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campaignId: uuid("campaign_id").notNull().references(() => communityVotingCampaigns.id, { onDelete: "restrict" }),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "restrict" }),
+  ownerUserId: text("owner_user_id").notNull().references(() => appUsers.clerkUserId, { onDelete: "restrict" }),
+  walletAddress: text("wallet_address").notNull(),
+  walletIdentity: text("wallet_identity").notNull(),
+  currentBalanceWei: text("current_balance_wei").notNull().default("0"),
+  balanceStatus: text("balance_status").notNull().default("unknown"),
+  lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  check("community_voting_gas_balance_valid", sql`${table.currentBalanceWei} ~ '^[0-9]+$'`),
+  check("community_voting_gas_balance_status_valid", sql`${table.balanceStatus} IN ('unknown', 'funded', 'empty', 'read_failed')`),
+  uniqueIndex("community_voting_gas_account_campaign_unique").on(table.campaignId),
+  uniqueIndex("community_voting_gas_account_wallet_unique").on(table.walletIdentity),
+  index("community_voting_gas_account_project_idx").on(table.projectId, table.updatedAt),
+]);
+
+export const communityVotingGasTransactions = pgTable("community_voting_gas_transactions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campaignId: uuid("campaign_id").notNull().references(() => communityVotingCampaigns.id, { onDelete: "restrict" }),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "restrict" }),
+  transactionHash: text("transaction_hash").notNull(),
+  kind: text("kind").notNull(),
+  walletAddress: text("wallet_address").notNull(),
+  nativeAmountWei: text("native_amount_wei").notNull().default("0"),
+  gasUsed: bigint("gas_used", { mode: "number" }),
+  effectiveGasPriceWei: text("effective_gas_price_wei"),
+  blockNumber: bigint("block_number", { mode: "number" }).notNull(),
+  blockHash: text("block_hash").notNull(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("community_voting_gas_transaction_kind_valid", sql`${table.kind} IN ('top_up', 'vote')`),
+  check("community_voting_gas_transaction_amount_valid", sql`${table.nativeAmountWei} ~ '^[0-9]+$'`),
+  uniqueIndex("community_voting_gas_transaction_hash_unique").on(table.transactionHash),
+  index("community_voting_gas_transaction_campaign_idx").on(table.campaignId, table.confirmedAt),
+]);
+
+export const communityVotingAdminWorkItems = pgTable("community_voting_admin_work_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campaignId: uuid("campaign_id").notNull().references(() => communityVotingCampaigns.id, { onDelete: "restrict" }),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "restrict" }),
+  kind: text("kind").notNull().default("campaign_closed"),
+  status: text("status").notNull().default("pending"),
+  closedAt: timestamp("closed_at", { withTimezone: true }).notNull(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  resolvedBy: text("resolved_by").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
+  resolutionNote: text("resolution_note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [
+  check("community_voting_admin_work_kind_valid", sql`${table.kind} = 'campaign_closed'`),
+  check("community_voting_admin_work_status_valid", sql`${table.status} IN ('pending', 'in_review', 'resolved')`),
+  check("community_voting_admin_work_resolution_valid", sql`(${table.status} = 'resolved') = (${table.resolvedAt} IS NOT NULL)`),
+  uniqueIndex("community_voting_admin_work_campaign_kind_unique").on(table.campaignId, table.kind),
+  index("community_voting_admin_work_queue_idx").on(table.status, table.closedAt),
 ]);
 
 export const communityVotingAuditLogs = pgTable("community_voting_audit_logs", {
