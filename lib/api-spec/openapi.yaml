@@ -2822,6 +2822,92 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /project-desk/projects/{projectId}/community-voting/gas-approvals:
+    post:
+      operationId: recordCommunityVotingGasApproval
+      tags: [communityVoting]
+      summary: Verify the owner wallet approval transaction for the exact reward allocation
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingGasApprovalInput" }
+      responses:
+        "200":
+          description: Finalized exact approval recorded to the project gas history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingOwnerResponse" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Only the project owner may record this transaction
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: The transaction is pending or does not authorize the exact approved allocation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "503":
+          description: BNB Smart Chain Testnet RPC is unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /project-desk/projects/{projectId}/community-voting/reward-returns:
+    post:
+      operationId: recordCommunityVotingRewardReturn
+      tags: [communityVoting]
+      summary: Verify the owner return of unused campaign reward tokens
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommunityVotingGasApprovalInput" }
+      responses:
+        "200":
+          description: Finalized owner return recorded to the project gas history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommunityVotingOwnerResponse" }
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "403":
+          description: Only the verified project owner may return campaign funds
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: The campaign is not closed or the transaction does not return the correct remainder
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "503":
+          description: BNB Smart Chain Testnet RPC is unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /project-desk/campaigns/{campaignId}/funding:
     get:
       operationId: getCampaignFunding
@@ -11177,7 +11263,7 @@ components:
     CommunityVotingOwnerCampaign:
       type: object
       additionalProperties: false
-      required: [id, projectId, projectName, status, startsAt, endsAt, rewardAllocation, rewardPerVote, rewardTokenSymbol, maxRewardedVotes, isEnabled, isPubliclyVisible, finalResult, finalizedAt, reviewReason, submittedAt, reviewedAt, gasAccount, updatedAt]
+      required: [id, projectId, projectName, status, startsAt, endsAt, rewardAllocation, rewardPerVote, rewardTokenSymbol, maxRewardedVotes, isEnabled, isPubliclyVisible, contractCampaignCreated, finalResult, finalizedAt, reviewReason, submittedAt, reviewedAt, gasAccount, updatedAt]
       properties:
         id: { type: string, format: uuid }
         projectId: { type: string, format: uuid }
@@ -11191,6 +11277,7 @@ components:
         maxRewardedVotes: { type: ["integer", "null"], minimum: 1 }
         isEnabled: { type: boolean }
         isPubliclyVisible: { type: boolean }
+        contractCampaignCreated: { type: boolean }
         finalResult: { type: ["string", "null"], enum: [approved, rejected, null] }
         finalizedAt: { type: ["string", "null"], format: date-time }
         reviewReason: { type: ["string", "null"] }
@@ -11249,7 +11336,7 @@ components:
     CommunityVotingGasAccount:
       type: object
       additionalProperties: false
-      required: [walletAddress, balanceWei, balanceStatus, lastCheckedAt, totalReceivedWei, totalGasSpentWei, transactions]
+      required: [walletAddress, balanceWei, balanceStatus, lastCheckedAt, totalReceivedWei, totalGasSpentWei, rewardTokenAddress, rewardTokenDecimals, rewardAllocationRaw, rewardPerVoteRaw, rewardTokenBalanceRaw, rewardTokenAllowanceRaw, votingContractAddress, approvalGasEstimateWei, fundingStatus, remainingRewardRaw, canReturnRewardRemainder, transactions]
       properties:
         walletAddress: { type: string, pattern: "^0x[0-9a-fA-F]{40}$" }
         balanceWei: { type: ["string", "null"], pattern: "^[0-9]+$" }
@@ -11257,23 +11344,41 @@ components:
         lastCheckedAt: { type: ["string", "null"], format: date-time }
         totalReceivedWei: { type: string, pattern: "^[0-9]+$" }
         totalGasSpentWei: { type: string, pattern: "^[0-9]+$" }
+        rewardTokenAddress: { type: ["string", "null"], pattern: "^0x[0-9a-fA-F]{40}$" }
+        rewardTokenDecimals: { type: ["integer", "null"], minimum: 0, maximum: 18 }
+        rewardAllocationRaw: { type: ["string", "null"], pattern: "^[0-9]+$" }
+        rewardPerVoteRaw: { type: ["string", "null"], pattern: "^[0-9]+$" }
+        rewardTokenBalanceRaw: { type: ["string", "null"], pattern: "^[0-9]+$" }
+        rewardTokenAllowanceRaw: { type: ["string", "null"], pattern: "^[0-9]+$" }
+        votingContractAddress: { type: ["string", "null"], pattern: "^0x[0-9a-fA-F]{40}$" }
+        approvalGasEstimateWei: { type: ["string", "null"], pattern: "^[0-9]+$" }
+        fundingStatus: { type: string, enum: [not_configured, read_failed, insufficient_tokens, insufficient_native_gas, approval_required, ready, escrowed] }
+        remainingRewardRaw: { type: ["string", "null"], pattern: "^[0-9]+$" }
+        canReturnRewardRemainder: { type: boolean }
         transactions:
           type: array
           items: { $ref: "#/components/schemas/CommunityVotingGasTransaction" }
     CommunityVotingGasTransaction:
       type: object
       additionalProperties: false
-      required: [id, kind, transactionHash, walletAddress, nativeAmountWei, gasUsed, effectiveGasPriceWei, confirmedAt]
+      required: [id, kind, transactionHash, walletAddress, nativeAmountWei, tokenAmountRaw, gasUsed, effectiveGasPriceWei, confirmedAt]
       properties:
         id: { type: string, format: uuid }
-        kind: { type: string, enum: [top_up, vote] }
+        kind: { type: string, enum: [top_up, vote, owner_approval, reward_return] }
         transactionHash: { type: string, pattern: "^0x[0-9a-fA-F]{64}$" }
         walletAddress: { type: string, pattern: "^0x[0-9a-fA-F]{40}$" }
         nativeAmountWei: { type: string, pattern: "^[0-9]+$" }
+        tokenAmountRaw: { type: ["string", "null"], pattern: "^[0-9]+$" }
         gasUsed: { type: ["integer", "null"], minimum: 0 }
         effectiveGasPriceWei: { type: ["string", "null"], pattern: "^[0-9]+$" }
         confirmedAt: { type: string, format: date-time }
     CommunityVotingGasTopUpInput:
+      type: object
+      additionalProperties: false
+      required: [transactionHash]
+      properties:
+        transactionHash: { type: string, pattern: "^0x[0-9a-fA-F]{64}$" }
+    CommunityVotingGasApprovalInput:
       type: object
       additionalProperties: false
       required: [transactionHash]

@@ -17,6 +17,11 @@ export interface CommunityVotingGasTransaction {
   /** @pattern ^[0-9]+$ */
   nativeAmountWei: string;
   /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  tokenAmountRaw: string | null;
+  /**
      * @minimum 0
      * @nullable
      */

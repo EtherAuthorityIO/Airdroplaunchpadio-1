@@ -1,9 +1,54 @@
 export const COMMUNITY_VOTING_CHAIN_ID = 97;
 export const COMMUNITY_VOTING_NETWORK_NAME = "BNB Smart Chain Testnet";
-export const COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED = false;
+export const COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED = true;
 export const COMMUNITY_VOTING_DURATION_SECONDS = 72 * 60 * 60;
 
+export const communityVotingTokenAbi = [
+  {
+    type: "function",
+    name: "decimals",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ name: "", type: "uint8" }],
+  },
+  {
+    type: "function",
+    name: "balanceOf",
+    stateMutability: "view",
+    inputs: [{ name: "account", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "allowance",
+    stateMutability: "view",
+    inputs: [
+      { name: "owner", type: "address" },
+      { name: "spender", type: "address" },
+    ],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "approve",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "spender", type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [{ name: "", type: "bool" }],
+  },
+] as const;
+
 export const communityVotingAbi = [
+  {
+    type: "constructor",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "initialOwner", type: "address" },
+      { name: "initialVoteAuthorizer", type: "address" },
+    ],
+  },
   {
     type: "function",
     name: "owner",
@@ -39,6 +84,56 @@ export const communityVotingAbi = [
     inputs: [
       { name: "campaignId", type: "bytes32" },
       { name: "maxRewardedVotes", type: "uint32" },
+      { name: "rewardToken", type: "address" },
+      { name: "fundingOwner", type: "address" },
+      { name: "rewardAllocation", type: "uint256" },
+      { name: "rewardPerVote", type: "uint256" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "closeCampaign",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "campaignId", type: "bytes32" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "closeIfUnderfunded",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "campaignId", type: "bytes32" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "withdrawUnusedReward",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "campaignId", type: "bytes32" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "reservedRewardByToken",
+    stateMutability: "view",
+    inputs: [{ name: "token", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "setPaused",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "nextPaused", type: "bool" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "recoverUnreservedToken",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "tokenAddress", type: "address" },
+      { name: "recipient", type: "address" },
+      { name: "amount", type: "uint256" },
     ],
     outputs: [],
   },
@@ -64,10 +159,18 @@ export const communityVotingAbi = [
       { name: "enabled", type: "bool" },
       { name: "startsAt", type: "uint64" },
       { name: "endsAt", type: "uint64" },
+      { name: "closedAt", type: "uint64" },
       { name: "maxRewardedVotes", type: "uint32" },
       { name: "rewardedVotes", type: "uint32" },
       { name: "yesVotes", type: "uint32" },
       { name: "noVotes", type: "uint32" },
+      { name: "closureReason", type: "uint8" },
+      { name: "rewardToken", type: "address" },
+      { name: "fundingOwner", type: "address" },
+      { name: "rewardAllocation", type: "uint256" },
+      { name: "rewardPerVote", type: "uint256" },
+      { name: "rewardPaid", type: "uint256" },
+      { name: "remainingReward", type: "uint256" },
     ],
   },
   {
@@ -89,6 +192,20 @@ export const communityVotingAbi = [
       { name: "endsAt", type: "uint64", indexed: false },
       { name: "maxRewardedVotes", type: "uint32", indexed: false },
       { name: "enabled", type: "bool", indexed: false },
+      { name: "rewardToken", type: "address", indexed: false },
+      { name: "fundingOwner", type: "address", indexed: false },
+      { name: "rewardAllocation", type: "uint256", indexed: false },
+      { name: "rewardPerVote", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "RewardPoolFunded",
+    inputs: [
+      { name: "campaignId", type: "bytes32", indexed: true },
+      { name: "rewardToken", type: "address", indexed: true },
+      { name: "fundingOwner", type: "address", indexed: true },
+      { name: "amount", type: "uint256", indexed: false },
     ],
   },
   {
@@ -100,6 +217,42 @@ export const communityVotingAbi = [
       { name: "support", type: "bool", indexed: false },
       { name: "timestamp", type: "uint64", indexed: false },
     ],
+  },
+  {
+    type: "event",
+    name: "VoteRewardPaid",
+    inputs: [
+      { name: "campaignId", type: "bytes32", indexed: true },
+      { name: "voter", type: "address", indexed: true },
+      { name: "rewardToken", type: "address", indexed: true },
+      { name: "amount", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "CampaignClosed",
+    inputs: [
+      { name: "campaignId", type: "bytes32", indexed: true },
+      { name: "closedAt", type: "uint64", indexed: false },
+      { name: "reason", type: "uint8", indexed: false },
+      { name: "yesVotes", type: "uint32", indexed: false },
+      { name: "noVotes", type: "uint32", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "RewardRemainderReturned",
+    inputs: [
+      { name: "campaignId", type: "bytes32", indexed: true },
+      { name: "fundingOwner", type: "address", indexed: true },
+      { name: "rewardToken", type: "address", indexed: true },
+      { name: "amount", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "PausedChanged",
+    inputs: [{ name: "paused", type: "bool", indexed: false }],
   },
 ] as const;
 

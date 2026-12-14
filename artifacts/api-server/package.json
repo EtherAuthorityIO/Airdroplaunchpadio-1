@@ -6,6 +6,7 @@
   "scripts": {
     "test": "NODE_ENV=test tsx --test test/*.test.ts",
     "smtp:check": "tsx src/commands/smtp-check.ts",
+    "deploy:community-voting:testnet": "tsx src/commands/deploy-community-voting-testnet.ts",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",

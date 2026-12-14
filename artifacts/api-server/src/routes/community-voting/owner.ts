@@ -1,7 +1,10 @@
 import { Router, type IRouter } from "express";
 import { and, desc, eq } from "drizzle-orm";
-import type { Address } from "viem";
+import { decodeFunctionData, parseEventLogs, type Address, type Hex } from "viem";
 import {
+  RecordCommunityVotingGasApprovalBody,
+  RecordCommunityVotingGasApprovalParams,
+  RecordCommunityVotingGasApprovalResponse,
   RecordCommunityVotingGasTopUpBody,
   RecordCommunityVotingGasTopUpParams,
   RecordCommunityVotingGasTopUpResponse,
@@ -25,6 +28,12 @@ import { requireAccount } from "../../lib/authz";
 import { hasProjectDeskAccess } from "../../lib/panel-access";
 import { ensureCommunityVotingDraft } from "../../lib/community-voting-data";
 import { requireTestnetClient } from "../../lib/community-voting-chain";
+import { inspectCommunityVotingFunding, readVerifiedCampaignRewardRemainder, requireExpectedRewardFunding } from "../../lib/community-voting-rewards";
+import {
+  communityVotingAbi,
+  communityVotingCampaignIdToBytes32,
+  communityVotingTokenAbi,
+} from "@workspace/community-voting-contract";
 import { calculateRewardVoteLimit } from "../../lib/campaign-tasks";
 import { HttpError } from "../../middlewares/errors";
 
@@ -83,6 +92,24 @@ async function ownerResponse(projectId: string) {
     .reduce((total, transaction) => total + BigInt(transaction.nativeAmountWei), 0n);
   const totalGasSpentWei = gasTransactions
     .reduce((total, transaction) => total + BigInt(transaction.gasUsed ?? 0) * BigInt(transaction.effectiveGasPriceWei ?? 0), 0n);
+  const rewardTokenAddress = project.publishedSnapshot?.tokenContractAddress ?? project.tokenContractAddress;
+  const fundingStatus = gasAccount ? await inspectCommunityVotingFunding({
+    rewardTokenAddress: rewardTokenAddress?.trim() || null,
+    fundingOwnerAddress: gasAccount.walletAddress,
+    rewardAllocation: campaign.rewardAllocation,
+    rewardPerVote: campaign.rewardPerVote,
+  }) : null;
+    const contractCampaignCreated = Boolean(campaign.contractConfigTxHash && campaign.rewardTokenAddress && campaign.rewardAllocationRaw);
+    const remainingRewardRaw = gasAccount && contractCampaignCreated
+    ? await readVerifiedCampaignRewardRemainder({
+      campaignId: campaign.id,
+      contractAddress: fundingStatus?.votingContractAddress ?? null,
+      rewardTokenAddress: campaign.rewardTokenAddress,
+      fundingOwnerAddress: campaign.rewardFundingWallet,
+      rewardAllocationRaw: campaign.rewardAllocationRaw,
+      rewardPerVoteRaw: campaign.rewardPerVoteRaw,
+    })
+    : null;
   return GetMyCommunityVotingCampaignResponse.parse({
     campaign: {
       id: campaign.id,
@@ -97,6 +124,7 @@ async function ownerResponse(projectId: string) {
       maxRewardedVotes: campaign.maxRewardedVotes,
       isEnabled: campaign.isEnabled,
       isPubliclyVisible: campaign.isPubliclyVisible,
+      contractCampaignCreated,
       finalResult: campaign.finalResult,
       finalizedAt: campaign.finalizedAt,
       reviewReason: campaign.reviewReason,
@@ -107,6 +135,11 @@ async function ownerResponse(projectId: string) {
         balanceWei,
         balanceStatus,
         lastCheckedAt,
+        ...(fundingStatus
+          ? contractCampaignCreated ? { ...fundingStatus, fundingStatus: "escrowed" as const } : fundingStatus
+          : {}),
+        remainingRewardRaw,
+        canReturnRewardRemainder: Boolean(campaign.finalizedAt && remainingRewardRaw && BigInt(remainingRewardRaw) > 0n),
         totalReceivedWei: totalReceivedWei.toString(),
         totalGasSpentWei: totalGasSpentWei.toString(),
         transactions: gasTransactions.map((transaction) => ({
@@ -115,6 +148,7 @@ async function ownerResponse(projectId: string) {
           transactionHash: transaction.transactionHash,
           walletAddress: transaction.walletAddress,
           nativeAmountWei: transaction.nativeAmountWei,
+          tokenAmountRaw: transaction.tokenAmountRaw,
           gasUsed: transaction.gasUsed,
           effectiveGasPriceWei: transaction.effectiveGasPriceWei,
           confirmedAt: transaction.confirmedAt,
@@ -158,6 +192,11 @@ router.put("/project-desk/projects/:projectId/community-voting", async (req, res
       .set({
         rewardAllocation: body.rewardAllocation,
         rewardPerVote: body.rewardPerVote,
+        rewardTokenAddress: changedRules ? null : campaign.rewardTokenAddress,
+        rewardFundingWallet: changedRules ? null : campaign.rewardFundingWallet,
+        rewardTokenDecimals: changedRules ? null : campaign.rewardTokenDecimals,
+        rewardAllocationRaw: changedRules ? null : campaign.rewardAllocationRaw,
+        rewardPerVoteRaw: changedRules ? null : campaign.rewardPerVoteRaw,
         maxRewardedVotes,
         status: "draft",
         isEnabled: false,
@@ -202,12 +241,34 @@ router.post("/project-desk/projects/:projectId/community-voting/submit", async (
     throw new HttpError(400, "COMMUNITY_VOTING_DRAFT_INCOMPLETE",
       error instanceof Error ? error.message : "Set a positive per-vote reward covered by the total allocation.");
   }
+  const [gasAccount] = await db.select().from(communityVotingGasAccounts)
+    .where(eq(communityVotingGasAccounts.campaignId, campaign.id))
+    .limit(1);
+  if (!gasAccount) {
+    throw new HttpError(409, "COMMUNITY_VOTING_GAS_WALLET_REQUIRED", "Verify the project gas wallet and fund it with the project token allocation before review.");
+  }
+  const tokenAddress = project.publishedSnapshot?.tokenContractAddress ?? project.tokenContractAddress;
+  const fundingStatus = await inspectCommunityVotingFunding({
+    rewardTokenAddress: tokenAddress?.trim() || null,
+    fundingOwnerAddress: gasAccount.walletAddress,
+    rewardAllocation: campaign.rewardAllocation,
+    rewardPerVote: campaign.rewardPerVote,
+  });
+  const funding = requireExpectedRewardFunding({
+    ...fundingStatus,
+    fundingOwnerAddress: gasAccount.walletAddress,
+  });
 
   const now = new Date();
   await db.transaction(async (tx) => {
     await tx.update(communityVotingCampaigns)
       .set({
         status: "review_pending",
+        rewardTokenAddress: funding.rewardTokenAddress,
+        rewardFundingWallet: funding.fundingOwnerAddress,
+        rewardTokenDecimals: funding.rewardTokenDecimals,
+        rewardAllocationRaw: funding.rewardAllocationRaw.toString(),
+        rewardPerVoteRaw: funding.rewardPerVoteRaw.toString(),
         isEnabled: false,
         isPubliclyVisible: false,
         reviewReason: null,
@@ -225,6 +286,10 @@ router.post("/project-desk/projects/:projectId/community-voting/submit", async (
         projectId,
         rewardAllocation: campaign.rewardAllocation,
         rewardPerVote: campaign.rewardPerVote,
+        rewardTokenAddress: funding.rewardTokenAddress,
+        rewardFundingWallet: funding.fundingOwnerAddress,
+        rewardAllocationRaw: funding.rewardAllocationRaw.toString(),
+        rewardPerVoteRaw: funding.rewardPerVoteRaw.toString(),
       },
     });
   });
@@ -283,6 +348,7 @@ router.post("/project-desk/projects/:projectId/community-voting/gas-top-ups", as
       kind: "top_up",
       walletAddress: transaction.from,
       nativeAmountWei: transaction.value.toString(),
+      tokenAmountRaw: null,
       gasUsed: Number(receipt.gasUsed),
       effectiveGasPriceWei: receipt.effectiveGasPrice.toString(),
       blockNumber: Number(receipt.blockNumber),
@@ -301,6 +367,201 @@ router.post("/project-desk/projects/:projectId/community-voting/gas-top-ups", as
     })
     .where(eq(communityVotingGasAccounts.id, gasAccount.id));
   res.json(RecordCommunityVotingGasTopUpResponse.parse(await ownerResponse(projectId)));
+});
+
+router.post("/project-desk/projects/:projectId/community-voting/gas-approvals", async (req, res): Promise<void> => {
+  const { projectId } = RecordCommunityVotingGasApprovalParams.parse(req.params);
+  const { transactionHash } = RecordCommunityVotingGasApprovalBody.parse(req.body);
+  const { account, project } = await requireOwnedProject(req, projectId);
+  if (project.ownerUserId !== account.clerkUserId) {
+    throw new HttpError(403, "PROJECT_OWNER_REQUIRED", "Only the verified project owner can record this reward-pool approval.");
+  }
+  const campaign = await ensureCommunityVotingDraft(project.id, project.ownerUserId);
+  const [gasAccount] = await db.select().from(communityVotingGasAccounts)
+    .where(eq(communityVotingGasAccounts.campaignId, campaign.id))
+    .limit(1);
+  if (!gasAccount) throw new HttpError(409, "COMMUNITY_VOTING_GAS_WALLET_REQUIRED", "Verify the project gas wallet before approving token rewards.");
+  const tokenAddress = project.publishedSnapshot?.tokenContractAddress ?? project.tokenContractAddress;
+  const funding = await inspectCommunityVotingFunding({
+    rewardTokenAddress: tokenAddress?.trim() || null,
+    fundingOwnerAddress: gasAccount.walletAddress,
+    rewardAllocation: campaign.rewardAllocation,
+    rewardPerVote: campaign.rewardPerVote,
+  });
+  if (!funding.rewardTokenAddress || !funding.votingContractAddress || !funding.rewardAllocationRaw) {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_FUNDING_NOT_CONFIGURED", "A verified version 3 voting contract and project token are required before token approval.");
+  }
+
+  const client = requireTestnetClient();
+  if (await client.getChainId() !== 97) throw new HttpError(503, "COMMUNITY_VOTING_WRONG_CHAIN", "The configured RPC is not BNB Smart Chain Testnet.");
+  let transaction;
+  let receipt;
+  try {
+    transaction = await client.getTransaction({ hash: transactionHash as Hex });
+    receipt = await client.getTransactionReceipt({ hash: transactionHash as Hex });
+  } catch {
+    throw new HttpError(409, "COMMUNITY_VOTING_APPROVAL_PENDING", "The token approval is not confirmed on BNB Smart Chain Testnet yet.");
+  }
+  if (transaction.chainId !== 97
+    || transaction.from.toLowerCase() !== gasAccount.walletIdentity
+    || transaction.to?.toLowerCase() !== funding.rewardTokenAddress.toLowerCase()
+    || receipt.status !== "success") {
+    throw new HttpError(409, "COMMUNITY_VOTING_APPROVAL_INVALID", "The transaction must be a successful token approval sent by the verified project gas wallet.");
+  }
+  let decoded;
+  try {
+    decoded = decodeFunctionData({ abi: communityVotingTokenAbi, data: transaction.input });
+  } catch {
+    throw new HttpError(409, "COMMUNITY_VOTING_APPROVAL_INVALID", "The transaction is not a valid token approval.");
+  }
+  if (decoded.functionName !== "approve"
+    || decoded.args[0].toLowerCase() !== funding.votingContractAddress.toLowerCase()
+    || (decoded.args[1] !== 0n && decoded.args[1] !== BigInt(funding.rewardAllocationRaw))) {
+    throw new HttpError(409, "COMMUNITY_VOTING_APPROVAL_INVALID", "Approval must target the verified voting contract and be zero-reset or the exact allocation.");
+  }
+  const finalized = await client.getBlock({ blockTag: "finalized" });
+  if (receipt.blockNumber > finalized.number) {
+    throw new HttpError(409, "COMMUNITY_VOTING_APPROVAL_PENDING", "Wait for the approval to reach finalized Testnet status, then retry.");
+  }
+  const canonical = await client.getBlock({ blockNumber: receipt.blockNumber });
+  if (canonical.hash !== receipt.blockHash) {
+    throw new HttpError(409, "COMMUNITY_VOTING_APPROVAL_REORGED", "The approval is not in the finalized canonical Testnet chain.");
+  }
+  const normalizedHash = transactionHash.toLowerCase();
+  const [existing] = await db.select().from(communityVotingGasTransactions)
+    .where(eq(communityVotingGasTransactions.transactionHash, normalizedHash))
+    .limit(1);
+  if (existing && (existing.campaignId !== campaign.id || existing.kind !== "owner_approval")) {
+    throw new HttpError(409, "COMMUNITY_VOTING_APPROVAL_ALREADY_USED", "This transaction is already recorded for another gas activity.");
+  }
+  if (!existing) {
+    await db.insert(communityVotingGasTransactions).values({
+      campaignId: campaign.id,
+      projectId: project.id,
+      transactionHash: normalizedHash,
+      kind: "owner_approval",
+      walletAddress: transaction.from,
+      nativeAmountWei: transaction.value.toString(),
+      tokenAmountRaw: decoded.args[1].toString(),
+      gasUsed: Number(receipt.gasUsed),
+      effectiveGasPriceWei: receipt.effectiveGasPrice.toString(),
+      blockNumber: Number(receipt.blockNumber),
+      blockHash: receipt.blockHash,
+      confirmedAt: new Date(Number(canonical.timestamp) * 1_000),
+    }).onConflictDoNothing();
+    await db.insert(communityVotingAuditLogs).values({
+      campaignId: campaign.id,
+      actorUserId: account.clerkUserId,
+      action: "owner_recorded_testnet_reward_approval",
+      details: { transactionHash: normalizedHash, approvedAmountRaw: decoded.args[1].toString() },
+    });
+  }
+  res.json(await RecordCommunityVotingGasApprovalResponse.parse(await ownerResponse(projectId)));
+});
+
+router.post("/project-desk/projects/:projectId/community-voting/reward-returns", async (req, res): Promise<void> => {
+  const { projectId } = RecordCommunityVotingGasApprovalParams.parse(req.params);
+  const { transactionHash } = RecordCommunityVotingGasApprovalBody.parse(req.body);
+  const { account, project } = await requireOwnedProject(req, projectId);
+  if (project.ownerUserId !== account.clerkUserId) {
+    throw new HttpError(403, "PROJECT_OWNER_REQUIRED", "Only the verified project owner can return unused reward tokens.");
+  }
+  const campaign = await ensureCommunityVotingDraft(project.id, project.ownerUserId);
+  if (!campaign.finalizedAt || !campaign.contractConfigTxHash || !campaign.rewardTokenAddress
+    || !campaign.rewardFundingWallet || !campaign.rewardAllocationRaw || !campaign.rewardPerVoteRaw) {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_NOT_CLOSED", "Unused rewards can be returned only after a verified campaign closes.");
+  }
+  const [gasAccount] = await db.select().from(communityVotingGasAccounts)
+    .where(eq(communityVotingGasAccounts.campaignId, campaign.id))
+    .limit(1);
+  if (!gasAccount || gasAccount.walletIdentity !== campaign.rewardFundingWallet.toLowerCase()) {
+    throw new HttpError(409, "COMMUNITY_VOTING_GAS_WALLET_MISMATCH", "The verified project owner wallet does not match the funded campaign.");
+  }
+  const funding = await inspectCommunityVotingFunding({
+    rewardTokenAddress: campaign.rewardTokenAddress,
+    fundingOwnerAddress: campaign.rewardFundingWallet,
+    rewardAllocation: campaign.rewardAllocation,
+    rewardPerVote: campaign.rewardPerVote,
+  });
+  if (!funding.votingContractAddress) throw new HttpError(503, "COMMUNITY_VOTING_NOT_CONFIGURED", "The verified Testnet voting contract is not available.");
+  const client = requireTestnetClient();
+  if (await client.getChainId() !== 97) throw new HttpError(503, "COMMUNITY_VOTING_WRONG_CHAIN", "The configured RPC is not BNB Smart Chain Testnet.");
+  let transaction;
+  let receipt;
+  try {
+    transaction = await client.getTransaction({ hash: transactionHash as Hex });
+    receipt = await client.getTransactionReceipt({ hash: transactionHash as Hex });
+  } catch {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_RETURN_PENDING", "The reward return is not confirmed on BNB Smart Chain Testnet yet.");
+  }
+  if (transaction.chainId !== 97
+    || transaction.from.toLowerCase() !== gasAccount.walletIdentity
+    || transaction.to?.toLowerCase() !== funding.votingContractAddress.toLowerCase()
+    || receipt.status !== "success") {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_RETURN_INVALID", "The transaction must be a successful unused-reward return from the verified owner wallet.");
+  }
+  let decoded;
+  try {
+    decoded = decodeFunctionData({ abi: communityVotingAbi, data: transaction.input });
+  } catch {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_RETURN_INVALID", "The transaction is not a valid contract reward-return call.");
+  }
+  if (decoded.functionName !== "withdrawUnusedReward"
+    || decoded.args[0].toLowerCase() !== communityVotingCampaignIdToBytes32(campaign.id).toLowerCase()) {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_RETURN_INVALID", "The transaction does not return unused rewards for this campaign.");
+  }
+  const returnEvent = parseEventLogs({
+    abi: communityVotingAbi,
+    logs: receipt.logs,
+    eventName: "RewardRemainderReturned",
+    strict: false,
+  }).find((event) => event.args.campaignId?.toLowerCase() === communityVotingCampaignIdToBytes32(campaign.id).toLowerCase()
+    && event.args.fundingOwner?.toLowerCase() === gasAccount.walletIdentity
+    && event.args.rewardToken?.toLowerCase() === campaign.rewardTokenAddress?.toLowerCase()
+    && event.args.amount !== undefined
+    && event.args.amount > 0n);
+  const returnedAmount = returnEvent?.args.amount;
+  if (!returnEvent || returnedAmount === undefined || returnedAmount <= 0n) {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_RETURN_INVALID", "The transaction did not return a positive reward remainder to the verified owner.");
+  }
+  const finalized = await client.getBlock({ blockTag: "finalized" });
+  if (receipt.blockNumber > finalized.number) {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_RETURN_PENDING", "Wait for the reward return to reach finalized Testnet status, then retry.");
+  }
+  const canonical = await client.getBlock({ blockNumber: receipt.blockNumber });
+  if (canonical.hash !== receipt.blockHash) {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_RETURN_REORGED", "The reward return is not in the finalized canonical Testnet chain.");
+  }
+  const normalizedHash = transactionHash.toLowerCase();
+  const [existing] = await db.select().from(communityVotingGasTransactions)
+    .where(eq(communityVotingGasTransactions.transactionHash, normalizedHash))
+    .limit(1);
+  if (existing && (existing.campaignId !== campaign.id || existing.kind !== "reward_return")) {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_RETURN_ALREADY_USED", "This transaction is already recorded for another gas activity.");
+  }
+  if (!existing) {
+    await db.insert(communityVotingGasTransactions).values({
+      campaignId: campaign.id,
+      projectId: project.id,
+      transactionHash: normalizedHash,
+      kind: "reward_return",
+      walletAddress: transaction.from,
+      nativeAmountWei: transaction.value.toString(),
+      tokenAmountRaw: returnedAmount.toString(),
+      gasUsed: Number(receipt.gasUsed),
+      effectiveGasPriceWei: receipt.effectiveGasPrice.toString(),
+      blockNumber: Number(receipt.blockNumber),
+      blockHash: receipt.blockHash,
+      confirmedAt: new Date(Number(canonical.timestamp) * 1_000),
+    }).onConflictDoNothing();
+    await db.insert(communityVotingAuditLogs).values({
+      campaignId: campaign.id,
+      actorUserId: account.clerkUserId,
+      action: "owner_returned_unused_testnet_reward",
+      details: { transactionHash: normalizedHash, amountRaw: returnedAmount.toString() },
+    });
+  }
+  res.json(await RecordCommunityVotingGasApprovalResponse.parse(await ownerResponse(projectId)));
 });
 
 async function ensureCommunityVotingDraftsForProject(projectId: string) {

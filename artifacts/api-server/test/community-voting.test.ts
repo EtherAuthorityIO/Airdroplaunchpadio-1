@@ -6,6 +6,7 @@ import express, { type Request, type RequestHandler } from "express";
 import { eq, inArray } from "drizzle-orm";
 import request from "supertest";
 import solc from "solc";
+import { encodeAbiParameters, encodeEventTopics, encodeFunctionData } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import {
   communityVotingAbi,
@@ -30,9 +31,14 @@ import {
   projects,
 } from "@workspace/db";
 import type { PublicClient } from "viem";
-import { ensureCommunityVotingSettings, verifyCommunityVotingWalletSignature } from "../src/lib/community-voting-chain";
+import {
+  ensureCommunityVotingSettings,
+  inspectCommunityVotingTransaction,
+  verifyCommunityVotingWalletSignature,
+} from "../src/lib/community-voting-chain";
 import { ensureCommunityVotingDraft, indexFinalizedCommunityVotingVotes } from "../src/lib/community-voting-data";
 import { calculateFinalCommunityVotingResult, getCommunityVotingClosureReason } from "../src/lib/community-voting-finalizer";
+import { decimalAmountToBaseUnits } from "../src/lib/community-voting-rewards";
 import { calculateRewardVoteLimit } from "../src/lib/campaign-tasks";
 import communityVotingRouter from "../src/routes/community-voting";
 import { HttpError } from "../src/middlewares/errors";
@@ -156,6 +162,96 @@ test("campaign closure is detected at the reward cap or only after finalized dur
   }), "duration_elapsed");
 });
 
+test("owner reward decimals convert exactly and reject excess precision", () => {
+  assert.equal(decimalAmountToBaseUnits("12.34005", 6), 12_340_050n);
+  assert.equal(decimalAmountToBaseUnits("1", 0), 1n);
+  assert.throws(() => decimalAmountToBaseUnits("0.0000001", 6), /at most 6 decimal places/);
+  assert.throws(() => decimalAmountToBaseUnits("0", 18), /greater than zero/);
+});
+
+test("a vote receipt is accepted only when it includes the exact reward payment", async () => {
+  const campaignId = randomUUID();
+  const campaignBytes32 = communityVotingCampaignIdToBytes32(campaignId);
+  const contractAddress = "0x00000000000000000000000000000000000000a1";
+  const rewardTokenAddress = "0x00000000000000000000000000000000000000b2";
+  const rewardAmountRaw = "1000000";
+  const deadline = 1_800_000_000n;
+  const support = true;
+  const inputData = encodeFunctionData({
+    abi: communityVotingAbi,
+    functionName: "castVote",
+    args: [campaignBytes32, support, deadline, "0x1234"],
+  });
+  const voteTopics = encodeEventTopics({
+    abi: communityVotingAbi,
+    eventName: "VoteCast",
+    args: { campaignId: campaignBytes32, voter: routeTestWallet.address },
+  });
+  const voteData = encodeAbiParameters(
+    [{ type: "bool" }, { type: "uint64" }],
+    [support, 1_800_000_000n],
+  );
+  const rewardTopics = encodeEventTopics({
+    abi: communityVotingAbi,
+    eventName: "VoteRewardPaid",
+    args: { campaignId: campaignBytes32, voter: routeTestWallet.address, rewardToken: rewardTokenAddress },
+  });
+  const receipt = (paidAmount: bigint) => ({
+    status: "success",
+    gasUsed: 50_000n,
+    effectiveGasPrice: 3_000_000_000n,
+    blockNumber: 100n,
+    blockHash: `0x${"ab".repeat(32)}`,
+    logs: [
+      { address: contractAddress, topics: voteTopics, data: voteData, logIndex: 0 },
+      {
+        address: contractAddress,
+        topics: rewardTopics,
+        data: encodeAbiParameters([{ type: "uint256" }], [paidAmount]),
+        logIndex: 1,
+      },
+    ],
+  });
+  const makeClient = (paidAmount: bigint) => ({
+    getTransaction: async () => ({
+      chainId: 97,
+      to: contractAddress,
+      from: routeTestWallet.address,
+      input: inputData,
+    }),
+    getTransactionReceipt: async () => receipt(paidAmount),
+    getBlock: async ({ blockTag }: { blockTag?: string }) => blockTag === "finalized"
+      ? { number: 100n }
+      : { hash: `0x${"ab".repeat(32)}` },
+  } as unknown as PublicClient);
+
+  const verified = await inspectCommunityVotingTransaction({
+    transactionHash: `0x${"cd".repeat(32)}`,
+    campaignId,
+    walletAddress: routeTestWallet.address,
+    contractAddress,
+    rewardTokenAddress,
+    rewardAmountRaw,
+    client: makeClient(BigInt(rewardAmountRaw)),
+  });
+  assert.equal(verified.state, "confirmed");
+  assert.equal(verified.rewardAmountRaw, rewardAmountRaw);
+  assert.equal(verified.gasPayerAddress, routeTestWallet.address);
+  assert.equal(verified.nativeAmountWei, "150000000000000");
+
+  const unpaid = await inspectCommunityVotingTransaction({
+    transactionHash: `0x${"ef".repeat(32)}`,
+    campaignId,
+    walletAddress: routeTestWallet.address,
+    contractAddress,
+    rewardTokenAddress,
+    rewardAmountRaw,
+    client: makeClient(BigInt(rewardAmountRaw) - 1n),
+  });
+  assert.equal(unpaid.state, "failed");
+  assert.match(unpaid.reason ?? "", /exact token-reward events/);
+});
+
 test("wallet challenge signatures verify against the linked wallet address", async () => {
   const account = privateKeyToAccount(`0x${"0".repeat(63)}1`);
   const message = "Airdrop Launchpad wallet challenge for test";
@@ -182,7 +278,11 @@ test("Solidity voting contract compiles and exposes the same voting events and e
   const output = JSON.parse(solc.compile(JSON.stringify({
     language: "Solidity",
     sources: { "CommunityVoting.sol": { content: source } },
-    settings: { outputSelection: { "*": { "*": ["abi", "evm.bytecode.object"] } } },
+     settings: {
+       optimizer: { enabled: true, runs: 200 },
+       viaIR: true,
+       outputSelection: { "*": { "*": ["abi", "evm.bytecode.object"] } },
+     },
   }))) as {
     errors?: Array<{ severity: string; formattedMessage: string }>;
     contracts?: Record<string, Record<string, { abi: Array<{ type: string; name?: string }>; evm: { bytecode: { object: string } } }>>;
@@ -193,13 +293,18 @@ test("Solidity voting contract compiles and exposes the same voting events and e
   assert.ok(compiled?.evm.bytecode.object);
   const contractFunctions = new Set(compiled.abi.filter((entry) => entry.type === "function").map((entry) => entry.name));
   const exportedFunctions = new Set(communityVotingAbi.filter((entry) => entry.type === "function").map((entry) => entry.name));
-  for (const functionName of ["activateCampaign", "castVote", "getCampaign", "hasVoted", "voteAuthorizer", "paused", "contractVersion"]) {
+  for (const functionName of ["activateCampaign", "castVote", "closeCampaign", "closeIfUnderfunded", "withdrawUnusedReward", "getCampaign", "hasVoted", "voteAuthorizer", "paused", "contractVersion"]) {
     assert.ok(contractFunctions.has(functionName), `compiled contract is missing ${functionName}`);
     assert.ok(exportedFunctions.has(functionName), `shared ABI is missing ${functionName}`);
   }
   const contractEvents = new Set(compiled.abi.filter((entry) => entry.type === "event").map((entry) => entry.name));
   assert.ok(contractEvents.has("CampaignConfigured"));
+  assert.ok(contractEvents.has("RewardPoolFunded"));
   assert.ok(contractEvents.has("VoteCast"));
+  assert.ok(contractEvents.has("VoteRewardPaid"));
+  assert.ok(contractEvents.has("CampaignClosed"));
+  assert.ok(contractEvents.has("RewardRemainderReturned"));
+  assert.match(source, /contractVersion\s*=\s*3/);
 });
 
 test("Admin voting settings remain protected and public ballots do not open when disabled", async () => {
@@ -350,6 +455,36 @@ test("owner gas wallet requires a signed project-specific challenge and never li
   assert.equal(ownerCampaign.body.campaign.gasAccount.balanceWei, null);
 });
 
+test("owner cannot submit an E-Voting campaign before a verified gas wallet exists", async () => {
+  await db.insert(appUsers).values({ clerkUserId: ownerRouteTestUserId, role: "project_owner", status: "active" }).onConflictDoNothing();
+  const [project] = await db.insert(projects).values({
+    ownerUserId: ownerRouteTestUserId,
+    name: `Voting submission gate ${process.pid}`,
+    description: "Isolated owner submission prerequisite test.",
+    tokenName: "Test Token",
+    tokenSymbol: "TST",
+    tokenDetails: "Test token details.",
+    network: "BNB Smart Chain",
+    smartContractDetails: "Test-only submission fixture.",
+    website: "https://example.com",
+    status: "approved",
+  }).returning();
+  const projectId = trackProject(project.id);
+  const campaign = await ensureCommunityVotingDraft(project.id, ownerRouteTestUserId);
+  await db.update(communityVotingCampaigns)
+    .set({ rewardAllocation: "100", rewardPerVote: "1", maxRewardedVotes: 100 })
+    .where(eq(communityVotingCampaigns.id, campaign.id));
+  await request(appForUser(ownerRouteTestUserId))
+    .post(`/project-desk/projects/${projectId}/community-voting/submit`)
+    .expect(409)
+    .expect(({ body }) => assert.equal(body.code, "COMMUNITY_VOTING_GAS_WALLET_REQUIRED"));
+  const [afterSubmit] = await db.select().from(communityVotingCampaigns)
+    .where(eq(communityVotingCampaigns.id, campaign.id))
+    .limit(1);
+  assert.equal(afterSubmit.status, "draft");
+  assert.equal(afterSubmit.submittedAt, null);
+});
+
 test("Admin review decisions require a reason and appear in the protected campaign report", async () => {
   await db.insert(appUsers).values([
     { clerkUserId: routeTestUserId, role: "user", status: "active" },
@@ -424,8 +559,8 @@ test("Admin review decisions require a reason and appear in the protected campai
     const blockedActivation = await request(appForUser(adminRouteTestUserId))
       .post(`/admin/community-voting/campaigns/${campaign.id}/activate`)
       .send({ transactionHash: `0x${"55".repeat(32)}` })
-      .expect(503);
-    assert.equal(blockedActivation.body.code, "COMMUNITY_VOTING_REWARD_PAYOUTS_UNAVAILABLE");
+      .expect(409);
+    assert.equal(blockedActivation.body.code, "COMMUNITY_VOTING_GAS_WALLET_REQUIRED");
   } finally {
     if (projectId) await removeTestProjects([projectId]);
     await db.update(communityVotingSettings)
@@ -519,6 +654,11 @@ test("vote synchronization counts only linked, authorized events at or below the
       endsAt: new Date((nowSeconds + 3_600) * 1_000),
       rewardAllocation: "100",
       rewardPerVote: "1",
+      rewardTokenAddress: "0x0000000000000000000000000000000000000001",
+      rewardFundingWallet: indexerTestWallet.address,
+      rewardTokenDecimals: 18,
+      rewardAllocationRaw: "100000000000000000000",
+      rewardPerVoteRaw: "1000000000000000000",
       maxRewardedVotes: 100,
     });
     await db.insert(communityVotingWalletLinks).values({
@@ -570,12 +710,25 @@ test("vote synchronization counts only linked, authorized events at or below the
       transactionHash: unfinalizedTransactionHash,
       logIndex: 1,
     };
+    const finalizedRewardLog = {
+      ...finalizedLog,
+      logIndex: 1,
+      args: {
+        campaignId: campaignBytes32,
+        voter: indexerTestWallet.address,
+        rewardToken: "0x0000000000000000000000000000000000000001",
+        amount: 1_000_000_000_000_000_000n,
+      },
+    };
+    const unfinalizedRewardLog = { ...finalizedRewardLog, blockNumber: 101n, transactionHash: unfinalizedTransactionHash, logIndex: 2 };
     let eventReads = 0;
     const client = {
       getBlock: async () => ({ number: 100n }),
-      getContractEvents: async () => {
+      getContractEvents: async ({ eventName }: { eventName: string }) => {
         eventReads += 1;
-        return [finalizedLog, unfinalizedLog];
+        return eventName === "VoteCast"
+          ? [finalizedLog, unfinalizedLog]
+          : [finalizedRewardLog, unfinalizedRewardLog];
       },
     } as unknown as Pick<PublicClient, "getBlock" | "getContractEvents">;
     const readiness = {
@@ -589,7 +742,7 @@ test("vote synchronization counts only linked, authorized events at or below the
       signerKeyConfigured: true,
       chainVerified: true,
       contractCodeVerified: true,
-      contractVersion: 2,
+      contractVersion: 3,
       contractVersionVerified: true,
       signerMatches: true,
       contractPaused: false,
@@ -606,9 +759,11 @@ test("vote synchronization counts only linked, authorized events at or below the
     assert.equal(votes.length, 1);
     assert.equal(votes[0].transactionHash, finalizedTransactionHash);
     assert.equal(votes[0].clerkUserId, null);
+    assert.equal(votes[0].rewardAmountRaw, "1000000000000000000");
+    assert.equal(votes[0].rewardTokenAddress, "0x0000000000000000000000000000000000000001");
     assert.equal(submission.status, "confirmed");
     assert.equal(submission.clerkUserId, null);
-    assert.equal(eventReads, 1);
+    assert.equal(eventReads, 2);
 
     await indexFinalizedCommunityVotingVotes(db, {
       client: { ...client, getContractEvents: async () => { eventReads += 1; return [finalizedLog]; } },
@@ -617,7 +772,7 @@ test("vote synchronization counts only linked, authorized events at or below the
     const afterRetry = await db.select().from(communityVotingVotes)
       .where(eq(communityVotingVotes.campaignId, campaignId));
     assert.equal(afterRetry.length, 1);
-    assert.equal(eventReads, 1);
+    assert.equal(eventReads, 2);
 
     await db.update(communityVotingSettings)
       .set({ isEnabled: false })

@@ -130,7 +130,7 @@ export async function getCommunityVotingReadiness(
             functionName: "contractVersion",
           });
           contractVersion = Number(deployedVersion);
-          contractVersionVerified = contractVersion === 2;
+          contractVersionVerified = contractVersion === 3;
           const deployedAuthorizer = await client.readContract({
             address: contractAddress,
             abi: communityVotingAbi,
@@ -164,7 +164,7 @@ export async function getCommunityVotingReadiness(
   else if (rpcFailure) blockReason = "The Testnet RPC could not verify the configured contract.";
   else if (!chainVerified) blockReason = "The configured RPC is not BNB Smart Chain Testnet (chain ID 97).";
   else if (!contractCodeVerified) blockReason = "No voting contract bytecode exists at the configured address.";
-  else if (!contractVersionVerified) blockReason = "The deployed voting contract does not implement the current 72-hour reward-capped rules.";
+  else if (!contractVersionVerified) blockReason = "The deployed voting contract does not implement the version 3 escrow, exact payout, and 72-hour closure rules.";
   else if (!signerMatches) blockReason = "The deployed vote authorizer does not match the configured signing key.";
   else if (contractPaused) blockReason = "The deployed Testnet voting contract is paused.";
   else if (settings.firstBlock === null) blockReason = "Set the contract deployment block before enabling voting.";
@@ -295,19 +295,51 @@ export async function readOnChainCampaign(
 }
 
 function campaignConfigurationMatches(
-  values: readonly [boolean, boolean, bigint, bigint, number, number, number, number],
+  values: readonly [boolean, boolean, bigint, bigint, bigint, number, number, number, number, number, Address, Address, bigint, bigint, bigint, bigint],
   campaign: CommunityVotingCampaign,
   startsAt: bigint,
   endsAt: bigint,
+  funding: {
+    rewardTokenAddress: Address;
+    fundingOwnerAddress: Address;
+    rewardAllocationRaw: bigint;
+    rewardPerVoteRaw: bigint;
+  },
 ): boolean {
   if (!campaign.maxRewardedVotes) return false;
-  const [exists, enabled, onChainStartsAt, onChainEndsAt, maxRewardedVotes] = values;
+  const [
+    exists,
+    enabled,
+    onChainStartsAt,
+    onChainEndsAt,
+    closedAt,
+    maxRewardedVotes,
+    rewardedVotes,
+    ,
+    ,
+    closureReason,
+    rewardToken,
+    fundingOwner,
+    rewardAllocation,
+    rewardPerVote,
+    rewardPaid,
+    remainingReward,
+  ] = values;
   return exists
     && enabled
     && onChainStartsAt === startsAt
     && onChainEndsAt === endsAt
     && endsAt - startsAt === BigInt(COMMUNITY_VOTING_DURATION_SECONDS)
-    && maxRewardedVotes === campaign.maxRewardedVotes;
+    && closedAt === 0n
+    && maxRewardedVotes === campaign.maxRewardedVotes
+    && rewardedVotes === 0
+    && closureReason === 0
+    && rewardToken.toLowerCase() === funding.rewardTokenAddress.toLowerCase()
+    && fundingOwner.toLowerCase() === funding.fundingOwnerAddress.toLowerCase()
+    && rewardAllocation === funding.rewardAllocationRaw
+    && rewardPerVote === funding.rewardPerVoteRaw
+    && rewardPaid === 0n
+    && remainingReward === funding.rewardAllocationRaw;
 }
 
 export async function verifyCommunityVotingActivation(input: {
@@ -315,6 +347,12 @@ export async function verifyCommunityVotingActivation(input: {
   transactionHash: string;
   client: PublicClient;
   contractAddress: string;
+  funding: {
+    rewardTokenAddress: Address;
+    fundingOwnerAddress: Address;
+    rewardAllocationRaw: bigint;
+    rewardPerVoteRaw: bigint;
+  };
 }): Promise<{ startsAt: Date; endsAt: Date }> {
   if (!input.campaign.maxRewardedVotes) {
     throw new HttpError(409, "COMMUNITY_VOTING_REWARD_CONFIGURATION_INCOMPLETE", "Set a positive reward allocation and amount per vote before activation.");
@@ -347,13 +385,30 @@ export async function verifyCommunityVotingActivation(input: {
     event.args.campaignId !== undefined
       && event.args.campaignId.toLowerCase() === communityVotingCampaignIdToBytes32(input.campaign.id).toLowerCase()
   ));
+  const fundingEvent = parseEventLogs({
+    abi: communityVotingAbi,
+    logs: receipt.logs,
+    eventName: "RewardPoolFunded",
+    strict: false,
+  }).find((event) => (
+    event.args.campaignId !== undefined
+      && event.args.campaignId.toLowerCase() === communityVotingCampaignIdToBytes32(input.campaign.id).toLowerCase()
+      && event.args.rewardToken?.toLowerCase() === input.funding.rewardTokenAddress.toLowerCase()
+      && event.args.fundingOwner?.toLowerCase() === input.funding.fundingOwnerAddress.toLowerCase()
+      && event.args.amount === input.funding.rewardAllocationRaw
+  ));
   if (!matchingEvent
+    || !fundingEvent
     || matchingEvent.args.enabled !== true
     || matchingEvent.args.maxRewardedVotes !== input.campaign.maxRewardedVotes
+    || matchingEvent.args.rewardToken?.toLowerCase() !== input.funding.rewardTokenAddress.toLowerCase()
+    || matchingEvent.args.fundingOwner?.toLowerCase() !== input.funding.fundingOwnerAddress.toLowerCase()
+    || matchingEvent.args.rewardAllocation !== input.funding.rewardAllocationRaw
+    || matchingEvent.args.rewardPerVote !== input.funding.rewardPerVoteRaw
     || matchingEvent.args.endsAt === undefined
     || matchingEvent.args.startsAt === undefined
     || matchingEvent.args.endsAt - matchingEvent.args.startsAt !== BigInt(COMMUNITY_VOTING_DURATION_SECONDS)) {
-    throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_CONFIG_MISMATCH", "The on-chain activation does not match the approved 72-hour reward rules.");
+    throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_CONFIG_MISMATCH", "The on-chain activation does not match the approved 72-hour owner-funded payout rules.");
   }
 
   const activationBlock = await input.client.getBlock({ blockNumber: receipt.blockNumber });
@@ -361,7 +416,7 @@ export async function verifyCommunityVotingActivation(input: {
     throw new HttpError(409, "COMMUNITY_VOTING_ACTIVATION_TIME_MISMATCH", "The voting start time does not match the finalized activation block.");
   }
   const onChain = await readOnChainCampaign(input.client, input.contractAddress, input.campaign.id);
-  if (!campaignConfigurationMatches(onChain, input.campaign, matchingEvent.args.startsAt, matchingEvent.args.endsAt)) {
+  if (!campaignConfigurationMatches(onChain, input.campaign, matchingEvent.args.startsAt, matchingEvent.args.endsAt, input.funding)) {
     throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_CONFIG_MISMATCH", "The contract does not currently hold the approved 72-hour voting rules.");
   }
   return {
@@ -375,6 +430,8 @@ export async function inspectCommunityVotingTransaction(input: {
   campaignId: string;
   walletAddress: string;
   contractAddress: string;
+  rewardTokenAddress: string;
+  rewardAmountRaw: string;
   client: PublicClient;
 }): Promise<{
   state: "pending" | "failed" | "confirmed";
@@ -386,6 +443,8 @@ export async function inspectCommunityVotingTransaction(input: {
   gasUsed: number | null;
   effectiveGasPriceWei: string | null;
   nativeAmountWei: string | null;
+  rewardTokenAddress: string | null;
+  rewardAmountRaw: string | null;
 }> {
   let transaction;
   try {
@@ -417,7 +476,7 @@ export async function inspectCommunityVotingTransaction(input: {
   try {
     receipt = await input.client.getTransactionReceipt({ hash: input.transactionHash as Hex });
   } catch {
-    return { state: "pending", choice, blockNumber: null, blockHash: null, reason: null, gasPayerAddress: null, gasUsed: null, effectiveGasPriceWei: null, nativeAmountWei: null };
+    return { state: "pending", choice, blockNumber: null, blockHash: null, reason: null, gasPayerAddress: null, gasUsed: null, effectiveGasPriceWei: null, nativeAmountWei: null, rewardTokenAddress: null, rewardAmountRaw: null };
   }
   const gasUsed = Number(receipt.gasUsed);
   const effectiveGasPriceWei = receipt.effectiveGasPrice.toString();
@@ -428,15 +487,15 @@ export async function inspectCommunityVotingTransaction(input: {
     nativeAmountWei: (receipt.gasUsed * receipt.effectiveGasPrice).toString(),
   };
   if (receipt.status !== "success") {
-    return { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The Testnet transaction reverted.", ...gas };
+    return { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The Testnet transaction reverted.", rewardTokenAddress: null, rewardAmountRaw: null, ...gas };
   }
   const finalized = await input.client.getBlock({ blockTag: "finalized" });
   if (receipt.blockNumber > finalized.number) {
-    return { state: "pending", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: null, ...gas };
+    return { state: "pending", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: null, rewardTokenAddress: null, rewardAmountRaw: null, ...gas };
   }
   const canonicalBlock = await input.client.getBlock({ blockNumber: receipt.blockNumber });
   if (canonicalBlock.hash !== receipt.blockHash) {
-    return { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The transaction is not in the finalized chain.", ...gas };
+    return { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The transaction is not in the finalized chain.", rewardTokenAddress: null, rewardAmountRaw: null, ...gas };
   }
   const voteEvent = parseEventLogs({
     abi: communityVotingAbi,
@@ -450,7 +509,40 @@ export async function inspectCommunityVotingTransaction(input: {
       && event.args.voter.toLowerCase() === input.walletAddress.toLowerCase()
       && event.args.support === (choice === "yes")
   ));
-  return voteEvent
-    ? { state: "confirmed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: null, ...gas }
-    : { state: "failed", choice, blockNumber: Number(receipt.blockNumber), blockHash: receipt.blockHash, reason: "The finalized receipt does not contain the expected vote event.", ...gas };
+  const rewardEvent = parseEventLogs({
+    abi: communityVotingAbi,
+    logs: receipt.logs,
+    eventName: "VoteRewardPaid",
+    strict: false,
+  }).find((event) => (
+    event.args.campaignId !== undefined
+      && event.args.voter !== undefined
+      && event.args.rewardToken !== undefined
+      && event.args.amount !== undefined
+      && event.args.campaignId.toLowerCase() === communityVotingCampaignIdToBytes32(input.campaignId).toLowerCase()
+      && event.args.voter.toLowerCase() === input.walletAddress.toLowerCase()
+      && event.args.rewardToken.toLowerCase() === input.rewardTokenAddress.toLowerCase()
+      && event.args.amount === BigInt(input.rewardAmountRaw)
+  ));
+  return voteEvent && rewardEvent
+    ? {
+      state: "confirmed",
+      choice,
+      blockNumber: Number(receipt.blockNumber),
+      blockHash: receipt.blockHash,
+      reason: null,
+      rewardTokenAddress: input.rewardTokenAddress,
+      rewardAmountRaw: input.rewardAmountRaw,
+      ...gas,
+    }
+    : {
+      state: "failed",
+      choice,
+      blockNumber: Number(receipt.blockNumber),
+      blockHash: receipt.blockHash,
+      reason: "The finalized receipt does not contain both the expected vote and exact token-reward events.",
+      rewardTokenAddress: null,
+      rewardAmountRaw: null,
+      ...gas,
+    };
 }

@@ -524,13 +524,20 @@ router.post("/community-voting/campaigns/:campaignId/vote-permits", async (req, 
       functionName: "getCampaign",
       args: [communityVotingCampaignIdToBytes32(row.campaign.id)],
     });
-    if (!onChain[0] || !onChain[1]
+    if (!row.campaign.rewardTokenAddress || !row.campaign.rewardFundingWallet
+      || !row.campaign.rewardAllocationRaw || !row.campaign.rewardPerVoteRaw
+      || !onChain[0] || !onChain[1]
       || onChain[2] !== BigInt(Math.floor(row.campaign.startsAt!.getTime() / 1000))
       || onChain[3] !== BigInt(Math.floor(row.campaign.endsAt!.getTime() / 1000))
-      || onChain[4] !== row.campaign.maxRewardedVotes) {
+      || onChain[5] !== row.campaign.maxRewardedVotes
+      || onChain[10].toLowerCase() !== row.campaign.rewardTokenAddress.toLowerCase()
+      || onChain[11].toLowerCase() !== row.campaign.rewardFundingWallet.toLowerCase()
+      || onChain[12] !== BigInt(row.campaign.rewardAllocationRaw)
+      || onChain[13] !== BigInt(row.campaign.rewardPerVoteRaw)
+      || onChain[15] < BigInt(row.campaign.rewardPerVoteRaw)) {
       throw new HttpError(409, "COMMUNITY_VOTING_CONTRACT_RULES_MISMATCH", "The on-chain rules do not match the approved campaign rules.");
     }
-    if (onChain[5] >= onChain[4]) {
+    if (onChain[6] >= onChain[5]) {
       throw new HttpError(409, "COMMUNITY_VOTING_REWARD_POOL_EXHAUSTED", "The E-Voting reward allocation is exhausted; this campaign no longer accepts votes.");
     }
     const signedPermit = await signCommunityVotingPermit({
@@ -584,6 +591,8 @@ router.post("/community-voting/campaigns/:campaignId/votes", async (req, res): P
     campaignId: row.campaign.id,
     walletAddress: wallet.walletAddress,
     contractAddress: readiness.contractAddress,
+    rewardTokenAddress: row.campaign.rewardTokenAddress!,
+    rewardAmountRaw: row.campaign.rewardPerVoteRaw!,
     client: configuration.client,
   });
   if (inspection.blockNumber !== null && inspection.blockHash && inspection.gasPayerAddress
@@ -596,6 +605,7 @@ router.post("/community-voting/campaigns/:campaignId/votes", async (req, res): P
       kind: "vote",
       walletAddress: inspection.gasPayerAddress,
       nativeAmountWei: inspection.nativeAmountWei,
+      tokenAmountRaw: inspection.rewardAmountRaw,
       gasUsed: inspection.gasUsed,
       effectiveGasPriceWei: inspection.effectiveGasPriceWei,
       blockNumber: inspection.blockNumber,

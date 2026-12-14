@@ -16,7 +16,7 @@ import {
 import type { CommunityVotingAdminCampaign } from '@workspace/api-client-react';
 import { Check, CircleAlert, CircleCheck, CircleX, Gauge, LoaderCircle, Save, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { bscTestnet } from 'viem/chains';
-import { createWalletClient, custom, formatEther } from 'viem';
+import { createPublicClient, createWalletClient, custom, formatEther, formatUnits, isAddress } from 'viem';
 import { COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED, communityVotingAbi, communityVotingCampaignIdToBytes32 } from '@workspace/community-voting-contract';
 
 const inputClass = 'mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
@@ -40,6 +40,10 @@ function SettingsPanel() {
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [chainActionPending, setChainActionPending] = useState(false);
+  const [recoveryToken, setRecoveryToken] = useState('');
+  const [recoveryRecipient, setRecoveryRecipient] = useState('');
+  const [recoveryAmountRaw, setRecoveryAmountRaw] = useState('');
   useEffect(() => {
     if (!settingsQuery.data) return;
     setContractAddress(settingsQuery.data.contractAddress ?? '');
@@ -48,6 +52,56 @@ function SettingsPanel() {
     setEnabled(settingsQuery.data.isEnabled);
   }, [settingsQuery.data]);
   const settings = settingsQuery.data;
+  const runContractOwnerAction = async (action: 'pause' | 'recover') => {
+    setError('');
+    setMessage('');
+    if (!settings?.contractAddress || !settings.contractCodeVerified) return setError('The version 3 Testnet contract is not verified.');
+    const injected = (window as Window & { ethereum?: Parameters<typeof custom>[0] }).ethereum;
+    if (!injected) return setError('Connect the Testnet contract owner wallet first.');
+    setChainActionPending(true);
+    try {
+      const wallet = createWalletClient({ chain: bscTestnet, transport: custom(injected) });
+      const publicClient = createPublicClient({ chain: bscTestnet, transport: custom(injected) });
+      const [address] = await wallet.requestAddresses();
+      if (!address) throw new Error('The wallet did not provide an address.');
+      if (await wallet.getChainId() !== 97) {
+        try { await wallet.switchChain({ id: 97 }); }
+        catch { throw new Error('Switch the contract owner wallet to BNB Smart Chain Testnet.'); }
+      }
+      const contractAddress = settings.contractAddress as `0x${string}`;
+      const owner = await publicClient.readContract({ address: contractAddress, abi: communityVotingAbi, functionName: 'owner' });
+      if (owner.toLowerCase() !== address.toLowerCase()) throw new Error('Connect the owner wallet configured on the Testnet contract.');
+      if (action === 'pause') {
+        const hash = await wallet.writeContract({
+          account: address,
+          address: contractAddress,
+          abi: communityVotingAbi,
+          functionName: 'setPaused',
+          args: [!settings.contractPaused],
+        });
+        const receipt = await publicClient.waitForTransactionReceipt({ hash });
+        if (receipt.status !== 'success') throw new Error('The pause-state transaction reverted on BNB Testnet.');
+        setMessage(settings.contractPaused ? 'Voting contract resumed on Testnet.' : 'Voting contract paused on Testnet.');
+      } else {
+        if (!isAddress(recoveryToken.trim()) || !isAddress(recoveryRecipient.trim()) || !/^[0-9]+$/.test(recoveryAmountRaw.trim()) || BigInt(recoveryAmountRaw) <= 0n) {
+          throw new Error('Enter valid token and recipient addresses and a positive raw token amount.');
+        }
+        const hash = await wallet.writeContract({
+          account: address,
+          address: contractAddress,
+          abi: communityVotingAbi,
+          functionName: 'recoverUnreservedToken',
+          args: [recoveryToken.trim() as `0x${string}`, recoveryRecipient.trim() as `0x${string}`, BigInt(recoveryAmountRaw)],
+        });
+        const receipt = await publicClient.waitForTransactionReceipt({ hash });
+        if (receipt.status !== 'success') throw new Error('The recovery transaction reverted on BNB Testnet.');
+        setRecoveryAmountRaw('');
+        setMessage('The contract accepted recovery of unreserved tokens. Reward allocations remain protected by the contract.');
+      }
+      await client.invalidateQueries({ queryKey: getGetAdminCommunityVotingSettingsQueryKey() });
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'The Testnet contract action failed.'); }
+    finally { setChainActionPending(false); }
+  };
   const save = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
@@ -63,7 +117,7 @@ function SettingsPanel() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Settings could not be saved.'); }
   };
   return <section className="rounded-2xl border border-card-border bg-card p-4 shadow-sm sm:p-5" data-testid="panel-voting-testnet-readiness">
-    <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Network control plane</p><h2 className="font-display mt-1 text-xl font-bold">Testnet readiness</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">The current contract cannot fund or pay rewards, so voting remains blocked even if its read-only chain checks pass. This interface does not deploy contracts.</p></div><span className={`rounded-full px-3 py-1.5 font-mono text-[9px] uppercase ${settings?.ready && settings.isEnabled && COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED ? 'bg-[#e5f2e7] text-[#286f55]' : 'bg-amber-50 text-amber-900'}`} data-testid="status-voting-system">{!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED ? 'Blocked · payouts' : settings?.ready && settings.isEnabled ? 'Ready · enabled' : 'Disabled'}</span></div>
+    <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Network control plane</p><h2 className="font-display mt-1 text-xl font-bold">Testnet readiness</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Version 3 escrows the exact owner allocation and pays every confirmed voter. Activation stays blocked until the contract, authorizer, Testnet RPC, and owner funding are verified. This interface does not deploy contracts.</p></div><span className={`rounded-full px-3 py-1.5 font-mono text-[9px] uppercase ${settings?.ready && settings.isEnabled && COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED ? 'bg-[#e5f2e7] text-[#286f55]' : 'bg-amber-50 text-amber-900'}`} data-testid="status-voting-system">{!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED ? 'Blocked · payouts' : settings?.ready && settings.isEnabled ? 'Ready · enabled' : 'Disabled'}</span></div>
     {settingsQuery.isLoading ? <div role="status" className="mt-4 grid gap-2 sm:grid-cols-2"><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-20 rounded-xl" /></div>
       : settingsQuery.isError || !settings ? <div role="alert" className="mt-4 rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive" data-testid="alert-voting-settings">Testnet settings could not load. <button type="button" onClick={() => void settingsQuery.refetch()} className="underline">Retry</button></div>
         : <>
@@ -81,18 +135,23 @@ function SettingsPanel() {
               {readinessLine('Contract is not paused', !settings.contractPaused)}
               <div className="mt-2 grid grid-cols-2 gap-2"><div className="rounded-lg bg-card p-2"><p className="font-mono text-[8px] uppercase text-muted-foreground">First indexed block</p><p className="mt-1 font-mono text-xs">{settings.firstBlock ?? 'Not set'}</p></div><div className="rounded-lg bg-card p-2"><p className="font-mono text-[8px] uppercase text-muted-foreground">Last indexed block</p><p className="mt-1 font-mono text-xs">{settings.lastIndexedBlock}</p></div></div>
               {settings.blockReason && <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[10px] leading-5 text-amber-950" data-testid="text-voting-block-reason">{settings.blockReason}</p>}
-              {!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED && <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[10px] leading-5 text-amber-950" data-testid="text-voting-reward-block">Campaign activation is blocked. The current contract only records votes; it does not verify owner funding or pay the configured reward.</p>}
+              {!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED && <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[10px] leading-5 text-amber-950" data-testid="text-voting-reward-block">Campaign activation is blocked until an escrow-and-payout contract is implemented and verified.</p>}
             </div>
             <form onSubmit={save} className="rounded-xl border border-border bg-background/60 p-4" data-testid="form-voting-settings">
               <div className="mb-3 flex items-center gap-2"><SlidersHorizontal className="h-4 w-4 text-primary" /><h3 className="text-xs font-bold">Public network references</h3></div>
               <label className="block text-[10px] font-semibold">Contract address<input value={contractAddress} onChange={(event) => setContractAddress(event.target.value)} className={inputClass} placeholder="0x…" data-testid="input-voting-contract-address" /></label>
               <label className="mt-3 block text-[10px] font-semibold">Authorizer public address<input value={authorizerAddress} onChange={(event) => setAuthorizerAddress(event.target.value)} className={inputClass} placeholder="0x…" data-testid="input-voting-authorizer-address" /></label>
               <label className="mt-3 block text-[10px] font-semibold">First index block<input type="number" min="0" value={firstBlock} onChange={(event) => setFirstBlock(event.target.value)} className={inputClass} placeholder="Block number" data-testid="input-voting-first-block" /></label>
-               <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-card p-3 text-xs"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} className="mt-0.5 accent-primary" data-testid="checkbox-voting-enable" /><span><strong>Enable voting system indexing</strong><span className="mt-1 block text-[10px] leading-4 text-muted-foreground">This controls backend history indexing only. Public ballots stay blocked until owner-funded per-vote payouts are supported.</span></span></label>
+                <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-card p-3 text-xs"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} className="mt-0.5 accent-primary" data-testid="checkbox-voting-enable" /><span><strong>Enable Testnet voting integration</strong><span className="mt-1 block text-[10px] leading-4 text-muted-foreground">This permits verified contract indexing and public ballots only when the version 3 contract, owner funding, and activation checks pass.</span></span></label>
               <div className="mt-3 flex flex-wrap items-center gap-2"><button type="submit" disabled={saveSettings.isPending} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid="button-save-voting-settings">{saveSettings.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}Save settings</button>{message && <span role="status" className="text-[10px] text-primary" data-testid="status-voting-settings">{message}</span>}</div>
               {error && <p role="alert" className="mt-2 text-[10px] text-destructive" data-testid="alert-voting-settings-save">{error}</p>}
             </form>
           </div>
+          <div className="mt-3 rounded-xl border border-border bg-background/60 p-4" data-testid="panel-voting-contract-safety">
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-xs font-bold">Contract pause and recovery</h3><p className="mt-1 text-[10px] leading-5 text-muted-foreground">Only the on-chain contract owner can pause/resume voting or recover tokens that are not reserved for any campaign. Recovery is available only while paused.</p></div><button type="button" onClick={() => void runContractOwnerAction('pause')} disabled={chainActionPending || !settings.contractCodeVerified} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-xs font-bold disabled:opacity-50" data-testid="button-voting-contract-pause">{chainActionPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}{settings.contractPaused ? 'Resume Testnet voting' : 'Pause Testnet voting'}</button></div>
+            {settings.contractPaused && <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"><input value={recoveryToken} onChange={(event) => setRecoveryToken(event.target.value)} className={inputClass} placeholder="Token contract address" aria-label="Recovery token address" /><input value={recoveryRecipient} onChange={(event) => setRecoveryRecipient(event.target.value)} className={inputClass} placeholder="Recipient address" aria-label="Recovery recipient address" /><input value={recoveryAmountRaw} onChange={(event) => setRecoveryAmountRaw(event.target.value)} className={inputClass} inputMode="numeric" placeholder="Raw token amount" aria-label="Recovery amount in base units" /><button type="button" onClick={() => void runContractOwnerAction('recover')} disabled={chainActionPending || !settings.contractCodeVerified} className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-[10px] font-bold text-primary-foreground disabled:opacity-50" data-testid="button-voting-contract-recover">Recover unreserved tokens</button></div>}
+          </div>
+          {(message || error) && <p role={error ? 'alert' : 'status'} className={`mt-2 text-[10px] ${error ? 'text-destructive' : 'text-primary'}`}>{error || message}</p>}
           <p className="mt-3 text-[10px] leading-5 text-muted-foreground">Configured contract: <span className="font-mono">{settings.contractAddress || 'Not configured'}</span> · Authorizer: <span className="font-mono">{settings.authorizerAddress || 'Not configured'}</span></p>
         </>}
   </section>;
@@ -161,11 +220,17 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
     if (campaign.status !== 'approved' || !campaign.maxRewardedVotes) {
       return setError('Approve the owner’s reward allocation and per-vote amount first.');
     }
+    const funding = campaign.gasAccount;
+    if (!funding || funding.fundingStatus !== 'ready' || !funding.rewardTokenAddress
+      || !funding.rewardAllocationRaw || !funding.rewardPerVoteRaw || funding.rewardTokenDecimals === null) {
+      return setError('The owner must approve the exact token allocation from the verified project wallet before activation.');
+    }
     const injected = (window as Window & { ethereum?: Parameters<typeof custom>[0] }).ethereum;
     if (!injected) return setError('No injected EVM wallet was found. Connect the Admin signing wallet and try again.');
     setConfigurePending(true);
     try {
       const wallet = createWalletClient({ chain: bscTestnet, transport: custom(injected) });
+      const publicClient = createPublicClient({ chain: bscTestnet, transport: custom(injected) });
       const [adminAddress] = await wallet.requestAddresses();
       if (!adminAddress) throw new Error('The Admin wallet did not provide an address.');
       if (await wallet.getChainId() !== 97) {
@@ -173,6 +238,14 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
         catch { throw new Error('Switch the Admin wallet to BNB Smart Chain Testnet (chain ID 97).'); }
       }
       if (await wallet.getChainId() !== 97) throw new Error('The Admin wallet is still not on BNB Smart Chain Testnet.');
+      const contractOwner = await publicClient.readContract({
+        address: contractAddress as `0x${string}`,
+        abi: communityVotingAbi,
+        functionName: 'owner',
+      });
+      if (contractOwner.toLowerCase() !== adminAddress.toLowerCase()) {
+        throw new Error('Connect the Testnet wallet that owns the verified voting contract.');
+      }
       const hash = await wallet.writeContract({
         account: adminAddress,
         address: contractAddress as `0x${string}`,
@@ -181,6 +254,10 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
         args: [
           communityVotingCampaignIdToBytes32(campaign.id),
            campaign.maxRewardedVotes,
+           funding.rewardTokenAddress as `0x${string}`,
+           funding.walletAddress as `0x${string}`,
+           BigInt(funding.rewardAllocationRaw),
+           BigInt(funding.rewardPerVoteRaw),
         ],
       });
       setTxHash(hash);
@@ -229,12 +306,13 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
         <button type="button" onClick={() => void decide('reject')} disabled={review.isPending} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-destructive/30 bg-card px-3 text-xs font-bold text-destructive disabled:opacity-50" data-testid={`button-reject-voting-${campaign.id}`}><CircleX className="h-3.5 w-3.5" />Reject</button>
       </div>
     </section>}
-      {campaign.status === 'approved' && !campaign.contractCampaignCreated && <section className="mt-3 rounded-xl border border-amber-300 bg-amber-50/50 p-3" data-testid={`activation-voting-campaign-${campaign.id}`}><p className="text-[10px] leading-5 text-amber-950">Activation is unavailable. The current contract records votes but does not escrow, verify, or pay the owner-configured per-vote reward. Do not send tokens or submit a contract transaction.</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => void configureOnChain()} disabled={!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED || !settingsReady || !contractAddress || activate.isPending || configurePending} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid={`button-configure-voting-onchain-${campaign.id}`}>{configurePending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}Activation unavailable</button><input value={txHash} onChange={(event) => setTxHash(event.target.value)} disabled className="min-w-0 flex-1 rounded-lg border border-input bg-card px-3 py-2 font-mono text-[10px] disabled:opacity-50" placeholder="Transaction hash" aria-label="Campaign activation transaction hash" data-testid={`input-admin-voting-activation-hash-${campaign.id}`} /><button type="button" onClick={() => void recordActivation()} disabled={!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED || !settingsReady || activate.isPending || !txHash} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-bold disabled:opacity-50" data-testid={`button-record-voting-activation-${campaign.id}`}>{activate.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}Verify finalized setup</button></div></section>}
+       {campaign.status === 'approved' && !campaign.contractCampaignCreated && <section className="mt-3 rounded-xl border border-amber-300 bg-amber-50/50 p-3" data-testid={`activation-voting-campaign-${campaign.id}`}><p className="text-[10px] leading-5 text-amber-950">Activation transfers the exact approved token pool from the owner wallet into the verified Testnet contract. The Admin contract owner pays activation gas; voters pay their own vote gas. Do not continue unless the Testnet readiness checks pass and the owner funding status is ready.</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => void configureOnChain()} disabled={!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED || !settingsReady || !contractAddress || campaign.gasAccount?.fundingStatus !== 'ready' || activate.isPending || configurePending} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid={`button-configure-voting-onchain-${campaign.id}`}>{configurePending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}Activate and escrow reward</button><input value={txHash} onChange={(event) => setTxHash(event.target.value)} disabled className="min-w-0 flex-1 rounded-lg border border-input bg-card px-3 py-2 font-mono text-[10px] disabled:opacity-50" placeholder="Activation transaction hash" aria-label="Campaign activation transaction hash" data-testid={`input-admin-voting-activation-hash-${campaign.id}`} /><button type="button" onClick={() => void recordActivation()} disabled={!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED || !settingsReady || activate.isPending || !txHash} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-bold disabled:opacity-50" data-testid={`button-record-voting-activation-${campaign.id}`}>{activate.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}Verify finalized setup</button></div></section>}
     {(feedback || error) && <p role={error ? 'alert' : 'status'} className={`mt-3 text-[10px] ${error ? 'text-destructive' : 'text-primary'}`} data-testid={`feedback-admin-voting-${campaign.id}`}>{error || feedback}</p>}
       {campaign.gasAccount && <section className="mt-3 rounded-xl border border-border bg-background/60 p-3" data-testid={`admin-voting-gas-account-${campaign.id}`}>
         <h4 className="text-[10px] font-bold">Project gas activity · BNB Testnet</h4>
         <div className="mt-2 grid gap-2 sm:grid-cols-3"><div className="rounded-lg bg-card p-2"><p className="text-[9px] text-muted-foreground">Verified source wallet</p><p className="mt-1 break-all font-mono text-[9px]">{campaign.gasAccount.walletAddress}</p></div><div className="rounded-lg bg-card p-2"><p className="text-[9px] text-muted-foreground">Latest available balance</p><p className="mt-1 font-mono text-[10px]">{campaign.gasAccount.balanceWei === null ? 'Not readable' : `${formatEther(BigInt(campaign.gasAccount.balanceWei))} BNB`}</p><p className="mt-1 text-[8px] capitalize">{campaign.gasAccount.balanceStatus.replace('_', ' ')}</p></div><div className="rounded-lg bg-card p-2"><p className="text-[9px] text-muted-foreground">Received · gas consumed</p><p className="mt-1 font-mono text-[10px]">{formatEther(BigInt(campaign.gasAccount.totalReceivedWei))} · {formatEther(BigInt(campaign.gasAccount.totalGasSpentWei))} BNB</p></div></div>
-        <details className="mt-2"><summary className="cursor-pointer text-[9px] font-semibold">Transaction and top-up history ({campaign.gasAccount.transactions.length})</summary><ul className="mt-2 max-h-40 space-y-1 overflow-auto">{campaign.gasAccount.transactions.map((transaction) => <li key={transaction.id} className="break-all rounded bg-card p-2 text-[8px]"><span className="font-semibold capitalize">{transaction.kind.replace('_', ' ')}</span> · {transaction.walletAddress} · {transaction.nativeAmountWei} wei · {transaction.transactionHash}</li>)}</ul></details>
+         <p className="mt-2 rounded-lg bg-card p-2 text-[9px] leading-5">Reward token funding: <strong className="capitalize">{campaign.gasAccount.fundingStatus.replaceAll('_', ' ')}</strong>{campaign.gasAccount.rewardTokenBalanceRaw !== null && campaign.gasAccount.rewardTokenDecimals !== null ? ` · ${formatUnits(BigInt(campaign.gasAccount.rewardTokenBalanceRaw), campaign.gasAccount.rewardTokenDecimals)} ${campaign.rewardTokenSymbol} available` : ''} · exact approved allocation {campaign.rewardAllocation} {campaign.rewardTokenSymbol}</p>
+         <details className="mt-2"><summary className="cursor-pointer text-[9px] font-semibold">Transaction and top-up history ({campaign.gasAccount.transactions.length})</summary><ul className="mt-2 max-h-40 space-y-1 overflow-auto">{campaign.gasAccount.transactions.map((transaction) => <li key={transaction.id} className="break-all rounded bg-card p-2 text-[8px]"><span className="font-semibold capitalize">{transaction.kind.replace('_', ' ')}</span> · {transaction.walletAddress} · {transaction.nativeAmountWei} BNB wei · {transaction.tokenAmountRaw ?? '—'} token raw · {transaction.transactionHash}</li>)}</ul></details>
       </section>}
       {campaign.closureWork && <section className="mt-3 rounded-xl border border-primary/20 bg-primary/[.035] p-3" data-testid={`admin-voting-closure-work-${campaign.id}`}>
         <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-[10px] font-bold">Admin closure follow-up</h4><p className="mt-1 text-[9px] text-muted-foreground">Closed {new Date(campaign.closureWork.closedAt).toLocaleString()} · {campaign.closureWork.status.replace('_', ' ')}</p></div>{campaign.closureWork.resolvedAt && <p className="text-[9px] text-primary">Resolved {new Date(campaign.closureWork.resolvedAt).toLocaleString()}</p>}</div>

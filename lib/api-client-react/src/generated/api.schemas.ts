@@ -6077,12 +6077,27 @@ export const CommunityVotingGasAccountBalanceStatus = {
   read_failed: 'read_failed',
 } as const;
 
+export type CommunityVotingGasAccountFundingStatus = typeof CommunityVotingGasAccountFundingStatus[keyof typeof CommunityVotingGasAccountFundingStatus];
+
+
+export const CommunityVotingGasAccountFundingStatus = {
+  not_configured: 'not_configured',
+  read_failed: 'read_failed',
+  insufficient_tokens: 'insufficient_tokens',
+  insufficient_native_gas: 'insufficient_native_gas',
+  approval_required: 'approval_required',
+  ready: 'ready',
+  escrowed: 'escrowed',
+} as const;
+
 export type CommunityVotingGasTransactionKind = typeof CommunityVotingGasTransactionKind[keyof typeof CommunityVotingGasTransactionKind];
 
 
 export const CommunityVotingGasTransactionKind = {
   top_up: 'top_up',
   vote: 'vote',
+  owner_approval: 'owner_approval',
+  reward_return: 'reward_return',
 } as const;
 
 export interface CommunityVotingGasTransaction {
@@ -6094,6 +6109,11 @@ export interface CommunityVotingGasTransaction {
   walletAddress: string;
   /** @pattern ^[0-9]+$ */
   nativeAmountWei: string;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  tokenAmountRaw: string | null;
   /**
      * @minimum 0
      * @nullable
@@ -6122,6 +6142,54 @@ export interface CommunityVotingGasAccount {
   totalReceivedWei: string;
   /** @pattern ^[0-9]+$ */
   totalGasSpentWei: string;
+  /**
+     * @nullable
+     * @pattern ^0x[0-9a-fA-F]{40}$
+     */
+  rewardTokenAddress: string | null;
+  /**
+     * @minimum 0
+     * @maximum 18
+     * @nullable
+     */
+  rewardTokenDecimals: number | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  rewardAllocationRaw: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  rewardPerVoteRaw: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  rewardTokenBalanceRaw: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  rewardTokenAllowanceRaw: string | null;
+  /**
+     * @nullable
+     * @pattern ^0x[0-9a-fA-F]{40}$
+     */
+  votingContractAddress: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  approvalGasEstimateWei: string | null;
+  fundingStatus: CommunityVotingGasAccountFundingStatus;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  remainingRewardRaw: string | null;
+  canReturnRewardRemainder: boolean;
   transactions: CommunityVotingGasTransaction[];
 }
 
@@ -6146,6 +6214,7 @@ export interface CommunityVotingOwnerCampaign {
   maxRewardedVotes: number | null;
   isEnabled: boolean;
   isPubliclyVisible: boolean;
+  contractCampaignCreated: boolean;
   /** @nullable */
   finalResult: CommunityVotingOwnerCampaignFinalResult;
   /** @nullable */
@@ -6256,6 +6325,11 @@ export interface CommunityVotingAdminCampaign {
 }
 
 export interface CommunityVotingGasTopUpInput {
+  /** @pattern ^0x[0-9a-fA-F]{64}$ */
+  transactionHash: string;
+}
+
+export interface CommunityVotingGasApprovalInput {
   /** @pattern ^0x[0-9a-fA-F]{64}$ */
   transactionHash: string;
 }

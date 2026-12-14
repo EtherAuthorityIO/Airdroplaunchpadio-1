@@ -1,0 +1,2 @@
+ALTER TABLE "community_voting_gas_transactions" ADD COLUMN "token_amount_raw" text;--> statement-breakpoint
+ALTER TABLE "community_voting_gas_transactions" ADD CONSTRAINT "community_voting_gas_transaction_token_amount_valid" CHECK ("community_voting_gas_transactions"."token_amount_raw" IS NULL OR "community_voting_gas_transactions"."token_amount_raw" ~ '^[0-9]+$');

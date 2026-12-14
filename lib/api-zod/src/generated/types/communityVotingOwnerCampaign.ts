@@ -30,6 +30,7 @@ export interface CommunityVotingOwnerCampaign {
   maxRewardedVotes: number | null;
   isEnabled: boolean;
   isPubliclyVisible: boolean;
+  contractCampaignCreated: boolean;
   /** @nullable */
   finalResult: CommunityVotingOwnerCampaignFinalResult;
   /** @nullable */

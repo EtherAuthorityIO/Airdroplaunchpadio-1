@@ -111,25 +111,40 @@ export async function indexFinalizedCommunityVotingVotes(
     const finalNumber = Number(finalizedBlock.number);
     if (nextBlock > finalNumber) return;
 
-    const linkedCampaigns = await tx.select({
-      id: communityVotingCampaigns.id,
-    }).from(communityVotingCampaigns);
+    const linkedCampaigns = await tx.select().from(communityVotingCampaigns);
     const campaignIds = new Map(linkedCampaigns.map((campaign) => [campaign.id, campaign]));
     while (nextBlock <= finalNumber) {
       const toBlock = Math.min(finalNumber, nextBlock + 1_999);
       let logs;
+      let rewardLogs;
       try {
-        logs = await client.getContractEvents({
-          address: readiness.contractAddress as `0x${string}`,
-          abi: communityVotingAbi,
-          eventName: "VoteCast",
-          fromBlock: BigInt(nextBlock),
-          toBlock: BigInt(toBlock),
-        });
+        [logs, rewardLogs] = await Promise.all([
+          client.getContractEvents({
+            address: readiness.contractAddress as `0x${string}`,
+            abi: communityVotingAbi,
+            eventName: "VoteCast",
+            fromBlock: BigInt(nextBlock),
+            toBlock: BigInt(toBlock),
+          }),
+          client.getContractEvents({
+            address: readiness.contractAddress as `0x${string}`,
+            abi: communityVotingAbi,
+            eventName: "VoteRewardPaid",
+            fromBlock: BigInt(nextBlock),
+            toBlock: BigInt(toBlock),
+          }),
+        ]);
       } catch {
         throw new HttpError(503, "COMMUNITY_VOTING_EVENT_INDEX_FAILED", "Finalized voting events could not be read from the Testnet RPC.");
       }
 
+      const rewardByVote = new Map(rewardLogs.flatMap((event) => {
+        if (event.transactionHash === null || event.args.campaignId === undefined
+          || event.args.voter === undefined || event.args.rewardToken === undefined
+          || event.args.amount === undefined) return [];
+        const key = `${event.transactionHash.toLowerCase()}:${event.args.campaignId.toLowerCase()}:${event.args.voter.toLowerCase()}`;
+        return [[key, { rewardToken: event.args.rewardToken, amount: event.args.amount }] as const];
+      }));
       for (const log of logs) {
         if (log.blockNumber === null || log.blockHash === null || log.transactionHash === null || log.logIndex === null) continue;
         if (log.blockNumber > BigInt(toBlock) || log.blockNumber > finalizedBlock.number) continue;
@@ -139,6 +154,11 @@ export async function indexFinalizedCommunityVotingVotes(
         const campaign = campaignId ? campaignIds.get(campaignId) : null;
         const voterIdentity = log.args.voter.toLowerCase();
         if (!campaign) continue;
+        const rewardKey = `${log.transactionHash.toLowerCase()}:${log.args.campaignId.toLowerCase()}:${voterIdentity}`;
+        const reward = rewardByVote.get(rewardKey);
+        if (!campaign.rewardTokenAddress || !campaign.rewardPerVoteRaw || !reward
+          || reward.rewardToken.toLowerCase() !== campaign.rewardTokenAddress.toLowerCase()
+          || reward.amount !== BigInt(campaign.rewardPerVoteRaw)) continue;
 
         const eventAt = new Date(Number(log.args.timestamp) * 1_000);
         const [permit] = await tx.select({
@@ -166,6 +186,8 @@ export async function indexFinalizedCommunityVotingVotes(
           logIndex: Number(log.logIndex),
           blockNumber: Number(log.blockNumber),
           blockHash: log.blockHash,
+          rewardTokenAddress: reward.rewardToken,
+          rewardAmountRaw: reward.amount.toString(),
           confirmedAt: eventAt,
         }).onConflictDoNothing();
         await tx.update(communityVotingVoteSubmissions)

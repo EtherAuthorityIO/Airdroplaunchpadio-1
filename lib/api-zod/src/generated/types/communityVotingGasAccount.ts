@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CommunityVotingGasAccountBalanceStatus } from './communityVotingGasAccountBalanceStatus';
+import type { CommunityVotingGasAccountFundingStatus } from './communityVotingGasAccountFundingStatus';
 import type { CommunityVotingGasTransaction } from './communityVotingGasTransaction';
 
 export interface CommunityVotingGasAccount {
@@ -23,5 +24,53 @@ export interface CommunityVotingGasAccount {
   totalReceivedWei: string;
   /** @pattern ^[0-9]+$ */
   totalGasSpentWei: string;
+  /**
+     * @nullable
+     * @pattern ^0x[0-9a-fA-F]{40}$
+     */
+  rewardTokenAddress: string | null;
+  /**
+     * @minimum 0
+     * @maximum 18
+     * @nullable
+     */
+  rewardTokenDecimals: number | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  rewardAllocationRaw: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  rewardPerVoteRaw: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  rewardTokenBalanceRaw: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  rewardTokenAllowanceRaw: string | null;
+  /**
+     * @nullable
+     * @pattern ^0x[0-9a-fA-F]{40}$
+     */
+  votingContractAddress: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  approvalGasEstimateWei: string | null;
+  fundingStatus: CommunityVotingGasAccountFundingStatus;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+$
+     */
+  remainingRewardRaw: string | null;
+  canReturnRewardRemainder: boolean;
   transactions: CommunityVotingGasTransaction[];
 }

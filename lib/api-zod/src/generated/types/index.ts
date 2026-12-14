@@ -226,6 +226,8 @@ export * from './communityVotingCampaignStatus';
 export * from './communityVotingChoice';
 export * from './communityVotingGasAccount';
 export * from './communityVotingGasAccountBalanceStatus';
+export * from './communityVotingGasAccountFundingStatus';
+export * from './communityVotingGasApprovalInput';
 export * from './communityVotingGasTopUpInput';
 export * from './communityVotingGasTransaction';
 export * from './communityVotingGasTransactionKind';

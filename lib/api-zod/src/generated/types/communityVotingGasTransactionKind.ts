@@ -12,4 +12,6 @@ export type CommunityVotingGasTransactionKind = typeof CommunityVotingGasTransac
 export const CommunityVotingGasTransactionKind = {
   top_up: 'top_up',
   vote: 'vote',
+  owner_approval: 'owner_approval',
+  reward_return: 'reward_return',
 } as const;

@@ -114,6 +114,7 @@ import type {
   CommunityVotingAdminCampaign,
   CommunityVotingAdminInput,
   CommunityVotingAdminList,
+  CommunityVotingGasApprovalInput,
   CommunityVotingGasTopUpInput,
   CommunityVotingHistoryList,
   CommunityVotingMyCampaignStatus,
@@ -10172,6 +10173,184 @@ export const useRecordCommunityVotingGasTopUp = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getRecordCommunityVotingGasTopUpMutationOptions(options), queryClient);
+    }
+
+export const getRecordCommunityVotingGasApprovalUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/project-desk/projects/${projectId}/community-voting/gas-approvals`
+}
+
+/**
+ * @summary Verify the owner wallet approval transaction for the exact reward allocation
+ */
+export const recordCommunityVotingGasApproval = async (projectId: string,
+    communityVotingGasApprovalInput: CommunityVotingGasApprovalInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingOwnerResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingOwnerResponse>(getRecordCommunityVotingGasApprovalUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingGasApprovalInput)
+  }
+);}
+
+
+
+
+
+export const getRecordCommunityVotingGasApprovalMutationKey = () => ['recordCommunityVotingGasApproval'] as const;
+
+export const getRecordCommunityVotingGasApprovalMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCommunityVotingGasApproval>>, TError,RecordCommunityVotingGasApprovalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCommunityVotingGasApproval>>, TError,RecordCommunityVotingGasApprovalMutationVariables, TContext> => {
+
+const mutationKey = getRecordCommunityVotingGasApprovalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCommunityVotingGasApproval>>, RecordCommunityVotingGasApprovalMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  recordCommunityVotingGasApproval(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCommunityVotingGasApprovalMutationResult = NonNullable<Awaited<ReturnType<typeof recordCommunityVotingGasApproval>>>
+    export type RecordCommunityVotingGasApprovalMutationBody = BodyType<CommunityVotingGasApprovalInput>
+    export type RecordCommunityVotingGasApprovalMutationError = ErrorType<ApiError>
+    export type RecordCommunityVotingGasApprovalMutationVariables = {projectId: string;data: BodyType<CommunityVotingGasApprovalInput>}
+
+    /**
+ * @summary Verify the owner wallet approval transaction for the exact reward allocation
+ */
+export const useRecordCommunityVotingGasApproval = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCommunityVotingGasApproval>>, TError,RecordCommunityVotingGasApprovalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordCommunityVotingGasApproval>>,
+        TError,
+        RecordCommunityVotingGasApprovalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordCommunityVotingGasApprovalMutationOptions(options), queryClient);
+    }
+
+export const getRecordCommunityVotingRewardReturnUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/project-desk/projects/${projectId}/community-voting/reward-returns`
+}
+
+/**
+ * @summary Verify the owner return of unused campaign reward tokens
+ */
+export const recordCommunityVotingRewardReturn = async (projectId: string,
+    communityVotingGasApprovalInput: CommunityVotingGasApprovalInput, options?: Parameters<typeof customFetch>[1]): Promise<CommunityVotingOwnerResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CommunityVotingOwnerResponse>(getRecordCommunityVotingRewardReturnUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(communityVotingGasApprovalInput)
+  }
+);}
+
+
+
+
+
+export const getRecordCommunityVotingRewardReturnMutationKey = () => ['recordCommunityVotingRewardReturn'] as const;
+
+export const getRecordCommunityVotingRewardReturnMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCommunityVotingRewardReturn>>, TError,RecordCommunityVotingRewardReturnMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCommunityVotingRewardReturn>>, TError,RecordCommunityVotingRewardReturnMutationVariables, TContext> => {
+
+const mutationKey = getRecordCommunityVotingRewardReturnMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCommunityVotingRewardReturn>>, RecordCommunityVotingRewardReturnMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  recordCommunityVotingRewardReturn(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCommunityVotingRewardReturnMutationResult = NonNullable<Awaited<ReturnType<typeof recordCommunityVotingRewardReturn>>>
+    export type RecordCommunityVotingRewardReturnMutationBody = BodyType<CommunityVotingGasApprovalInput>
+    export type RecordCommunityVotingRewardReturnMutationError = ErrorType<ApiError>
+    export type RecordCommunityVotingRewardReturnMutationVariables = {projectId: string;data: BodyType<CommunityVotingGasApprovalInput>}
+
+    /**
+ * @summary Verify the owner return of unused campaign reward tokens
+ */
+export const useRecordCommunityVotingRewardReturn = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCommunityVotingRewardReturn>>, TError,RecordCommunityVotingRewardReturnMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordCommunityVotingRewardReturn>>,
+        TError,
+        RecordCommunityVotingRewardReturnMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordCommunityVotingRewardReturnMutationOptions(options), queryClient);
     }
 
 export const getGetCampaignFundingUrl = (campaignId: string,) => {

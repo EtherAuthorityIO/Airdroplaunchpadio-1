@@ -94,6 +94,8 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => {
     }),
     useUpdateMyCommunityVotingCampaign: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
     useSubmitMyCommunityVotingCampaign: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
+    useRecordCommunityVotingGasApproval: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
+    useRecordCommunityVotingRewardReturn: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
     useRecordCommunityVotingGasTopUp: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
   };
 });
@@ -140,4 +142,53 @@ test('owner configures a separate total E-Voting allocation and per-vote amount'
   expect(screen.getByTestId('input-owner-voting-allocation')).toHaveValue('0');
   expect(screen.getByTestId('input-owner-voting-per-vote')).toHaveValue('0');
   expect(screen.getByText(/does not change ordinary project tasks/)).toBeInTheDocument();
+});
+
+test('owner cannot submit before the reward token balance and exact allowance are verified', () => {
+  mocks.ownerData = {
+    campaign: {
+      id: mocks.campaignId,
+      projectId: '73b02b14-c13a-4f12-87a7-6b93dd1a1b82',
+      projectName: 'Test Project',
+      status: 'draft',
+      startsAt: null,
+      endsAt: null,
+      rewardAllocation: '100',
+      rewardPerVote: '1',
+      rewardTokenSymbol: 'TST',
+      maxRewardedVotes: 100,
+      isEnabled: false,
+      isPubliclyVisible: false,
+      finalResult: null,
+      finalizedAt: null,
+      reviewReason: null,
+      submittedAt: null,
+      updatedAt: '2026-12-10T00:00:00.000Z',
+      gasAccount: {
+        id: 'gas-account-test',
+        walletAddress: '0x0000000000000000000000000000000000000001',
+        walletIdentity: '0x0000000000000000000000000000000000000001',
+        balanceWei: '0',
+        balanceStatus: 'empty',
+        lastCheckedAt: null,
+        totalReceivedWei: '0',
+        totalGasSpentWei: '0',
+        rewardTokenAddress: '0x0000000000000000000000000000000000000002',
+        rewardTokenDecimals: 18,
+        rewardAllocationRaw: '100000000000000000000',
+        rewardPerVoteRaw: '1000000000000000000',
+        rewardTokenBalanceRaw: '0',
+        rewardTokenAllowanceRaw: '0',
+        votingContractAddress: '0x0000000000000000000000000000000000000003',
+        approvalGasEstimateWei: '100000000000000',
+        remainingRewardRaw: null,
+        canReturnRewardRemainder: false,
+        fundingStatus: 'insufficient_tokens',
+        transactions: [],
+      },
+    },
+  };
+  render(<CommunityVotingOwner projectId="73b02b14-c13a-4f12-87a7-6b93dd1a1b82" />);
+  expect(screen.getByTestId('status-owner-voting-funding')).toHaveTextContent('Transfer the full token allocation');
+  expect(screen.getByTestId('button-submit-owner-voting')).toBeDisabled();
 });

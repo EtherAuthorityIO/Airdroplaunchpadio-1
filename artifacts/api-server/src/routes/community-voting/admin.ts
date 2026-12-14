@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { getAddress, isAddress } from "viem";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   ActivateAdminCommunityVotingCampaignBody,
@@ -39,16 +40,32 @@ import {
   verifyCommunityVotingActivation,
 } from "../../lib/community-voting-chain";
 import { HttpError } from "../../middlewares/errors";
+import { inspectCommunityVotingFunding, readVerifiedCampaignRewardRemainder } from "../../lib/community-voting-rewards";
 
 const router: IRouter = Router();
 
-async function gasAccountResponse(campaignId: string) {
+async function gasAccountResponse(input: {
+  campaignId: string;
+  rewardTokenAddress: string | null;
+  rewardAllocation: string;
+  rewardPerVote: string;
+  contractConfigured: boolean;
+  rewardAllocationRaw: string | null;
+  rewardPerVoteRaw: string | null;
+  finalizedAt: Date | null;
+}) {
   const [account] = await db.select().from(communityVotingGasAccounts)
-    .where(eq(communityVotingGasAccounts.campaignId, campaignId))
+    .where(eq(communityVotingGasAccounts.campaignId, input.campaignId))
     .limit(1);
   if (!account) return null;
+  const funding = await inspectCommunityVotingFunding({
+    rewardTokenAddress: input.rewardTokenAddress,
+    fundingOwnerAddress: account.walletAddress,
+    rewardAllocation: input.rewardAllocation,
+    rewardPerVote: input.rewardPerVote,
+  });
   const transactions = await db.select().from(communityVotingGasTransactions)
-    .where(eq(communityVotingGasTransactions.campaignId, campaignId))
+    .where(eq(communityVotingGasTransactions.campaignId, input.campaignId))
     .orderBy(desc(communityVotingGasTransactions.confirmedAt))
     .limit(50);
   const totalReceivedWei = transactions
@@ -56,6 +73,16 @@ async function gasAccountResponse(campaignId: string) {
     .reduce((total, transaction) => total + BigInt(transaction.nativeAmountWei), 0n);
   const totalGasSpentWei = transactions
     .reduce((total, transaction) => total + BigInt(transaction.gasUsed ?? 0) * BigInt(transaction.effectiveGasPriceWei ?? 0), 0n);
+  const remainingRewardRaw = input.contractConfigured
+    ? await readVerifiedCampaignRewardRemainder({
+      campaignId: input.campaignId,
+      contractAddress: funding.votingContractAddress,
+      rewardTokenAddress: funding.rewardTokenAddress,
+      fundingOwnerAddress: account.walletAddress,
+      rewardAllocationRaw: input.rewardAllocationRaw,
+      rewardPerVoteRaw: input.rewardPerVoteRaw,
+    })
+    : null;
   return {
     walletAddress: account.walletAddress,
     balanceWei: account.balanceStatus === "read_failed" ? null : account.currentBalanceWei,
@@ -63,12 +90,17 @@ async function gasAccountResponse(campaignId: string) {
     lastCheckedAt: account.lastCheckedAt,
     totalReceivedWei: totalReceivedWei.toString(),
     totalGasSpentWei: totalGasSpentWei.toString(),
+    ...funding,
+    fundingStatus: input.contractConfigured ? "escrowed" as const : funding.fundingStatus,
+    remainingRewardRaw,
+    canReturnRewardRemainder: Boolean(input.finalizedAt && remainingRewardRaw && BigInt(remainingRewardRaw) > 0n),
     transactions: transactions.map((transaction) => ({
       id: transaction.id,
       kind: transaction.kind,
       transactionHash: transaction.transactionHash,
       walletAddress: transaction.walletAddress,
       nativeAmountWei: transaction.nativeAmountWei,
+      tokenAmountRaw: transaction.tokenAmountRaw,
       gasUsed: transaction.gasUsed,
       effectiveGasPriceWei: transaction.effectiveGasPriceWei,
       confirmedAt: transaction.confirmedAt,
@@ -91,7 +123,16 @@ async function adminCampaignResponse(campaignId: string) {
   const [closureWork] = await db.select().from(communityVotingAdminWorkItems)
     .where(eq(communityVotingAdminWorkItems.campaignId, row.campaign.id))
     .limit(1);
-  const gasAccount = await gasAccountResponse(row.campaign.id);
+  const gasAccount = await gasAccountResponse({
+    campaignId: row.campaign.id,
+    rewardTokenAddress: row.project.publishedSnapshot?.tokenContractAddress ?? row.project.tokenContractAddress,
+    rewardAllocation: row.campaign.rewardAllocation,
+    rewardPerVote: row.campaign.rewardPerVote,
+    contractConfigured: Boolean(row.campaign.contractConfigTxHash && row.campaign.rewardTokenAddress && row.campaign.rewardAllocationRaw),
+    rewardAllocationRaw: row.campaign.rewardAllocationRaw,
+    rewardPerVoteRaw: row.campaign.rewardPerVoteRaw,
+    finalizedAt: row.campaign.finalizedAt,
+  });
   return {
     id: row.campaign.id,
     projectId: row.project.id,
@@ -117,7 +158,7 @@ async function adminCampaignResponse(campaignId: string) {
     noVotes,
     totalVotes: rewardedVotes,
     recommendation: getCampaignRecommendation(row.campaign, yesVotes, noVotes),
-    contractCampaignCreated: Boolean(row.campaign.contractConfigTxHash),
+    contractCampaignCreated: Boolean(row.campaign.contractConfigTxHash && row.campaign.rewardTokenAddress && row.campaign.rewardAllocationRaw),
     finalizedAt: row.campaign.finalizedAt,
     finalResult: row.campaign.finalResult,
     closureWork: closureWork ? {
@@ -183,7 +224,7 @@ router.get("/admin/community-voting/campaigns", async (req, res): Promise<void> 
       noVotes,
       totalVotes: rewardedVotes,
       recommendation: getCampaignRecommendation(campaign, yesVotes, noVotes),
-      contractCampaignCreated: Boolean(campaign.contractConfigTxHash),
+       contractCampaignCreated: Boolean(campaign.contractConfigTxHash && campaign.rewardTokenAddress && campaign.rewardAllocationRaw),
       finalizedAt: campaign.finalizedAt,
       finalResult: campaign.finalResult,
       closureWork: closureWork ? {
@@ -193,7 +234,16 @@ router.get("/admin/community-voting/campaigns", async (req, res): Promise<void> 
         resolvedAt: closureWork.resolvedAt,
         resolutionNote: closureWork.resolutionNote,
       } : null,
-      gasAccount: await gasAccountResponse(campaign.id),
+       gasAccount: await gasAccountResponse({
+         campaignId: campaign.id,
+         rewardTokenAddress: project.publishedSnapshot?.tokenContractAddress ?? project.tokenContractAddress,
+         rewardAllocation: campaign.rewardAllocation,
+         rewardPerVote: campaign.rewardPerVote,
+         contractConfigured: Boolean(campaign.contractConfigTxHash && campaign.rewardTokenAddress && campaign.rewardAllocationRaw),
+         rewardAllocationRaw: campaign.rewardAllocationRaw,
+         rewardPerVoteRaw: campaign.rewardPerVoteRaw,
+         finalizedAt: campaign.finalizedAt,
+       }),
       updatedAt: campaign.updatedAt,
     };
   }));
@@ -204,10 +254,15 @@ router.patch("/admin/community-voting/campaigns/:campaignId", async (req, res): 
   const account = await requireAdmin(req);
   const { campaignId } = UpdateAdminCommunityVotingCampaignParams.parse(req.params);
   const body = UpdateAdminCommunityVotingCampaignBody.parse(req.body);
-  const [campaign] = await db.select().from(communityVotingCampaigns)
+  const [row] = await db.select({
+    campaign: communityVotingCampaigns,
+    project: projects,
+  }).from(communityVotingCampaigns)
+    .innerJoin(projects, eq(communityVotingCampaigns.projectId, projects.id))
     .where(eq(communityVotingCampaigns.id, campaignId))
     .limit(1);
-  if (!campaign) throw new HttpError(404, "COMMUNITY_VOTING_CAMPAIGN_NOT_FOUND", "Voting campaign not found.");
+  if (!row) throw new HttpError(404, "COMMUNITY_VOTING_CAMPAIGN_NOT_FOUND", "Voting campaign not found.");
+  const campaign = row.campaign;
 
   const nextIsEnabled = body.isEnabled ?? campaign.isEnabled;
   const nextIsPubliclyVisible = body.isPubliclyVisible ?? campaign.isPubliclyVisible;
@@ -310,10 +365,15 @@ router.post("/admin/community-voting/campaigns/:campaignId/activate", async (req
   const account = await requireAdmin(req);
   const { campaignId } = ActivateAdminCommunityVotingCampaignParams.parse(req.params);
   const body = ActivateAdminCommunityVotingCampaignBody.parse(req.body);
-  const [campaign] = await db.select().from(communityVotingCampaigns)
+  const [row] = await db.select({
+    campaign: communityVotingCampaigns,
+    project: projects,
+  }).from(communityVotingCampaigns)
+    .innerJoin(projects, eq(communityVotingCampaigns.projectId, projects.id))
     .where(eq(communityVotingCampaigns.id, campaignId))
     .limit(1);
-  if (!campaign) throw new HttpError(404, "COMMUNITY_VOTING_CAMPAIGN_NOT_FOUND", "Voting campaign not found.");
+  if (!row) throw new HttpError(404, "COMMUNITY_VOTING_CAMPAIGN_NOT_FOUND", "Voting campaign not found.");
+  const campaign = row.campaign;
   if (campaign.status !== "approved") {
     throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_NOT_APPROVED", "Admin approval is required before contract activation.");
   }
@@ -324,6 +384,25 @@ router.post("/admin/community-voting/campaigns/:campaignId/activate", async (req
       "Activation is blocked: the current contract does not escrow or distribute the configured per-vote reward.",
     );
   }
+  const [gasAccount] = await db.select().from(communityVotingGasAccounts)
+    .where(eq(communityVotingGasAccounts.campaignId, campaign.id))
+    .limit(1);
+  const projectTokenAddress = row.project.publishedSnapshot?.tokenContractAddress ?? row.project.tokenContractAddress;
+  if (!gasAccount || !campaign.rewardTokenAddress || !campaign.rewardFundingWallet
+    || campaign.rewardTokenDecimals === null || campaign.rewardAllocationRaw === null
+    || campaign.rewardPerVoteRaw === null || !projectTokenAddress
+    || !isAddress(campaign.rewardTokenAddress) || !isAddress(campaign.rewardFundingWallet)
+    || projectTokenAddress.toLowerCase() !== campaign.rewardTokenAddress.toLowerCase()
+    || gasAccount.walletIdentity !== campaign.rewardFundingWallet.toLowerCase()) {
+    throw new HttpError(409, "COMMUNITY_VOTING_GAS_WALLET_REQUIRED", "The owner must verify a project gas wallet before funding the reward pool.");
+  }
+  const funding = {
+    rewardTokenAddress: getAddress(campaign.rewardTokenAddress),
+    fundingOwnerAddress: getAddress(campaign.rewardFundingWallet),
+    rewardAllocationRaw: BigInt(campaign.rewardAllocationRaw),
+    rewardPerVoteRaw: BigInt(campaign.rewardPerVoteRaw),
+    rewardTokenDecimals: campaign.rewardTokenDecimals,
+  };
   const { client, readiness } = await requireCommunityVotingConfiguration();
   if (!readiness.contractAddress) throw new HttpError(503, "COMMUNITY_VOTING_NOT_CONFIGURED", "The Testnet voting contract is not configured.");
   const activation = await verifyCommunityVotingActivation({
@@ -331,6 +410,7 @@ router.post("/admin/community-voting/campaigns/:campaignId/activate", async (req
     transactionHash: body.transactionHash,
     client,
     contractAddress: readiness.contractAddress,
+    funding,
   });
   const now = new Date();
   await db.transaction(async (tx) => {
@@ -340,6 +420,11 @@ router.post("/admin/community-voting/campaigns/:campaignId/activate", async (req
         endsAt: activation.endsAt,
         contractConfigTxHash: body.transactionHash.toLowerCase(),
         contractConfiguredAt: now,
+        rewardTokenAddress: funding.rewardTokenAddress,
+        rewardFundingWallet: funding.fundingOwnerAddress,
+        rewardTokenDecimals: funding.rewardTokenDecimals,
+        rewardAllocationRaw: funding.rewardAllocationRaw.toString(),
+        rewardPerVoteRaw: funding.rewardPerVoteRaw.toString(),
         isEnabled: true,
         isPubliclyVisible: true,
         updatedAt: now,
@@ -349,7 +434,13 @@ router.post("/admin/community-voting/campaigns/:campaignId/activate", async (req
       campaignId: campaign.id,
       actorUserId: account.clerkUserId,
       action: "admin_confirmed_testnet_campaign",
-      details: { transactionHash: body.transactionHash.toLowerCase() },
+      details: {
+        transactionHash: body.transactionHash.toLowerCase(),
+        rewardTokenAddress: funding.rewardTokenAddress,
+        rewardFundingWallet: funding.fundingOwnerAddress,
+        rewardAllocationRaw: funding.rewardAllocationRaw.toString(),
+        rewardPerVoteRaw: funding.rewardPerVoteRaw.toString(),
+      },
     });
   });
   res.json(ActivateAdminCommunityVotingCampaignResponse.parse(await adminCampaignResponse(campaign.id)));

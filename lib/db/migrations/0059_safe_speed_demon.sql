@@ -1,0 +1,2 @@
+ALTER TABLE "community_voting_gas_transactions" DROP CONSTRAINT "community_voting_gas_transaction_kind_valid";--> statement-breakpoint
+ALTER TABLE "community_voting_gas_transactions" ADD CONSTRAINT "community_voting_gas_transaction_kind_valid" CHECK ("community_voting_gas_transactions"."kind" IN ('top_up', 'vote', 'owner_approval', 'reward_return'));

@@ -71,7 +71,7 @@ async function finalizeExpiredCampaigns(): Promise<void> {
     if (!closureReason) continue;
     if (closureReason === "reward_pool_exhausted") {
       const onChain = await readOnChainCampaign(client, configuredReadiness.contractAddress!, campaign.id);
-      if (!onChain[0] || onChain[1] || onChain[5] < BigInt(campaign.maxRewardedVotes ?? 0)) continue;
+      if (!onChain[0] || onChain[1] || onChain[6] < BigInt(campaign.maxRewardedVotes ?? 0)) continue;
     }
     const finalResult = calculateFinalCommunityVotingResult(yesVotes, noVotes);
     const projectName = project.publishedSnapshot?.name ?? project.name;
