@@ -16,6 +16,11 @@ export interface ProjectManagementInput {
      */
   inactiveReason: string | null;
   /**
+     * @maxLength 2000
+     * @nullable
+     */
+  statusChangeReason?: string | null;
+  /**
      * @minimum 1
      * @maximum 1000000
      */

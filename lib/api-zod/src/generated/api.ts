@@ -8060,6 +8060,8 @@ export const UpdateProjectManagementParams = zod.object({
 
 export const updateProjectManagementBodyInactiveReasonMax = 2000;
 
+export const updateProjectManagementBodyStatusChangeReasonMax = 2000;
+
 export const updateProjectManagementBodyDisplayOrderMax = 1000000;
 
 
@@ -8067,6 +8069,7 @@ export const updateProjectManagementBodyDisplayOrderMax = 1000000;
 export const UpdateProjectManagementBody = zod.object({
   "projectStatusOverride": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
   "inactiveReason": zod.string().max(updateProjectManagementBodyInactiveReasonMax).nullable(),
+  "statusChangeReason": zod.string().max(updateProjectManagementBodyStatusChangeReasonMax).nullish(),
   "displayOrder": zod.int().min(1).max(updateProjectManagementBodyDisplayOrderMax)
 })
 
@@ -8256,6 +8259,25 @@ export const ArchiveProjectResponse = zod.object({
   "projectId": zod.uuid(),
   "archivedAt": zod.coerce.date(),
   "archived": zod.boolean()
+})
+
+
+/**
+ * @summary Read project status changes with the Admin actor and reason
+ */
+export const ListAdminProjectStatusHistoryParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const ListAdminProjectStatusHistoryResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "previousStatus": zod.union([zod.literal('upcoming'),zod.literal('running'),zod.literal('inactive'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "nextStatus": zod.enum(['upcoming', 'running', 'inactive', 'completed', 'deleted']),
+  "reason": zod.string().nullable(),
+  "adminUserId": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
 })
 
 
@@ -10495,30 +10517,45 @@ export const getDiscoveryConfigResponseSectionsItemDisplayOrderMax = 100;
 
 export const getDiscoveryConfigResponseSectionsItemProjectLimitMax = 24;
 
-export const getDiscoveryConfigResponseSectionsMax = 8;
+export const getDiscoveryConfigResponseSectionsMin = 4;
+export const getDiscoveryConfigResponseSectionsMax = 4;
 
 export const getDiscoveryConfigResponseLabelsItemTitleMax = 40;
 
-export const getDiscoveryConfigResponseLabelsMax = 9;
+export const getDiscoveryConfigResponseLabelsMin = 5;
+export const getDiscoveryConfigResponseLabelsMax = 5;
+
+export const getDiscoveryConfigResponseProjectSectionsItemTitleMax = 80;
+
+export const getDiscoveryConfigResponseProjectSectionsItemDisplayOrderMin = 0;
+export const getDiscoveryConfigResponseProjectSectionsItemDisplayOrderMax = 4;
+
+export const getDiscoveryConfigResponseProjectSectionsMin = 5;
+export const getDiscoveryConfigResponseProjectSectionsMax = 5;
 
 
 
 export const GetDiscoveryConfigResponse = zod.object({
   "categories": zod.array(zod.string().min(1).max(getDiscoveryConfigResponseCategoriesItemMax)).max(getDiscoveryConfigResponseCategoriesMax),
   "sections": zod.array(zod.object({
-  "key": zod.enum(['featured', 'hot', 'latest', 'upcoming', 'running', 'claim_live', 'trending', 'complete']),
+  "key": zod.enum(['upcoming', 'running', 'inactive', 'complete']),
   "title": zod.string().min(1).max(getDiscoveryConfigResponseSectionsItemTitleMax),
   "enabled": zod.boolean(),
   "displayOrder": zod.int().min(getDiscoveryConfigResponseSectionsItemDisplayOrderMin).max(getDiscoveryConfigResponseSectionsItemDisplayOrderMax),
   "projectLimit": zod.int().min(1).max(getDiscoveryConfigResponseSectionsItemProjectLimitMax),
   "sort": zod.enum(['automatic', 'latest', 'recently_added', 'recently_updated', 'participants', 'completions', 'most_liked', 'popular', 'highest_rewards', 'lowest_rewards', 'hot', 'trending', 'featured'])
-})).max(getDiscoveryConfigResponseSectionsMax),
+})).min(getDiscoveryConfigResponseSectionsMin).max(getDiscoveryConfigResponseSectionsMax),
   "labels": zod.array(zod.object({
-  "key": zod.enum(['hot', 'trending', 'latest', 'featured', 'verified', 'claim_live', 'upcoming', 'testnet', 'mainnet']),
+  "key": zod.enum(['featured', 'verified', 'upcoming', 'testnet', 'mainnet']),
   "title": zod.string().min(1).max(getDiscoveryConfigResponseLabelsItemTitleMax),
   "enabled": zod.boolean(),
   "assignment": zod.enum(['automatic', 'manual'])
-})).max(getDiscoveryConfigResponseLabelsMax)
+})).min(getDiscoveryConfigResponseLabelsMin).max(getDiscoveryConfigResponseLabelsMax),
+  "projectSections": zod.array(zod.object({
+  "key": zod.enum(['e_voting', 'upcoming', 'running', 'inactive', 'completed']),
+  "title": zod.string().min(1).max(getDiscoveryConfigResponseProjectSectionsItemTitleMax),
+  "displayOrder": zod.int().min(getDiscoveryConfigResponseProjectSectionsItemDisplayOrderMin).max(getDiscoveryConfigResponseProjectSectionsItemDisplayOrderMax)
+})).min(getDiscoveryConfigResponseProjectSectionsMin).max(getDiscoveryConfigResponseProjectSectionsMax)
 })
 
 
@@ -10579,7 +10616,7 @@ export const ListDiscoveryCampaignsQueryParams = zod.object({
   "minimumReward": zod.coerce.string().regex(listDiscoveryCampaignsQueryMinimumRewardRegExp).optional(),
   "maximumReward": zod.coerce.string().regex(listDiscoveryCampaignsQueryMaximumRewardRegExp).optional(),
   "sort": zod.enum(['automatic', 'latest', 'recently_added', 'recently_updated', 'participants', 'completions', 'most_liked', 'popular', 'highest_rewards', 'lowest_rewards', 'hot', 'trending', 'featured']).optional(),
-  "section": zod.enum(['featured', 'hot', 'latest', 'upcoming', 'running', 'claim_live', 'trending', 'complete']).optional(),
+  "section": zod.enum(['upcoming', 'running', 'inactive', 'complete']).optional(),
   "page": zod.coerce.number().int().min(1).default(listDiscoveryCampaignsQueryPageDefault),
   "pageSize": zod.coerce.number().int().min(1).max(listDiscoveryCampaignsQueryPageSizeMax).default(listDiscoveryCampaignsQueryPageSizeDefault)
 })
@@ -11338,11 +11375,21 @@ export const getAdminDiscoverySettingsResponseSectionsItemDisplayOrderMax = 100;
 
 export const getAdminDiscoverySettingsResponseSectionsItemProjectLimitMax = 24;
 
-export const getAdminDiscoverySettingsResponseSectionsMax = 8;
+export const getAdminDiscoverySettingsResponseSectionsMin = 4;
+export const getAdminDiscoverySettingsResponseSectionsMax = 4;
 
 export const getAdminDiscoverySettingsResponseLabelsItemTitleMax = 40;
 
-export const getAdminDiscoverySettingsResponseLabelsMax = 9;
+export const getAdminDiscoverySettingsResponseLabelsMin = 5;
+export const getAdminDiscoverySettingsResponseLabelsMax = 5;
+
+export const getAdminDiscoverySettingsResponseProjectSectionsItemTitleMax = 80;
+
+export const getAdminDiscoverySettingsResponseProjectSectionsItemDisplayOrderMin = 0;
+export const getAdminDiscoverySettingsResponseProjectSectionsItemDisplayOrderMax = 4;
+
+export const getAdminDiscoverySettingsResponseProjectSectionsMin = 5;
+export const getAdminDiscoverySettingsResponseProjectSectionsMax = 5;
 
 export const getAdminDiscoverySettingsResponseAdditionalNetworksItemIdMin = 2;
 export const getAdminDiscoverySettingsResponseAdditionalNetworksItemIdMax = 64;
@@ -11386,19 +11433,24 @@ export const getAdminDiscoverySettingsResponseRankingHistoryMax = 20;
 export const GetAdminDiscoverySettingsResponse = zod.object({
   "categories": zod.array(zod.string().min(1).max(getAdminDiscoverySettingsResponseCategoriesItemMax)).max(getAdminDiscoverySettingsResponseCategoriesMax),
   "sections": zod.array(zod.object({
-  "key": zod.enum(['featured', 'hot', 'latest', 'upcoming', 'running', 'claim_live', 'trending', 'complete']),
+  "key": zod.enum(['upcoming', 'running', 'inactive', 'complete']),
   "title": zod.string().min(1).max(getAdminDiscoverySettingsResponseSectionsItemTitleMax),
   "enabled": zod.boolean(),
   "displayOrder": zod.int().min(getAdminDiscoverySettingsResponseSectionsItemDisplayOrderMin).max(getAdminDiscoverySettingsResponseSectionsItemDisplayOrderMax),
   "projectLimit": zod.int().min(1).max(getAdminDiscoverySettingsResponseSectionsItemProjectLimitMax),
   "sort": zod.enum(['automatic', 'latest', 'recently_added', 'recently_updated', 'participants', 'completions', 'most_liked', 'popular', 'highest_rewards', 'lowest_rewards', 'hot', 'trending', 'featured'])
-})).max(getAdminDiscoverySettingsResponseSectionsMax),
+})).min(getAdminDiscoverySettingsResponseSectionsMin).max(getAdminDiscoverySettingsResponseSectionsMax),
   "labels": zod.array(zod.object({
-  "key": zod.enum(['hot', 'trending', 'latest', 'featured', 'verified', 'claim_live', 'upcoming', 'testnet', 'mainnet']),
+  "key": zod.enum(['featured', 'verified', 'upcoming', 'testnet', 'mainnet']),
   "title": zod.string().min(1).max(getAdminDiscoverySettingsResponseLabelsItemTitleMax),
   "enabled": zod.boolean(),
   "assignment": zod.enum(['automatic', 'manual'])
-})).max(getAdminDiscoverySettingsResponseLabelsMax),
+})).min(getAdminDiscoverySettingsResponseLabelsMin).max(getAdminDiscoverySettingsResponseLabelsMax),
+  "projectSections": zod.array(zod.object({
+  "key": zod.enum(['e_voting', 'upcoming', 'running', 'inactive', 'completed']),
+  "title": zod.string().min(1).max(getAdminDiscoverySettingsResponseProjectSectionsItemTitleMax),
+  "displayOrder": zod.int().min(getAdminDiscoverySettingsResponseProjectSectionsItemDisplayOrderMin).max(getAdminDiscoverySettingsResponseProjectSectionsItemDisplayOrderMax)
+})).min(getAdminDiscoverySettingsResponseProjectSectionsMin).max(getAdminDiscoverySettingsResponseProjectSectionsMax),
   "additionalNetworks": zod.array(zod.object({
   "id": zod.string().min(getAdminDiscoverySettingsResponseAdditionalNetworksItemIdMin).max(getAdminDiscoverySettingsResponseAdditionalNetworksItemIdMax).regex(getAdminDiscoverySettingsResponseAdditionalNetworksItemIdRegExp),
   "name": zod.string().min(getAdminDiscoverySettingsResponseAdditionalNetworksItemNameMin).max(getAdminDiscoverySettingsResponseAdditionalNetworksItemNameMax),
@@ -11441,13 +11493,13 @@ export const updateAdminDiscoverySettingsBodySectionsItemDisplayOrderMax = 100;
 
 export const updateAdminDiscoverySettingsBodySectionsItemProjectLimitMax = 24;
 
-export const updateAdminDiscoverySettingsBodySectionsMin = 8;
-export const updateAdminDiscoverySettingsBodySectionsMax = 8;
+export const updateAdminDiscoverySettingsBodySectionsMin = 4;
+export const updateAdminDiscoverySettingsBodySectionsMax = 4;
 
 export const updateAdminDiscoverySettingsBodyLabelsItemTitleMax = 40;
 
-export const updateAdminDiscoverySettingsBodyLabelsMin = 9;
-export const updateAdminDiscoverySettingsBodyLabelsMax = 9;
+export const updateAdminDiscoverySettingsBodyLabelsMin = 5;
+export const updateAdminDiscoverySettingsBodyLabelsMax = 5;
 
 export const updateAdminDiscoverySettingsBodyAdditionalNetworksItemIdMin = 2;
 export const updateAdminDiscoverySettingsBodyAdditionalNetworksItemIdMax = 64;
@@ -11487,7 +11539,7 @@ export const updateAdminDiscoverySettingsBodyRankingWeightsVerifiedStatusMax = 1
 export const UpdateAdminDiscoverySettingsBody = zod.object({
   "categories": zod.array(zod.string().min(1).max(updateAdminDiscoverySettingsBodyCategoriesItemMax)).max(updateAdminDiscoverySettingsBodyCategoriesMax),
   "sections": zod.array(zod.object({
-  "key": zod.enum(['featured', 'hot', 'latest', 'upcoming', 'running', 'claim_live', 'trending', 'complete']),
+  "key": zod.enum(['upcoming', 'running', 'inactive', 'complete']),
   "title": zod.string().min(1).max(updateAdminDiscoverySettingsBodySectionsItemTitleMax),
   "enabled": zod.boolean(),
   "displayOrder": zod.int().min(updateAdminDiscoverySettingsBodySectionsItemDisplayOrderMin).max(updateAdminDiscoverySettingsBodySectionsItemDisplayOrderMax),
@@ -11495,7 +11547,7 @@ export const UpdateAdminDiscoverySettingsBody = zod.object({
   "sort": zod.enum(['automatic', 'latest', 'recently_added', 'recently_updated', 'participants', 'completions', 'most_liked', 'popular', 'highest_rewards', 'lowest_rewards', 'hot', 'trending', 'featured'])
 })).min(updateAdminDiscoverySettingsBodySectionsMin).max(updateAdminDiscoverySettingsBodySectionsMax),
   "labels": zod.array(zod.object({
-  "key": zod.enum(['hot', 'trending', 'latest', 'featured', 'verified', 'claim_live', 'upcoming', 'testnet', 'mainnet']),
+  "key": zod.enum(['featured', 'verified', 'upcoming', 'testnet', 'mainnet']),
   "title": zod.string().min(1).max(updateAdminDiscoverySettingsBodyLabelsItemTitleMax),
   "enabled": zod.boolean(),
   "assignment": zod.enum(['automatic', 'manual'])
@@ -11531,11 +11583,21 @@ export const updateAdminDiscoverySettingsResponseSectionsItemDisplayOrderMax = 1
 
 export const updateAdminDiscoverySettingsResponseSectionsItemProjectLimitMax = 24;
 
-export const updateAdminDiscoverySettingsResponseSectionsMax = 8;
+export const updateAdminDiscoverySettingsResponseSectionsMin = 4;
+export const updateAdminDiscoverySettingsResponseSectionsMax = 4;
 
 export const updateAdminDiscoverySettingsResponseLabelsItemTitleMax = 40;
 
-export const updateAdminDiscoverySettingsResponseLabelsMax = 9;
+export const updateAdminDiscoverySettingsResponseLabelsMin = 5;
+export const updateAdminDiscoverySettingsResponseLabelsMax = 5;
+
+export const updateAdminDiscoverySettingsResponseProjectSectionsItemTitleMax = 80;
+
+export const updateAdminDiscoverySettingsResponseProjectSectionsItemDisplayOrderMin = 0;
+export const updateAdminDiscoverySettingsResponseProjectSectionsItemDisplayOrderMax = 4;
+
+export const updateAdminDiscoverySettingsResponseProjectSectionsMin = 5;
+export const updateAdminDiscoverySettingsResponseProjectSectionsMax = 5;
 
 export const updateAdminDiscoverySettingsResponseAdditionalNetworksItemIdMin = 2;
 export const updateAdminDiscoverySettingsResponseAdditionalNetworksItemIdMax = 64;
@@ -11579,19 +11641,24 @@ export const updateAdminDiscoverySettingsResponseRankingHistoryMax = 20;
 export const UpdateAdminDiscoverySettingsResponse = zod.object({
   "categories": zod.array(zod.string().min(1).max(updateAdminDiscoverySettingsResponseCategoriesItemMax)).max(updateAdminDiscoverySettingsResponseCategoriesMax),
   "sections": zod.array(zod.object({
-  "key": zod.enum(['featured', 'hot', 'latest', 'upcoming', 'running', 'claim_live', 'trending', 'complete']),
+  "key": zod.enum(['upcoming', 'running', 'inactive', 'complete']),
   "title": zod.string().min(1).max(updateAdminDiscoverySettingsResponseSectionsItemTitleMax),
   "enabled": zod.boolean(),
   "displayOrder": zod.int().min(updateAdminDiscoverySettingsResponseSectionsItemDisplayOrderMin).max(updateAdminDiscoverySettingsResponseSectionsItemDisplayOrderMax),
   "projectLimit": zod.int().min(1).max(updateAdminDiscoverySettingsResponseSectionsItemProjectLimitMax),
   "sort": zod.enum(['automatic', 'latest', 'recently_added', 'recently_updated', 'participants', 'completions', 'most_liked', 'popular', 'highest_rewards', 'lowest_rewards', 'hot', 'trending', 'featured'])
-})).max(updateAdminDiscoverySettingsResponseSectionsMax),
+})).min(updateAdminDiscoverySettingsResponseSectionsMin).max(updateAdminDiscoverySettingsResponseSectionsMax),
   "labels": zod.array(zod.object({
-  "key": zod.enum(['hot', 'trending', 'latest', 'featured', 'verified', 'claim_live', 'upcoming', 'testnet', 'mainnet']),
+  "key": zod.enum(['featured', 'verified', 'upcoming', 'testnet', 'mainnet']),
   "title": zod.string().min(1).max(updateAdminDiscoverySettingsResponseLabelsItemTitleMax),
   "enabled": zod.boolean(),
   "assignment": zod.enum(['automatic', 'manual'])
-})).max(updateAdminDiscoverySettingsResponseLabelsMax),
+})).min(updateAdminDiscoverySettingsResponseLabelsMin).max(updateAdminDiscoverySettingsResponseLabelsMax),
+  "projectSections": zod.array(zod.object({
+  "key": zod.enum(['e_voting', 'upcoming', 'running', 'inactive', 'completed']),
+  "title": zod.string().min(1).max(updateAdminDiscoverySettingsResponseProjectSectionsItemTitleMax),
+  "displayOrder": zod.int().min(updateAdminDiscoverySettingsResponseProjectSectionsItemDisplayOrderMin).max(updateAdminDiscoverySettingsResponseProjectSectionsItemDisplayOrderMax)
+})).min(updateAdminDiscoverySettingsResponseProjectSectionsMin).max(updateAdminDiscoverySettingsResponseProjectSectionsMax),
   "additionalNetworks": zod.array(zod.object({
   "id": zod.string().min(updateAdminDiscoverySettingsResponseAdditionalNetworksItemIdMin).max(updateAdminDiscoverySettingsResponseAdditionalNetworksItemIdMax).regex(updateAdminDiscoverySettingsResponseAdditionalNetworksItemIdRegExp),
   "name": zod.string().min(updateAdminDiscoverySettingsResponseAdditionalNetworksItemNameMin).max(updateAdminDiscoverySettingsResponseAdditionalNetworksItemNameMax),

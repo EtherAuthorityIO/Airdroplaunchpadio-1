@@ -294,6 +294,40 @@ export async function readOnChainCampaign(
   });
 }
 
+export function isCommunityVotingCampaignOpenOnChain(
+  campaign: CommunityVotingCampaign,
+  onChain: Awaited<ReturnType<typeof readOnChainCampaign>>,
+  now = new Date(),
+): boolean {
+  if (!campaign.startsAt || !campaign.endsAt || !campaign.maxRewardedVotes
+    || !campaign.rewardTokenAddress || !campaign.rewardFundingWallet
+    || !campaign.rewardAllocationRaw || !campaign.rewardPerVoteRaw) return false;
+  try {
+    const nowSeconds = BigInt(Math.floor(now.getTime() / 1000));
+    const expectedStart = BigInt(Math.floor(campaign.startsAt.getTime() / 1000));
+    const expectedEnd = BigInt(Math.floor(campaign.endsAt.getTime() / 1000));
+    const expectedAllocation = BigInt(campaign.rewardAllocationRaw);
+    const expectedReward = BigInt(campaign.rewardPerVoteRaw);
+    return onChain[0]
+      && onChain[1]
+      && onChain[2] === expectedStart
+      && onChain[3] === expectedEnd
+      && nowSeconds >= expectedStart
+      && nowSeconds < expectedEnd
+      && onChain[4] === 0n
+      && onChain[5] === campaign.maxRewardedVotes
+      && onChain[6] < onChain[5]
+      && onChain[9] === 0
+      && onChain[10].toLowerCase() === campaign.rewardTokenAddress.toLowerCase()
+      && onChain[11].toLowerCase() === campaign.rewardFundingWallet.toLowerCase()
+      && onChain[12] === expectedAllocation
+      && onChain[13] === expectedReward
+      && onChain[15] >= expectedReward;
+  } catch {
+    return false;
+  }
+}
+
 function campaignConfigurationMatches(
   values: readonly [boolean, boolean, bigint, bigint, bigint, number, number, number, number, number, Address, Address, bigint, bigint, bigint, bigint],
   campaign: CommunityVotingCampaign,

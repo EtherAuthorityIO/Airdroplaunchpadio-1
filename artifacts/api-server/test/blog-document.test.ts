@@ -23,7 +23,8 @@ test("published article is indexable and escapes title", () => {
 test("server-rendered blog pages preserve the universal footer and newsletter consent form", () => {
   const html = article();
   assert.match(html, /aria-label="Explore"/);
-  assert.match(html, /href="\/discover\?status=running"/);
+  assert.match(html, /href="\/#e-voting-airdrops"/);
+  assert.match(html, /href="\/discover#discovery-published-projects-status-running"/);
   assert.match(html, /href="\/panel\/project_desk">Get Listed/);
   assert.match(html, /href="\/sign-in\?panel=admin" aria-label="Temporary Admin Login">Admin Login/);
   assert.match(html, /Subscribe to receive the latest airdrop updates, new project announcements, important alerts, and platform news directly in your inbox\./);

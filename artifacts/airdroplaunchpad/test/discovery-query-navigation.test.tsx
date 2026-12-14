@@ -5,7 +5,7 @@ import type { PublicProject } from '@workspace/api-client-react';
 import { DiscoveryPage, HomeDiscovery } from '../src/components/discovery';
 import { PublishedProjectsSection } from '../src/components/published-projects';
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), projects: vi.fn(), official: vi.fn() }));
+const mocks = vi.hoisted(() => ({ list: vi.fn(), projects: vi.fn(), official: vi.fn(), voting: vi.fn() }));
 vi.mock('@/lib/app-auth', () => ({ useUser: () => ({ user: null }) }));
 vi.mock('@workspace/api-client-react', () => ({
   getGetDiscoveryConfigQueryKey: () => ['discovery-config'],
@@ -13,10 +13,17 @@ vi.mock('@workspace/api-client-react', () => ({
   getListDiscoveryCampaignsQueryKey: (params: unknown) => ['campaigns', params],
   getListPublicProjectsQueryKey: () => ['/api/projects'],
   getGetOfficialCampaignQueryKey: () => ['/api/official-campaign'],
-  useGetDiscoveryConfig: () => ({ data: { categories: [], sections: [] }, isLoading: false, isError: false }),
+  useGetDiscoveryConfig: () => ({ data: { categories: [], sections: [], projectSections: [
+    { key: 'e_voting', title: 'E-Voting Airdrops', displayOrder: 0 },
+    { key: 'upcoming', title: 'Upcoming Airdrops', displayOrder: 1 },
+    { key: 'running', title: 'Running Airdrops', displayOrder: 2 },
+    { key: 'inactive', title: 'Inactive Airdrops', displayOrder: 3 },
+    { key: 'completed', title: 'Completed Airdrops', displayOrder: 4 },
+  ] }, isLoading: false, isError: false }),
   useGetBlockchainNetworks: () => ({ data: { items: [] }, isLoading: false, isError: false }),
   useGetOfficialCampaign: mocks.official,
   useListPublicProjects: mocks.projects,
+  useListPublicCommunityVotingCampaigns: mocks.voting,
   useGetPublicFooterSettings: () => ({ data: { telegramChannelUrl: null, telegramGroupUrl: null }, isLoading: false, isError: false }),
   useListDiscoveryCampaigns: mocks.list,
 }));
@@ -51,6 +58,7 @@ beforeEach(() => {
   mocks.list.mockReturnValue({ data: { items: [], total: 0 }, isLoading: false, isError: false });
   mocks.projects.mockReset();
   mocks.projects.mockReturnValue({ data: { items: [projectOnly] }, isLoading: false, isError: false, refetch: vi.fn() });
+  mocks.voting.mockReturnValue({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() });
   mocks.official.mockReturnValue({ data: { name: 'Airdrop Launchpad', campaign: null }, isLoading: false, isError: false, refetch: vi.fn() });
 });
 
@@ -73,13 +81,13 @@ test('project discovery shows approved public projects even when no campaign is 
   expect(screen.getByTestId('link-published-project-published-project-only')).toHaveAttribute('href', '/project/published-project-only');
 });
 
-test('homepage discovery surfaces approved project-only listings separately from campaign sections', () => {
+test('homepage discovery surfaces approved project-only listings in the project categories', () => {
   render(<Router><HomeDiscovery /></Router>);
   expect(screen.getByTestId('card-published-project-published-project-only')).toBeVisible();
   expect(screen.getByTestId('home-published-projects')).toBeVisible();
 });
 
-test('published project status sections follow the requested order', () => {
+test('published project categories put active voting before the four lifecycle statuses', () => {
   const project = {
     ...projectOnly,
     projectStatus: 'inactive',
@@ -90,11 +98,39 @@ test('published project status sections follow the requested order', () => {
   );
   expect(Array.from(container.querySelectorAll<HTMLElement>('[data-testid^="ordered-projects-"]')).map((section) => section.dataset.testid))
     .toEqual([
+      'ordered-projects-e_voting',
       'ordered-projects-upcoming',
       'ordered-projects-running',
-      'ordered-projects-completed',
       'ordered-projects-inactive',
+      'ordered-projects-completed',
     ]);
+});
+
+test('active E-Voting projects appear once and are omitted from their lifecycle category', () => {
+  const project = { ...projectOnly, projectStatus: 'running' } as unknown as PublicProject;
+  mocks.voting.mockReturnValue({
+    data: { items: [{
+      id: 'active-ballot',
+      projectId: project.id,
+      projectName: project.name,
+      projectDescription: project.description,
+      projectTokenSymbol: project.tokenSymbol,
+      rewardPerVote: '2',
+      yesVotes: 3,
+      noVotes: 1,
+      isVotingOpen: true,
+      finalizedAt: null,
+      finalResult: null,
+    }] },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
+
+  render(<PublishedProjectsSection items={[project]} isLoading={false} isError={false} onRetry={() => undefined} testId="single-vote-projects" />);
+
+  expect(screen.getByTestId(`card-e-voting-project-${project.id}`)).toBeVisible();
+  expect(screen.queryByTestId(`card-published-project-${project.id}`)).not.toBeInTheDocument();
 });
 
 test('homepage exposes official campaign tasks publicly and keeps the owner label readable', () => {

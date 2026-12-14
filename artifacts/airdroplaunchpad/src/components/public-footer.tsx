@@ -10,11 +10,11 @@ import { PublicOfficialAccounts } from '@/components/official-social-accounts';
 
 const exploreLinks = [
   { label: 'Home', href: '/' },
-  { label: 'Latest Airdrops', href: '/discover?sort=latest' },
-  { label: 'Upcoming Airdrops', href: '/discover?status=upcoming' },
-  { label: 'Running Airdrops', href: '/discover?status=running' },
-  { label: 'Inactive Airdrops', href: '/discover?status=inactive' },
-  { label: 'Completed Airdrops', href: '/discover?status=complete' },
+  { label: 'E-Voting Airdrops', href: '/#e-voting-airdrops' },
+  { label: 'Upcoming Airdrops', href: '/discover#discovery-published-projects-status-upcoming' },
+  { label: 'Running Airdrops', href: '/discover#discovery-published-projects-status-running' },
+  { label: 'Inactive Airdrops', href: '/discover#discovery-published-projects-status-inactive' },
+  { label: 'Completed Airdrops', href: '/discover#discovery-published-projects-status-completed' },
   { label: 'Airdrop Calendar', href: '/calendar' },
   { label: 'Community updates', href: '/community' },
   { label: 'FAQ', href: '/#faq' },

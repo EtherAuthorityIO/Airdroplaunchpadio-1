@@ -1,6 +1,6 @@
 - [Airdrop Launchpad signup verification](drop-connect-signup-verification.md) — use app-owned PostgreSQL auth (min 6-char passwords) with untouched Hostinger pre-signup OTPs; never expose temporary codes.
 - [Project Desk approval policy](project-desk-approval.md) — owner access requires Admin approval; edits to approved listings return for review while the prior approved version stays public.
-- [Project lifecycle categories](project-lifecycle-categories.md) — project status uses Admin override first, then enabled campaign dates; rank is manual within each category.
+- [Project lifecycle categories](project-lifecycle-categories.md) — four lifecycle states plus a live-only, verified E-Voting overlay in five ordered discovery sections.
 - [Wallet address case rules](wallet-address-case-rules.md) — compare EVM and Bitcoin bech32 case-insensitively; keep Base58 and Stellar StrKey addresses case-sensitive.
 - [Partial claim attempt policy](partial-claim-attempt-policy.md) — keep completed, unpaid task rewards eligible for later partial claims, with at most two attempts per campaign and wallet.
 - [Campaign claim authorization](claim-authorization-model.md) — participants sign claims with their own wallets and pay gas; keep execution disabled until real contract configuration is verified.

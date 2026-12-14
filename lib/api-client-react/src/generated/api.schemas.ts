@@ -1979,15 +1979,36 @@ export type DiscoverySectionKey = typeof DiscoverySectionKey[keyof typeof Discov
 
 
 export const DiscoverySectionKey = {
-  featured: 'featured',
-  hot: 'hot',
-  latest: 'latest',
   upcoming: 'upcoming',
   running: 'running',
-  claim_live: 'claim_live',
-  trending: 'trending',
+  inactive: 'inactive',
   complete: 'complete',
 } as const;
+
+export type ProjectDiscoverySectionKey = typeof ProjectDiscoverySectionKey[keyof typeof ProjectDiscoverySectionKey];
+
+
+export const ProjectDiscoverySectionKey = {
+  e_voting: 'e_voting',
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  completed: 'completed',
+} as const;
+
+export interface ProjectDiscoverySection {
+  key: ProjectDiscoverySectionKey;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  title: string;
+  /**
+     * @minimum 0
+     * @maximum 4
+     */
+  displayOrder: number;
+}
 
 export type DiscoverySort = typeof DiscoverySort[keyof typeof DiscoverySort];
 
@@ -2033,12 +2054,8 @@ export type DiscoveryLabelKey = typeof DiscoveryLabelKey[keyof typeof DiscoveryL
 
 
 export const DiscoveryLabelKey = {
-  hot: 'hot',
-  trending: 'trending',
-  latest: 'latest',
   featured: 'featured',
   verified: 'verified',
-  claim_live: 'claim_live',
   upcoming: 'upcoming',
   testnet: 'testnet',
   mainnet: 'mainnet',
@@ -2108,10 +2125,21 @@ export interface DiscoveryConfig {
      * @items.maxLength 100
      */
   categories: string[];
-  /** @maxItems 8 */
+  /**
+     * @minItems 4
+     * @maxItems 4
+     */
   sections: DiscoverySection[];
-  /** @maxItems 9 */
+  /**
+     * @minItems 5
+     * @maxItems 5
+     */
   labels: DiscoveryLabel[];
+  /**
+     * @minItems 5
+     * @maxItems 5
+     */
+  projectSections: ProjectDiscoverySection[];
 }
 
 export type DiscoveryProjectSummaryProjectStatus = typeof DiscoveryProjectSummaryProjectStatus[keyof typeof DiscoveryProjectSummaryProjectStatus];
@@ -3332,10 +3360,55 @@ export interface ProjectManagementInput {
      */
   inactiveReason: string | null;
   /**
+     * @maxLength 2000
+     * @nullable
+     */
+  statusChangeReason?: string | null;
+  /**
      * @minimum 1
      * @maximum 1000000
      */
   displayOrder: number;
+}
+
+/**
+ * @nullable
+ */
+export type ProjectStatusHistoryEntryPreviousStatus = typeof ProjectStatusHistoryEntryPreviousStatus[keyof typeof ProjectStatusHistoryEntryPreviousStatus] | null;
+
+
+export const ProjectStatusHistoryEntryPreviousStatus = {
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  completed: 'completed',
+} as const;
+
+export type ProjectStatusHistoryEntryNextStatus = typeof ProjectStatusHistoryEntryNextStatus[keyof typeof ProjectStatusHistoryEntryNextStatus];
+
+
+export const ProjectStatusHistoryEntryNextStatus = {
+  upcoming: 'upcoming',
+  running: 'running',
+  inactive: 'inactive',
+  completed: 'completed',
+  deleted: 'deleted',
+} as const;
+
+export interface ProjectStatusHistoryEntry {
+  id: string;
+  /** @nullable */
+  previousStatus: ProjectStatusHistoryEntryPreviousStatus;
+  nextStatus: ProjectStatusHistoryEntryNextStatus;
+  /** @nullable */
+  reason: string | null;
+  /** @nullable */
+  adminUserId: string | null;
+  createdAt: string;
+}
+
+export interface ProjectStatusHistoryList {
+  items: ProjectStatusHistoryEntry[];
 }
 
 export interface ProjectArchiveResponse {
@@ -4607,10 +4680,21 @@ export interface AdminDiscoverySettings {
      * @items.maxLength 100
      */
   categories: string[];
-  /** @maxItems 8 */
+  /**
+     * @minItems 4
+     * @maxItems 4
+     */
   sections: DiscoverySection[];
-  /** @maxItems 9 */
+  /**
+     * @minItems 5
+     * @maxItems 5
+     */
   labels: DiscoveryLabel[];
+  /**
+     * @minItems 5
+     * @maxItems 5
+     */
+  projectSections: ProjectDiscoverySection[];
   /** @maxItems 85 */
   additionalNetworks: AdditionalBlockchainNetwork[];
   rankingMode: AdminDiscoverySettingsRankingMode;
@@ -4645,13 +4729,13 @@ export interface AdminDiscoverySettingsInput {
      */
   categories: string[];
   /**
-     * @minItems 8
-     * @maxItems 8
+     * @minItems 4
+     * @maxItems 4
      */
   sections: DiscoverySection[];
   /**
-     * @minItems 9
-     * @maxItems 9
+     * @minItems 5
+     * @maxItems 5
      */
   labels: DiscoveryLabel[];
   /** @maxItems 85 */
@@ -7168,13 +7252,9 @@ export type ListDiscoveryCampaignsSection = typeof ListDiscoveryCampaignsSection
 
 
 export const ListDiscoveryCampaignsSection = {
-  featured: 'featured',
-  hot: 'hot',
-  latest: 'latest',
   upcoming: 'upcoming',
   running: 'running',
-  claim_live: 'claim_live',
-  trending: 'trending',
+  inactive: 'inactive',
   complete: 'complete',
 } as const;
 

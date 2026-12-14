@@ -11,7 +11,7 @@ vi.mock('@workspace/api-client-react', () => ({
   useListPublicRunningNews: mocks.publicNews,
 }));
 
-const welcome = 'Welcome to Airdrop Launchpad – Discover the Latest Airdrops and Opportunities!';
+const welcome = 'Welcome to Airdrop Launchpad – Explore verified projects and community opportunities!';
 const items = [{
   id: 'fa09cb81-2410-48db-a702-3f0d0052bf9e',
   title: 'Latest campaign update',

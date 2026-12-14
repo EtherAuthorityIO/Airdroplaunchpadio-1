@@ -3859,6 +3859,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /admin/project-desk/projects/{projectId}/status-history:
+    get:
+      operationId: listAdminProjectStatusHistory
+      tags: [admin]
+      summary: Read project status changes with the Admin actor and reason
+      security:
+        - ClerkSession: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Historical public status changes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectStatusHistoryList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /admin/project-desk/campaigns:
     get:
       operationId: listAdminProjectCampaigns
@@ -5058,7 +5095,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [featured, hot, latest, upcoming, running, claim_live, trending, complete]
+            enum: [upcoming, running, inactive, complete]
         - name: page
           in: query
           schema: {type: integer, minimum: 1, default: 1}
@@ -8299,7 +8336,18 @@ components:
           items: {$ref: "#/components/schemas/PublicProject"}
     DiscoverySectionKey:
       type: string
-      enum: [featured, hot, latest, upcoming, running, claim_live, trending, complete]
+      enum: [upcoming, running, inactive, complete]
+    ProjectDiscoverySectionKey:
+      type: string
+      enum: [e_voting, upcoming, running, inactive, completed]
+    ProjectDiscoverySection:
+      type: object
+      additionalProperties: false
+      required: [key, title, displayOrder]
+      properties:
+        key: {$ref: "#/components/schemas/ProjectDiscoverySectionKey"}
+        title: {type: string, minLength: 1, maxLength: 80}
+        displayOrder: {type: integer, minimum: 0, maximum: 4}
     DiscoverySort:
       type: string
       enum: [automatic, latest, recently_added, recently_updated, participants, completions, most_liked, popular, highest_rewards, lowest_rewards, hot, trending, featured]
@@ -8321,7 +8369,7 @@ components:
       properties:
         key:
           type: string
-          enum: [hot, trending, latest, featured, verified, claim_live, upcoming, testnet, mainnet]
+          enum: [featured, verified, upcoming, testnet, mainnet]
         title: {type: string, minLength: 1, maxLength: 40}
         enabled: {type: boolean}
         assignment: {type: string, enum: [automatic, manual]}
@@ -8340,7 +8388,7 @@ components:
     DiscoveryConfig:
       type: object
       additionalProperties: false
-      required: [categories, sections, labels]
+      required: [categories, sections, labels, projectSections]
       properties:
         categories:
           type: array
@@ -8348,12 +8396,19 @@ components:
           items: {type: string, minLength: 1, maxLength: 100}
         sections:
           type: array
-          maxItems: 8
+          minItems: 4
+          maxItems: 4
           items: {$ref: "#/components/schemas/DiscoverySection"}
         labels:
           type: array
-          maxItems: 9
+          minItems: 5
+          maxItems: 5
           items: {$ref: "#/components/schemas/DiscoveryLabel"}
+        projectSections:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items: {$ref: "#/components/schemas/ProjectDiscoverySection"}
     DiscoveryProjectSummary:
       type: object
       additionalProperties: false
@@ -9104,7 +9159,27 @@ components:
       properties:
         projectStatusOverride: {type: ["string", "null"], enum: [upcoming, running, inactive, completed, null]}
         inactiveReason: {type: ["string", "null"], maxLength: 2000}
+        statusChangeReason: {type: ["string", "null"], maxLength: 2000}
         displayOrder: {type: integer, minimum: 1, maximum: 1000000}
+    ProjectStatusHistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [id, previousStatus, nextStatus, reason, adminUserId, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        previousStatus: {type: ["string", "null"], enum: [upcoming, running, inactive, completed, null]}
+        nextStatus: {type: string, enum: [upcoming, running, inactive, completed, deleted]}
+        reason: {type: ["string", "null"]}
+        adminUserId: {type: ["string", "null"]}
+        createdAt: {type: string, format: date-time}
+    ProjectStatusHistoryList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/ProjectStatusHistoryEntry"}
     ProjectArchiveResponse:
       type: object
       additionalProperties: false
@@ -10136,7 +10211,7 @@ components:
     AdminDiscoverySettings:
       type: object
       additionalProperties: false
-      required: [categories, sections, labels, additionalNetworks, rankingMode, campaignSortMode, rankingWeights, rankingHistory]
+      required: [categories, sections, labels, projectSections, additionalNetworks, rankingMode, campaignSortMode, rankingWeights, rankingHistory]
       properties:
         categories:
           type: array
@@ -10144,12 +10219,19 @@ components:
           items: {type: string, minLength: 1, maxLength: 100}
         sections:
           type: array
-          maxItems: 8
+          minItems: 4
+          maxItems: 4
           items: {$ref: "#/components/schemas/DiscoverySection"}
         labels:
           type: array
-          maxItems: 9
+          minItems: 5
+          maxItems: 5
           items: {$ref: "#/components/schemas/DiscoveryLabel"}
+        projectSections:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items: {$ref: "#/components/schemas/ProjectDiscoverySection"}
         additionalNetworks:
           type: array
           maxItems: 85
@@ -10173,13 +10255,13 @@ components:
           items: {type: string, minLength: 1, maxLength: 100}
         sections:
           type: array
-          minItems: 8
-          maxItems: 8
+          minItems: 4
+          maxItems: 4
           items: {$ref: "#/components/schemas/DiscoverySection"}
         labels:
           type: array
-          minItems: 9
-          maxItems: 9
+          minItems: 5
+          maxItems: 5
           items: {$ref: "#/components/schemas/DiscoveryLabel"}
         additionalNetworks:
           type: array

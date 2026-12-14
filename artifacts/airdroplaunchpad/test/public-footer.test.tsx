@@ -60,12 +60,12 @@ test('footer remains reachable with chat and query when public settings fail', (
 test('Explore footer links appear in the requested sequence with campaign filters', () => {
   render(<PublicFooter />);
   const expected = [
-    'Home', 'Latest Airdrops', 'Upcoming Airdrops', 'Running Airdrops',
+    'Home', 'E-Voting Airdrops', 'Upcoming Airdrops', 'Running Airdrops',
     'Inactive Airdrops', 'Completed Airdrops', 'Airdrop Calendar', 'Community updates', 'FAQ', 'Airdrop Alert',
   ];
   const explore = screen.getByRole('navigation', { name: 'Explore' });
   expect([...explore.querySelectorAll('a,button')].map((node) => node.textContent)).toEqual(expected);
-  expect(screen.getByTestId('link-footer-explore-running-airdrops')).toHaveAttribute('href', '/discover?status=running');
+  expect(screen.getByTestId('link-footer-explore-running-airdrops')).toHaveAttribute('href', '/discover#discovery-published-projects-status-running');
   expect(screen.getByTestId('link-footer-explore-faq')).toHaveAttribute('href', '/#faq');
   expect(screen.getByTestId('button-footer-browser-alerts')).toBeInTheDocument();
   expect(screen.getByTestId('section-newsletter-signup')).toBeInTheDocument();

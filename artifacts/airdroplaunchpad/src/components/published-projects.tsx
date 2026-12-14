@@ -1,5 +1,9 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Vote } from 'lucide-react';
 import { Link } from 'wouter';
+import {
+  useGetDiscoveryConfig,
+  useListPublicCommunityVotingCampaigns,
+} from '@workspace/api-client-react';
 import type { PublicProject } from '@workspace/api-client-react';
 
 type PublishedProjectsSectionProps = {
@@ -9,6 +13,14 @@ type PublishedProjectsSectionProps = {
   onRetry: () => void;
   testId: string;
 };
+
+const fallbackSections = [
+  { key: 'e_voting', title: 'E-Voting Airdrops', displayOrder: 0 },
+  { key: 'upcoming', title: 'Upcoming Airdrops', displayOrder: 1 },
+  { key: 'running', title: 'Running Airdrops', displayOrder: 2 },
+  { key: 'inactive', title: 'Inactive Airdrops', displayOrder: 3 },
+  { key: 'completed', title: 'Completed Airdrops', displayOrder: 4 },
+] as const;
 
 function PublishedProjectCard({ project }: { project: PublicProject }) {
   const projectStatus = project.projectStatus ?? 'inactive';
@@ -20,9 +32,7 @@ function PublishedProjectCard({ project }: { project: PublicProject }) {
           : project.name.slice(0, 1).toUpperCase()}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-display truncate text-lg font-bold leading-tight">{project.name}</h3>
-        </div>
+        <h4 className="font-display truncate text-lg font-bold leading-tight">{project.name}</h4>
         <p className="mt-1 truncate text-xs font-semibold text-muted-foreground">{project.companyName || project.name}</p>
         <p className="mt-1 truncate text-xs font-medium text-foreground/80">{project.network} · {project.tokenName} ({project.tokenSymbol})</p>
       </div>
@@ -40,27 +50,71 @@ function PublishedProjectCard({ project }: { project: PublicProject }) {
 }
 
 export function PublishedProjectsSection({ items, isLoading, isError, onRetry, testId }: PublishedProjectsSectionProps) {
-  const projectsByStatus = new Map(['upcoming', 'running', 'completed', 'inactive'].map((status) => [
-    status,
-    (items ?? []).filter((project) => (project.projectStatus ?? 'inactive') === status),
-  ]));
-  if (!isLoading && !isError && (items ?? []).length === 0) return null;
+  const config = useGetDiscoveryConfig({ query: { staleTime: 300_000 } });
+  const votingQuery = useListPublicCommunityVotingCampaigns({ query: { staleTime: 30_000, refetchInterval: 30_000 } });
+  const sections = [...(config.data?.projectSections ?? fallbackSections)].sort((a, b) => a.displayOrder - b.displayOrder);
+  const activeBallots = (votingQuery.data?.items ?? []).filter((campaign) =>
+    campaign.isVotingOpen && !campaign.finalizedAt && !campaign.finalResult,
+  );
+  const activeByProject = new Map(activeBallots.map((campaign) => [campaign.projectId, campaign]));
+  const hiddenProjectIds = new Set(activeByProject.keys());
+  const loading = isLoading || votingQuery.isLoading;
+  const error = isError || votingQuery.isError;
+  const retry = () => {
+    onRetry();
+    void votingQuery.refetch();
+  };
 
   return <section className="space-y-4" aria-labelledby={`${testId}-heading`} data-testid={testId}>
     <div>
-      <p className="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-primary">Approved projects</p>
-      <h2 id={`${testId}-heading`} className="font-display mt-1 text-xl font-bold">Projects by status</h2>
-      <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">Each approved project appears in one status category. Campaigns remain listed separately by their own campaign dates.</p>
+      <p className="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-primary">Approved project listings</p>
+      <h2 id={`${testId}-heading`} className="font-display mt-1 text-xl font-bold">Five Airdrop Project Categories</h2>
+      <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">A project appears once: in E-Voting while its approved ballot is open, then in its lifecycle category.</p>
     </div>
-    {isLoading
+    {loading
       ? <div role="status" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1].map((item) => <div key={item} className="skeleton h-56 rounded-2xl" />)}</div>
-      : isError
-        ? <div role="alert" className="rounded-xl border border-destructive/25 bg-card p-4 text-sm text-destructive">Published project listings could not load. <button type="button" onClick={onRetry} className="ml-1 font-semibold underline">Retry</button></div>
-        : <div className="space-y-7">{(['upcoming', 'running', 'completed', 'inactive'] as const).map((status) => {
-          const projects = projectsByStatus.get(status) ?? [];
-          return <section key={status} aria-labelledby={`${testId}-status-${status}`} data-testid={`${testId}-${status}`}>
-            <header className="mb-3 flex items-end justify-between border-b border-border/70 pb-2"><h3 id={`${testId}-status-${status}`} className="font-display text-lg font-bold capitalize">{status} Projects</h3><span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px]">{projects.length}</span></header>
-            {projects.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{projects.map((project) => <PublishedProjectCard key={project.id} project={project} />)}</div> : <p className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">No {status} projects.</p>}
+      : error
+        ? <div role="alert" className="rounded-xl border border-destructive/25 bg-card p-4 text-sm text-destructive">Project categories could not load safely. <button type="button" onClick={retry} className="ml-1 font-semibold underline">Retry</button></div>
+        : <div className="space-y-7">{sections.map((section) => {
+          const isVoting = section.key === 'e_voting';
+          const projects = (items ?? []).filter((project) =>
+            !hiddenProjectIds.has(project.id) && (project.projectStatus ?? 'inactive') === section.key,
+          );
+          const votingItems = isVoting ? [...activeByProject.values()] : [];
+          const count = isVoting ? votingItems.length : projects.length;
+          return <section
+            key={section.key}
+            id={isVoting ? 'e-voting-airdrops' : `${testId}-status-${section.key}`}
+            aria-labelledby={`${testId}-status-${section.key}`}
+            data-testid={`${testId}-${section.key}`}
+          >
+            <header className="mb-3 flex items-end justify-between border-b border-border/70 pb-2">
+              <h3 id={`${testId}-status-${section.key}`} className="font-display text-lg font-bold">{section.title}</h3>
+              <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px]">{count}</span>
+            </header>
+            {isVoting
+              ? votingItems.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{votingItems.map((campaign) => <article key={campaign.id} className="flex min-w-0 flex-col rounded-2xl border border-primary/25 bg-card p-4 shadow-sm sm:p-5" data-testid={`card-e-voting-project-${campaign.projectId}`}>
+                <div className="flex items-start gap-3">
+                  <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-primary/10 text-primary"><Vote className="h-5 w-5" /></div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-display truncate text-lg font-bold">{campaign.projectName}</h4>
+                    <p className="mt-1 text-xs font-semibold text-primary">Voting open</p>
+                    <p className="mt-1 truncate text-xs text-muted-foreground">{campaign.projectTokenSymbol}</p>
+                  </div>
+                </div>
+                <p className="mt-4 line-clamp-3 text-sm leading-6 text-muted-foreground">{campaign.projectDescription}</p>
+                <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-lg bg-secondary/70 p-2.5"><p className="text-[10px] text-muted-foreground">Yes</p><p className="mt-1 font-semibold">{campaign.yesVotes}</p></div>
+                  <div className="rounded-lg bg-secondary/70 p-2.5"><p className="text-[10px] text-muted-foreground">No</p><p className="mt-1 font-semibold">{campaign.noVotes}</p></div>
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">Reward per valid vote: <strong className="text-foreground">{campaign.rewardPerVote} {campaign.projectTokenSymbol}</strong></p>
+                <Link href={`/community-voting/${campaign.id}`} className="mt-5 inline-flex min-h-10 items-center justify-between gap-2 rounded-lg bg-primary px-3.5 text-xs font-bold text-primary-foreground transition hover:bg-primary/90" data-testid={`link-vote-project-${campaign.projectId}`}>
+                  Open ballot <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </article>)}</div>
+                : <p className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">No approved projects are currently accepting votes.</p>
+              : projects.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{projects.map((project) => <PublishedProjectCard key={project.id} project={project} />)}</div>
+                : <p className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">No projects in this category.</p>}
           </section>;
         })}</div>}
   </section>;

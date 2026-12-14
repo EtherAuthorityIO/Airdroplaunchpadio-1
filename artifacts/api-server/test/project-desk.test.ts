@@ -1045,7 +1045,7 @@ test("unified project management lists pending records, ranks categories and arc
     await request(app)
       .patch(`/api/admin/project-desk/projects/${projectA}/management`)
       .set(adminHeader)
-      .send({ projectStatusOverride: "upcoming", inactiveReason: null, displayOrder: 1 })
+      .send({ projectStatusOverride: "upcoming", inactiveReason: null, displayOrder: 1, statusChangeReason: "Confirmed schedule dates." })
       .expect(200);
     const rankedList = await request(app).get("/api/projects").expect(200);
     const rankedUpcoming = rankedList.body.items.filter((item: { id: string; projectStatus: string }) => [projectA, projectB].includes(item.id) && item.projectStatus === "upcoming");
@@ -1056,7 +1056,7 @@ test("unified project management lists pending records, ranks categories and arc
     const inactive = await request(app)
       .patch(`/api/admin/project-desk/projects/${projectA}/management`)
       .set(adminHeader)
-      .send({ projectStatusOverride: "inactive", inactiveReason: "Paused for a scheduled maintenance window.", displayOrder: 1 })
+      .send({ projectStatusOverride: "inactive", inactiveReason: "Paused for a scheduled maintenance window.", displayOrder: 1, statusChangeReason: "Paused for a scheduled maintenance window." })
       .expect(200);
     assert.equal(inactive.body.projectStatus, "inactive");
     assert.equal(inactive.body.inactiveReason, "Paused for a scheduled maintenance window.");
@@ -1067,6 +1067,19 @@ test("unified project management lists pending records, ranks categories and arc
     const projectHistory = await db.select().from(projectStatusHistory).where(eq(projectStatusHistory.projectId, projectA));
     assert.equal(projectHistory.length, 2);
     assert.deepEqual(projectHistory.map((item) => item.nextStatus), ["upcoming", "inactive"]);
+    const adminHistory = await request(app)
+      .get(`/api/admin/project-desk/projects/${projectA}/status-history`)
+      .set(adminHeader)
+      .expect(200);
+    assert.deepEqual(adminHistory.body.items.map((item: { nextStatus: string }) => item.nextStatus), ["inactive", "upcoming"]);
+    assert.deepEqual(adminHistory.body.items.map((item: { reason: string }) => item.reason), [
+      "Paused for a scheduled maintenance window.",
+      "Confirmed schedule dates.",
+    ]);
+    await request(app)
+      .get(`/api/admin/project-desk/projects/${projectA}/status-history`)
+      .set({ "x-test-user-id": ownerId })
+      .expect(403);
 
     await request(app)
       .delete(`/api/admin/project-desk/projects/${projectA}/management`)
@@ -1452,7 +1465,7 @@ test("project approval controls visibility while status, rank and campaign revie
     const managedProject = await request(app)
       .patch(`/api/admin/project-desk/projects/${projectId}/management`)
       .set(adminHeader)
-      .send({ projectStatusOverride: "upcoming", inactiveReason: null, displayOrder: 1 })
+      .send({ projectStatusOverride: "upcoming", inactiveReason: null, displayOrder: 1, statusChangeReason: "Owner launch schedule was reviewed." })
       .expect(200);
     assert.equal(managedProject.body.projectStatus, "upcoming");
     const stillPublicProjectList = await request(app).get("/api/projects").expect(200);

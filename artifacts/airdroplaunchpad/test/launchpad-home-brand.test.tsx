@@ -30,6 +30,7 @@ vi.mock('@workspace/api-client-react', () => ({
   useGetOfficialCampaign: () => ({ data: { name: 'Airdrop Launchpad', campaign: null }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListDiscoveryCampaigns: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListPublicProjects: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useListPublicCommunityVotingCampaigns: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListMyNotifications: () => { throw new Error('public homepage must not load the notification inbox'); },
 }));
 

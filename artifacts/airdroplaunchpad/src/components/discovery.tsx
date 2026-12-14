@@ -135,7 +135,6 @@ export function HomeDiscovery() {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const config = useGetDiscoveryConfig({ query: { enabled: inView, staleTime: 300_000, queryKey: getGetDiscoveryConfigQueryKey() } });
   const official = useGetOfficialCampaign({ query: { enabled: inView, staleTime: 60_000, refetchInterval: inView ? 60_000 : false, queryKey: getGetOfficialCampaignQueryKey() } });
   const publishedProjects = useListPublicProjects({ query: { enabled: inView, staleTime: 60_000, refetchInterval: inView ? 60_000 : false, queryKey: getListPublicProjectsQueryKey() } });
   const officialCampaign = official.data?.campaign;
@@ -173,55 +172,11 @@ export function HomeDiscovery() {
       </div>
     </section>
     <section>
-      <div className="mb-4 flex items-end justify-between gap-3"><div><p className="font-mono text-[11px] font-semibold uppercase tracking-[.12em] text-primary">Published by project owners</p><h2 className="font-display mt-1 text-2xl font-bold">Explore More Airdrop Projects</h2></div><Link href="/discover" className="text-xs font-bold text-primary hover:underline" data-testid="link-view-all-discover">View All</Link></div>
-      {!inView && !config.data ? <div role="status" className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-5 text-xs text-muted-foreground" data-testid="status-home-discovery-deferred">Campaign lists load as you browse to this section.</div>
-        : config.isLoading ? <div role="status" className="grid gap-4 sm:grid-cols-2"><div className="skeleton h-52 rounded-2xl" /><div className="skeleton h-52 rounded-2xl" /></div>
-        : config.isError || !config.data ? <div role="alert" className="rounded-xl border border-destructive/25 bg-card p-5 text-xs text-destructive">Discovery sections could not load. <button type="button" onClick={() => void config.refetch()} className="underline" data-testid="button-retry-home-discovery">Retry</button></div>
-          : <div className="space-y-7">{config.data.sections.filter((section) => section.enabled).map((section) => <HomeDiscoverySection key={section.key} section={section} />)}</div>}
+      <div className="mb-4 flex items-end justify-between gap-3"><div><p className="font-mono text-[11px] font-semibold uppercase tracking-[.12em] text-primary">Published by project owners</p><h2 className="font-display mt-1 text-2xl font-bold">Explore More Airdrop Projects</h2><p className="mt-1 max-w-2xl text-sm text-muted-foreground">Active E-Voting appears first, followed by the four project lifecycle categories.</p></div><Link href="/discover" className="text-xs font-bold text-primary hover:underline" data-testid="link-view-all-discover">View All</Link></div>
+      {!inView && !publishedProjects.data ? <div role="status" className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-5 text-xs text-muted-foreground" data-testid="status-home-discovery-deferred">Project categories load as you browse to this section.</div>
+        : <PublishedProjectsSection items={publishedProjects.data?.items} isLoading={publishedProjects.isLoading} isError={publishedProjects.isError} onRetry={() => void publishedProjects.refetch()} testId="home-published-projects" />}
     </section>
-    <PublishedProjectsSection items={publishedProjects.data?.items} isLoading={publishedProjects.isLoading} isError={publishedProjects.isError} onRetry={() => void publishedProjects.refetch()} testId="home-published-projects" />
   </div>;
-}
-
-type HomeDiscoverySectionConfig = {
-  key: NonNullable<ListDiscoveryCampaignsParams['section']>;
-  title: string;
-  enabled: boolean;
-  displayOrder: number;
-  projectLimit: number;
-  sort: NonNullable<ListDiscoveryCampaignsParams['sort']>;
-};
-
-function HomeDiscoverySection({ section }: { section: HomeDiscoverySectionConfig }) {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
-  useEffect(() => {
-    const element = sectionRef.current;
-    if (!element || typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: '180px 0px' });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const params: ListDiscoveryCampaignsParams = {
-    section: section.key,
-    page: 1,
-    pageSize: section.projectLimit,
-  };
-  const query = useListDiscoveryCampaigns(params, {
-    query: { queryKey: getListDiscoveryCampaignsQueryKey(params), enabled: inView, staleTime: 60_000, refetchInterval: inView ? 30_000 : false },
-  });
-  const items = query.data?.items ?? [];
-  return <section ref={sectionRef} data-testid={`home-discovery-section-${section.key}`}>
-    <div className="mb-3 flex items-end justify-between gap-3">
-      <div><h3 className="font-display text-lg font-bold">{section.title}</h3><p className="mt-1 text-[10px] text-muted-foreground">{query.data?.total ?? '—'} campaigns</p></div>
-      <Link href="/discover" className="text-[10px] font-bold text-primary hover:underline">View all</Link>
-    </div>
-      {!inView && !query.data ? <div className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-5 text-xs text-muted-foreground" data-testid={`status-home-discovery-deferred-${section.key}`}>Campaign listings load as you browse to this section.</div>
-        : <CampaignGrid items={items} loading={query.isLoading} error={query.isError} retry={() => void query.refetch()} empty="No published campaigns currently match this section." />}
-  </section>;
 }
 
 export function DiscoveryPage() {

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   Image,
   Easing,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -24,10 +26,13 @@ import {
   getGetDiscoveryConfigQueryKey,
   getGetOfficialCampaignQueryKey,
   getListDiscoveryCampaignsQueryKey,
+  getListPublicProjectsQueryKey,
   useGetBlockchainNetworks,
   useGetDiscoveryConfig,
   useGetOfficialCampaign,
   useListDiscoveryCampaigns,
+  useListPublicCommunityVotingCampaigns,
+  useListPublicProjects,
 } from '@workspace/api-client-react';
 import type { ListDiscoveryCampaignsParams } from '@workspace/api-client-react';
 import {
@@ -445,18 +450,13 @@ export function CommunityActivityScreen() {
   );
 }
 
-const mobileSections = [
-  ['upcoming', 'Upcoming Airdrop'],
-  ['running', 'Running Airdrop'],
-  ['inactive', 'Inactive Airdrop'],
-  ['complete', 'Complete Airdrop'],
+const fallbackProjectSections = [
+  { key: 'e_voting', title: 'E-Voting Airdrops', displayOrder: 0 },
+  { key: 'upcoming', title: 'Upcoming Airdrops', displayOrder: 1 },
+  { key: 'running', title: 'Running Airdrops', displayOrder: 2 },
+  { key: 'inactive', title: 'Inactive Airdrops', displayOrder: 3 },
+  { key: 'completed', title: 'Completed Airdrops', displayOrder: 4 },
 ] as const;
-
-function useMobileDiscoverySection(params: ListDiscoveryCampaignsParams) {
-  return useListDiscoveryCampaigns(params, {
-    query: { queryKey: getListDiscoveryCampaignsQueryKey(params), refetchInterval: 30000 },
-  });
-}
 
 function MobileHome() {
   const colors = useColors();
@@ -483,11 +483,11 @@ function MobileHome() {
   const [startTo, setStartTo] = useState('');
   const [endFrom, setEndFrom] = useState('');
   const [endTo, setEndTo] = useState('');
-  const [pages, setPages] = useState<Record<(typeof mobileSections)[number][0], number>>({
-    upcoming: 1, running: 1, inactive: 1, complete: 1,
-  });
+  const [campaignPage, setCampaignPage] = useState(1);
   const config = useGetDiscoveryConfig({ query: { queryKey: getGetDiscoveryConfigQueryKey() } });
   const networkList = useGetBlockchainNetworks({ query: { queryKey: getGetBlockchainNetworksQueryKey() } });
+  const projectsQuery = useListPublicProjects({ query: { queryKey: getListPublicProjectsQueryKey(), staleTime: 60_000, refetchInterval: 60_000 } });
+  const votingQuery = useListPublicCommunityVotingCampaigns({ query: { staleTime: 30_000, refetchInterval: 30_000 } });
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
     return () => clearTimeout(timer);
@@ -497,7 +497,7 @@ function MobileHome() {
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    setPages({ upcoming: 1, running: 1, inactive: 1, complete: 1 });
+    setCampaignPage(1);
   }, [debouncedSearch, company, network, networkType, category, sort, verified, featured, claimLive, activeTasks, tokenRewards, availableRewards, minimumReward, maximumReward, startPreset, endPreset, startFrom, startTo, endFrom, endTo]);
   const amountPattern = /^[0-9]+(?:\.[0-9]{1,18})?$/;
   const minValid = !minimumReward || amountPattern.test(minimumReward);
@@ -531,16 +531,28 @@ function MobileHome() {
     pageSize: 6,
     sort,
   };
-  const upcoming = useMobileDiscoverySection({ ...baseParams, status: 'upcoming', page: pages.upcoming });
-  const running = useMobileDiscoverySection({ ...baseParams, status: 'running', page: pages.running });
-  const inactive = useMobileDiscoverySection({ ...baseParams, status: 'inactive', page: pages.inactive });
-  const complete = useMobileDiscoverySection({ ...baseParams, status: 'complete', page: pages.complete });
-  const sectionQueries = { upcoming, running, inactive, complete };
+  const campaignParams: ListDiscoveryCampaignsParams = { ...baseParams, page: campaignPage };
+  const campaignResults = useListDiscoveryCampaigns(campaignParams, {
+    query: { queryKey: getListDiscoveryCampaignsQueryKey(campaignParams), refetchInterval: 30_000 },
+  });
   const official = useGetOfficialCampaign({ query: { queryKey: getGetOfficialCampaignQueryKey() } });
   const topInset = Platform.OS === 'web' ? Math.max(insets.top, 67) : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const networks = networkList.data?.items ?? [];
   const categories = config.data?.categories ?? [];
+  const projectSections = [...(config.data?.projectSections ?? fallbackProjectSections)].sort((a, b) => a.displayOrder - b.displayOrder);
+  const activeVotingCampaigns = (votingQuery.data?.items ?? []).filter((campaign) =>
+    campaign.isVotingOpen && !campaign.finalizedAt && !campaign.finalResult,
+  );
+  const activeVotingByProject = new Map(activeVotingCampaigns.map((campaign) => [campaign.projectId, campaign]));
+  const activeVotingProjectIds = new Set(activeVotingByProject.keys());
+  const publicProjects = projectsQuery.data?.items ?? [];
+  const projectDirectoryLoading = projectsQuery.isLoading || votingQuery.isLoading;
+  const projectDirectoryError = projectsQuery.isError || votingQuery.isError;
+  const retryProjectDirectory = () => {
+    void projectsQuery.refetch();
+    void votingQuery.refetch();
+  };
   const domain = process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : '';
   const networkChip = (value: string, title: string) => (
     <Pressable key={value || 'all'} onPress={() => setNetwork(value)} style={[mobileStyles.filterChip, { backgroundColor: network === value ? colors.primary : colors.card, borderColor: network === value ? colors.primary : colors.border }]} accessibilityRole="button" accessibilityState={{ selected: network === value }} testID={`button-mobile-network-${value || 'all'}`}>
@@ -574,6 +586,59 @@ function MobileHome() {
           <View style={mobileStyles.officialCardHeading}><View style={[mobileStyles.officialMark, { backgroundColor: colors.primary }]}><Ionicons name="ribbon-outline" size={16} color={colors.primaryForeground} /></View><View style={{ flex: 1 }}><Text style={[mobileStyles.officialLabel, { color: colors.primary }]}>OFFICIAL · AIRDROP LAUNCHPAD</Text><Text style={[mobileStyles.officialName, { color: colors.foreground }]}>{official.data?.name ?? 'Official campaign'}</Text></View><Text style={[mobileStyles.officialStatus, { color: colors.mutedForeground }]}>{official.data?.status ?? (official.isLoading ? 'Loading' : 'Unavailable')}</Text></View>
           {official.isLoading ? <View style={[mobileStyles.officialSkeleton, { backgroundColor: colors.muted }]} /> : official.isError ? <View><Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>Official campaign status could not load.</Text><Pressable onPress={() => void official.refetch()} style={[mobileStyles.retryButton, { backgroundColor: colors.primary }]} testID="button-retry-mobile-official"><Text style={[mobileStyles.retryText, { color: colors.primaryForeground }]}>Try again</Text></Pressable></View> : official.data?.campaign ? <><Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>{official.data.campaign.description}</Text><Text style={[mobileStyles.officialMeta, { color: colors.foreground }]}>{official.data.campaign.network} · {official.data.campaign.tokenSymbol}</Text><Text style={[mobileStyles.officialMeta, { color: colors.mutedForeground }]}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(official.data.campaign.startsAt))} – {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(official.data.campaign.endsAt))}</Text></> : <Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>Official campaign configuration has not been provided.</Text>}
         </View>
+        <View style={{ gap: 4 }}>
+          <Text style={[mobileStyles.sectionTitle, { color: colors.foreground }]}>Explore More Airdrop Projects</Text>
+          <Text style={[mobileStyles.officialDescription, { color: colors.mutedForeground }]}>Active E-Voting first, followed by the four project lifecycle categories.</Text>
+        </View>
+        <View style={mobileStyles.sectionStack} testID="mobile-project-categories">
+          {projectSections.map((section) => {
+            const isVoting = section.key === 'e_voting';
+            const ballots = isVoting ? [...activeVotingByProject.values()] : [];
+            const group = isVoting ? [] : publicProjects.filter((project) =>
+              !activeVotingProjectIds.has(project.id) && project.projectStatus === section.key,
+            );
+            const count = isVoting ? ballots.length : group.length;
+            return <View key={section.key} testID={`mobile-project-category-${section.key}`}>
+              <View style={[mobileStyles.sectionHeading, { borderBottomColor: colors.border }]}>
+                <Text style={[mobileStyles.sectionTitle, { color: colors.foreground }]}>{section.title}</Text>
+                <Text style={[mobileStyles.sectionCount, { color: colors.mutedForeground }]}>{projectDirectoryLoading ? '—' : count}</Text>
+              </View>
+              {projectDirectoryLoading ? <View style={[mobileStyles.stateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><ActivityIndicator color={colors.primary} /><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>Loading project categories…</Text></View>
+                : projectDirectoryError ? <View style={[mobileStyles.noticeCard, { backgroundColor: colors.card, borderColor: colors.border }]}><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>Categories could not load safely.</Text><Pressable onPress={retryProjectDirectory} testID="button-retry-mobile-project-categories"><Text style={[mobileStyles.retryText, { color: colors.primary }]}>Try again</Text></Pressable></View>
+                  : isVoting ? ballots.length ? <View style={mobileStyles.cardStack}>{ballots.map((campaign) => <View key={campaign.id} style={[mobileStyles.campaignCard, { backgroundColor: colors.card, borderColor: colors.cardBorder, borderRadius: colors.radius + 4 }]} testID={`card-mobile-e-voting-${campaign.projectId}`}>
+                    <View style={mobileStyles.campaignTop}>
+                      <View style={[mobileStyles.projectInitial, { backgroundColor: colors.secondary, borderRadius: colors.radius }]}><Ionicons name="checkbox-outline" size={20} color={colors.primary} /></View>
+                      <View style={mobileStyles.campaignNameBlock}><Text numberOfLines={1} style={[mobileStyles.companyName, { color: colors.mutedForeground }]}>E-Voting · accepting votes</Text><Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.foreground }]}>{campaign.projectName}</Text><Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.mutedForeground }]}>{campaign.projectTokenSymbol}</Text></View>
+                    </View>
+                    <Text numberOfLines={3} style={[mobileStyles.campaignDescription, { color: colors.mutedForeground }]}>{campaign.projectDescription}</Text>
+                    <View style={mobileStyles.cardMetrics}>{[['Yes', campaign.yesVotes], ['No', campaign.noVotes]].map(([label, value]) => <View key={String(label)} style={[mobileStyles.metricCell, { backgroundColor: colors.background }]}><Text style={[mobileStyles.metricLabel, { color: colors.mutedForeground }]}>{label}</Text><Text style={[mobileStyles.metricValue, { color: colors.foreground }]}>{value}</Text></View>)}</View>
+                    <Text style={[mobileStyles.availableRewards, { color: colors.primary, backgroundColor: colors.secondary }]}>Reward per valid vote: {campaign.rewardPerVote} {campaign.projectTokenSymbol}</Text>
+                    <Pressable accessibilityRole="button" onPress={() => {
+                      if (!domain) {
+                        Alert.alert('Ballot unavailable', 'The website address is not configured in this mobile build.');
+                        return;
+                      }
+                      void Linking.openURL(`${domain}/community-voting/${campaign.id}`).catch(() => {
+                        Alert.alert('Could not open ballot', 'Try opening this project from the website.');
+                      });
+                    }} style={[mobileStyles.pageButton, { borderColor: colors.primary, marginTop: 10 }]} testID={`button-mobile-open-ballot-${campaign.id}`}>
+                      <Text style={[mobileStyles.filterText, { color: colors.primary }]}>Open ballot</Text>
+                    </Pressable>
+                  </View>)}</View>
+                    : <View style={[mobileStyles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}><Text style={[mobileStyles.emptyText, { color: colors.mutedForeground }]}>No approved projects are currently accepting votes.</Text></View>
+                  : group.length ? <View style={mobileStyles.cardStack}>{group.map((project) => <Pressable key={project.id} onPress={() => router.push(`/project/${project.id}`)} style={({ pressed }) => [mobileStyles.campaignCard, { backgroundColor: colors.card, borderColor: colors.cardBorder, borderRadius: colors.radius + 4, opacity: pressed ? 0.82 : 1 }]} testID={`card-mobile-project-${project.id}`}>
+                    <View style={mobileStyles.campaignTop}>
+                      <View style={[mobileStyles.projectInitial, { backgroundColor: colors.secondary, borderRadius: colors.radius }]}>{project.logoPath ? <Image source={{ uri: `${domain}/api/projects/${project.id}/assets/logo` }} style={mobileStyles.projectLogo} resizeMode="cover" /> : <Text style={[mobileStyles.projectInitialText, { color: colors.secondaryForeground }]}>{project.name.slice(0, 1).toUpperCase()}</Text>}</View>
+                      <View style={mobileStyles.campaignNameBlock}><Text numberOfLines={1} style={[mobileStyles.companyName, { color: colors.mutedForeground }]}>{project.companyName || project.name}</Text><Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.foreground }]}>{project.name}</Text><Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.mutedForeground }]}>{project.tokenName} · {project.tokenSymbol} · {project.network}</Text></View>
+                    </View>
+                    <Text numberOfLines={3} style={[mobileStyles.campaignDescription, { color: colors.mutedForeground }]}>{project.description}</Text>
+                    <View style={mobileStyles.cardFooter}><Text style={[mobileStyles.statusTag, { color: colors.secondaryForeground, backgroundColor: colors.secondary }]}>{section.title}</Text><Text style={[mobileStyles.detailsText, { color: colors.primary }]}>Project details <Ionicons name="arrow-forward" size={12} color={colors.primary} /></Text></View>
+                    {project.projectStatus === 'inactive' && project.inactiveReason ? <Text style={[mobileStyles.campaignWindow, { color: colors.mutedForeground }]}>{project.inactiveReason}</Text> : null}
+                  </Pressable>)}</View>
+                    : <View style={[mobileStyles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}><Text style={[mobileStyles.emptyText, { color: colors.mutedForeground }]}>No projects in this category.</Text></View>}
+            </View>;
+          })}
+        </View>
         <View style={[mobileStyles.searchBox, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
           <Ionicons name="search-outline" size={17} color={colors.mutedForeground} />
           <TextInput value={search} onChangeText={setSearch} placeholder="Search campaigns, projects, tokens" placeholderTextColor={colors.mutedForeground} style={[mobileStyles.searchInput, { color: colors.foreground }]} accessibilityLabel="Search campaigns" testID="input-mobile-discovery-search" />
@@ -597,7 +662,7 @@ function MobileHome() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={mobileStyles.filterLine}>
           {toggleChip(verified, setVerified, 'Verified', 'verified')}
           {toggleChip(featured, setFeatured, 'Featured', 'featured')}
-          {toggleChip(claimLive, setClaimLive, 'Claim live', 'claim-live')}
+          {toggleChip(claimLive, setClaimLive, 'Claim available', 'claim-available')}
           {toggleChip(activeTasks, setActiveTasks, 'Active tasks', 'active-tasks')}
           {toggleChip(tokenRewards, setTokenRewards, 'Token rewards', 'token-rewards')}
           {toggleChip(availableRewards, setAvailableRewards, 'Rewards available', 'available-rewards')}
@@ -629,36 +694,34 @@ function MobileHome() {
           {([['', 'Any end'], ['ending_soon', 'Ending soon'], ['near_to_close', 'Ends in 3 days'], ['ending_today', 'Ends today']] as const).map(([value, label]) => <Pressable key={value || 'any-end'} onPress={() => setEndPreset(value)} style={[mobileStyles.filterChip, { backgroundColor: endPreset === value ? colors.primary : colors.card, borderColor: endPreset === value ? colors.primary : colors.border }]} accessibilityState={{ selected: endPreset === value }} testID={`button-mobile-end-${value || 'any'}`}><Text style={[mobileStyles.filterText, { color: endPreset === value ? colors.primaryForeground : colors.foreground }]}>{label}</Text></Pressable>)}
         </ScrollView>
         {networkList.isError || config.isError ? <View style={[mobileStyles.noticeCard, { backgroundColor: colors.card, borderColor: colors.border }]}><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>Some filter options could not load.</Text><Pressable onPress={() => { void networkList.refetch(); void config.refetch(); }} testID="button-retry-mobile-filters"><Text style={[mobileStyles.retryText, { color: colors.primary }]}>Retry filters</Text></Pressable></View> : null}
-        <View style={mobileStyles.sectionStack}>
-              {mobileSections.map(([status, title]) => {
-                const sectionQuery = sectionQueries[status];
-                const group = sectionQuery.data?.items ?? [];
-                return <View key={status} testID={`mobile-section-${status}`}>
-                  <View style={[mobileStyles.sectionHeading, { borderBottomColor: colors.border }]}><Text style={[mobileStyles.sectionTitle, { color: colors.foreground }]}>{title}</Text><Text style={[mobileStyles.sectionCount, { color: colors.mutedForeground }]}>{sectionQuery.data?.total ?? '—'}</Text></View>
-                  {sectionQuery.isLoading && !sectionQuery.data ? <View style={[mobileStyles.stateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]} testID={`status-mobile-${status}`}><ActivityIndicator color={colors.primary} /><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>Loading approved campaigns…</Text></View>
-                    : sectionQuery.isError ? <View style={[mobileStyles.noticeCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID={`alert-mobile-${status}`}><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>This section could not load.</Text><Pressable onPress={() => void sectionQuery.refetch()}><Text style={[mobileStyles.retryText, { color: colors.primary }]}>Try again</Text></Pressable></View>
-                       : !group.length ? <View style={[mobileStyles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}><Text style={[mobileStyles.emptyText, { color: colors.mutedForeground }]}>No published campaigns here yet.</Text></View> : <View style={mobileStyles.cardStack}>{group.map(({ project, campaign, metrics }) => (
-                    <Pressable key={campaign.id} onPress={() => router.push(`/project/${project.id}`)} style={({ pressed }) => [mobileStyles.campaignCard, { backgroundColor: colors.card, borderColor: colors.cardBorder, borderRadius: colors.radius + 4, opacity: pressed ? 0.82 : 1 }]} testID={`card-mobile-campaign-${campaign.id}`}>
-                      <View style={mobileStyles.campaignTop}>
-                        <View style={[mobileStyles.projectInitial, { backgroundColor: colors.secondary, borderRadius: colors.radius }]}>{project.logoPath ? <Image source={{ uri: `${domain}/api/projects/${project.id}/assets/logo` }} style={mobileStyles.projectLogo} resizeMode="cover" /> : <Text style={[mobileStyles.projectInitialText, { color: colors.secondaryForeground }]}>{project.name.slice(0, 1).toUpperCase()}</Text>}</View>
-                        <View style={mobileStyles.campaignNameBlock}><Text numberOfLines={1} style={[mobileStyles.companyName, { color: colors.mutedForeground }]}>{project.companyName || project.name}</Text>{project.companyName ? <Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.foreground }]}>{project.name}</Text> : null}<Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.mutedForeground }]}>{project.tokenName} · {project.tokenSymbol} · {campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</Text></View>
-                      </View>
-                      <Text style={[mobileStyles.campaignTitle, { color: colors.foreground }]}>{campaign.name}</Text>
-                      <Text numberOfLines={2} style={[mobileStyles.campaignDescription, { color: colors.mutedForeground }]}>{campaign.description}</Text>
-                      <View style={[mobileStyles.rewardLine, { backgroundColor: colors.muted }]}><Text style={[mobileStyles.rewardLabel, { color: colors.mutedForeground }]}>Potential reward per participant</Text><Text style={[mobileStyles.rewardValue, { color: colors.primary }]}>{campaign.totalRewardPerParticipant} {campaign.tokenSymbol}</Text></View>
-                      <Text style={[mobileStyles.campaignWindow, { color: colors.mutedForeground }]}>{formatCampaignDate(campaign.startsAt)} – {formatCampaignDate(campaign.endsAt)}{campaign.discoveryStatus === 'upcoming' ? ` · starts in ${campaignCountdown(campaign.startsAt, now)}` : campaign.discoveryStatus === 'running' ? ` · ends in ${campaignCountdown(campaign.endsAt, now)}` : ''}</Text>
-                       <View style={mobileStyles.cardMetrics}>{[['Participants', metrics.participants], ['Tasks done', metrics.taskCompletions], ['Claims', metrics.successfulClaims]].map(([metric, value]) => <View key={String(metric)} style={[mobileStyles.metricCell, { backgroundColor: colors.background }]}><Text style={[mobileStyles.metricLabel, { color: colors.mutedForeground }]}>{metric}</Text><Text style={[mobileStyles.metricValue, { color: colors.foreground }]}>{new Intl.NumberFormat().format(Number(value))}</Text></View>)}</View>
-                      {campaign.availableRewards !== null ? <Text style={[mobileStyles.availableRewards, { color: colors.primary, backgroundColor: colors.secondary }]}>{campaign.availableRewards} {campaign.tokenSymbol} available</Text> : null}
-                      <View style={mobileStyles.cardFooter}><Text style={[mobileStyles.statusTag, { color: colors.secondaryForeground, backgroundColor: colors.secondary }]}>{status}</Text><Text style={[mobileStyles.detailsText, { color: colors.primary }]}>Project details <Ionicons name="arrow-forward" size={12} color={colors.primary} /></Text></View>
-                    </Pressable>
-                  ))}</View>}
-                  {(sectionQuery.data?.total ?? 0) > 6 ? <View style={mobileStyles.pageControls}>
-                    <Pressable onPress={() => setPages((current) => ({ ...current, [status]: Math.max(1, current[status] - 1) }))} disabled={pages[status] <= 1 || sectionQuery.isFetching} style={[mobileStyles.pageButton, { borderColor: colors.border, opacity: pages[status] <= 1 ? 0.4 : 1 }]} testID={`button-mobile-${status}-previous`}><Text style={[mobileStyles.filterText, { color: colors.foreground }]}>Previous</Text></Pressable>
-                    <Text style={[mobileStyles.pageLabel, { color: colors.mutedForeground }]}>{pages[status]} / {Math.ceil((sectionQuery.data?.total ?? 0) / 6)}</Text>
-                    <Pressable onPress={() => setPages((current) => ({ ...current, [status]: current[status] + 1 }))} disabled={pages[status] >= Math.ceil((sectionQuery.data?.total ?? 0) / 6) || sectionQuery.isFetching} style={[mobileStyles.pageButton, { borderColor: colors.border }]} testID={`button-mobile-${status}-next`}><Text style={[mobileStyles.filterText, { color: colors.foreground }]}>Next</Text></Pressable>
-                  </View> : null}
-                </View>;
-              })}
+        <View style={mobileStyles.sectionStack} testID="mobile-campaign-search-results">
+          <View style={[mobileStyles.sectionHeading, { borderBottomColor: colors.border }]}>
+            <Text style={[mobileStyles.sectionTitle, { color: colors.foreground }]}>Campaign search results</Text>
+            <Text style={[mobileStyles.sectionCount, { color: colors.mutedForeground }]}>{campaignResults.data?.total ?? '—'}</Text>
+          </View>
+          {campaignResults.isLoading && !campaignResults.data ? <View style={[mobileStyles.stateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><ActivityIndicator color={colors.primary} /><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>Loading campaign search…</Text></View>
+            : campaignResults.isError ? <View style={[mobileStyles.noticeCard, { backgroundColor: colors.card, borderColor: colors.border }]}><Text style={[mobileStyles.stateText, { color: colors.mutedForeground }]}>Campaign search could not load.</Text><Pressable onPress={() => void campaignResults.refetch()}><Text style={[mobileStyles.retryText, { color: colors.primary }]}>Try again</Text></Pressable></View>
+              : !campaignResults.data?.items.length ? <View style={[mobileStyles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}><Text style={[mobileStyles.emptyText, { color: colors.mutedForeground }]}>No campaigns match these filters.</Text></View>
+                : <View style={mobileStyles.cardStack}>{campaignResults.data.items.map(({ project, campaign, metrics }) => (
+                  <Pressable key={campaign.id} onPress={() => router.push(`/project/${project.id}`)} style={({ pressed }) => [mobileStyles.campaignCard, { backgroundColor: colors.card, borderColor: colors.cardBorder, borderRadius: colors.radius + 4, opacity: pressed ? 0.82 : 1 }]} testID={`card-mobile-campaign-${campaign.id}`}>
+                    <View style={mobileStyles.campaignTop}>
+                      <View style={[mobileStyles.projectInitial, { backgroundColor: colors.secondary, borderRadius: colors.radius }]}>{project.logoPath ? <Image source={{ uri: `${domain}/api/projects/${project.id}/assets/logo` }} style={mobileStyles.projectLogo} resizeMode="cover" /> : <Text style={[mobileStyles.projectInitialText, { color: colors.secondaryForeground }]}>{project.name.slice(0, 1).toUpperCase()}</Text>}</View>
+                      <View style={mobileStyles.campaignNameBlock}><Text numberOfLines={1} style={[mobileStyles.companyName, { color: colors.mutedForeground }]}>{project.companyName || project.name}</Text>{project.companyName ? <Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.foreground }]}>{project.name}</Text> : null}<Text numberOfLines={1} style={[mobileStyles.networkText, { color: colors.mutedForeground }]}>{project.tokenName} · {project.tokenSymbol} · {campaign.network}{campaign.airdropType ? ` · ${campaign.airdropType}` : ''}</Text></View>
+                    </View>
+                    <Text style={[mobileStyles.campaignTitle, { color: colors.foreground }]}>{campaign.name}</Text>
+                    <Text numberOfLines={2} style={[mobileStyles.campaignDescription, { color: colors.mutedForeground }]}>{campaign.description}</Text>
+                    <View style={[mobileStyles.rewardLine, { backgroundColor: colors.muted }]}><Text style={[mobileStyles.rewardLabel, { color: colors.mutedForeground }]}>Potential reward per participant</Text><Text style={[mobileStyles.rewardValue, { color: colors.primary }]}>{campaign.totalRewardPerParticipant} {campaign.tokenSymbol}</Text></View>
+                    <Text style={[mobileStyles.campaignWindow, { color: colors.mutedForeground }]}>{formatCampaignDate(campaign.startsAt)} – {formatCampaignDate(campaign.endsAt)}{campaign.discoveryStatus === 'upcoming' ? ` · starts in ${campaignCountdown(campaign.startsAt, now)}` : campaign.discoveryStatus === 'running' ? ` · ends in ${campaignCountdown(campaign.endsAt, now)}` : ''}</Text>
+                    <View style={mobileStyles.cardMetrics}>{[['Participants', metrics.participants], ['Tasks done', metrics.taskCompletions], ['Claims', metrics.successfulClaims]].map(([metric, value]) => <View key={String(metric)} style={[mobileStyles.metricCell, { backgroundColor: colors.background }]}><Text style={[mobileStyles.metricLabel, { color: colors.mutedForeground }]}>{metric}</Text><Text style={[mobileStyles.metricValue, { color: colors.foreground }]}>{new Intl.NumberFormat().format(Number(value))}</Text></View>)}</View>
+                    {campaign.availableRewards !== null ? <Text style={[mobileStyles.availableRewards, { color: colors.primary, backgroundColor: colors.secondary }]}>{campaign.availableRewards} {campaign.tokenSymbol} available</Text> : null}
+                    <View style={mobileStyles.cardFooter}><Text style={[mobileStyles.statusTag, { color: colors.secondaryForeground, backgroundColor: colors.secondary }]}>{campaign.discoveryStatus}</Text><Text style={[mobileStyles.detailsText, { color: colors.primary }]}>Project details <Ionicons name="arrow-forward" size={12} color={colors.primary} /></Text></View>
+                  </Pressable>
+                ))}</View>}
+          {(campaignResults.data?.total ?? 0) > 6 ? <View style={mobileStyles.pageControls}>
+            <Pressable onPress={() => setCampaignPage((current) => Math.max(1, current - 1))} disabled={campaignPage <= 1 || campaignResults.isFetching} style={[mobileStyles.pageButton, { borderColor: colors.border, opacity: campaignPage <= 1 ? 0.4 : 1 }]} testID="button-mobile-campaign-previous"><Text style={[mobileStyles.filterText, { color: colors.foreground }]}>Previous</Text></Pressable>
+            <Text style={[mobileStyles.pageLabel, { color: colors.mutedForeground }]}>{campaignPage} / {Math.ceil((campaignResults.data?.total ?? 0) / 6)}</Text>
+            <Pressable onPress={() => setCampaignPage((current) => current + 1)} disabled={campaignPage >= Math.ceil((campaignResults.data?.total ?? 0) / 6) || campaignResults.isFetching} style={[mobileStyles.pageButton, { borderColor: colors.border }]} testID="button-mobile-campaign-next"><Text style={[mobileStyles.filterText, { color: colors.foreground }]}>Next</Text></Pressable>
+          </View> : null}
         </View>
         <Pressable onPress={() => {
           setSearch(''); setCompany(''); setNetwork(''); setNetworkType(''); setCategory(''); setSort('automatic');

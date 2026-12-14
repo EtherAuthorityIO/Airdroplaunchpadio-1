@@ -20,13 +20,13 @@ export interface AdminDiscoverySettingsInput {
      */
   categories: string[];
   /**
-     * @minItems 8
-     * @maxItems 8
+     * @minItems 4
+     * @maxItems 4
      */
   sections: DiscoverySection[];
   /**
-     * @minItems 9
-     * @maxItems 9
+     * @minItems 5
+     * @maxItems 5
      */
   labels: DiscoveryLabel[];
   /** @maxItems 85 */

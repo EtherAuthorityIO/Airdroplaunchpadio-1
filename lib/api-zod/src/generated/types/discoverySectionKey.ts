@@ -10,12 +10,8 @@ export type DiscoverySectionKey = typeof DiscoverySectionKey[keyof typeof Discov
 
 
 export const DiscoverySectionKey = {
-  featured: 'featured',
-  hot: 'hot',
-  latest: 'latest',
   upcoming: 'upcoming',
   running: 'running',
-  claim_live: 'claim_live',
-  trending: 'trending',
+  inactive: 'inactive',
   complete: 'complete',
 } as const;

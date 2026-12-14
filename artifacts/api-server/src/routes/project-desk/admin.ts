@@ -41,6 +41,7 @@ import {
   appUsers,
   campaignFundingMonitor,
   campaignTaskCompletions,
+  communityVotingCampaigns,
   db,
   dashboardAnnouncements,
   inAppNotifications,
@@ -599,6 +600,32 @@ router.patch("/admin/project-desk/projects/:projectId/management", async (req, r
       inactiveReason: parsed.data.projectStatusOverride === "inactive" ? parsed.data.inactiveReason?.trim() ?? null : null,
     };
     const nextStatus = resolvePublicProjectStatus(nextProject, byProject.get(current.id) ?? []);
+    const statusOverrideChanged = current.projectStatusOverride !== parsed.data.projectStatusOverride;
+    const statusChangeReason = parsed.data.statusChangeReason?.trim() || null;
+    if (statusOverrideChanged && !statusChangeReason) {
+      throw new HttpError(400, "PROJECT_STATUS_REASON_REQUIRED", "Add a reason for every manual project status change.");
+    }
+    if (nextStatus === "running") {
+      const [votingCampaign] = await tx.select({
+        status: communityVotingCampaigns.status,
+        contractConfigTxHash: communityVotingCampaigns.contractConfigTxHash,
+        finalizedAt: communityVotingCampaigns.finalizedAt,
+        finalResult: communityVotingCampaigns.finalResult,
+      }).from(communityVotingCampaigns).where(eq(communityVotingCampaigns.projectId, current.id)).limit(1);
+      const votingApprovalRequired = Boolean(votingCampaign && (
+        votingCampaign.status === "approved"
+        || votingCampaign.status === "rejected"
+        || votingCampaign.contractConfigTxHash
+        || votingCampaign.finalizedAt
+        || votingCampaign.finalResult
+      ));
+      if (votingApprovalRequired && (
+        !votingCampaign?.finalizedAt
+        || votingCampaign.finalResult !== "approved"
+      )) {
+        throw new HttpError(409, "COMMUNITY_VOTING_APPROVAL_REQUIRED", "This project cannot move to Running until its configured E-Voting campaign is finalized with an approved result.");
+      }
+    }
     const categories = new Map<"upcoming" | "running" | "inactive" | "completed", typeof allProjects>();
     for (const key of ["upcoming", "running", "inactive", "completed"] as const) categories.set(key, []);
     for (const item of allProjects) {
@@ -639,12 +666,12 @@ router.patch("/admin/project-desk/projects/:projectId/management", async (req, r
       }
     }
     if (!updatedProject) return null;
-    if (previousStatus !== nextStatus) {
+    if (previousStatus !== nextStatus || statusOverrideChanged) {
       await tx.insert(projectStatusHistory).values({
         projectId: current.id,
         previousStatus,
         nextStatus,
-        reason: nextProject.inactiveReason ?? `Admin changed project status to ${nextStatus}.`,
+        reason: statusChangeReason,
         actorUserId: admin.clerkUserId,
       });
     }
@@ -657,6 +684,28 @@ router.patch("/admin/project-desk/projects/:projectId/management", async (req, r
   });
   if (!saved) throw new HttpError(409, "PROJECT_MANAGEMENT_CONFLICT", "The project changed while its status or rank was being saved. Refresh and try again.");
   res.json(UpdateProjectManagementResponse.parse(await projectRecordFor(saved)));
+});
+
+router.get("/admin/project-desk/projects/:projectId/status-history", async (req, res): Promise<void> => {
+  await requireAdmin(req);
+  const projectId = req.params.projectId;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)) {
+    throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  }
+  const [project] = await db.select({ id: projects.id }).from(projects).where(eq(projects.id, projectId)).limit(1);
+  if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
+  const items = await db.select({
+    id: projectStatusHistory.id,
+    previousStatus: projectStatusHistory.previousStatus,
+    nextStatus: projectStatusHistory.nextStatus,
+    reason: projectStatusHistory.reason,
+    adminUserId: projectStatusHistory.actorUserId,
+    createdAt: projectStatusHistory.createdAt,
+  }).from(projectStatusHistory)
+    .where(eq(projectStatusHistory.projectId, projectId))
+    .orderBy(desc(projectStatusHistory.createdAt))
+    .limit(100);
+  res.json({ items });
 });
 
 router.delete("/admin/project-desk/projects/:projectId/management", async (req, res): Promise<void> => {

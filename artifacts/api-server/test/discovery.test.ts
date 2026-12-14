@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_DISCOVERY_LABELS,
   DEFAULT_DISCOVERY_SECTIONS,
+  DEFAULT_PROJECT_DISCOVERY_SECTIONS,
   DEFAULT_DISCOVERY_WEIGHTS,
   DEFAULT_PROJECT_CATEGORIES,
   discoveryTextPreview,
@@ -51,6 +52,24 @@ test("popular discovery sorting is recognized while unknown values fail to autom
   assert.equal(toDiscoverySort("not-a-sort"), "automatic");
 });
 
+test("public project discovery always exposes E-Voting first and the four lifecycle categories", () => {
+  assert.deepEqual(DEFAULT_PROJECT_DISCOVERY_SECTIONS.map(({ key }) => key), [
+    "e_voting",
+    "upcoming",
+    "running",
+    "inactive",
+    "completed",
+  ]);
+  assert.deepEqual(DEFAULT_DISCOVERY_SECTIONS.map(({ key }) => key), [
+    "upcoming",
+    "running",
+    "inactive",
+    "complete",
+  ]);
+  assert.equal(DEFAULT_DISCOVERY_SECTIONS.some(({ key }) => ["featured", "hot", "latest", "claim_live", "trending"].includes(key)), false);
+  assert.equal(DEFAULT_DISCOVERY_LABELS.some(({ key }) => ["hot", "latest", "claim_live", "trending"].includes(key)), false);
+});
+
 test("campaign list descriptions are bounded without changing short descriptions", () => {
   const short = "A concise campaign summary.";
   assert.equal(discoveryTextPreview(short), short);
@@ -83,6 +102,8 @@ test("discovery query contract accepts combined filters, custom dates and bounde
   assert.equal(parsed.success, true);
   assert.equal(parsed.data?.page, 2);
   assert.equal(parsed.data?.pageSize, 6);
+  assert.equal(ListDiscoveryCampaignsQueryParams.safeParse({ section: "inactive" }).success, true);
+  assert.equal(ListDiscoveryCampaignsQueryParams.safeParse({ section: "claim_live" }).success, false);
   assert.equal(ListDiscoveryCampaignsQueryParams.safeParse({ page: "0", pageSize: "51" }).success, false);
   assert.equal(ListDiscoveryCampaignsQueryParams.safeParse({ sort: "not-a-sort" }).success, false);
 });
@@ -117,6 +138,7 @@ test("Admin discovery settings expose automatic/manual campaign sorting as a per
     categories: [],
     sections: DEFAULT_DISCOVERY_SECTIONS,
     labels: DEFAULT_DISCOVERY_LABELS,
+    projectSections: DEFAULT_PROJECT_DISCOVERY_SECTIONS,
     additionalNetworks: [],
     rankingMode: "automatic",
     campaignSortMode: "manual",

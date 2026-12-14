@@ -10,12 +10,8 @@ export type DiscoveryLabelKey = typeof DiscoveryLabelKey[keyof typeof DiscoveryL
 
 
 export const DiscoveryLabelKey = {
-  hot: 'hot',
-  trending: 'trending',
-  latest: 'latest',
   featured: 'featured',
   verified: 'verified',
-  claim_live: 'claim_live',
   upcoming: 'upcoming',
   testnet: 'testnet',
   mainnet: 'mainnet',

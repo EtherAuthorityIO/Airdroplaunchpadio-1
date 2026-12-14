@@ -24,6 +24,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@workspace/api-client-react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@workspace/api-client-react')>()),
   useListPublicProjects: mocks.list,
+  useGetDiscoveryConfig: () => ({ data: { projectSections: [
+    { key: 'e_voting', title: 'E-Voting Airdrops', displayOrder: 0 },
+    { key: 'upcoming', title: 'Upcoming Airdrops', displayOrder: 1 },
+    { key: 'running', title: 'Running Airdrops', displayOrder: 2 },
+    { key: 'inactive', title: 'Inactive Airdrops', displayOrder: 3 },
+    { key: 'completed', title: 'Completed Airdrops', displayOrder: 4 },
+  ] }, isLoading: false, isError: false }),
+  useListPublicCommunityVotingCampaigns: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetOfficialCampaign: mocks.official,
   useGetPublicProjectDetail: () => ({ data: undefined, isLoading: false, isError: false }),
   getGetOfficialCampaignQueryKey: mocks.officialQueryKey,

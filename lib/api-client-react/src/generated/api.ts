@@ -249,6 +249,7 @@ import type {
   ProjectReviewInput,
   ProjectReviewStageInput,
   ProjectRevisionHistoryList,
+  ProjectStatusHistoryList,
   ProjectViewResponse,
   PublicFaq,
   PublicFaqInput,
@@ -12657,6 +12658,107 @@ export const useArchiveProject = <TError = ErrorType<ApiError>,
       > => {
       return useMutation(getArchiveProjectMutationOptions(options), queryClient);
     }
+
+export const getListAdminProjectStatusHistoryUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/admin/project-desk/projects/${projectId}/status-history`
+}
+
+/**
+ * @summary Read project status changes with the Admin actor and reason
+ */
+export const listAdminProjectStatusHistory = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProjectStatusHistoryList> => {
+
+  return customFetch<ProjectStatusHistoryList>(getListAdminProjectStatusHistoryUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminProjectStatusHistoryQueryKey = (projectId: string,) => {
+    return [
+    `/api/admin/project-desk/projects/${projectId}/status-history`
+    ] as const;
+    }
+
+
+export const getListAdminProjectStatusHistoryQueryOptions = <TData = Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError = ErrorType<ApiError>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminProjectStatusHistoryQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminProjectStatusHistory>>> = ({ signal }) => listAdminProjectStatusHistory(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminProjectStatusHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminProjectStatusHistory>>>
+export type ListAdminProjectStatusHistoryQueryError = ErrorType<ApiError>
+
+
+export function useListAdminProjectStatusHistory<TData = Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError = ErrorType<ApiError>>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminProjectStatusHistory>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminProjectStatusHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminProjectStatusHistory<TData = Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminProjectStatusHistory>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminProjectStatusHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminProjectStatusHistory<TData = Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read project status changes with the Admin actor and reason
+ */
+
+export function useListAdminProjectStatusHistory<TData = Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError = ErrorType<ApiError>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminProjectStatusHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminProjectStatusHistoryQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListAdminProjectCampaignsUrl = () => {
 

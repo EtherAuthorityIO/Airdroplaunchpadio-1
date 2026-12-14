@@ -12,6 +12,7 @@ import type { AdminDiscoverySettingsRankingMode } from './adminDiscoverySettings
 import type { DiscoveryLabel } from './discoveryLabel';
 import type { DiscoveryRankingWeights } from './discoveryRankingWeights';
 import type { DiscoverySection } from './discoverySection';
+import type { ProjectDiscoverySection } from './projectDiscoverySection';
 
 export interface AdminDiscoverySettings {
   /**
@@ -20,10 +21,21 @@ export interface AdminDiscoverySettings {
      * @items.maxLength 100
      */
   categories: string[];
-  /** @maxItems 8 */
+  /**
+     * @minItems 4
+     * @maxItems 4
+     */
   sections: DiscoverySection[];
-  /** @maxItems 9 */
+  /**
+     * @minItems 5
+     * @maxItems 5
+     */
   labels: DiscoveryLabel[];
+  /**
+     * @minItems 5
+     * @maxItems 5
+     */
+  projectSections: ProjectDiscoverySection[];
   /** @maxItems 85 */
   additionalNetworks: AdditionalBlockchainNetwork[];
   rankingMode: AdminDiscoverySettingsRankingMode;

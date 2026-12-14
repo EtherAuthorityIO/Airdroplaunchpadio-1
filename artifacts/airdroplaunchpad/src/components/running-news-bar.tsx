@@ -3,7 +3,7 @@ import { useListPublicRunningNews, getListPublicRunningNewsQueryKey } from '@wor
 import { Copy, ExternalLink, Radio, RotateCw } from 'lucide-react';
 import { safeErrorDetails } from '@/lib/error-feedback';
 
-const WELCOME = 'Welcome to Airdrop Launchpad – Discover the Latest Airdrops and Opportunities!';
+const WELCOME = 'Welcome to Airdrop Launchpad – Explore verified projects and community opportunities!';
 
 export default function RunningNewsBar() {
   const [copied, setCopied] = useState(false);

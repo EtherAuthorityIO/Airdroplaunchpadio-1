@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
   review: vi.fn(),
   invalidate: vi.fn(),
+  statusHistory: vi.fn(),
 }));
 
 vi.mock('@tanstack/react-query', () => ({
@@ -20,6 +21,8 @@ vi.mock('@workspace/api-client-react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@workspace/api-client-react')>()),
   useListAdminProjects: mocks.projects,
   useListAdminProjectCampaigns: mocks.campaigns,
+  getListAdminProjectStatusHistoryQueryKey: (projectId: string) => ['project-status-history', projectId],
+  useListAdminProjectStatusHistory: mocks.statusHistory,
   useGetAdminProjectListingSettings: () => ({ data: { maxDocumentSizeBytes: 20 * 1024 * 1024, requiredDocuments: ['whitepaper'] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useListProjectRevisionHistory: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
   useUpdateProjectManagement: () => ({ mutateAsync: mocks.updateManagement, isPending: false }),
@@ -73,6 +76,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.projects.mockReturnValue({ data: { items: [pendingProject, approvedProject] }, isLoading: false, isError: false, refetch: vi.fn() });
   mocks.campaigns.mockReturnValue({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() });
+  mocks.statusHistory.mockReturnValue({ data: { items: [] }, isLoading: false, isError: false, refetch: vi.fn() });
   mocks.updateManagement.mockResolvedValue({});
   mocks.archive.mockResolvedValue({});
   mocks.review.mockResolvedValue({});
@@ -92,8 +96,8 @@ test('one Admin screen lists submissions without the old publication controls', 
 test('Admin saves a manual project status, reason and rank together', async () => {
   render(<AdminProjectManagement />);
   fireEvent.click(screen.getByTestId('admin-project-row-approved-id'));
-  fireEvent.change(screen.getByLabelText('Project status', { selector: 'select' }), { target: { value: 'inactive' } });
-  fireEvent.change(screen.getByLabelText('Reason for inactivity'), { target: { value: 'Paused for maintenance.' } });
+  fireEvent.change(screen.getByLabelText('Lifecycle status', { selector: 'select' }), { target: { value: 'inactive' } });
+  fireEvent.change(screen.getByLabelText(/Reason for this status change/), { target: { value: 'Paused for maintenance.' } });
   fireEvent.change(screen.getByLabelText('Display rank'), { target: { value: '1' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save status and rank' }));
 
@@ -102,9 +106,48 @@ test('Admin saves a manual project status, reason and rank together', async () =
     data: {
       projectStatusOverride: 'inactive',
       inactiveReason: 'Paused for maintenance.',
+      statusChangeReason: 'Paused for maintenance.',
       displayOrder: 1,
     },
   }));
+});
+
+test('Admin status history displays the recorded transition and reason', () => {
+  mocks.statusHistory.mockReturnValue({
+    data: { items: [{
+      id: 'history-1',
+      previousStatus: 'upcoming',
+      nextStatus: 'running',
+      reason: 'Launch window opened.',
+      adminUserId: 'admin-test-id',
+      createdAt: '2026-12-02T12:00:00.000Z',
+    }] },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
+  render(<AdminProjectManagement />);
+  fireEvent.click(screen.getByTestId('admin-project-row-approved-id'));
+
+  expect(screen.getByTestId('project-status-history-entry-history-1')).toHaveTextContent('upcoming → running');
+  expect(screen.getByTestId('project-status-history-entry-history-1')).toHaveTextContent('Launch window opened.');
+  expect(screen.getByTestId('project-status-history-entry-history-1')).toHaveTextContent('admin-test-id');
+});
+
+test('Admin requires a reason for a manual non-inactive lifecycle status', async () => {
+  render(<AdminProjectManagement />);
+  fireEvent.click(screen.getByTestId('admin-project-row-approved-id'));
+  fireEvent.change(screen.getByLabelText('Lifecycle status', { selector: 'select' }), { target: { value: 'running' } });
+  const save = screen.getByRole('button', { name: 'Save status and rank' });
+  expect(save).toBeDisabled();
+
+  fireEvent.change(screen.getByLabelText(/Reason for this status change/), { target: { value: 'Verified launch schedule.' } });
+  fireEvent.click(save);
+
+  await waitFor(() => expect(mocks.updateManagement).toHaveBeenCalledWith(expect.objectContaining({
+    projectId: 'approved-id',
+    data: expect.objectContaining({ projectStatusOverride: 'running', statusChangeReason: 'Verified launch schedule.' }),
+  })));
 });
 
 test('Admin confirms safe project removal before archiving', async () => {

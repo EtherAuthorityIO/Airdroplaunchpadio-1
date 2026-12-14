@@ -5,11 +5,13 @@ import {
   getListAdminProjectsQueryKey,
   getListPublicProjectsQueryKey,
   getGetAdminProjectListingSettingsQueryKey,
+  getListAdminProjectStatusHistoryQueryKey,
   getListProjectRevisionHistoryQueryKey,
   useArchiveProject,
   useGetAdminProjectListingSettings,
   useListAdminProjectCampaigns,
   useListAdminProjects,
+  useListAdminProjectStatusHistory,
   useListProjectRevisionHistory,
   useReviewProject,
   useUpdateProjectListingSettings,
@@ -49,7 +51,8 @@ export default function AdminProjectManagement() {
   const [publicStatusFilter, setPublicStatusFilter] = useState<PublicStatus | 'all'>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [publicStatus, setPublicStatus] = useState<PublicStatus | ''>('');
-  const [inactiveReason, setInactiveReason] = useState('');
+  const [statusChangeReason, setStatusChangeReason] = useState('');
+  const [statusFeedback, setStatusFeedback] = useState('');
   const [rank, setRank] = useState('1');
   const [reviewReason, setReviewReason] = useState('');
   const [reviewFeedback, setReviewFeedback] = useState('');
@@ -64,6 +67,7 @@ export default function AdminProjectManagement() {
   const projects = projectsQuery.data?.items ?? [];
   const selected = projects.find((item) => item.id === selectedId) ?? null;
   const revisionHistory = useListProjectRevisionHistory(selected?.id ?? '', { query: { enabled: Boolean(selected?.id), queryKey: getListProjectRevisionHistoryQueryKey(selected?.id ?? '') } });
+  const statusHistory = useListAdminProjectStatusHistory(selected?.id ?? '', { query: { enabled: Boolean(selected?.id), queryKey: getListAdminProjectStatusHistoryQueryKey(selected?.id ?? '') } });
   const visible = useMemo(() => projects.filter((project) => {
     const query = search.trim().toLowerCase();
     const matchesQuery = !query || [
@@ -94,7 +98,8 @@ export default function AdminProjectManagement() {
   useEffect(() => {
     if (!selected) return;
     setPublicStatus(selected.projectStatusOverride ?? '');
-    setInactiveReason(selected.inactiveReason ?? '');
+    setStatusChangeReason(selected.inactiveReason ?? '');
+    setStatusFeedback('');
     setRank(String(Math.max(1, selected.displayOrder ?? 1)));
     setReviewReason(selected.reviewReason ?? '');
     setSection(null);
@@ -104,6 +109,7 @@ export default function AdminProjectManagement() {
     client.invalidateQueries({ queryKey: getListAdminProjectsQueryKey() }),
     client.invalidateQueries({ queryKey: getListAdminProjectCampaignsQueryKey() }),
     client.invalidateQueries({ queryKey: getListPublicProjectsQueryKey() }),
+    ...(selected?.id ? [client.invalidateQueries({ queryKey: getListAdminProjectStatusHistoryQueryKey(selected.id) })] : []),
   ]);
 
   const submitReview = async (decision: 'approve' | 'request_changes' | 'reject') => {
@@ -141,19 +147,26 @@ export default function AdminProjectManagement() {
     if (!selected) return;
     const numericRank = Number(rank);
     if (!Number.isInteger(numericRank) || numericRank < 1) return;
-    if (publicStatus === 'inactive' && !inactiveReason.trim()) return;
+    const nextOverride = publicStatus || null;
+    const statusOverrideChanged = nextOverride !== (selected.projectStatusOverride ?? null);
+    const reason = statusChangeReason.trim();
+    if (statusOverrideChanged && !reason) return;
+    if (publicStatus === 'inactive' && !reason) return;
+    setStatusFeedback('');
     try {
       await updateManagement.mutateAsync({
         projectId: selected.id,
         data: {
-          projectStatusOverride: publicStatus || null,
-          inactiveReason: publicStatus === 'inactive' ? inactiveReason.trim() : null,
+          projectStatusOverride: nextOverride,
+          inactiveReason: publicStatus === 'inactive' ? reason : null,
+          statusChangeReason: reason || null,
           displayOrder: numericRank,
         },
       });
       await refresh();
-    } catch {
-      // Keep the form values so the Admin can correct or retry.
+      setStatusFeedback('Status and rank saved. The change is in the status history below.');
+    } catch (error) {
+      setStatusFeedback(error instanceof Error ? error.message : 'Status could not be saved. The project remains unchanged.');
     }
   };
 
@@ -264,13 +277,22 @@ export default function AdminProjectManagement() {
           </div>}
         </div>
         {selected.status === 'approved' && <form onSubmit={saveManagement} className="space-y-3 rounded-xl border border-border p-4">
-          <h3 className="text-sm font-bold">Public status and ranking</h3>
-          <label className="grid gap-1 text-xs font-semibold">Project status<select value={publicStatus} onChange={(event) => setPublicStatus(event.target.value as PublicStatus | '')} className={field}><option value="">Automatic from campaign dates</option><option value="upcoming">Upcoming</option><option value="running">Running</option><option value="inactive">Inactive</option><option value="completed">Completed</option></select></label>
-          {publicStatus === 'inactive' && <label className="grid gap-1 text-xs font-semibold">Reason for inactivity<textarea value={inactiveReason} onChange={(event) => setInactiveReason(event.target.value)} required maxLength={2000} className="min-h-20 rounded-lg border border-input bg-background p-3 text-sm font-normal" /></label>}
+          <h3 className="text-sm font-bold">Project lifecycle status and ranking</h3>
+          <label className="grid gap-1 text-xs font-semibold">Lifecycle status<select value={publicStatus} onChange={(event) => { setPublicStatus(event.target.value as PublicStatus | ''); setStatusChangeReason(''); setStatusFeedback(''); }} className={field}><option value="">Automatic from campaign dates</option><option value="upcoming">Upcoming</option><option value="running">Running</option><option value="inactive">Inactive</option><option value="completed">Completed</option></select></label>
+          {(publicStatus === 'inactive' || (publicStatus || null) !== (selected.projectStatusOverride ?? null)) && <label className="grid gap-1 text-xs font-semibold">Reason for this status change<textarea value={statusChangeReason} onChange={(event) => setStatusChangeReason(event.target.value)} required maxLength={2000} className="min-h-20 rounded-lg border border-input bg-background p-3 text-sm font-normal" /><span className="text-[10px] font-normal text-muted-foreground">Required for manual status changes. For Inactive, this reason is also shown with the public listing.</span></label>}
+          {statusFeedback && <p role="status" className="text-xs text-muted-foreground" data-testid="status-project-management-feedback">{statusFeedback}</p>}
           <label className="grid gap-1 text-xs font-semibold">Display rank<input type="number" min={1} max={1000000} required value={rank} onChange={(event) => setRank(event.target.value)} className={field} /></label>
           <p className="text-[11px] leading-5 text-muted-foreground">Automatic status uses linked campaign dates; a manual status stays in place until changed back to Automatic. Rank is unique within the project status.</p>
-          <button type="submit" disabled={updateManagement.isPending || (publicStatus === 'inactive' && !inactiveReason.trim())} className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{updateManagement.isPending ? 'Saving…' : 'Save status and rank'}</button>
+          <button type="submit" disabled={updateManagement.isPending || (publicStatus === 'inactive' && !statusChangeReason.trim()) || (((publicStatus || null) !== (selected.projectStatusOverride ?? null)) && !statusChangeReason.trim())} className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{updateManagement.isPending ? 'Saving…' : 'Save status and rank'}</button>
         </form>}
+        {selected.status === 'approved' && <section className="space-y-3 rounded-xl border border-border p-4" aria-labelledby="project-status-history-heading" data-testid="project-status-history">
+          <div><h3 id="project-status-history-heading" className="text-sm font-bold">Project status history</h3><p className="mt-1 text-[11px] text-muted-foreground">Each manual change records the prior status, new status, Admin account, time, and reason.</p></div>
+          {statusHistory.isLoading ? <div role="status" className="skeleton h-16 rounded-lg" /> : statusHistory.isError ? <p role="alert" className="text-xs text-destructive">Status history could not load. <button type="button" onClick={() => void statusHistory.refetch()} className="underline">Retry</button></p> : !statusHistory.data?.items.length ? <p className="text-xs text-muted-foreground">No status changes have been recorded.</p> : statusHistory.data.items.map((entry) => <article key={entry.id} className="rounded-lg bg-background/70 p-3" data-testid={`project-status-history-entry-${entry.id}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><strong className="capitalize">{entry.previousStatus ?? 'Unlisted'} → {entry.nextStatus}</strong><time className="text-muted-foreground">{new Date(entry.createdAt).toLocaleString()}</time></div>
+            <p className="mt-1 break-all text-[10px] text-muted-foreground">Admin ID: {entry.adminUserId ?? 'Unavailable'}</p>
+            <p className="mt-1 text-xs leading-5">{entry.reason || 'No reason was recorded.'}</p>
+          </article>)}
+        </section>}
       </div>
       {section === 'edit' && <AdminProjectDeskPanel key={`edit-${selected.id}`} projectId={selected.id} initialTab="projects" allowedTabs={['projects']} startEditing onReturn={() => setSection(null)} />}
       {section === 'campaigns' && <AdminProjectDeskPanel key={`campaigns-${selected.id}`} projectId={selected.id} initialTab="campaigns" allowedTabs={['campaigns']} />}

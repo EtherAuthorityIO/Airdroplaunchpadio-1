@@ -1,30 +1,30 @@
 import { eq } from "drizzle-orm";
 import { db, platformSettings } from "@workspace/db";
 import type { DiscoveryLabelSetting, DiscoveryRankingWeights, DiscoverySectionSetting } from "@workspace/db";
-import type { DiscoverySectionKey, DiscoverySort } from "@workspace/api-zod";
+import type { DiscoverySectionKey, DiscoverySort, ProjectDiscoverySection } from "@workspace/api-zod";
 import { BLOCKCHAIN_NETWORKS, getBlockchainNetwork } from "./blockchain";
 
 export const DEFAULT_DISCOVERY_SECTIONS: DiscoverySectionSetting[] = [
-  { key: "featured", title: "Featured Airdrops", enabled: true, displayOrder: 0, projectLimit: 6, sort: "featured" },
-  { key: "hot", title: "Hot Airdrops", enabled: true, displayOrder: 1, projectLimit: 6, sort: "hot" },
-  { key: "latest", title: "Latest Airdrops", enabled: true, displayOrder: 2, projectLimit: 6, sort: "latest" },
-  { key: "upcoming", title: "Upcoming Airdrops", enabled: true, displayOrder: 3, projectLimit: 6, sort: "automatic" },
-  { key: "running", title: "Running Airdrops", enabled: true, displayOrder: 4, projectLimit: 6, sort: "automatic" },
-  { key: "claim_live", title: "Claim Live", enabled: true, displayOrder: 5, projectLimit: 6, sort: "automatic" },
-  { key: "trending", title: "Trending Airdrops", enabled: true, displayOrder: 6, projectLimit: 6, sort: "trending" },
-  { key: "complete", title: "Completed Airdrops", enabled: true, displayOrder: 7, projectLimit: 6, sort: "automatic" },
+  { key: "upcoming", title: "Upcoming Airdrops", enabled: true, displayOrder: 0, projectLimit: 6, sort: "automatic" },
+  { key: "running", title: "Running Airdrops", enabled: true, displayOrder: 1, projectLimit: 6, sort: "automatic" },
+  { key: "inactive", title: "Inactive Airdrops", enabled: true, displayOrder: 2, projectLimit: 6, sort: "automatic" },
+  { key: "complete", title: "Completed Airdrops", enabled: true, displayOrder: 3, projectLimit: 6, sort: "automatic" },
 ];
 
 export const DEFAULT_DISCOVERY_LABELS: DiscoveryLabelSetting[] = [
-  { key: "hot", title: "Hot", enabled: true, assignment: "automatic" },
-  { key: "trending", title: "Trending", enabled: true, assignment: "automatic" },
-  { key: "latest", title: "Latest", enabled: true, assignment: "automatic" },
   { key: "featured", title: "Featured", enabled: true, assignment: "manual" },
   { key: "verified", title: "Verified", enabled: true, assignment: "manual" },
-  { key: "claim_live", title: "Claim Live", enabled: true, assignment: "automatic" },
   { key: "upcoming", title: "Upcoming", enabled: true, assignment: "automatic" },
   { key: "testnet", title: "Testnet", enabled: true, assignment: "automatic" },
   { key: "mainnet", title: "Mainnet", enabled: true, assignment: "automatic" },
+];
+
+export const DEFAULT_PROJECT_DISCOVERY_SECTIONS: ProjectDiscoverySection[] = [
+  { key: "e_voting", title: "E-Voting Airdrops", displayOrder: 0 },
+  { key: "upcoming", title: "Upcoming Airdrops", displayOrder: 1 },
+  { key: "running", title: "Running Airdrops", displayOrder: 2 },
+  { key: "inactive", title: "Inactive Airdrops", displayOrder: 3 },
+  { key: "completed", title: "Completed Airdrops", displayOrder: 4 },
 ];
 
 export const DEFAULT_PROJECT_CATEGORIES = [
@@ -144,17 +144,28 @@ export async function readDiscoverySettings(database: typeof db = db) {
     updatedAt: platformSettings.updatedAt,
   }).from(platformSettings).where(eq(platformSettings.id, "primary")).limit(1);
 
-  const sections = settings?.sections?.length
-    ? settings.sections
-    : DEFAULT_DISCOVERY_SECTIONS;
-  const labels = settings?.labels?.length
-    ? settings.labels
-    : DEFAULT_DISCOVERY_LABELS;
+  const savedSections = new Map((settings?.sections ?? []).map((section) => [section.key, section]));
+  const sections = DEFAULT_DISCOVERY_SECTIONS.map((defaults) => {
+    const saved = savedSections.get(defaults.key);
+    return {
+      ...defaults,
+      projectLimit: saved?.projectLimit ?? defaults.projectLimit,
+      sort: saved?.sort ?? defaults.sort,
+    };
+  });
+  const savedLabels = new Map((settings?.labels ?? []).map((label) => [label.key, label]));
+  const labels = DEFAULT_DISCOVERY_LABELS.map((defaults) => ({
+    ...defaults,
+    title: savedLabels.get(defaults.key)?.title ?? defaults.title,
+    enabled: savedLabels.get(defaults.key)?.enabled ?? defaults.enabled,
+    assignment: savedLabels.get(defaults.key)?.assignment ?? defaults.assignment,
+  }));
 
   return {
     categories: resolveProjectCategories(settings?.categories),
-    sections: [...sections].sort((a, b) => a.displayOrder - b.displayOrder),
+    sections,
     labels,
+    projectSections: DEFAULT_PROJECT_DISCOVERY_SECTIONS,
     additionalNetworks: settings?.additionalNetworks ?? [],
     campaignSortMode: (settings?.campaignSortMode ?? "automatic") as "automatic" | "manual",
     rankingMode: (settings?.rankingMode ?? "automatic") as "automatic" | "manual" | "hybrid",

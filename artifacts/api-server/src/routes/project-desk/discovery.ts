@@ -185,7 +185,7 @@ function sectionForQuery(params: DiscoveryParams, settings: Awaited<ReturnType<t
 }
 
 function resolveSectionStatus(section: string | undefined): DiscoveryParams["status"] | undefined {
-  if (section === "upcoming" || section === "running" || section === "complete") return section;
+  if (section === "upcoming" || section === "running" || section === "inactive" || section === "complete") return section;
   return undefined;
 }
 
@@ -284,10 +284,6 @@ function makeFilters(params: DiscoveryParams, settings: Awaited<ReturnType<typeo
   if (params.section && !section?.enabled) filters.push(sql`false`);
   const status = params.status ?? resolveSectionStatus(params.section);
   if (status) filters.push(eq(statusExpr, status));
-  if (params.section === "featured") filters.push(eq(projects.isFeatured, true));
-  if (params.section === "claim_live") {
-    filters.push(eq(statusExpr, "running"));
-  }
   if (params.verified !== undefined) filters.push(eq(projects.isVerified, params.verified));
   if (params.featured !== undefined) filters.push(eq(projects.isFeatured, params.featured));
   if (params.airdropTypes?.length) filters.push(inArray(campaignTypeExpr, params.airdropTypes));
@@ -355,7 +351,7 @@ function makeFilters(params: DiscoveryParams, settings: Awaited<ReturnType<typeo
   if (params.endFrom) filters.push(gte(campaignEndExpr, params.endFrom));
   if (params.endTo) filters.push(lte(campaignEndExpr, params.endTo));
 
-  if (params.claimLive || params.section === "claim_live") {
+  if (params.claimLive) {
     const readyNetworks = BLOCKCHAIN_NETWORKS.flatMap((network) => {
       try {
         requireBlockchainAdapter(network.id);
@@ -725,6 +721,7 @@ router.get("/discover/config", async (_req, res): Promise<void> => {
     categories: settings.categories,
     sections: settings.sections,
     labels: settings.labels,
+    projectSections: settings.projectSections,
   }));
 });
 
@@ -858,6 +855,7 @@ router.get("/admin/discovery/settings", async (req, res): Promise<void> => {
     categories: settings.categories,
     sections: settings.sections,
     labels: settings.labels,
+    projectSections: settings.projectSections,
     additionalNetworks: settings.additionalNetworks,
     rankingMode: settings.rankingMode,
     campaignSortMode: settings.campaignSortMode,
@@ -901,9 +899,16 @@ router.put("/admin/discovery/settings", async (req, res): Promise<void> => {
   const expectedSections = new Set(DEFAULT_DISCOVERY_SECTIONS.map((section) => section.key));
   if (value.sections.length !== expectedSections.size
     || new Set(value.sections.map((section) => section.key)).size !== expectedSections.size
-    || new Set(value.sections.map((section) => section.displayOrder)).size !== expectedSections.size
-    || value.sections.some((section) => !expectedSections.has(section.key))) {
-    throw new HttpError(400, "INVALID_DISCOVERY_SECTIONS", "Keep one settings entry for each supported discovery section.");
+    || value.sections.some((section, index) => {
+      const expected = DEFAULT_DISCOVERY_SECTIONS[index];
+      return !expectedSections.has(section.key)
+        || !expected
+        || section.key !== expected.key
+        || section.title !== expected.title
+        || section.enabled !== true
+        || section.displayOrder !== expected.displayOrder;
+    })) {
+    throw new HttpError(400, "INVALID_DISCOVERY_SECTIONS", "Keep the four lifecycle sections enabled in their fixed order.");
   }
   const expectedLabels = new Set(DEFAULT_DISCOVERY_LABELS.map((label) => label.key));
   if (value.labels.length !== expectedLabels.size
@@ -977,6 +982,7 @@ router.put("/admin/discovery/settings", async (req, res): Promise<void> => {
     categories: value.categories.map((category) => category.trim()),
     sections: value.sections,
     labels: value.labels,
+    projectSections: previousSettings.projectSections,
     additionalNetworks,
     rankingMode: value.rankingMode,
     campaignSortMode: value.campaignSortMode,

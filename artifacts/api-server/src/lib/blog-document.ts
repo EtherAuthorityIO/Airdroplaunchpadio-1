@@ -402,9 +402,11 @@ function footer(data: BlogDocumentData): string {
     `<a class="official-account" href="${e(account.url)}" target="_blank" rel="noopener noreferrer" aria-label="${e(account.accountName)} (opens in a new tab)">${officialMark(account)}<span>${e(account.accountName)}</span></a>`,
   ).join("");
   const explore = [
-    ["Home", "/"], ["Latest Airdrops", "/discover?sort=latest"],
-    ["Upcoming Airdrops", "/discover?status=upcoming"], ["Running Airdrops", "/discover?status=running"],
-    ["Inactive Airdrops", "/discover?status=inactive"], ["Completed Airdrops", "/discover?status=complete"],
+    ["Home", "/"], ["E-Voting Airdrops", "/#e-voting-airdrops"],
+    ["Upcoming Airdrops", "/discover#discovery-published-projects-status-upcoming"],
+    ["Running Airdrops", "/discover#discovery-published-projects-status-running"],
+    ["Inactive Airdrops", "/discover#discovery-published-projects-status-inactive"],
+    ["Completed Airdrops", "/discover#discovery-published-projects-status-completed"],
     ["Airdrop Calendar", "/calendar"], ["Blog", "/blog"], ["FAQ", "/#faq"],
   ].map(([label, href]) => `<a href="${href}">${label}</a>`).join("");
   return `<footer class="foot"><div class="wrap"><div class="foot-grid">

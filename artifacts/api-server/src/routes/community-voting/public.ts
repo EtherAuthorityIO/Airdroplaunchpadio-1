@@ -45,9 +45,11 @@ import { hasProjectDeskAccess } from "../../lib/panel-access";
 import { ensureCommunityVotingDraft, getCampaignRecommendation, getCommunityVotingVoteCounts, indexFinalizedCommunityVotingVotes } from "../../lib/community-voting-data";
 import {
   getCommunityVotingReadiness,
+  isCommunityVotingCampaignOpenOnChain,
   inspectCommunityVotingTransaction,
-  requireTestnetClient,
+  readOnChainCampaign,
   requireCommunityVotingReady,
+  requireTestnetClient,
   signCommunityVotingPermit,
   verifyCommunityVotingWalletSignature,
 } from "../../lib/community-voting-chain";
@@ -61,6 +63,26 @@ type PublicCampaignRow = {
   project: typeof projects.$inferSelect;
 };
 
+async function verifyCampaignHasOpenOnChainRewardPool(
+  row: PublicCampaignRow,
+  readiness: Awaited<ReturnType<typeof getCommunityVotingReadiness>>,
+): Promise<boolean> {
+  const { campaign } = row;
+  if (!readiness.ready || !readiness.contractAddress || !campaign.startsAt || !campaign.endsAt
+    || !campaign.maxRewardedVotes || !campaign.rewardTokenAddress || !campaign.rewardFundingWallet
+    || !campaign.rewardAllocationRaw || !campaign.rewardPerVoteRaw) return false;
+  try {
+    const onChain = await readOnChainCampaign(
+      requireTestnetClient(),
+      readiness.contractAddress,
+      campaign.id,
+    );
+    return isCommunityVotingCampaignOpenOnChain(campaign, onChain);
+  } catch {
+    throw new HttpError(503, "COMMUNITY_VOTING_CHAIN_STATE_UNAVAILABLE", "The current Testnet ballot and funded reward pool could not be verified.");
+  }
+}
+
 function isCampaignPublic(row: PublicCampaignRow): boolean {
   return row.campaign.status === "approved"
     && row.campaign.isEnabled
@@ -70,6 +92,9 @@ function isCampaignPublic(row: PublicCampaignRow): boolean {
     && row.campaign.endsAt !== null
     && row.campaign.maxRewardedVotes !== null
     && row.project.status === "approved"
+    && row.project.isEnabled
+    && !row.project.isLocked
+    && row.project.isPubliclyVisible
     && row.project.deletedAt === null;
 }
 
@@ -88,6 +113,7 @@ function publicCampaignRecord(
   row: PublicCampaignRow,
   counts: { yesVotes: number; noVotes: number },
   votingReady: boolean,
+  onChainOpen: boolean,
 ) {
   const { campaign, project } = row;
   const snapshot = project.publishedSnapshot;
@@ -121,7 +147,14 @@ function publicCampaignRecord(
     yesVotePercentage: totalVotes === 0 ? 0 : counts.yesVotes / totalVotes * 100,
     noVotePercentage: totalVotes === 0 ? 0 : counts.noVotes / totalVotes * 100,
     recommendation: getCampaignRecommendation(campaign, counts.yesVotes, counts.noVotes),
-    isVotingOpen: COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED && votingReady && campaign.isEnabled && status === "running" && !rewardPoolExhausted,
+    isVotingOpen: COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED
+      && votingReady
+      && campaign.isEnabled
+      && status === "running"
+      && !rewardPoolExhausted
+      && !campaign.finalizedAt
+      && !campaign.finalResult
+      && onChainOpen,
     finalResult: campaign.finalResult,
     finalizedAt: campaign.finalizedAt,
     chainId: COMMUNITY_VOTING_CHAIN_ID,
@@ -189,13 +222,14 @@ router.get("/community-voting/campaigns", async (_req, res): Promise<void> => {
     ))
     .orderBy(communityVotingCampaigns.displayOrder, desc(communityVotingCampaigns.updatedAt));
   const counts = await getCommunityVotingVoteCounts(rows.map(({ campaign }) => campaign.id));
-  const items = rows.flatMap(({ campaign, project }) => {
+  const items = await Promise.all(rows.map(async ({ campaign, project }) => {
     const publicRow: PublicCampaignRow = { campaign, project };
-    if (!isCampaignPublic(publicRow)) return [];
+    if (!isCampaignPublic(publicRow)) return null;
     const campaignCounts = counts.get(campaign.id) ?? { yesVotes: 0, noVotes: 0 };
-    return [publicCampaignRecord(publicRow, campaignCounts, readiness.ready)];
-  });
-  res.json(ListPublicCommunityVotingCampaignsResponse.parse({ items }));
+    const onChainOpen = await verifyCampaignHasOpenOnChainRewardPool(publicRow, readiness);
+    return publicCampaignRecord(publicRow, campaignCounts, readiness.ready, onChainOpen);
+  }));
+  res.json(ListPublicCommunityVotingCampaignsResponse.parse({ items: items.filter((item) => item !== null) }));
 });
 
 router.get("/community-voting/campaigns/:campaignId", async (req, res): Promise<void> => {
@@ -210,7 +244,8 @@ router.get("/community-voting/campaigns/:campaignId", async (req, res): Promise<
     throw new HttpError(404, "COMMUNITY_VOTING_CAMPAIGN_NOT_FOUND", "Voting campaign not found.");
   }
   const counts = await getCommunityVotingVoteCounts([row.campaign.id]);
-  const result = publicCampaignRecord(row, counts.get(row.campaign.id) ?? { yesVotes: 0, noVotes: 0 }, readiness.ready);
+  const onChainOpen = await verifyCampaignHasOpenOnChainRewardPool(row, readiness);
+  const result = publicCampaignRecord(row, counts.get(row.campaign.id) ?? { yesVotes: 0, noVotes: 0 }, readiness.ready, onChainOpen);
   res.json(GetPublicCommunityVotingCampaignResponse.parse(result));
 });
 
