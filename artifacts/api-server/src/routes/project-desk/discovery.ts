@@ -14,6 +14,7 @@ import {
   isNotNull,
   isNull,
   lte,
+  notExists,
   or,
   sql,
   type SQL,
@@ -49,6 +50,7 @@ import {
   campaignFundingMonitor,
   campaignReferralRewards,
   campaignTaskCompletions,
+  communityVotingCampaigns,
   db,
   discoveryRankingHistory,
   platformSettings,
@@ -267,6 +269,14 @@ function makeFilters(params: DiscoveryParams, settings: Awaited<ReturnType<typeo
     publicProjectCondition(),
     eq(projectCampaigns.isOfficial, false),
     isNotNull(projectCampaigns.publishedSnapshot),
+    notExists(db.select({ id: communityVotingCampaigns.id }).from(communityVotingCampaigns).where(and(
+      eq(communityVotingCampaigns.projectId, projects.id),
+      isNotNull(communityVotingCampaigns.contractConfigTxHash),
+      or(
+        isNull(communityVotingCampaigns.finalizedAt),
+        eq(communityVotingCampaigns.finalResult, "rejected"),
+      ),
+    ))),
   ];
   if (projectId) filters.push(eq(projects.id, projectId));
 

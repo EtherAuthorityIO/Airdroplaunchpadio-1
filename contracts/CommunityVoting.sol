@@ -3,13 +3,16 @@ pragma solidity ^0.8.24;
 
 /// @notice Testnet-only community voting primitive. It never transfers tokens.
 contract CommunityVoting {
+    uint256 public constant contractVersion = 2;
+    uint64 public constant VOTING_DURATION = 72 hours;
+
     struct Campaign {
         bool exists;
         bool enabled;
         uint64 startsAt;
         uint64 endsAt;
-        uint32 minimumParticipation;
-        uint32 positiveVoteTarget;
+        uint32 maxRewardedVotes;
+        uint32 rewardedVotes;
         uint32 yesVotes;
         uint32 noVotes;
     }
@@ -29,14 +32,7 @@ contract CommunityVoting {
     mapping(bytes32 => Campaign) private campaigns;
     mapping(bytes32 => mapping(address => bool)) public hasVoted;
 
-    event CampaignConfigured(
-        bytes32 indexed campaignId,
-        uint64 startsAt,
-        uint64 endsAt,
-        uint32 minimumParticipation,
-        uint32 positiveVoteTarget,
-        bool enabled
-    );
+    event CampaignConfigured(bytes32 indexed campaignId, uint64 startsAt, uint64 endsAt, uint32 maxRewardedVotes, bool enabled);
     event VoteCast(bytes32 indexed campaignId, address indexed voter, bool support, uint64 timestamp);
     event VoteAuthorizerChanged(address indexed authorizer);
     event PausedChanged(bool paused);
@@ -48,6 +44,7 @@ contract CommunityVoting {
     error CampaignAlreadyStarted();
     error CampaignNotOpen();
     error AlreadyVoted();
+    error RewardPoolExhausted();
     error InvalidPermit();
     error InvalidSignature();
     error ContractPaused();
@@ -65,41 +62,21 @@ contract CommunityVoting {
         voteAuthorizer = initialVoteAuthorizer;
     }
 
-    function configureCampaign(
-        bytes32 campaignId,
-        uint64 startsAt,
-        uint64 endsAt,
-        uint32 minimumParticipation,
-        uint32 positiveVoteTarget,
-        bool enabled
-    ) external onlyOwner {
-        if (
-            campaignId == bytes32(0)
-                || endsAt <= startsAt
-                || minimumParticipation == 0
-                || positiveVoteTarget == 0
-        ) revert InvalidCampaign();
-
+    function activateCampaign(bytes32 campaignId, uint32 maxRewardedVotes) external onlyOwner {
+        if (campaignId == bytes32(0) || maxRewardedVotes == 0) revert InvalidCampaign();
         Campaign storage campaign = campaigns[campaignId];
-        if (campaign.exists && (block.timestamp >= campaign.startsAt || campaign.yesVotes + campaign.noVotes > 0)) {
+        if (campaign.exists) {
             revert CampaignAlreadyStarted();
         }
 
+        uint64 startsAt = uint64(block.timestamp);
+        uint64 endsAt = startsAt + VOTING_DURATION;
         campaign.exists = true;
-        campaign.enabled = enabled;
+        campaign.enabled = true;
         campaign.startsAt = startsAt;
         campaign.endsAt = endsAt;
-        campaign.minimumParticipation = minimumParticipation;
-        campaign.positiveVoteTarget = positiveVoteTarget;
-
-        emit CampaignConfigured(
-            campaignId,
-            startsAt,
-            endsAt,
-            minimumParticipation,
-            positiveVoteTarget,
-            enabled
-        );
+        campaign.maxRewardedVotes = maxRewardedVotes;
+        emit CampaignConfigured(campaignId, startsAt, endsAt, maxRewardedVotes, true);
     }
 
     function castVote(
@@ -116,6 +93,7 @@ contract CommunityVoting {
                 || block.timestamp < campaign.startsAt
                 || block.timestamp >= campaign.endsAt
         ) revert CampaignNotOpen();
+        if (campaign.rewardedVotes >= campaign.maxRewardedVotes) revert RewardPoolExhausted();
         if (hasVoted[campaignId][msg.sender]) revert AlreadyVoted();
         if (block.timestamp > deadline) revert InvalidPermit();
 
@@ -129,6 +107,7 @@ contract CommunityVoting {
         if (_recover(digest, signature) != voteAuthorizer) revert InvalidSignature();
 
         hasVoted[campaignId][msg.sender] = true;
+        campaign.rewardedVotes += 1;
         if (support) campaign.yesVotes += 1;
         else campaign.noVotes += 1;
 
@@ -143,8 +122,8 @@ contract CommunityVoting {
             bool enabled,
             uint64 startsAt,
             uint64 endsAt,
-            uint32 minimumParticipation,
-            uint32 positiveVoteTarget,
+            uint32 maxRewardedVotes,
+            uint32 rewardedVotes,
             uint32 yesVotes,
             uint32 noVotes
         )
@@ -155,8 +134,8 @@ contract CommunityVoting {
             campaign.enabled,
             campaign.startsAt,
             campaign.endsAt,
-            campaign.minimumParticipation,
-            campaign.positiveVoteTarget,
+            campaign.maxRewardedVotes,
+            campaign.rewardedVotes,
             campaign.yesVotes,
             campaign.noVotes
         );

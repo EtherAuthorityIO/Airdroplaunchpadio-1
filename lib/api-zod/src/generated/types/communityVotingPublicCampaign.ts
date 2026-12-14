@@ -5,6 +5,7 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { CommunityVotingPublicCampaignFinalResult } from './communityVotingPublicCampaignFinalResult';
 import type { CommunityVotingPublicCampaignStatus } from './communityVotingPublicCampaignStatus';
 import type { CommunityVotingRecommendation } from './communityVotingRecommendation';
 
@@ -17,28 +18,42 @@ export interface CommunityVotingPublicCampaign {
   projectCategory: string | null;
   /** @nullable */
   projectLogoPath: string | null;
-  projectWebsite: string;
+  /** @nullable */
+  projectWebsite: string | null;
   projectTokenSymbol: string;
   status: CommunityVotingPublicCampaignStatus;
   startsAt: Date;
   endsAt: Date;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAllocation: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardPerVote: string;
   /** @minimum 1 */
-  minimumParticipation: number;
-  /** @minimum 1 */
-  positiveVoteTarget: number;
+  maxRewardedVotes: number;
+  /** @minimum 0 */
+  rewardedVotes: number;
+  rewardPoolExhausted: boolean;
   /** @minimum 0 */
   yesVotes: number;
   /** @minimum 0 */
   noVotes: number;
   /** @minimum 0 */
   totalVotes: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  yesVotePercentage: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  noVotePercentage: number;
   recommendation: CommunityVotingRecommendation;
   isVotingOpen: boolean;
   /** @nullable */
-  rewardCampaignId: string | null;
+  finalResult: CommunityVotingPublicCampaignFinalResult;
   /** @nullable */
-  rewardCampaignName: string | null;
-  /** @nullable */
-  rewardTokenSymbol: string | null;
+  finalizedAt: Date | null;
   chainId: 97;
 }

@@ -27,6 +27,7 @@ import safetyGuideRouter from "./safety-guide";
 import safetyReportsRouter from "./safety-reports";
 import officialInformationRouter from "./official-information";
 import telegramOnboardingRouter from "./telegram-onboarding";
+import communityVotingRouter from "./community-voting";
 
 export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRouter {
   const router: IRouter = Router();
@@ -53,6 +54,7 @@ export function createRouter(probe: ReadinessProbe, document: ApiDocument): IRou
   router.use(safetyReportsRouter);
   router.use(officialInformationRouter);
   router.use(projectDeskRouter);
+  router.use(communityVotingRouter);
   router.use(blockchainRouter);
   router.use(referralsRouter);
   router.use(communityActivityRouter);

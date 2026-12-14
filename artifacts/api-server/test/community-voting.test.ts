@@ -29,15 +29,39 @@ import {
 import type { PublicClient } from "viem";
 import { ensureCommunityVotingSettings, verifyCommunityVotingWalletSignature } from "../src/lib/community-voting-chain";
 import { ensureCommunityVotingDraft, indexFinalizedCommunityVotingVotes } from "../src/lib/community-voting-data";
+import { calculateFinalCommunityVotingResult } from "../src/lib/community-voting-finalizer";
+import { calculateRewardVoteLimit } from "../src/lib/campaign-tasks";
 import communityVotingRouter from "../src/routes/community-voting";
 import { HttpError } from "../src/middlewares/errors";
 
 const routeTestUserId = `community-voting-test-${process.pid}`;
 const secondRouteTestUserId = `community-voting-test-second-${process.pid}`;
 const adminRouteTestUserId = `community-voting-admin-${process.pid}`;
+const ownerRouteTestUserId = `community-voting-owner-${process.pid}`;
 const routeTestWallet = privateKeyToAccount(`0x${BigInt(process.pid).toString(16).padStart(64, "0")}`);
 const indexerTestUserId = `community-voting-indexer-${process.pid}`;
 const indexerTestWallet = privateKeyToAccount(`0x${(BigInt(process.pid) + 1n).toString(16).padStart(64, "0")}`);
+const testProjectIds = new Set<string>();
+
+function trackProject(projectId: string) {
+  testProjectIds.add(projectId);
+  return projectId;
+}
+
+async function removeTestProjects(projectIds: string[]) {
+  if (!projectIds.length) return;
+  const campaigns = await db.select({ id: communityVotingCampaigns.id }).from(communityVotingCampaigns)
+    .where(inArray(communityVotingCampaigns.projectId, projectIds));
+  const campaignIds = campaigns.map(({ id }) => id);
+  if (campaignIds.length) {
+    await db.delete(communityVotingVotes).where(inArray(communityVotingVotes.campaignId, campaignIds));
+    await db.delete(communityVotingVoteSubmissions).where(inArray(communityVotingVoteSubmissions.campaignId, campaignIds));
+    await db.delete(communityVotingVotePermits).where(inArray(communityVotingVotePermits.campaignId, campaignIds));
+    await db.delete(communityVotingAuditLogs).where(inArray(communityVotingAuditLogs.campaignId, campaignIds));
+    await db.delete(communityVotingCampaigns).where(inArray(communityVotingCampaigns.id, campaignIds));
+  }
+  await db.delete(projects).where(inArray(projects.id, projectIds));
+}
 
 function authForTests(userId: string): RequestHandler {
   return (req, _res, next) => {
@@ -51,10 +75,12 @@ function authForTests(userId: string): RequestHandler {
 }
 
 after(async () => {
+  await removeTestProjects([...testProjectIds]);
   await db.delete(appUsers).where(inArray(appUsers.clerkUserId, [
     routeTestUserId,
     secondRouteTestUserId,
     adminRouteTestUserId,
+    ownerRouteTestUserId,
     indexerTestUserId,
   ]));
   await pool.end();
@@ -85,18 +111,12 @@ test("campaign UUIDs round-trip through bytes32 without changing identity", () =
   assert.equal(communityVotingCampaignIdFromBytes32(`0x${"a".repeat(64)}`), null);
 });
 
-test("recommendation requires the Admin minimum, target and a strict yes majority", () => {
-  const rules = { minimumParticipation: 100, positiveVoteTarget: 10_000 };
-  assert.equal(getCommunityVotingRecommendation({ ...rules, yesVotes: 99, noVotes: 0 }), "minimum_not_met");
-  assert.equal(getCommunityVotingRecommendation({ ...rules, yesVotes: 10_000, noVotes: 0 }), "admin_review_recommended");
-  assert.equal(getCommunityVotingRecommendation({ ...rules, yesVotes: 10_000, noVotes: 10_000 }), "negative_majority");
-  assert.equal(getCommunityVotingRecommendation({ ...rules, yesVotes: 9_999, noVotes: 1 }), "target_not_met");
-  assert.equal(getCommunityVotingRecommendation({
-    minimumParticipation: null,
-    positiveVoteTarget: 10_000,
-    yesVotes: 10_000,
-    noVotes: 0,
-  }), "not_ready");
+test("final results use a simple majority only after the fixed voting period closes", () => {
+  assert.equal(getCommunityVotingRecommendation({ yesVotes: 100, noVotes: 0, isFinalized: false }), "pending");
+  assert.equal(getCommunityVotingRecommendation({ yesVotes: 51, noVotes: 49, isFinalized: true }), "approved");
+  assert.equal(getCommunityVotingRecommendation({ yesVotes: 50, noVotes: 50, isFinalized: true }), "rejected");
+  assert.equal(calculateFinalCommunityVotingResult(2, 1), "approved");
+  assert.equal(calculateFinalCommunityVotingResult(1, 1), "rejected");
 });
 
 test("wallet challenge signatures verify against the linked wallet address", async () => {
@@ -136,7 +156,7 @@ test("Solidity voting contract compiles and exposes the same voting events and e
   assert.ok(compiled?.evm.bytecode.object);
   const contractFunctions = new Set(compiled.abi.filter((entry) => entry.type === "function").map((entry) => entry.name));
   const exportedFunctions = new Set(communityVotingAbi.filter((entry) => entry.type === "function").map((entry) => entry.name));
-  for (const functionName of ["configureCampaign", "castVote", "getCampaign", "hasVoted", "voteAuthorizer", "paused"]) {
+  for (const functionName of ["activateCampaign", "castVote", "getCampaign", "hasVoted", "voteAuthorizer", "paused", "contractVersion"]) {
     assert.ok(contractFunctions.has(functionName), `compiled contract is missing ${functionName}`);
     assert.ok(exportedFunctions.has(functionName), `shared ABI is missing ${functionName}`);
   }
@@ -145,7 +165,7 @@ test("Solidity voting contract compiles and exposes the same voting events and e
   assert.ok(contractEvents.has("VoteCast"));
 });
 
-test("Admin voting routes require Admin and public campaigns remain hidden while integration is disabled", async () => {
+test("Admin voting settings remain protected and public ballots do not open when disabled", async () => {
   await db.insert(appUsers).values([
     { clerkUserId: routeTestUserId, role: "user", status: "active" },
     { clerkUserId: adminRouteTestUserId, role: "admin", status: "active" },
@@ -154,29 +174,22 @@ test("Admin voting routes require Admin and public campaigns remain hidden while
 
   await request(app).get("/admin/community-voting/settings").expect(403);
   const publicResponse = await request(app).get("/community-voting/campaigns").expect(200);
-  assert.deepEqual(publicResponse.body, { items: [] });
+  assert.ok(Array.isArray(publicResponse.body.items));
   const originalSettings = await ensureCommunityVotingSettings();
   const adminApp = appForUser(adminRouteTestUserId);
   try {
     const adminSettings = await request(adminApp).get("/admin/community-voting/settings").expect(200);
-    assert.equal(adminSettings.body.requireRewardCampaignForNewListings, true);
+    assert.equal(typeof adminSettings.body.contractVersionVerified, "boolean");
     const settingsInput = {
       contractAddress: originalSettings.contractAddress,
       authorizerAddress: originalSettings.authorizerAddress,
       firstBlock: originalSettings.firstBlock,
       isEnabled: false,
-      requireRewardCampaignForNewListings: false,
     };
     const changedSettings = await request(adminApp)
       .put("/admin/community-voting/settings")
       .send(settingsInput);
     assert.equal(changedSettings.status, 200, JSON.stringify(changedSettings.body));
-    assert.equal(changedSettings.body.requireRewardCampaignForNewListings, false);
-    const restoredSettings = await request(adminApp)
-      .put("/admin/community-voting/settings")
-      .send({ ...settingsInput, requireRewardCampaignForNewListings: true });
-    assert.equal(restoredSettings.status, 200, JSON.stringify(restoredSettings.body));
-    assert.equal(restoredSettings.body.requireRewardCampaignForNewListings, true);
   } finally {
     await db.update(communityVotingSettings)
       .set({
@@ -185,7 +198,6 @@ test("Admin voting routes require Admin and public campaigns remain hidden while
         firstBlock: originalSettings.firstBlock,
         lastIndexedBlock: originalSettings.lastIndexedBlock,
         isEnabled: originalSettings.isEnabled,
-        requireRewardCampaignForNewListings: originalSettings.requireRewardCampaignForNewListings,
       })
       .where(eq(communityVotingSettings.id, "primary"));
   }
@@ -227,51 +239,35 @@ test("wallet verification links the signing address to one account and rejects r
     .expect(409);
 });
 
-test("Admin reward policy applies to new voting drafts without changing existing listings", async () => {
-  await db.insert(appUsers).values({ clerkUserId: routeTestUserId, role: "user", status: "active" }).onConflictDoNothing();
-  const originalSettings = await ensureCommunityVotingSettings();
-  const projectIds: string[] = [];
-  try {
-    await db.update(communityVotingSettings)
-      .set({ requireRewardCampaignForNewListings: false })
-      .where(eq(communityVotingSettings.id, "primary"));
-    const projectValues = (name: string) => ({
-      ownerUserId: routeTestUserId,
-      name,
-      description: "E-Voting policy test project.",
-      tokenName: "Test Token",
-      tokenSymbol: "TST",
-      tokenDetails: "Test token details for the E-Voting policy test.",
-      network: "BNB Smart Chain",
-      smartContractDetails: "Test-only policy fixture.",
-      website: "https://example.com",
-    });
-    const [optionalProject] = await db.insert(projects).values(projectValues(`Voting optional ${process.pid}`)).returning();
-    projectIds.push(optionalProject.id);
-    const optionalDraft = await ensureCommunityVotingDraft(optionalProject.id, routeTestUserId);
-    assert.equal(optionalDraft.rewardConfigurationRequired, false);
+test("Owner-set E-Voting allocation stays separate and uses exact token arithmetic", async () => {
+  await db.insert(appUsers).values({ clerkUserId: ownerRouteTestUserId, role: "project_owner", status: "active" }).onConflictDoNothing();
+  const [project] = await db.insert(projects).values({
+    ownerUserId: ownerRouteTestUserId,
+    name: `Voting allocation ${process.pid}`,
+    description: "Owner reward allocation test.",
+    tokenName: "Test Token",
+    tokenSymbol: "TST",
+    tokenDetails: "Test token details for E-Voting allocation.",
+    network: "BNB Smart Chain",
+    smartContractDetails: "Test-only allocation fixture.",
+    website: "https://example.com",
+  }).returning();
+  trackProject(project.id);
+  const draft = await ensureCommunityVotingDraft(project.id, ownerRouteTestUserId);
+  assert.equal(draft.rewardAllocation, "0");
+  assert.equal(draft.rewardPerVote, "0");
+  assert.equal(draft.maxRewardedVotes, null);
+  assert.equal(calculateRewardVoteLimit("12", "0.3"), 40);
+  assert.throws(() => calculateRewardVoteLimit("0.2", "0.3"), /cover at least one positive/);
+  assert.throws(() => calculateRewardVoteLimit("1", "0"), /cover at least one positive/);
 
-    await db.update(communityVotingSettings)
-      .set({ requireRewardCampaignForNewListings: true })
-      .where(eq(communityVotingSettings.id, "primary"));
-    const [requiredProject] = await db.insert(projects).values(projectValues(`Voting required ${process.pid}`)).returning();
-    projectIds.push(requiredProject.id);
-    const requiredDraft = await ensureCommunityVotingDraft(requiredProject.id, routeTestUserId);
-    assert.equal(requiredDraft.rewardConfigurationRequired, true);
-    const [unchangedDraft] = await db.select().from(communityVotingSettings)
-      .where(eq(communityVotingSettings.id, "primary"))
-      .limit(1);
-    assert.equal(unchangedDraft.requireRewardCampaignForNewListings, true);
-    const [storedOptionalDraft] = await db.select().from(communityVotingCampaigns)
-      .where(eq(communityVotingCampaigns.projectId, optionalProject.id))
-      .limit(1);
-    assert.equal(storedOptionalDraft.rewardConfigurationRequired, false);
-  } finally {
-    if (projectIds.length) await db.delete(projects).where(inArray(projects.id, projectIds));
-    await db.update(communityVotingSettings)
-      .set({ requireRewardCampaignForNewListings: originalSettings.requireRewardCampaignForNewListings })
-      .where(eq(communityVotingSettings.id, "primary"));
-  }
+  const saved = await request(appForUser(ownerRouteTestUserId))
+    .put(`/project-desk/projects/${project.id}/community-voting`)
+    .send({ rewardAllocation: "12", rewardPerVote: "0.3" })
+    .expect(200);
+  assert.equal(saved.body.campaign.rewardAllocation, "12");
+  assert.equal(saved.body.campaign.rewardPerVote, "0.3");
+  assert.equal(saved.body.campaign.maxRewardedVotes, 40);
 });
 
 test("Admin review decisions require a reason and appear in the protected campaign report", async () => {
@@ -296,17 +292,15 @@ test("Admin review decisions require a reason and appear in the protected campai
       smartContractDetails: "Test-only Admin review fixture.",
       website: "https://example.com",
     }).returning();
-    projectId = project.id;
+    projectId = trackProject(project.id);
     const [campaign] = await db.insert(communityVotingCampaigns).values({
       id: randomUUID(),
       projectId: project.id,
       ownerUserId: routeTestUserId,
-      rewardConfigurationRequired: false,
       status: "review_pending",
-      startsAt: new Date(Date.now() + 60_000),
-      endsAt: new Date(Date.now() + 3_600_000),
-      minimumParticipation: 5,
-      positiveVoteTarget: 10_000,
+      rewardAllocation: "50",
+      rewardPerVote: "1",
+      maxRewardedVotes: 50,
       submittedAt: new Date(),
     }).returning();
 
@@ -342,14 +336,20 @@ test("Admin review decisions require a reason and appear in the protected campai
     assert.ok(reportItem);
     assert.equal(reportItem.status, "changes_requested");
     assert.equal(reportItem.totalVotes, 0);
-    assert.equal(reportItem.recommendation, "minimum_not_met");
+    assert.equal(reportItem.recommendation, "pending");
+
+    await db.update(communityVotingCampaigns)
+      .set({ status: "approved" })
+      .where(eq(communityVotingCampaigns.id, campaign.id));
+    const blockedActivation = await request(appForUser(adminRouteTestUserId))
+      .post(`/admin/community-voting/campaigns/${campaign.id}/activate`)
+      .send({ transactionHash: `0x${"55".repeat(32)}` })
+      .expect(503);
+    assert.equal(blockedActivation.body.code, "COMMUNITY_VOTING_REWARD_PAYOUTS_UNAVAILABLE");
   } finally {
-    if (projectId) await db.delete(projects).where(eq(projects.id, projectId));
+    if (projectId) await removeTestProjects([projectId]);
     await db.update(communityVotingSettings)
-      .set({
-        isEnabled: originalSettings.isEnabled,
-        requireRewardCampaignForNewListings: originalSettings.requireRewardCampaignForNewListings,
-      })
+      .set({ isEnabled: originalSettings.isEnabled })
       .where(eq(communityVotingSettings.id, "primary"));
   }
 });
@@ -383,17 +383,17 @@ test("vote synchronization counts only linked, authorized events at or below the
       smartContractDetails: "Test-only event-indexer fixture.",
       website: "https://example.com",
     }).returning();
-    projectId = project.id;
+    projectId = trackProject(project.id);
     await db.insert(communityVotingCampaigns).values({
       id: campaignId,
       projectId: project.id,
       ownerUserId: routeTestUserId,
-      rewardConfigurationRequired: false,
       status: "approved",
       startsAt: new Date((nowSeconds - 60) * 1_000),
       endsAt: new Date((nowSeconds + 3_600) * 1_000),
-      minimumParticipation: 1,
-      positiveVoteTarget: 10_000,
+      rewardAllocation: "100",
+      rewardPerVote: "1",
+      maxRewardedVotes: 100,
     });
     await db.insert(communityVotingWalletLinks).values({
       clerkUserId: indexerTestUserId,
@@ -463,6 +463,8 @@ test("vote synchronization counts only linked, authorized events at or below the
       signerKeyConfigured: true,
       chainVerified: true,
       contractCodeVerified: true,
+      contractVersion: 2,
+      contractVersionVerified: true,
       signerMatches: true,
       contractPaused: false,
       deploymentBlockVerified: true,
@@ -514,14 +516,16 @@ test("vote synchronization counts only linked, authorized events at or below the
       smartContractDetails: "Test-only uniqueness fixture.",
       website: "https://example.com",
     }).returning();
-    uniquenessProjectId = uniquenessProject.id;
+    uniquenessProjectId = trackProject(uniquenessProject.id);
     const uniquenessCampaignId = randomUUID();
     await db.insert(communityVotingCampaigns).values({
       id: uniquenessCampaignId,
       projectId: uniquenessProject.id,
       ownerUserId: routeTestUserId,
-      rewardConfigurationRequired: false,
       status: "approved",
+      rewardAllocation: "100",
+      rewardPerVote: "1",
+      maxRewardedVotes: 100,
     });
     const firstVote = {
       campaignId: uniquenessCampaignId,
@@ -555,8 +559,7 @@ test("vote synchronization counts only linked, authorized events at or below the
       (error: unknown) => (error as { cause?: { code?: string } }).cause?.code === "23505",
     );
   } finally {
-    if (projectId) await db.delete(projects).where(eq(projects.id, projectId));
-    if (uniquenessProjectId) await db.delete(projects).where(eq(projects.id, uniquenessProjectId));
+    await removeTestProjects([projectId, uniquenessProjectId].filter((id): id is string => Boolean(id)));
     await db.update(communityVotingSettings)
       .set({
         contractAddress: originalSettings.contractAddress,
@@ -564,7 +567,6 @@ test("vote synchronization counts only linked, authorized events at or below the
         firstBlock: originalSettings.firstBlock,
         lastIndexedBlock: originalSettings.lastIndexedBlock,
         isEnabled: originalSettings.isEnabled,
-        requireRewardCampaignForNewListings: originalSettings.requireRewardCampaignForNewListings,
       })
       .where(eq(communityVotingSettings.id, "primary"));
   }

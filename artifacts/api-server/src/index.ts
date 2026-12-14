@@ -11,6 +11,7 @@ import { startBlogPublisher } from "./lib/blog-service";
 import { startBrowserPushWorker } from "./lib/browser-push-worker";
 import { startSafetyReportStorageCleanup } from "./lib/safety-report-storage";
 import { startOfficialInformationStorageCleanup } from "./routes/official-information";
+import { startCommunityVotingFinalizer } from "./lib/community-voting-finalizer";
 
 declare const __OPENAPI_DOCUMENT__: ApiDocument;
 
@@ -37,6 +38,7 @@ const stopBlogPublisher = startBlogPublisher();
 const stopBrowserPushWorker = startBrowserPushWorker();
 const stopSafetyReportStorageCleanup = startSafetyReportStorageCleanup();
 const stopOfficialInformationStorageCleanup = startOfficialInformationStorageCleanup();
+const stopCommunityVotingFinalizer = startCommunityVotingFinalizer();
 
 server.requestTimeout = 15_000;
 server.headersTimeout = 10_000;
@@ -56,6 +58,7 @@ async function shutdown(signal: string): Promise<void> {
     stopBrowserPushWorker();
     stopSafetyReportStorageCleanup();
     stopOfficialInformationStorageCleanup();
+    stopCommunityVotingFinalizer();
     await pool.end();
     clearTimeout(timer);
     logger.info("Shutdown complete");

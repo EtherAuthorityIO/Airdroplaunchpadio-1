@@ -1,5 +1,7 @@
 export const COMMUNITY_VOTING_CHAIN_ID = 97;
 export const COMMUNITY_VOTING_NETWORK_NAME = "BNB Smart Chain Testnet";
+export const COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED = false;
+export const COMMUNITY_VOTING_DURATION_SECONDS = 72 * 60 * 60;
 
 export const communityVotingAbi = [
   {
@@ -25,15 +27,18 @@ export const communityVotingAbi = [
   },
   {
     type: "function",
-    name: "configureCampaign",
+    name: "contractVersion",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "activateCampaign",
     stateMutability: "nonpayable",
     inputs: [
       { name: "campaignId", type: "bytes32" },
-      { name: "startsAt", type: "uint64" },
-      { name: "endsAt", type: "uint64" },
-      { name: "minimumParticipation", type: "uint32" },
-      { name: "positiveVoteTarget", type: "uint32" },
-      { name: "enabled", type: "bool" },
+      { name: "maxRewardedVotes", type: "uint32" },
     ],
     outputs: [],
   },
@@ -59,8 +64,8 @@ export const communityVotingAbi = [
       { name: "enabled", type: "bool" },
       { name: "startsAt", type: "uint64" },
       { name: "endsAt", type: "uint64" },
-      { name: "minimumParticipation", type: "uint32" },
-      { name: "positiveVoteTarget", type: "uint32" },
+      { name: "maxRewardedVotes", type: "uint32" },
+      { name: "rewardedVotes", type: "uint32" },
       { name: "yesVotes", type: "uint32" },
       { name: "noVotes", type: "uint32" },
     ],
@@ -82,8 +87,7 @@ export const communityVotingAbi = [
       { name: "campaignId", type: "bytes32", indexed: true },
       { name: "startsAt", type: "uint64", indexed: false },
       { name: "endsAt", type: "uint64", indexed: false },
-      { name: "minimumParticipation", type: "uint32", indexed: false },
-      { name: "positiveVoteTarget", type: "uint32", indexed: false },
+      { name: "maxRewardedVotes", type: "uint32", indexed: false },
       { name: "enabled", type: "bool", indexed: false },
     ],
   },
@@ -100,11 +104,9 @@ export const communityVotingAbi = [
 ] as const;
 
 export type CommunityVotingRecommendation =
-  | "not_ready"
-  | "minimum_not_met"
-  | "target_not_met"
-  | "negative_majority"
-  | "admin_review_recommended";
+  | "pending"
+  | "approved"
+  | "rejected";
 
 export function communityVotingCampaignIdToBytes32(id: string): `0x${string}` {
   const hex = id.replaceAll("-", "").toLowerCase();
@@ -123,14 +125,8 @@ export function communityVotingCampaignIdFromBytes32(value: string): string | nu
 export function getCommunityVotingRecommendation(input: {
   yesVotes: number;
   noVotes: number;
-  minimumParticipation: number | null;
-  positiveVoteTarget: number;
+  isFinalized: boolean;
 }): CommunityVotingRecommendation {
-  if (input.minimumParticipation === null || input.minimumParticipation < 1 || input.positiveVoteTarget < 1) {
-    return "not_ready";
-  }
-  if (input.yesVotes + input.noVotes < input.minimumParticipation) return "minimum_not_met";
-  if (input.yesVotes < input.positiveVoteTarget) return "target_not_met";
-  if (input.yesVotes <= input.noVotes) return "negative_majority";
-  return "admin_review_recommended";
+  if (!input.isFinalized) return "pending";
+  return input.yesVotes > input.noVotes ? "approved" : "rejected";
 }

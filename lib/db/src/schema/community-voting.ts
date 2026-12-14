@@ -25,15 +25,20 @@ export const communityVotingCampaignStatuses = [
 
 export const communityVotingCampaigns = pgTable("community_voting_campaigns", {
   id: uuid("id").primaryKey().defaultRandom(),
-  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "restrict" }),
   ownerUserId: text("owner_user_id").notNull().references(() => appUsers.clerkUserId, { onDelete: "restrict" }),
   status: text("status").notNull().default("draft"),
   startsAt: timestamp("starts_at", { withTimezone: true }),
   endsAt: timestamp("ends_at", { withTimezone: true }),
   rewardCampaignId: uuid("reward_campaign_id").references(() => projectCampaigns.id, { onDelete: "set null" }),
   rewardConfigurationRequired: boolean("reward_configuration_required").notNull().default(true),
-  minimumParticipation: integer("minimum_participation"),
-  positiveVoteTarget: integer("positive_vote_target").notNull().default(10000),
+  legacyMinimumParticipation: integer("minimum_participation"),
+  legacyPositiveVoteTarget: integer("positive_vote_target").notNull().default(10000),
+  rewardAllocation: text("reward_allocation").notNull().default("0"),
+  rewardPerVote: text("reward_per_vote").notNull().default("0"),
+  maxRewardedVotes: integer("max_rewarded_votes"),
+  finalizedAt: timestamp("finalized_at", { withTimezone: true }),
+  finalResult: text("final_result"),
   isEnabled: boolean("is_enabled").notNull().default(false),
   isPubliclyVisible: boolean("is_publicly_visible").notNull().default(false),
   displayOrder: integer("display_order").notNull().default(0),
@@ -54,8 +59,13 @@ export const communityVotingCampaigns = pgTable("community_voting_campaigns", {
     "community_voting_campaign_window_valid",
     sql`${table.startsAt} IS NULL OR ${table.endsAt} IS NULL OR ${table.endsAt} > ${table.startsAt}`,
   ),
-  check("community_voting_campaign_minimum_positive", sql`${table.minimumParticipation} IS NULL OR ${table.minimumParticipation} > 0`),
-  check("community_voting_campaign_target_positive", sql`${table.positiveVoteTarget} > 0`),
+  check("community_voting_campaign_minimum_positive", sql`${table.legacyMinimumParticipation} IS NULL OR ${table.legacyMinimumParticipation} > 0`),
+  check("community_voting_campaign_target_positive", sql`${table.legacyPositiveVoteTarget} > 0`),
+  check("community_voting_campaign_reward_allocation_valid", sql`${table.rewardAllocation} ~ '^[0-9]+(\\.[0-9]{1,18})?$'`),
+  check("community_voting_campaign_reward_per_vote_valid", sql`${table.rewardPerVote} ~ '^[0-9]+(\\.[0-9]{1,18})?$'`),
+  check("community_voting_campaign_max_rewarded_votes_positive", sql`${table.maxRewardedVotes} IS NULL OR ${table.maxRewardedVotes} > 0`),
+  check("community_voting_campaign_final_result_valid", sql`${table.finalResult} IS NULL OR ${table.finalResult} IN ('approved', 'rejected')`),
+  check("community_voting_campaign_final_result_timestamp", sql`${table.finalResult} IS NULL OR ${table.finalizedAt} IS NOT NULL`),
   check("community_voting_campaign_display_order_nonnegative", sql`${table.displayOrder} >= 0`),
   uniqueIndex("community_voting_campaign_project_unique").on(table.projectId),
   uniqueIndex("community_voting_campaign_contract_config_tx_unique")
@@ -111,7 +121,7 @@ export const communityVotingWalletLinks = pgTable("community_voting_wallet_links
 
 export const communityVotingVoteSubmissions = pgTable("community_voting_vote_submissions", {
   id: uuid("id").primaryKey().defaultRandom(),
-  campaignId: uuid("campaign_id").notNull().references(() => communityVotingCampaigns.id, { onDelete: "cascade" }),
+  campaignId: uuid("campaign_id").notNull().references(() => communityVotingCampaigns.id, { onDelete: "restrict" }),
   clerkUserId: text("clerk_user_id").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
   walletAddress: text("wallet_address").notNull(),
   walletIdentity: text("wallet_identity").notNull(),
@@ -137,7 +147,7 @@ export const communityVotingVoteSubmissions = pgTable("community_voting_vote_sub
 
 export const communityVotingVotePermits = pgTable("community_voting_vote_permits", {
   id: uuid("id").primaryKey().defaultRandom(),
-  campaignId: uuid("campaign_id").notNull().references(() => communityVotingCampaigns.id, { onDelete: "cascade" }),
+  campaignId: uuid("campaign_id").notNull().references(() => communityVotingCampaigns.id, { onDelete: "restrict" }),
   clerkUserId: text("clerk_user_id").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
   walletIdentity: text("wallet_identity").notNull(),
   choice: text("choice").notNull(),
@@ -151,7 +161,7 @@ export const communityVotingVotePermits = pgTable("community_voting_vote_permits
 
 export const communityVotingVotes = pgTable("community_voting_votes", {
   id: uuid("id").primaryKey().defaultRandom(),
-  campaignId: uuid("campaign_id").notNull().references(() => communityVotingCampaigns.id, { onDelete: "cascade" }),
+  campaignId: uuid("campaign_id").notNull().references(() => communityVotingCampaigns.id, { onDelete: "restrict" }),
   clerkUserId: text("clerk_user_id").references(() => appUsers.clerkUserId, { onDelete: "set null" }),
   walletAddress: text("wallet_address").notNull(),
   walletIdentity: text("wallet_identity").notNull(),

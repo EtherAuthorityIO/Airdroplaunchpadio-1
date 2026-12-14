@@ -10,9 +10,7 @@ export type CommunityVotingRecommendation = typeof CommunityVotingRecommendation
 
 
 export const CommunityVotingRecommendation = {
-  not_ready: 'not_ready',
-  minimum_not_met: 'minimum_not_met',
-  target_not_met: 'target_not_met',
-  negative_majority: 'negative_majority',
-  admin_review_recommended: 'admin_review_recommended',
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
 } as const;

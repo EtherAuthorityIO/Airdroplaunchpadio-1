@@ -13,23 +13,16 @@ import {
   useUpdateAdminCommunityVotingSettings,
 } from '@workspace/api-client-react';
 import type { CommunityVotingAdminCampaign } from '@workspace/api-client-react';
-import { Check, CircleAlert, CircleCheck, CircleX, Eye, EyeOff, Gauge, LoaderCircle, Save, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { Check, CircleAlert, CircleCheck, CircleX, Gauge, LoaderCircle, Save, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { bscTestnet } from 'viem/chains';
 import { createWalletClient, custom } from 'viem';
-import { communityVotingAbi, communityVotingCampaignIdToBytes32 } from '@workspace/community-voting-contract';
+import { COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED, communityVotingAbi, communityVotingCampaignIdToBytes32 } from '@workspace/community-voting-contract';
 
 const inputClass = 'mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
-const dateLocal = (value: string | null) => {
-  if (!value) return '';
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-};
 const reasons: Record<string, string> = {
-  not_ready: 'Not ready: thresholds are missing or invalid.',
-  minimum_not_met: 'Minimum participation is not met.',
-  target_not_met: 'Positive-vote target is not met.',
-  negative_majority: 'Yes votes must be strictly greater than no votes.',
-  admin_review_recommended: 'Thresholds are met. Admin review is recommended; this does not publish the project.',
+  pending: 'Voting remains open; no result is final yet.',
+  approved: 'Final result: YES votes exceeded NO votes.',
+  rejected: 'Final result: YES did not exceed NO votes.',
 };
 
 function readinessLine(label: string, passed: boolean | null | undefined) {
@@ -44,7 +37,6 @@ function SettingsPanel() {
   const [authorizerAddress, setAuthorizerAddress] = useState('');
   const [firstBlock, setFirstBlock] = useState('');
   const [enabled, setEnabled] = useState(false);
-  const [requireRewardCampaignForNewListings, setRequireRewardCampaignForNewListings] = useState(true);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
@@ -53,7 +45,6 @@ function SettingsPanel() {
     setAuthorizerAddress(settingsQuery.data.authorizerAddress ?? '');
     setFirstBlock(settingsQuery.data.firstBlock === null ? '' : String(settingsQuery.data.firstBlock));
     setEnabled(settingsQuery.data.isEnabled);
-    setRequireRewardCampaignForNewListings(settingsQuery.data.requireRewardCampaignForNewListings);
   }, [settingsQuery.data]);
   const settings = settingsQuery.data;
   const save = async (event: FormEvent) => {
@@ -65,14 +56,13 @@ function SettingsPanel() {
         authorizerAddress: authorizerAddress.trim() || null,
         firstBlock: firstBlock.trim() ? Number(firstBlock) : null,
         isEnabled: enabled,
-        requireRewardCampaignForNewListings,
       } });
       await client.invalidateQueries({ queryKey: getGetAdminCommunityVotingSettingsQueryKey() });
       setMessage('Testnet settings saved. Readiness is verified independently by the backend.');
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Settings could not be saved.'); }
   };
   return <section className="rounded-2xl border border-card-border bg-card p-4 shadow-sm sm:p-5" data-testid="panel-voting-testnet-readiness">
-    <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Network control plane</p><h2 className="font-display mt-1 text-xl font-bold">Testnet readiness</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Voting stays disabled unless backend readiness is true and Admin explicitly enables it. This interface does not deploy contracts.</p></div><span className={`rounded-full px-3 py-1.5 font-mono text-[9px] uppercase ${settings?.ready && settings.isEnabled ? 'bg-[#e5f2e7] text-[#286f55]' : 'bg-amber-50 text-amber-900'}`} data-testid="status-voting-system">{settings?.ready && settings.isEnabled ? 'Ready · enabled' : 'Disabled'}</span></div>
+    <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-primary">Network control plane</p><h2 className="font-display mt-1 text-xl font-bold">Testnet readiness</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">The current contract cannot fund or pay rewards, so voting remains blocked even if its read-only chain checks pass. This interface does not deploy contracts.</p></div><span className={`rounded-full px-3 py-1.5 font-mono text-[9px] uppercase ${settings?.ready && settings.isEnabled && COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED ? 'bg-[#e5f2e7] text-[#286f55]' : 'bg-amber-50 text-amber-900'}`} data-testid="status-voting-system">{!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED ? 'Blocked · payouts' : settings?.ready && settings.isEnabled ? 'Ready · enabled' : 'Disabled'}</span></div>
     {settingsQuery.isLoading ? <div role="status" className="mt-4 grid gap-2 sm:grid-cols-2"><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-20 rounded-xl" /></div>
       : settingsQuery.isError || !settings ? <div role="alert" className="mt-4 rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive" data-testid="alert-voting-settings">Testnet settings could not load. <button type="button" onClick={() => void settingsQuery.refetch()} className="underline">Retry</button></div>
         : <>
@@ -83,19 +73,21 @@ function SettingsPanel() {
               {readinessLine('Signer key configured', settings.signerKeyConfigured)}
               {readinessLine('Chain verified', settings.chainVerified)}
               {readinessLine('Contract bytecode verified', settings.contractCodeVerified)}
+              {readinessLine('Current contract version verified', settings.contractVersionVerified)}
+              {readinessLine('Owner-funded per-vote reward payouts', COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED)}
               {readinessLine('Signer matches authorizer', settings.signerMatches)}
               {readinessLine('Deployment block finalized', settings.deploymentBlockVerified)}
               {readinessLine('Contract is not paused', !settings.contractPaused)}
               <div className="mt-2 grid grid-cols-2 gap-2"><div className="rounded-lg bg-card p-2"><p className="font-mono text-[8px] uppercase text-muted-foreground">First indexed block</p><p className="mt-1 font-mono text-xs">{settings.firstBlock ?? 'Not set'}</p></div><div className="rounded-lg bg-card p-2"><p className="font-mono text-[8px] uppercase text-muted-foreground">Last indexed block</p><p className="mt-1 font-mono text-xs">{settings.lastIndexedBlock}</p></div></div>
               {settings.blockReason && <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[10px] leading-5 text-amber-950" data-testid="text-voting-block-reason">{settings.blockReason}</p>}
+              {!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED && <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[10px] leading-5 text-amber-950" data-testid="text-voting-reward-block">Campaign activation is blocked. The current contract only records votes; it does not verify owner funding or pay the configured reward.</p>}
             </div>
             <form onSubmit={save} className="rounded-xl border border-border bg-background/60 p-4" data-testid="form-voting-settings">
               <div className="mb-3 flex items-center gap-2"><SlidersHorizontal className="h-4 w-4 text-primary" /><h3 className="text-xs font-bold">Public network references</h3></div>
               <label className="block text-[10px] font-semibold">Contract address<input value={contractAddress} onChange={(event) => setContractAddress(event.target.value)} className={inputClass} placeholder="0x…" data-testid="input-voting-contract-address" /></label>
               <label className="mt-3 block text-[10px] font-semibold">Authorizer public address<input value={authorizerAddress} onChange={(event) => setAuthorizerAddress(event.target.value)} className={inputClass} placeholder="0x…" data-testid="input-voting-authorizer-address" /></label>
               <label className="mt-3 block text-[10px] font-semibold">First index block<input type="number" min="0" value={firstBlock} onChange={(event) => setFirstBlock(event.target.value)} className={inputClass} placeholder="Block number" data-testid="input-voting-first-block" /></label>
-              <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-card p-3 text-xs"><input type="checkbox" checked={requireRewardCampaignForNewListings} onChange={(event) => setRequireRewardCampaignForNewListings(event.target.checked)} className="mt-0.5 accent-primary" data-testid="checkbox-voting-reward-required" /><span><strong>Require task rewards for new voting listings</strong><span className="mt-1 block text-[10px] leading-4 text-muted-foreground">On by default. This changes new listings only; existing voting drafts keep their saved requirement.</span></span></label>
-              <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-card p-3 text-xs"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} className="mt-0.5 accent-primary" data-testid="checkbox-voting-enable" /><span><strong>Enable community voting</strong><span className="mt-1 block text-[10px] leading-4 text-muted-foreground">Backend readiness must also report ready before the public system opens.</span></span></label>
+               <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-card p-3 text-xs"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} className="mt-0.5 accent-primary" data-testid="checkbox-voting-enable" /><span><strong>Enable voting system indexing</strong><span className="mt-1 block text-[10px] leading-4 text-muted-foreground">This controls backend history indexing only. Public ballots stay blocked until owner-funded per-vote payouts are supported.</span></span></label>
               <div className="mt-3 flex flex-wrap items-center gap-2"><button type="submit" disabled={saveSettings.isPending} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid="button-save-voting-settings">{saveSettings.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}Save settings</button>{message && <span role="status" className="text-[10px] text-primary" data-testid="status-voting-settings">{message}</span>}</div>
               {error && <p role="alert" className="mt-2 text-[10px] text-destructive" data-testid="alert-voting-settings-save">{error}</p>}
             </form>
@@ -110,10 +102,6 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
   const update = useUpdateAdminCommunityVotingCampaign();
   const review = useReviewCommunityVotingCampaign();
   const activate = useActivateAdminCommunityVotingCampaign();
-  const [startsAt, setStartsAt] = useState(dateLocal(campaign.startsAt));
-  const [endsAt, setEndsAt] = useState(dateLocal(campaign.endsAt));
-  const [minimum, setMinimum] = useState(campaign.minimumParticipation === null ? '' : String(campaign.minimumParticipation));
-  const [target, setTarget] = useState(String(campaign.positiveVoteTarget || 10000));
   const [displayOrder, setDisplayOrder] = useState(String(campaign.displayOrder));
   const [visible, setVisible] = useState(campaign.isPubliclyVisible);
   const [enabled, setEnabled] = useState(campaign.isEnabled);
@@ -123,27 +111,19 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
   const [error, setError] = useState('');
   const [configurePending, setConfigurePending] = useState(false);
   useEffect(() => {
-    setStartsAt(dateLocal(campaign.startsAt));
-    setEndsAt(dateLocal(campaign.endsAt));
-    setMinimum(campaign.minimumParticipation === null ? '' : String(campaign.minimumParticipation));
-    setTarget(String(campaign.positiveVoteTarget || 10000));
     setDisplayOrder(String(campaign.displayOrder));
     setVisible(campaign.isPubliclyVisible);
     setEnabled(campaign.isEnabled);
     setReason(campaign.reviewReason ?? '');
     if (campaign.contractCampaignCreated) setTxHash('');
-  }, [campaign.id, campaign.startsAt, campaign.endsAt, campaign.minimumParticipation, campaign.positiveVoteTarget, campaign.displayOrder, campaign.isPubliclyVisible, campaign.isEnabled, campaign.reviewReason, campaign.contractCampaignCreated]);
+  }, [campaign.id, campaign.displayOrder, campaign.isPubliclyVisible, campaign.isEnabled, campaign.reviewReason, campaign.contractCampaignCreated]);
   const save = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
-    const min = minimum.trim() ? Number(minimum) : null;
-    const positive = Number(target);
     const order = Number(displayOrder);
-    if (!startsAt || !endsAt || new Date(startsAt) >= new Date(endsAt)) return setError('Campaign end must be later than its start.');
-    if (min !== null && (!Number.isInteger(min) || min < 1)) return setError('Minimum participation must be a whole number above zero, or blank.');
-    if (!Number.isInteger(positive) || positive < 1 || !Number.isInteger(order) || order < 0) return setError('Target must be a positive whole number and display order cannot be negative.');
+    if (!Number.isInteger(order) || order < 0) return setError('Display order cannot be negative.');
     try {
-      await update.mutateAsync({ campaignId: campaign.id, data: { startsAt: new Date(startsAt).toISOString(), endsAt: new Date(endsAt).toISOString(), minimumParticipation: min, positiveVoteTarget: positive, displayOrder: order, isEnabled: enabled, isPubliclyVisible: visible } });
+      await update.mutateAsync({ campaignId: campaign.id, data: { displayOrder: order, isEnabled: enabled, isPubliclyVisible: visible } });
       await Promise.all([refresh(), client.invalidateQueries({ queryKey: getGetPublicCommunityVotingCampaignQueryKey(campaign.id) })]);
       setFeedback('Admin controls saved.');
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Campaign controls could not be saved.'); }
@@ -158,6 +138,9 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
   };
   const recordActivation = async () => {
     setError('');
+    if (!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED) {
+      return setError('Activation is blocked until the contract verifies owner token funding and pays the configured reward.');
+    }
     if (!/^0x[0-9a-fA-F]{64}$/.test(txHash.trim())) return setError('Enter the transaction hash for the externally configured campaign.');
     try {
       await activate.mutateAsync({ campaignId: campaign.id, data: { transactionHash: txHash.trim() } });
@@ -168,15 +151,12 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
   const configureOnChain = async () => {
     setError('');
     setFeedback('');
-    if (!settingsReady || !contractAddress) return setError('Complete Testnet readiness and enable the integration first.');
-    if (campaign.status !== 'approved' || !campaign.startsAt || !campaign.endsAt || campaign.minimumParticipation === null) {
-      return setError('Approve the campaign and set its schedule and minimum participation first.');
+    if (!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED) {
+      return setError('Activation is blocked until the contract verifies owner token funding and pays the configured reward.');
     }
-    const expectedStart = new Date(campaign.startsAt).getTime();
-    const expectedEnd = new Date(campaign.endsAt).getTime();
-    if (new Date(startsAt).getTime() !== expectedStart || new Date(endsAt).getTime() !== expectedEnd
-      || Number(minimum) !== campaign.minimumParticipation || Number(target) !== campaign.positiveVoteTarget) {
-      return setError('Save the approved campaign rules before configuring the contract.');
+    if (!settingsReady || !contractAddress) return setError('Complete Testnet readiness and enable the integration first.');
+    if (campaign.status !== 'approved' || !campaign.maxRewardedVotes) {
+      return setError('Approve the owner’s reward allocation and per-vote amount first.');
     }
     const injected = (window as Window & { ethereum?: Parameters<typeof custom>[0] }).ethereum;
     if (!injected) return setError('No injected EVM wallet was found. Connect the Admin signing wallet and try again.');
@@ -194,14 +174,10 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
         account: adminAddress,
         address: contractAddress as `0x${string}`,
         abi: communityVotingAbi,
-        functionName: 'configureCampaign',
+         functionName: 'activateCampaign',
         args: [
           communityVotingCampaignIdToBytes32(campaign.id),
-          BigInt(Math.floor(expectedStart / 1000)),
-          BigInt(Math.floor(expectedEnd / 1000)),
-          campaign.minimumParticipation,
-          campaign.positiveVoteTarget,
-          true,
+           campaign.maxRewardedVotes,
         ],
       });
       setTxHash(hash);
@@ -219,12 +195,10 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
       <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[9px] uppercase">{campaign.contractCampaignCreated ? 'Contract configured' : 'Contract pending'}</span>
     </div>
     <div className="mt-4 grid grid-cols-3 gap-2" data-testid={`admin-voting-totals-${campaign.id}`}>{[['Yes', campaign.yesVotes], ['No', campaign.noVotes], ['Total', campaign.totalVotes]].map(([label, amount]) => <div key={String(label)} className="rounded-lg bg-background p-2.5"><p className="font-mono text-[8px] uppercase text-muted-foreground">{label} confirmed</p><p className="mt-1 font-mono text-sm font-bold">{Number(amount).toLocaleString()}</p></div>)}</div>
-    <p className="mt-3 rounded-lg border border-[#c9dbcd] bg-[#f2f7f2] p-3 text-[10px] leading-5 text-muted-foreground" data-testid={`recommendation-admin-${campaign.id}`}><strong className="text-foreground">Recommendation:</strong> {reasons[campaign.recommendation] ?? campaign.recommendation} Admin retains final project decision authority.</p>
+     <p className="mt-3 rounded-lg border border-[#c9dbcd] bg-[#f2f7f2] p-3 text-[10px] leading-5 text-muted-foreground" data-testid={`recommendation-admin-${campaign.id}`}><strong className="text-foreground">Voting status:</strong> {reasons[campaign.recommendation] ?? campaign.recommendation} The result is a community signal, not automatic project approval.</p>
     <form onSubmit={save} className="mt-4 grid gap-3 rounded-xl border border-border/70 bg-background/50 p-3 sm:grid-cols-2 lg:grid-cols-3" data-testid={`form-admin-voting-controls-${campaign.id}`}>
-      <label className="text-[10px] font-semibold">Starts<input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} className={inputClass} data-testid={`input-admin-voting-start-${campaign.id}`} /></label>
-      <label className="text-[10px] font-semibold">Ends<input type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} className={inputClass} data-testid={`input-admin-voting-end-${campaign.id}`} /></label>
-      <label className="text-[10px] font-semibold">Minimum participation<input type="number" min="1" value={minimum} onChange={(event) => setMinimum(event.target.value)} placeholder="Set minimum" className={inputClass} data-testid={`input-admin-voting-minimum-${campaign.id}`} /></label>
-      <label className="text-[10px] font-semibold">Positive-vote target<input type="number" min="1" value={target} onChange={(event) => setTarget(event.target.value)} className={inputClass} data-testid={`input-admin-voting-target-${campaign.id}`} /></label>
+       <div className="rounded-lg bg-background p-2"><p className="font-mono text-[8px] uppercase text-muted-foreground">Separate allocation</p><p className="mt-1 text-xs font-bold">{campaign.rewardAllocation} {campaign.rewardTokenSymbol}</p><p className="mt-1 text-[9px] text-muted-foreground">{campaign.rewardPerVote} per vote · maximum {campaign.maxRewardedVotes?.toLocaleString() ?? '—'} votes</p></div>
+       <div className="rounded-lg bg-background p-2"><p className="font-mono text-[8px] uppercase text-muted-foreground">Voting window</p><p className="mt-1 text-xs font-bold">{campaign.startsAt ? new Date(campaign.startsAt).toLocaleString() : 'Starts on activation'}</p><p className="mt-1 text-[9px] text-muted-foreground">{campaign.endsAt ? new Date(campaign.endsAt).toLocaleString() : 'Ends 72 hours after activation'}</p></div>
       <label className="text-[10px] font-semibold">Display order<input type="number" min="0" value={displayOrder} onChange={(event) => setDisplayOrder(event.target.value)} className={inputClass} data-testid={`input-admin-voting-order-${campaign.id}`} /></label>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-h-9 items-center gap-2 text-[10px] font-semibold"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} className="accent-primary" data-testid={`checkbox-admin-voting-enabled-${campaign.id}`} />Enabled</label>
@@ -240,7 +214,7 @@ function CampaignControls({ campaign, settingsReady, contractAddress, refresh }:
         <button type="button" onClick={() => void decide('reject')} disabled={review.isPending} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-destructive/30 bg-card px-3 text-xs font-bold text-destructive disabled:opacity-50" data-testid={`button-reject-voting-${campaign.id}`}><CircleX className="h-3.5 w-3.5" />Reject</button>
       </div>
     </section>}
-     {campaign.status === 'approved' && !campaign.contractCampaignCreated && <section className="mt-3 rounded-xl border border-border bg-background/60 p-3" data-testid={`activation-voting-campaign-${campaign.id}`}><p className="text-[10px] leading-5 text-muted-foreground">Configure this approved campaign on the existing BNB Testnet contract with the Admin wallet. This action sends a contract transaction and does not deploy a contract.</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => void configureOnChain()} disabled={!settingsReady || !contractAddress || activate.isPending || configurePending} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid={`button-configure-voting-onchain-${campaign.id}`}>{configurePending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}Configure on Testnet</button><input value={txHash} onChange={(event) => setTxHash(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-input bg-card px-3 py-2 font-mono text-[10px]" placeholder="Transaction hash" aria-label="Campaign activation transaction hash" data-testid={`input-admin-voting-activation-hash-${campaign.id}`} /><button type="button" onClick={() => void recordActivation()} disabled={!settingsReady || activate.isPending || !txHash} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-bold disabled:opacity-50" data-testid={`button-record-voting-activation-${campaign.id}`}>{activate.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}Verify finalized setup</button></div></section>}
+      {campaign.status === 'approved' && !campaign.contractCampaignCreated && <section className="mt-3 rounded-xl border border-amber-300 bg-amber-50/50 p-3" data-testid={`activation-voting-campaign-${campaign.id}`}><p className="text-[10px] leading-5 text-amber-950">Activation is unavailable. The current contract records votes but does not escrow, verify, or pay the owner-configured per-vote reward. Do not send tokens or submit a contract transaction.</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => void configureOnChain()} disabled={!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED || !settingsReady || !contractAddress || activate.isPending || configurePending} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid={`button-configure-voting-onchain-${campaign.id}`}>{configurePending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}Activation unavailable</button><input value={txHash} onChange={(event) => setTxHash(event.target.value)} disabled className="min-w-0 flex-1 rounded-lg border border-input bg-card px-3 py-2 font-mono text-[10px] disabled:opacity-50" placeholder="Transaction hash" aria-label="Campaign activation transaction hash" data-testid={`input-admin-voting-activation-hash-${campaign.id}`} /><button type="button" onClick={() => void recordActivation()} disabled={!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED || !settingsReady || activate.isPending || !txHash} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-bold disabled:opacity-50" data-testid={`button-record-voting-activation-${campaign.id}`}>{activate.isPending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}Verify finalized setup</button></div></section>}
     {(feedback || error) && <p role={error ? 'alert' : 'status'} className={`mt-3 text-[10px] ${error ? 'text-destructive' : 'text-primary'}`} data-testid={`feedback-admin-voting-${campaign.id}`}>{error || feedback}</p>}
   </article>;
 }
@@ -256,13 +230,13 @@ export default function AdminCommunityVoting() {
   ]);
   const items = list.data?.items ?? [];
   return <section className="space-y-5" data-testid="admin-community-voting">
-    <header className="rounded-2xl bg-[#183c3d] p-5 text-[#f4f5ed] sm:p-7"><p className="font-mono text-[9px] uppercase tracking-[.17em] text-[#bddbc2]">Admin · community governance</p><h1 className="font-display mt-2 text-2xl font-bold sm:text-3xl">Community voting control room</h1><p className="mt-2 max-w-3xl text-xs leading-5 text-[#cad9cf]">Review owner-submitted ballots, set participation rails and publication controls, and make the final listing decision. Every vote total shown below is confirmed aggregate data.</p></header>
+     <header className="rounded-2xl bg-[#183c3d] p-5 text-[#f4f5ed] sm:p-7"><p className="font-mono text-[9px] uppercase tracking-[.17em] text-[#bddbc2]">Admin · community governance</p><h1 className="font-display mt-2 text-2xl font-bold sm:text-3xl">Community voting control room</h1><p className="mt-2 max-w-3xl text-xs leading-5 text-[#cad9cf]">Review owner-submitted reward allocations and publication controls. Final results use a simple YES-versus-NO majority and never replace the existing project review process.</p></header>
     <SettingsPanel />
     <section aria-labelledby="admin-voting-queue-heading">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.14em] text-primary">Campaign governance</p><h2 id="admin-voting-queue-heading" className="font-display mt-1 text-xl font-bold">Drafts &amp; active ballots</h2></div><button type="button" onClick={() => void list.refetch()} className="min-h-9 rounded-lg border border-border bg-card px-3 text-xs font-semibold hover:bg-secondary" data-testid="button-refresh-voting-admin">Refresh queue</button></div>
       {list.isLoading ? <div role="status" className="grid gap-3"><div className="skeleton h-44 rounded-2xl" /><div className="skeleton h-44 rounded-2xl" /></div>
         : list.isError ? <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-xs text-destructive" data-testid="alert-voting-admin-list">Admin campaigns could not be loaded. <button type="button" onClick={() => void list.refetch()} className="underline">Retry</button></div>
-           : items.length ? <div className="space-y-3">{items.map((campaign) => <CampaignControls key={campaign.id} campaign={campaign} settingsReady={Boolean(settings.data?.ready && settings.data.isEnabled)} contractAddress={settings.data?.contractAddress ?? null} refresh={refresh} />)}</div>
+            : items.length ? <div className="space-y-3">{items.map((campaign) => <CampaignControls key={campaign.id} campaign={campaign} settingsReady={Boolean(settings.data?.ready && settings.data.isEnabled && COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED)} contractAddress={settings.data?.contractAddress ?? null} refresh={refresh} />)}</div>
             : <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-12 text-center" data-testid="empty-admin-voting"><p className="font-display text-lg font-bold">No voting drafts in the queue</p><p className="mt-1 text-xs text-muted-foreground">Owner-submitted drafts will appear here for review.</p></div>}
     </section>
   </section>;

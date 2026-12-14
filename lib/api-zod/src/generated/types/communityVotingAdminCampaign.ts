@@ -5,6 +5,7 @@
  * Airdrop Launchpad API for account registry, email campaigns, notifications and server-verified panel access.
  * OpenAPI spec version: 0.1.0
  */
+import type { CommunityVotingAdminCampaignFinalResult } from './communityVotingAdminCampaignFinalResult';
 import type { CommunityVotingCampaignStatus } from './communityVotingCampaignStatus';
 import type { CommunityVotingRecommendation } from './communityVotingRecommendation';
 
@@ -19,20 +20,19 @@ export interface CommunityVotingAdminCampaign {
   startsAt: Date | null;
   /** @nullable */
   endsAt: Date | null;
-  /** @nullable */
-  rewardCampaignId: string | null;
-  /** @nullable */
-  rewardCampaignName: string | null;
-  /** @nullable */
-  rewardTokenSymbol: string | null;
-  rewardConfigurationRequired: boolean;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAllocation: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardPerVote: string;
+  rewardTokenSymbol: string;
   /**
      * @minimum 1
      * @nullable
      */
-  minimumParticipation: number | null;
-  /** @minimum 1 */
-  positiveVoteTarget: number;
+  maxRewardedVotes: number | null;
+  /** @minimum 0 */
+  rewardedVotes: number;
+  rewardPoolExhausted: boolean;
   isEnabled: boolean;
   isPubliclyVisible: boolean;
   /** @minimum 0 */
@@ -51,5 +51,9 @@ export interface CommunityVotingAdminCampaign {
   totalVotes: number;
   recommendation: CommunityVotingRecommendation;
   contractCampaignCreated: boolean;
+  /** @nullable */
+  finalizedAt: Date | null;
+  /** @nullable */
+  finalResult: CommunityVotingAdminCampaignFinalResult;
   updatedAt: Date;
 }

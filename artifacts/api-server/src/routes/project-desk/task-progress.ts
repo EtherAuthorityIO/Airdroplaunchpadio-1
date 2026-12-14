@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import {
   CompleteCampaignTaskParams,
   CompleteCampaignTaskResponse,
@@ -12,6 +12,7 @@ import {
   campaignClaimAttempts,
   campaignClaimTaskItems,
   campaignTaskCompletions,
+  communityVotingCampaigns,
   db,
   officialCampaignSettings,
   projectCampaigns,
@@ -62,6 +63,18 @@ async function visibleCampaign(campaignId: string) {
   )).limit(1);
   if (!project) {
     throw new HttpError(404, "CAMPAIGN_NOT_FOUND", "This approved campaign is no longer available.");
+  }
+  const [voting] = await db.select({
+    finalizedAt: communityVotingCampaigns.finalizedAt,
+    finalResult: communityVotingCampaigns.finalResult,
+  }).from(communityVotingCampaigns)
+    .where(and(
+      eq(communityVotingCampaigns.projectId, project.id),
+      isNotNull(communityVotingCampaigns.contractConfigTxHash),
+    ))
+    .limit(1);
+  if (voting && (!voting.finalizedAt || voting.finalResult !== "approved")) {
+    throw new HttpError(404, "CAMPAIGN_NOT_AVAILABLE_DURING_VOTING", "Normal task participation is unavailable until Community E-Voting is finalized as approved.");
   }
   return campaign;
 }

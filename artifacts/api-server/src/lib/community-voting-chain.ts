@@ -13,8 +13,10 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import {
+  COMMUNITY_VOTING_DURATION_SECONDS,
   COMMUNITY_VOTING_CHAIN_ID,
   COMMUNITY_VOTING_NETWORK_NAME,
+  COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED,
   communityVotingAbi,
   communityVotingCampaignIdToBytes32,
 } from "@workspace/community-voting-contract";
@@ -33,6 +35,8 @@ export type CommunityVotingReadiness = {
   signerKeyConfigured: boolean;
   chainVerified: boolean;
   contractCodeVerified: boolean;
+  contractVersion: number | null;
+  contractVersionVerified: boolean;
   signerMatches: boolean;
   contractPaused: boolean;
   deploymentBlockVerified: boolean;
@@ -104,6 +108,8 @@ export async function getCommunityVotingReadiness(
   const rpcConfigured = Boolean(process.env.BSC_TESTNET_RPC_URL);
   let chainVerified = false;
   let contractCodeVerified = false;
+  let contractVersion: number | null = null;
+  let contractVersionVerified = false;
   let signerMatches = false;
   let contractPaused = false;
   let deploymentBlockVerified = false;
@@ -118,6 +124,13 @@ export async function getCommunityVotingReadiness(
         const bytecode = await client.getBytecode({ address: contractAddress });
         contractCodeVerified = Boolean(bytecode && bytecode !== "0x");
         if (contractCodeVerified && account && configuredAuthorizerAddress) {
+          const deployedVersion = await client.readContract({
+            address: contractAddress,
+            abi: communityVotingAbi,
+            functionName: "contractVersion",
+          });
+          contractVersion = Number(deployedVersion);
+          contractVersionVerified = contractVersion === 2;
           const deployedAuthorizer = await client.readContract({
             address: contractAddress,
             abi: communityVotingAbi,
@@ -151,6 +164,7 @@ export async function getCommunityVotingReadiness(
   else if (rpcFailure) blockReason = "The Testnet RPC could not verify the configured contract.";
   else if (!chainVerified) blockReason = "The configured RPC is not BNB Smart Chain Testnet (chain ID 97).";
   else if (!contractCodeVerified) blockReason = "No voting contract bytecode exists at the configured address.";
+  else if (!contractVersionVerified) blockReason = "The deployed voting contract does not implement the current 72-hour reward-capped rules.";
   else if (!signerMatches) blockReason = "The deployed vote authorizer does not match the configured signing key.";
   else if (contractPaused) blockReason = "The deployed Testnet voting contract is paused.";
   else if (settings.firstBlock === null) blockReason = "Set the contract deployment block before enabling voting.";
@@ -163,6 +177,7 @@ export async function getCommunityVotingReadiness(
     && Boolean(configuredAuthorizerAddress)
     && chainVerified
     && contractCodeVerified
+    && contractVersionVerified
     && signerMatches
     && settings.firstBlock !== null
     && deploymentBlockVerified
@@ -178,6 +193,8 @@ export async function getCommunityVotingReadiness(
     signerKeyConfigured: Boolean(account),
     chainVerified,
     contractCodeVerified,
+    contractVersion,
+    contractVersionVerified,
     signerMatches,
     contractPaused,
     deploymentBlockVerified,
@@ -194,7 +211,8 @@ export async function requireCommunityVotingConfiguration(database: typeof db = 
 }> {
   const readiness = await getCommunityVotingReadiness(database);
   if (!readiness.rpcConfigured || !readiness.signerKeyConfigured || !readiness.chainVerified
-    || !readiness.contractCodeVerified || !readiness.signerMatches || readiness.firstBlock === null
+    || !readiness.contractCodeVerified || !readiness.contractVersionVerified
+    || !readiness.signerMatches || readiness.firstBlock === null
     || !readiness.deploymentBlockVerified) {
     throw new HttpError(503, "COMMUNITY_VOTING_NOT_CONFIGURED", readiness.blockReason ?? "Testnet voting is not configured.");
   }
@@ -279,17 +297,17 @@ export async function readOnChainCampaign(
 function campaignConfigurationMatches(
   values: readonly [boolean, boolean, bigint, bigint, number, number, number, number],
   campaign: CommunityVotingCampaign,
+  startsAt: bigint,
+  endsAt: bigint,
 ): boolean {
-  if (!campaign.startsAt || !campaign.endsAt || campaign.minimumParticipation === null) return false;
-  const expectedStart = BigInt(Math.floor(campaign.startsAt.getTime() / 1000));
-  const expectedEnd = BigInt(Math.floor(campaign.endsAt.getTime() / 1000));
-  const [exists, enabled, startsAt, endsAt, minimum, target] = values;
+  if (!campaign.maxRewardedVotes) return false;
+  const [exists, enabled, onChainStartsAt, onChainEndsAt, maxRewardedVotes] = values;
   return exists
     && enabled
-    && startsAt === expectedStart
-    && endsAt === expectedEnd
-    && minimum === campaign.minimumParticipation
-    && target === campaign.positiveVoteTarget;
+    && onChainStartsAt === startsAt
+    && onChainEndsAt === endsAt
+    && endsAt - startsAt === BigInt(COMMUNITY_VOTING_DURATION_SECONDS)
+    && maxRewardedVotes === campaign.maxRewardedVotes;
 }
 
 export async function verifyCommunityVotingActivation(input: {
@@ -297,9 +315,9 @@ export async function verifyCommunityVotingActivation(input: {
   transactionHash: string;
   client: PublicClient;
   contractAddress: string;
-}): Promise<void> {
-  if (!input.campaign.startsAt || !input.campaign.endsAt || input.campaign.minimumParticipation === null) {
-    throw new HttpError(409, "COMMUNITY_VOTING_RULES_INCOMPLETE", "Set the schedule and minimum participation before configuring the contract.");
+}): Promise<{ startsAt: Date; endsAt: Date }> {
+  if (!input.campaign.maxRewardedVotes) {
+    throw new HttpError(409, "COMMUNITY_VOTING_REWARD_CONFIGURATION_INCOMPLETE", "Set a positive reward allocation and amount per vote before activation.");
   }
   let receipt;
   try {
@@ -331,17 +349,25 @@ export async function verifyCommunityVotingActivation(input: {
   ));
   if (!matchingEvent
     || matchingEvent.args.enabled !== true
-    || matchingEvent.args.startsAt !== BigInt(Math.floor(input.campaign.startsAt.getTime() / 1000))
-    || matchingEvent.args.endsAt !== BigInt(Math.floor(input.campaign.endsAt.getTime() / 1000))
-    || matchingEvent.args.minimumParticipation !== input.campaign.minimumParticipation
-    || matchingEvent.args.positiveVoteTarget !== input.campaign.positiveVoteTarget) {
-    throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_CONFIG_MISMATCH", "The on-chain values do not match the Admin-approved voting rules.");
+    || matchingEvent.args.maxRewardedVotes !== input.campaign.maxRewardedVotes
+    || matchingEvent.args.endsAt === undefined
+    || matchingEvent.args.startsAt === undefined
+    || matchingEvent.args.endsAt - matchingEvent.args.startsAt !== BigInt(COMMUNITY_VOTING_DURATION_SECONDS)) {
+    throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_CONFIG_MISMATCH", "The on-chain activation does not match the approved 72-hour reward rules.");
   }
 
-  const onChain = await readOnChainCampaign(input.client, input.contractAddress, input.campaign.id);
-  if (!campaignConfigurationMatches(onChain, input.campaign)) {
-    throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_CONFIG_MISMATCH", "The contract does not currently hold the approved voting rules.");
+  const activationBlock = await input.client.getBlock({ blockNumber: receipt.blockNumber });
+  if (matchingEvent.args.startsAt !== activationBlock.timestamp) {
+    throw new HttpError(409, "COMMUNITY_VOTING_ACTIVATION_TIME_MISMATCH", "The voting start time does not match the finalized activation block.");
   }
+  const onChain = await readOnChainCampaign(input.client, input.contractAddress, input.campaign.id);
+  if (!campaignConfigurationMatches(onChain, input.campaign, matchingEvent.args.startsAt, matchingEvent.args.endsAt)) {
+    throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_CONFIG_MISMATCH", "The contract does not currently hold the approved 72-hour voting rules.");
+  }
+  return {
+    startsAt: new Date(Number(matchingEvent.args.startsAt) * 1_000),
+    endsAt: new Date(Number(matchingEvent.args.endsAt) * 1_000),
+  };
 }
 
 export async function inspectCommunityVotingTransaction(input: {

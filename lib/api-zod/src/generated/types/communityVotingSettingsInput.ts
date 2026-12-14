@@ -23,5 +23,4 @@ export interface CommunityVotingSettingsInput {
      */
   firstBlock: number | null;
   isEnabled: boolean;
-  requireRewardCampaignForNewListings: boolean;
 }

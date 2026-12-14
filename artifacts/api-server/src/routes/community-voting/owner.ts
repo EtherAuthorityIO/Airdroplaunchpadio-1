@@ -13,12 +13,12 @@ import {
   communityVotingAuditLogs,
   communityVotingCampaigns,
   db,
-  projectCampaigns,
   projects,
 } from "@workspace/db";
 import { requireAccount } from "../../lib/authz";
 import { hasProjectDeskAccess } from "../../lib/panel-access";
 import { ensureCommunityVotingDraft } from "../../lib/community-voting-data";
+import { calculateRewardVoteLimit } from "../../lib/campaign-tasks";
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
@@ -43,12 +43,6 @@ async function ownerResponse(projectId: string) {
     .limit(1);
   if (!project) throw new HttpError(404, "PROJECT_NOT_FOUND", "Project not found.");
   const campaign = await ensureCommunityVotingDraft(project.id, project.ownerUserId);
-  const rewardCampaigns = await db.select().from(projectCampaigns)
-    .where(and(
-      eq(projectCampaigns.projectId, project.id),
-      eq(projectCampaigns.isOfficial, false),
-    ));
-  const selectedReward = rewardCampaigns.find((item) => item.id === campaign.rewardCampaignId);
   return GetMyCommunityVotingCampaignResponse.parse({
     campaign: {
       id: campaign.id,
@@ -57,28 +51,19 @@ async function ownerResponse(projectId: string) {
       status: campaign.status,
       startsAt: campaign.startsAt,
       endsAt: campaign.endsAt,
-      rewardCampaignId: campaign.rewardCampaignId,
-      rewardCampaignName: selectedReward?.publishedSnapshot?.name ?? selectedReward?.name ?? null,
-      rewardTokenSymbol: selectedReward?.publishedSnapshot?.tokenSymbol ?? selectedReward?.tokenSymbol ?? null,
-      rewardConfigurationRequired: campaign.rewardConfigurationRequired,
-      minimumParticipation: campaign.minimumParticipation,
-      positiveVoteTarget: campaign.positiveVoteTarget,
+      rewardAllocation: campaign.rewardAllocation,
+      rewardPerVote: campaign.rewardPerVote,
+      rewardTokenSymbol: project.publishedSnapshot?.tokenSymbol ?? project.tokenSymbol,
+      maxRewardedVotes: campaign.maxRewardedVotes,
       isEnabled: campaign.isEnabled,
       isPubliclyVisible: campaign.isPubliclyVisible,
+      finalResult: campaign.finalResult,
+      finalizedAt: campaign.finalizedAt,
       reviewReason: campaign.reviewReason,
       submittedAt: campaign.submittedAt,
       reviewedAt: campaign.reviewedAt,
       updatedAt: campaign.updatedAt,
     },
-    rewardCampaigns: rewardCampaigns.map((rewardCampaign) => ({
-      id: rewardCampaign.id,
-      name: rewardCampaign.publishedSnapshot?.name ?? rewardCampaign.name,
-      tokenSymbol: rewardCampaign.publishedSnapshot?.tokenSymbol ?? rewardCampaign.tokenSymbol,
-      status: rewardCampaign.status,
-      isEnabled: rewardCampaign.isEnabled,
-      startsAt: rewardCampaign.startsAt,
-      endsAt: rewardCampaign.endsAt,
-    })),
   });
 }
 
@@ -99,32 +84,23 @@ router.put("/project-desk/projects/:projectId/community-voting", async (req, res
   if (!["draft", "changes_requested"].includes(campaign.status)) {
     throw new HttpError(409, "COMMUNITY_VOTING_DRAFT_NOT_EDITABLE", "Only a draft or a draft returned for changes can be edited.");
   }
-  if (body.endsAt <= body.startsAt || body.endsAt <= new Date()) {
-    throw new HttpError(400, "COMMUNITY_VOTING_WINDOW_INVALID", "The voting end must be after its start and in the future.");
-  }
-  if (body.rewardCampaignId) {
-    const [rewardCampaign] = await db.select().from(projectCampaigns)
-      .where(and(
-        eq(projectCampaigns.id, body.rewardCampaignId),
-        eq(projectCampaigns.projectId, project.id),
-        eq(projectCampaigns.isOfficial, false),
-      ))
-      .limit(1);
-    if (!rewardCampaign) {
-      throw new HttpError(400, "COMMUNITY_VOTING_REWARD_CAMPAIGN_INVALID", "Choose a reward campaign owned by this project.");
-    }
+  let maxRewardedVotes: number;
+  try {
+    maxRewardedVotes = calculateRewardVoteLimit(body.rewardAllocation, body.rewardPerVote);
+  } catch (error) {
+    throw new HttpError(400, "COMMUNITY_VOTING_REWARD_CONFIGURATION_INVALID",
+      error instanceof Error ? error.message : "Set a positive per-vote reward covered by the total allocation.");
   }
 
-  const changedRules = campaign.startsAt?.getTime() !== body.startsAt.getTime()
-    || campaign.endsAt?.getTime() !== body.endsAt.getTime()
-    || campaign.rewardCampaignId !== body.rewardCampaignId;
+  const changedRules = campaign.rewardAllocation !== body.rewardAllocation
+    || campaign.rewardPerVote !== body.rewardPerVote;
   const now = new Date();
   await db.transaction(async (tx) => {
     await tx.update(communityVotingCampaigns)
       .set({
-        startsAt: body.startsAt,
-        endsAt: body.endsAt,
-        rewardCampaignId: body.rewardCampaignId,
+        rewardAllocation: body.rewardAllocation,
+        rewardPerVote: body.rewardPerVote,
+        maxRewardedVotes,
         status: "draft",
         isEnabled: false,
         isPubliclyVisible: false,
@@ -142,9 +118,9 @@ router.put("/project-desk/projects/:projectId/community-voting", async (req, res
       actorUserId: account.clerkUserId,
       action: "owner_updated_draft",
       details: {
-        startsAt: body.startsAt.toISOString(),
-        endsAt: body.endsAt.toISOString(),
-        rewardCampaignId: body.rewardCampaignId,
+        rewardAllocation: body.rewardAllocation,
+        rewardPerVote: body.rewardPerVote,
+        maxRewardedVotes,
       },
     });
   });
@@ -162,24 +138,11 @@ router.post("/project-desk/projects/:projectId/community-voting/submit", async (
   if (!["draft", "changes_requested"].includes(campaign.status)) {
     throw new HttpError(409, "COMMUNITY_VOTING_DRAFT_NOT_SUBMITTABLE", "Only a draft or a draft returned for changes can be submitted.");
   }
-  if (!campaign.startsAt || !campaign.endsAt || campaign.endsAt <= new Date()
-    || (campaign.rewardConfigurationRequired && !campaign.rewardCampaignId)) {
-    throw new HttpError(400, "COMMUNITY_VOTING_DRAFT_INCOMPLETE", campaign.rewardConfigurationRequired
-      ? "Set a future voting window and link an existing reward campaign before submitting."
-      : "Set a valid future voting window before submitting.");
-  }
-  if (campaign.rewardCampaignId) {
-    const [rewardCampaign] = await db.select().from(projectCampaigns)
-      .where(and(
-        eq(projectCampaigns.id, campaign.rewardCampaignId),
-        eq(projectCampaigns.projectId, project.id),
-        eq(projectCampaigns.isOfficial, false),
-      ))
-      .limit(1);
-    if (!rewardCampaign || rewardCampaign.status !== "approved" || !rewardCampaign.isEnabled || rewardCampaign.isLocked
-      || !rewardCampaign.publishedSnapshot) {
-      throw new HttpError(409, "COMMUNITY_VOTING_REWARD_CAMPAIGN_NOT_PUBLIC", "The linked reward campaign must be approved, enabled, and published.");
-    }
+  try {
+    calculateRewardVoteLimit(campaign.rewardAllocation, campaign.rewardPerVote);
+  } catch (error) {
+    throw new HttpError(400, "COMMUNITY_VOTING_DRAFT_INCOMPLETE",
+      error instanceof Error ? error.message : "Set a positive per-vote reward covered by the total allocation.");
   }
 
   const now = new Date();
@@ -200,7 +163,11 @@ router.post("/project-desk/projects/:projectId/community-voting/submit", async (
       campaignId: campaign.id,
       actorUserId: account.clerkUserId,
       action: "owner_submitted_draft",
-      details: { projectId, rewardCampaignId: campaign.rewardCampaignId },
+      details: {
+        projectId,
+        rewardAllocation: campaign.rewardAllocation,
+        rewardPerVote: campaign.rewardPerVote,
+      },
     });
   });
   res.json(SubmitMyCommunityVotingCampaignResponse.parse({ campaign: await ownerResponse(projectId).then((result) => result.campaign) }));

@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   signedIn: true,
   ownerData: null as null | {
     campaign: Record<string, unknown>;
-    rewardCampaigns: Array<Record<string, unknown>>;
   },
   campaign: {
     id: '6e5d2c01-82c8-4a9c-a42a-3c6ca82e5f11',
@@ -21,17 +20,21 @@ const mocks = vi.hoisted(() => ({
     projectTokenSymbol: 'TST',
     status: 'running',
     startsAt: '2027-01-01T00:00:00.000Z',
-    endsAt: '2027-01-07T00:00:00.000Z',
-    minimumParticipation: 25,
-    positiveVoteTarget: 10_000,
+    endsAt: '2027-01-04T00:00:00.000Z',
+    rewardAllocation: '100',
+    rewardPerVote: '1',
+    maxRewardedVotes: 100,
+    rewardedVotes: 16,
+    rewardPoolExhausted: false,
     yesVotes: 12,
     noVotes: 4,
     totalVotes: 16,
-    recommendation: 'minimum_not_met',
+    yesVotePercentage: 75,
+    noVotePercentage: 25,
+    recommendation: 'pending',
     isVotingOpen: false,
-    rewardCampaignId: null,
-    rewardCampaignName: null,
-    rewardTokenSymbol: null,
+    finalResult: null,
+    finalizedAt: null,
     chainId: 97,
   },
   invalidateQueries: vi.fn(),
@@ -102,30 +105,21 @@ beforeEach(() => {
       projectId: '73b02b14-c13a-4f12-87a7-6b93dd1a1b82',
       projectName: 'Test Project',
       status: 'draft',
-      startsAt: '2027-01-01T00:00:00.000Z',
-      endsAt: '2027-01-07T00:00:00.000Z',
-      rewardCampaignId: null,
-      rewardCampaignName: null,
-      rewardTokenSymbol: null,
-      rewardConfigurationRequired: true,
-      minimumParticipation: null,
-      positiveVoteTarget: 10_000,
+      startsAt: null,
+      endsAt: null,
+      rewardAllocation: '0',
+      rewardPerVote: '0',
+      rewardTokenSymbol: 'TST',
+      maxRewardedVotes: null,
       isEnabled: false,
       isPubliclyVisible: false,
+      finalResult: null,
+      finalizedAt: null,
       reviewReason: null,
       submittedAt: null,
       reviewedAt: null,
       updatedAt: '2026-12-10T00:00:00.000Z',
     },
-    rewardCampaigns: [{
-      id: 'fa3ec982-e579-4931-8f96-02f3174c2833',
-      name: 'Project Tasks',
-      tokenSymbol: 'TST',
-      status: 'approved',
-      isEnabled: true,
-      startsAt: '2026-12-10T00:00:00.000Z',
-      endsAt: '2027-01-07T00:00:00.000Z',
-    }],
   };
 });
 
@@ -134,22 +128,15 @@ test('public campaign page shows aggregate results and a clear signed-in closed-
   expect(screen.getByTestId('heading-voting-project')).toHaveTextContent('Test Project');
   expect(screen.getByTestId('detail-votes-yes')).toHaveTextContent('12');
   expect(screen.getByTestId('detail-votes-no')).toHaveTextContent('4');
-  expect(screen.getByTestId('notice-voting-closed')).toHaveTextContent('not accepting votes right now');
+  expect(screen.getByTestId('notice-voting-closed')).toHaveTextContent('owner-funded reward contract');
   expect(screen.queryByTestId('button-cast-yes')).not.toBeInTheDocument();
   expect(screen.getByText(/wallet addresses remain inspectable on-chain/)).toBeInTheDocument();
 });
 
-test('owner reward configuration follows the saved Admin requirement', () => {
-  const requiredView = render(<CommunityVotingOwner projectId="73b02b14-c13a-4f12-87a7-6b93dd1a1b82" />);
-  expect(screen.getByText('E-Voting Reward Configuration')).toBeInTheDocument();
-  const requiredSelect = screen.getByTestId('select-owner-voting-reward');
-  expect(requiredSelect).toBeRequired();
-  expect(screen.getByText(/reward campaign required for this listing/)).toBeInTheDocument();
-  requiredView.unmount();
-
-  if (!mocks.ownerData) throw new Error('Test owner campaign was not initialized.');
-  mocks.ownerData.campaign.rewardConfigurationRequired = false;
+test('owner configures a separate total E-Voting allocation and per-vote amount', () => {
   render(<CommunityVotingOwner projectId="73b02b14-c13a-4f12-87a7-6b93dd1a1b82" />);
-  expect(screen.getByTestId('select-owner-voting-reward')).not.toBeRequired();
-  expect(screen.getByText(/reward campaign optional for this listing/)).toBeInTheDocument();
+  expect(screen.getByText('Set a reward allocation')).toBeInTheDocument();
+  expect(screen.getByTestId('input-owner-voting-allocation')).toHaveValue('0');
+  expect(screen.getByTestId('input-owner-voting-per-vote')).toHaveValue('0');
+  expect(screen.getByText(/does not change ordinary project tasks/)).toBeInTheDocument();
 });

@@ -103,6 +103,19 @@ export function multiplyTokenAmount(value: string, multiplier: number): string {
   return formatTokenUnits(amountToUnits(value) * BigInt(multiplier));
 }
 
+export function calculateRewardVoteLimit(allocation: string, rewardPerVote: string): number {
+  const allocationUnits = amountToUnits(allocation);
+  const rewardUnits = amountToUnits(rewardPerVote);
+  if (rewardUnits <= 0n || allocationUnits < rewardUnits) {
+    throw new RangeError("The E-Voting allocation must cover at least one positive per-vote reward.");
+  }
+  const maximum = allocationUnits / rewardUnits;
+  if (maximum > 2_147_483_647n) {
+    throw new RangeError("The E-Voting allocation supports more votes than the contract can count.");
+  }
+  return Number(maximum);
+}
+
 function taskIdentity(task: { type: string; name: string; url?: string | null }): string {
   return [
     task.type.trim().toLocaleLowerCase(),

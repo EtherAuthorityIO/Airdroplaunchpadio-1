@@ -12,7 +12,6 @@ import {
   communityVotingVoteSubmissions,
   communityVotingVotes,
   db,
-  projects,
   type CommunityVotingCampaign,
 } from "@workspace/db";
 import {
@@ -33,12 +32,12 @@ export async function ensureCommunityVotingDraft(
   ownerUserId: string,
   database: typeof db = db,
 ): Promise<CommunityVotingCampaign> {
-  const settings = await ensureCommunityVotingSettings(database);
+  await ensureCommunityVotingSettings(database);
   await database.insert(communityVotingCampaigns)
     .values({
       projectId,
       ownerUserId,
-      rewardConfigurationRequired: settings.requireRewardCampaignForNewListings,
+      rewardConfigurationRequired: true,
     })
     .onConflictDoNothing({ target: communityVotingCampaigns.projectId });
   const [campaign] = await database.select().from(communityVotingCampaigns)
@@ -48,21 +47,6 @@ export async function ensureCommunityVotingDraft(
     throw new HttpError(503, "COMMUNITY_VOTING_DRAFT_UNAVAILABLE", "The linked voting draft could not be loaded.");
   }
   return campaign;
-}
-
-export async function ensureCommunityVotingDrafts(database: typeof db = db): Promise<void> {
-  const settings = await ensureCommunityVotingSettings(database);
-  const projectRows = await database.select({
-    projectId: projects.id,
-    ownerUserId: projects.ownerUserId,
-  }).from(projects);
-  if (projectRows.length === 0) return;
-  await database.insert(communityVotingCampaigns)
-    .values(projectRows.map((project) => ({
-      ...project,
-      rewardConfigurationRequired: settings.requireRewardCampaignForNewListings,
-    })))
-    .onConflictDoNothing({ target: communityVotingCampaigns.projectId });
 }
 
 export async function getCommunityVotingVoteCounts(
@@ -95,8 +79,7 @@ export function getCampaignRecommendation(
   return getCommunityVotingRecommendation({
     yesVotes,
     noVotes,
-    minimumParticipation: campaign.minimumParticipation,
-    positiveVoteTarget: campaign.positiveVoteTarget,
+    isFinalized: Boolean(campaign.finalizedAt && campaign.finalResult),
   });
 }
 
@@ -119,9 +102,9 @@ export async function indexFinalizedCommunityVotingVotes(
       .where(eq(communityVotingSettings.id, "primary"))
       .for("update")
       .limit(1);
-    if (!settings?.isEnabled || settings.contractAddress?.toLowerCase() !== readiness.contractAddress?.toLowerCase()
+    if (!settings || settings.contractAddress?.toLowerCase() !== readiness.contractAddress?.toLowerCase()
       || settings.firstBlock === null) {
-      throw new HttpError(409, "COMMUNITY_VOTING_CONFIGURATION_CHANGED", "Voting settings changed during event indexing. Retry the request.");
+      throw new HttpError(409, "COMMUNITY_VOTING_CONFIGURATION_CHANGED", "Voting contract settings changed during event indexing. Retry the request.");
     }
 
     let nextBlock = Math.max(settings.firstBlock, settings.lastIndexedBlock + 1);

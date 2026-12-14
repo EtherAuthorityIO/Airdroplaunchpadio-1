@@ -7,7 +7,7 @@ import { useLocation } from 'wouter';
 import {
   getGetDiscoveryConfigQueryKey, getGetPublicProjectDetailQueryKey, getListDiscoveryCampaignsQueryKey, getListPublicProjectsQueryKey,
   getGetOfficialCampaignQueryKey, getGetBlockchainNetworksQueryKey, useGetBlockchainNetworks, useGetDiscoveryConfig, useGetOfficialCampaign, useGetPublicProjectDetail, useListDiscoveryCampaigns, useRecordProjectView,
-  useListPublicProjects, useSetProjectLike,
+  useListPublicProjects, useSetProjectLike, useListPublicCommunityVotingCampaigns,
 } from '@workspace/api-client-react';
 import type { DiscoveryCampaignItem, ListDiscoveryCampaignsParams } from '@workspace/api-client-react';
 import { BrandLogo } from '@/components/brand-mark';
@@ -47,6 +47,7 @@ export function BrandHeader() {
     <Link href="/" className="rounded-md" data-testid="link-discovery-logo"><BrandLogo /></Link>
     <nav className="flex min-w-0 flex-wrap items-center justify-end gap-2" aria-label="Site navigation">
       <Link href="/discover" className="rounded-lg px-3 py-2 text-xs font-bold text-primary hover:bg-primary/5" data-testid="link-nav-discover">Discover</Link>
+      <Link href="/community-voting" className="rounded-lg px-3 py-2 text-xs font-bold text-primary hover:bg-primary/5" data-testid="link-nav-community-voting">Community E-Voting</Link>
       <Link href="/calendar" className="rounded-lg px-3 py-2 text-xs font-bold text-primary hover:bg-primary/5" data-testid="link-nav-calendar">Airdrop Calendar</Link>
       <Link href="/community" className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary" data-testid="link-community-activity">Community activity</Link>
       <Link href="/login?panel=project_desk" className="hidden rounded-lg bg-primary px-3.5 py-2.5 text-xs font-bold text-primary-foreground sm:inline-flex" data-testid="link-owner-desk">Project Desk</Link>
@@ -369,6 +370,7 @@ export function PublicProjectPage() {
   const { projectId = '' } = useParams<{ projectId: string }>();
   const { user } = useUser();
   const query = useGetPublicProjectDetail(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetPublicProjectDetailQueryKey(projectId), staleTime: 60_000 } });
+  const votingCampaigns = useListPublicCommunityVotingCampaigns({ query: { staleTime: 30_000 } });
   const detail = query.data;
   const view = useRecordProjectView();
   const recordViewRef = useRef(view.mutate);
@@ -422,6 +424,10 @@ export function PublicProjectPage() {
                   </article>;
                 })}</div>}
             </section>
+             {votingCampaigns.isError ? <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950" data-testid="notice-project-voting-unavailable">Community E-Voting details could not be loaded right now.</p>
+               : votingCampaigns.data?.items.filter((campaign) => campaign.projectId === project.id).map((campaign) => <section key={campaign.id} className="rounded-2xl border border-[#c5d9c8] bg-[#edf4ed] p-5 sm:p-6" data-testid={`section-project-community-voting-${campaign.id}`}>
+                 <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase tracking-[.15em] text-primary">Separate Community E-Voting reward</p><h2 className="font-display mt-1 text-xl font-bold">Community ballot</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Owner allocation: {campaign.rewardAllocation} {campaign.projectTokenSymbol} · {campaign.rewardPerVote} per confirmed vote · up to {campaign.maxRewardedVotes.toLocaleString()} votes.</p><p className="mt-1 text-xs text-muted-foreground">{campaign.finalResult ? `Final result: ${campaign.finalResult}` : campaign.isVotingOpen ? `Voting ends ${new Date(campaign.endsAt).toLocaleString()}` : `Ballot ${campaign.status}`}</p></div><Link href={`/community-voting/${campaign.id}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-bold text-primary-foreground" data-testid={`link-project-community-voting-${campaign.id}`}>View ballot <ArrowUpRight className="h-4 w-4" /></Link></div>
+               </section>)}
             <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
               <section>
                 <h2 className="font-display text-lg font-bold">About the project</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-muted-foreground" data-testid="text-project-description">{project.description}</p>

@@ -6041,11 +6041,9 @@ export type CommunityVotingRecommendation = typeof CommunityVotingRecommendation
 
 
 export const CommunityVotingRecommendation = {
-  not_ready: 'not_ready',
-  minimum_not_met: 'minimum_not_met',
-  target_not_met: 'target_not_met',
-  negative_majority: 'negative_majority',
-  admin_review_recommended: 'admin_review_recommended',
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
 } as const;
 
 export interface CommunityVotingRewardCampaignOption {
@@ -6058,6 +6056,17 @@ export interface CommunityVotingRewardCampaignOption {
   endsAt: string;
 }
 
+/**
+ * @nullable
+ */
+export type CommunityVotingOwnerCampaignFinalResult = typeof CommunityVotingOwnerCampaignFinalResult[keyof typeof CommunityVotingOwnerCampaignFinalResult] | null;
+
+
+export const CommunityVotingOwnerCampaignFinalResult = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
 export interface CommunityVotingOwnerCampaign {
   id: string;
   projectId: string;
@@ -6067,22 +6076,22 @@ export interface CommunityVotingOwnerCampaign {
   startsAt: string | null;
   /** @nullable */
   endsAt: string | null;
-  /** @nullable */
-  rewardCampaignId: string | null;
-  /** @nullable */
-  rewardCampaignName: string | null;
-  /** @nullable */
-  rewardTokenSymbol: string | null;
-  rewardConfigurationRequired: boolean;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAllocation: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardPerVote: string;
+  rewardTokenSymbol: string;
   /**
      * @minimum 1
      * @nullable
      */
-  minimumParticipation: number | null;
-  /** @minimum 1 */
-  positiveVoteTarget: number;
+  maxRewardedVotes: number | null;
   isEnabled: boolean;
   isPubliclyVisible: boolean;
+  /** @nullable */
+  finalResult: CommunityVotingOwnerCampaignFinalResult;
+  /** @nullable */
+  finalizedAt: string | null;
   /** @nullable */
   reviewReason: string | null;
   /** @nullable */
@@ -6094,15 +6103,25 @@ export interface CommunityVotingOwnerCampaign {
 
 export interface CommunityVotingOwnerResponse {
   campaign: CommunityVotingOwnerCampaign;
-  rewardCampaigns: CommunityVotingRewardCampaignOption[];
 }
 
 export interface CommunityVotingOwnerInput {
-  startsAt: string;
-  endsAt: string;
-  /** @nullable */
-  rewardCampaignId: string | null;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAllocation: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardPerVote: string;
 }
+
+/**
+ * @nullable
+ */
+export type CommunityVotingAdminCampaignFinalResult = typeof CommunityVotingAdminCampaignFinalResult[keyof typeof CommunityVotingAdminCampaignFinalResult] | null;
+
+
+export const CommunityVotingAdminCampaignFinalResult = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
 
 export interface CommunityVotingAdminCampaign {
   id: string;
@@ -6115,20 +6134,19 @@ export interface CommunityVotingAdminCampaign {
   startsAt: string | null;
   /** @nullable */
   endsAt: string | null;
-  /** @nullable */
-  rewardCampaignId: string | null;
-  /** @nullable */
-  rewardCampaignName: string | null;
-  /** @nullable */
-  rewardTokenSymbol: string | null;
-  rewardConfigurationRequired: boolean;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAllocation: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardPerVote: string;
+  rewardTokenSymbol: string;
   /**
      * @minimum 1
      * @nullable
      */
-  minimumParticipation: number | null;
-  /** @minimum 1 */
-  positiveVoteTarget: number;
+  maxRewardedVotes: number | null;
+  /** @minimum 0 */
+  rewardedVotes: number;
+  rewardPoolExhausted: boolean;
   isEnabled: boolean;
   isPubliclyVisible: boolean;
   /** @minimum 0 */
@@ -6147,6 +6165,10 @@ export interface CommunityVotingAdminCampaign {
   totalVotes: number;
   recommendation: CommunityVotingRecommendation;
   contractCampaignCreated: boolean;
+  /** @nullable */
+  finalizedAt: string | null;
+  /** @nullable */
+  finalResult: CommunityVotingAdminCampaignFinalResult;
   updatedAt: string;
 }
 
@@ -6155,17 +6177,6 @@ export interface CommunityVotingAdminList {
 }
 
 export interface CommunityVotingAdminInput {
-  /** @nullable */
-  startsAt?: string | null;
-  /** @nullable */
-  endsAt?: string | null;
-  /**
-     * @minimum 1
-     * @nullable
-     */
-  minimumParticipation?: number | null;
-  /** @minimum 1 */
-  positiveVoteTarget?: number;
   isEnabled?: boolean;
   isPubliclyVisible?: boolean;
   /** @minimum 0 */
@@ -6212,7 +6223,6 @@ export interface CommunityVotingSettingsInput {
      */
   firstBlock: number | null;
   isEnabled: boolean;
-  requireRewardCampaignForNewListings: boolean;
 }
 
 export interface CommunityVotingSettings {
@@ -6230,11 +6240,13 @@ export interface CommunityVotingSettings {
   signerKeyConfigured: boolean;
   chainVerified: boolean;
   contractCodeVerified: boolean;
+  /** @nullable */
+  contractVersion: number | null;
+  contractVersionVerified: boolean;
   signerMatches: boolean;
   contractPaused: boolean;
   deploymentBlockVerified: boolean;
   isEnabled: boolean;
-  requireRewardCampaignForNewListings: boolean;
   ready: boolean;
   /** @nullable */
   blockReason: string | null;
@@ -6249,6 +6261,17 @@ export const CommunityVotingPublicCampaignStatus = {
   closed: 'closed',
 } as const;
 
+/**
+ * @nullable
+ */
+export type CommunityVotingPublicCampaignFinalResult = typeof CommunityVotingPublicCampaignFinalResult[keyof typeof CommunityVotingPublicCampaignFinalResult] | null;
+
+
+export const CommunityVotingPublicCampaignFinalResult = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
 export interface CommunityVotingPublicCampaign {
   id: string;
   projectId: string;
@@ -6258,29 +6281,43 @@ export interface CommunityVotingPublicCampaign {
   projectCategory: string | null;
   /** @nullable */
   projectLogoPath: string | null;
-  projectWebsite: string;
+  /** @nullable */
+  projectWebsite: string | null;
   projectTokenSymbol: string;
   status: CommunityVotingPublicCampaignStatus;
   startsAt: string;
   endsAt: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAllocation: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardPerVote: string;
   /** @minimum 1 */
-  minimumParticipation: number;
-  /** @minimum 1 */
-  positiveVoteTarget: number;
+  maxRewardedVotes: number;
+  /** @minimum 0 */
+  rewardedVotes: number;
+  rewardPoolExhausted: boolean;
   /** @minimum 0 */
   yesVotes: number;
   /** @minimum 0 */
   noVotes: number;
   /** @minimum 0 */
   totalVotes: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  yesVotePercentage: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  noVotePercentage: number;
   recommendation: CommunityVotingRecommendation;
   isVotingOpen: boolean;
   /** @nullable */
-  rewardCampaignId: string | null;
+  finalResult: CommunityVotingPublicCampaignFinalResult;
   /** @nullable */
-  rewardCampaignName: string | null;
-  /** @nullable */
-  rewardTokenSymbol: string | null;
+  finalizedAt: string | null;
   chainId: 97;
 }
 

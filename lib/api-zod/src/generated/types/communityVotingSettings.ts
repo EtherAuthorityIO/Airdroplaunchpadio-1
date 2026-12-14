@@ -21,11 +21,13 @@ export interface CommunityVotingSettings {
   signerKeyConfigured: boolean;
   chainVerified: boolean;
   contractCodeVerified: boolean;
+  /** @nullable */
+  contractVersion: number | null;
+  contractVersionVerified: boolean;
   signerMatches: boolean;
   contractPaused: boolean;
   deploymentBlockVerified: boolean;
   isEnabled: boolean;
-  requireRewardCampaignForNewListings: boolean;
   ready: boolean;
   /** @nullable */
   blockReason: string | null;

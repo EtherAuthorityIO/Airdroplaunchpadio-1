@@ -347,16 +347,14 @@ test("documentation escapes contract descriptions", () => {
   assert.ok(html.includes("&lt;script&gt;"));
   assert.ok(!html.includes("<script>"));
 });
-test("only implemented authentication routes are exposed", async () => {
+test("implemented panel routes are mounted and protected by application sessions", async () => {
   for (const path of [
     "/api/admin", "/api/super-admin", "/api/claims", "/api/campaigns",
-    "/api/community-voting/campaigns", "/api/admin/community-voting/campaigns",
-    "/api/project-desk/projects/retired-project/community-voting",
   ]) {
     await request(app).post(path).send({}).expect(404);
   }
-  await request(app).get("/api/community-voting/campaigns").expect(404);
-  await request(app).get("/api/admin/community-voting/campaigns").expect(404);
+  await request(app).get("/api/community-voting/campaigns").expect(200);
+  await request(app).get("/api/admin/community-voting/campaigns").expect(401);
   await request(app).post("/api/auth/register").send({}).expect(400);
 });
 test("request logs omit query parameters, cookies and authorization headers", async () => {

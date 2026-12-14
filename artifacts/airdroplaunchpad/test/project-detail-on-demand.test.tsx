@@ -5,7 +5,8 @@ import { PublicProjectPage } from '../src/components/discovery';
 
 const mocks = vi.hoisted(() => ({
   detail: vi.fn(), recordView: vi.fn(), progress: vi.fn(), claim: vi.fn(),
-  complete: vi.fn(), invalidate: vi.fn(), user: null as { id: string; primaryEmailAddress?: { verification: { status: string } } } | null,
+  complete: vi.fn(), invalidate: vi.fn(), votingCampaigns: vi.fn(),
+  user: null as { id: string; primaryEmailAddress?: { verification: { status: string } } } | null,
 }));
 
 vi.mock('@/lib/app-auth', () => ({ useUser: () => ({ user: mocks.user }) }));
@@ -20,6 +21,7 @@ vi.mock('@workspace/api-client-react', () => ({
   getGetCampaignTaskProgressQueryKey: (id: string) => [`/api/campaign/${id}/progress`],
   getGetCampaignClaimStatusQueryKey: (id: string) => [`/api/campaign/${id}/claim`],
   useGetPublicProjectDetail: mocks.detail,
+  useListPublicCommunityVotingCampaigns: mocks.votingCampaigns,
   useGetCampaignTaskProgress: mocks.progress,
   useGetCampaignClaimStatus: mocks.claim,
   useCompleteCampaignTask: () => ({ mutate: mocks.complete, isPending: false }),
@@ -33,6 +35,7 @@ beforeEach(() => {
   mocks.claim.mockReturnValue({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() });
   mocks.complete.mockReset();
   mocks.invalidate.mockReset();
+  mocks.votingCampaigns.mockReturnValue({ data: { items: [] }, isLoading: false, isError: false });
   mocks.user = null;
   mocks.detail.mockReturnValue({ data: undefined, isLoading: true, isError: false, refetch: vi.fn() });
 });

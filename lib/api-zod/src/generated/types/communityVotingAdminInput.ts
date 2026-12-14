@@ -7,17 +7,6 @@
  */
 
 export interface CommunityVotingAdminInput {
-  /** @nullable */
-  startsAt?: Date | null;
-  /** @nullable */
-  endsAt?: Date | null;
-  /**
-     * @minimum 1
-     * @nullable
-     */
-  minimumParticipation?: number | null;
-  /** @minimum 1 */
-  positiveVoteTarget?: number;
   isEnabled?: boolean;
   isPubliclyVisible?: boolean;
   /** @minimum 0 */

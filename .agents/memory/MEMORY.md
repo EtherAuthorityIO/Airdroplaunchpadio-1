@@ -14,7 +14,7 @@
 - [Safety report access](safety-report-access-policy.md) — the Stay Safe guide is public; submitting reports and uploading evidence requires sign-in.
 - [Community rating eligibility](community-rating-policy.md) — registered users may rate without participation, claims or wallets; one editable rating per user/project.
 - [Airdrop Launchpad tagline](airdrop-launchpad-tagline.md) — use the official punchline, “By the Crypto Community, For the Crypto Community.”
-- [E-Voting retirement](community-e-voting-governance.md) — remove operational E-Voting under the user's latest direction; preserve historical voting records pending dependency and retention review.
+- [E-Voting implementation and release gates](community-e-voting-governance.md) — implement the latest simple-majority, 72-hour, owner-funded design; never activate without verified token payouts and gas readiness.
 - [Campaign timestamp concurrency](campaign-timestamp-concurrency.md) — PostgreSQL timestamps retain microseconds that JavaScript Dates lose; preserve optimistic checks at millisecond precision.
 - [Official campaign visibility](official-campaign-visibility.md) — keep the platform-owned campaign separate and first; public configuration is distinct from signed-in progress and claim data.
 - [Official campaign environment bootstrap](official-campaign-environment-bootstrap.md) — production does not inherit development rows; initialize only the blank singleton when missing, never copy campaign data implicitly.

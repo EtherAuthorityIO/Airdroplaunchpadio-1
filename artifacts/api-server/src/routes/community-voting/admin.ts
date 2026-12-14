@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   ActivateAdminCommunityVotingCampaignBody,
   ActivateAdminCommunityVotingCampaignParams,
@@ -21,11 +21,11 @@ import {
   communityVotingSettings,
   communityVotingVotes,
   db,
-  projectCampaigns,
   projects,
 } from "@workspace/db";
+import { COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED } from "@workspace/community-voting-contract";
 import { requireAdmin } from "../../lib/authz";
-import { ensureCommunityVotingDrafts, getCampaignRecommendation, getCommunityVotingVoteCounts, indexFinalizedCommunityVotingVotes } from "../../lib/community-voting-data";
+import { getCampaignRecommendation, getCommunityVotingVoteCounts, indexFinalizedCommunityVotingVotes } from "../../lib/community-voting-data";
 import {
   ensureCommunityVotingSettings,
   getCommunityVotingReadiness,
@@ -35,7 +35,6 @@ import {
 import { HttpError } from "../../middlewares/errors";
 
 const router: IRouter = Router();
-const MAX_VOTE_COUNT = 2_147_483_647;
 
 async function adminCampaignResponse(campaignId: string) {
   const [row] = await db.select({
@@ -46,11 +45,9 @@ async function adminCampaignResponse(campaignId: string) {
     .where(eq(communityVotingCampaigns.id, campaignId))
     .limit(1);
   if (!row) throw new HttpError(404, "COMMUNITY_VOTING_CAMPAIGN_NOT_FOUND", "Voting campaign not found.");
-  const [rewardCampaign] = row.campaign.rewardCampaignId
-    ? await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, row.campaign.rewardCampaignId)).limit(1)
-    : [];
   const counts = await getCommunityVotingVoteCounts([row.campaign.id]);
   const { yesVotes, noVotes } = counts.get(row.campaign.id) ?? { yesVotes: 0, noVotes: 0 };
+  const rewardedVotes = yesVotes + noVotes;
   return {
     id: row.campaign.id,
     projectId: row.project.id,
@@ -60,12 +57,12 @@ async function adminCampaignResponse(campaignId: string) {
     status: row.campaign.status,
     startsAt: row.campaign.startsAt,
     endsAt: row.campaign.endsAt,
-    rewardCampaignId: row.campaign.rewardCampaignId,
-    rewardCampaignName: rewardCampaign?.publishedSnapshot?.name ?? rewardCampaign?.name ?? null,
-    rewardTokenSymbol: rewardCampaign?.publishedSnapshot?.tokenSymbol ?? rewardCampaign?.tokenSymbol ?? null,
-    rewardConfigurationRequired: row.campaign.rewardConfigurationRequired,
-    minimumParticipation: row.campaign.minimumParticipation,
-    positiveVoteTarget: row.campaign.positiveVoteTarget,
+    rewardAllocation: row.campaign.rewardAllocation,
+    rewardPerVote: row.campaign.rewardPerVote,
+    rewardTokenSymbol: row.project.publishedSnapshot?.tokenSymbol ?? row.project.tokenSymbol,
+    maxRewardedVotes: row.campaign.maxRewardedVotes,
+    rewardedVotes,
+    rewardPoolExhausted: row.campaign.maxRewardedVotes !== null && rewardedVotes >= row.campaign.maxRewardedVotes,
     isEnabled: row.campaign.isEnabled,
     isPubliclyVisible: row.campaign.isPubliclyVisible,
     displayOrder: row.campaign.displayOrder,
@@ -74,27 +71,22 @@ async function adminCampaignResponse(campaignId: string) {
     reviewedAt: row.campaign.reviewedAt,
     yesVotes,
     noVotes,
-    totalVotes: yesVotes + noVotes,
+    totalVotes: rewardedVotes,
     recommendation: getCampaignRecommendation(row.campaign, yesVotes, noVotes),
     contractCampaignCreated: Boolean(row.campaign.contractConfigTxHash),
+    finalizedAt: row.campaign.finalizedAt,
+    finalResult: row.campaign.finalResult,
     updatedAt: row.campaign.updatedAt,
   };
 }
 
 async function settingsResponse() {
-  const [settings] = await db.select().from(communityVotingSettings)
-    .where(eq(communityVotingSettings.id, "primary"))
-    .limit(1);
   const readiness = await getCommunityVotingReadiness();
-  return GetAdminCommunityVotingSettingsResponse.parse({
-    ...readiness,
-    requireRewardCampaignForNewListings: settings?.requireRewardCampaignForNewListings ?? true,
-  });
+  return GetAdminCommunityVotingSettingsResponse.parse(readiness);
 }
 
 router.get("/admin/community-voting/campaigns", async (req, res): Promise<void> => {
   await requireAdmin(req);
-  await ensureCommunityVotingDrafts();
   const readiness = await getCommunityVotingReadiness();
   if (readiness.ready) await indexFinalizedCommunityVotingVotes();
 
@@ -105,11 +97,9 @@ router.get("/admin/community-voting/campaigns", async (req, res): Promise<void> 
     .innerJoin(projects, eq(communityVotingCampaigns.projectId, projects.id))
     .orderBy(communityVotingCampaigns.updatedAt);
   const counts = await getCommunityVotingVoteCounts(rows.map(({ campaign }) => campaign.id));
-  const items = await Promise.all(rows.map(async ({ campaign, project }) => {
-    const [rewardCampaign] = campaign.rewardCampaignId
-      ? await db.select().from(projectCampaigns).where(eq(projectCampaigns.id, campaign.rewardCampaignId)).limit(1)
-      : [];
+  const items = rows.map(({ campaign, project }) => {
     const { yesVotes, noVotes } = counts.get(campaign.id) ?? { yesVotes: 0, noVotes: 0 };
+    const rewardedVotes = yesVotes + noVotes;
     return {
       id: campaign.id,
       projectId: project.id,
@@ -119,12 +109,12 @@ router.get("/admin/community-voting/campaigns", async (req, res): Promise<void> 
       status: campaign.status,
       startsAt: campaign.startsAt,
       endsAt: campaign.endsAt,
-      rewardCampaignId: campaign.rewardCampaignId,
-      rewardCampaignName: rewardCampaign?.publishedSnapshot?.name ?? rewardCampaign?.name ?? null,
-      rewardTokenSymbol: rewardCampaign?.publishedSnapshot?.tokenSymbol ?? rewardCampaign?.tokenSymbol ?? null,
-      rewardConfigurationRequired: campaign.rewardConfigurationRequired,
-      minimumParticipation: campaign.minimumParticipation,
-      positiveVoteTarget: campaign.positiveVoteTarget,
+      rewardAllocation: campaign.rewardAllocation,
+      rewardPerVote: campaign.rewardPerVote,
+      rewardTokenSymbol: project.publishedSnapshot?.tokenSymbol ?? project.tokenSymbol,
+      maxRewardedVotes: campaign.maxRewardedVotes,
+      rewardedVotes,
+      rewardPoolExhausted: campaign.maxRewardedVotes !== null && rewardedVotes >= campaign.maxRewardedVotes,
       isEnabled: campaign.isEnabled,
       isPubliclyVisible: campaign.isPubliclyVisible,
       displayOrder: campaign.displayOrder,
@@ -133,12 +123,14 @@ router.get("/admin/community-voting/campaigns", async (req, res): Promise<void> 
       reviewedAt: campaign.reviewedAt,
       yesVotes,
       noVotes,
-      totalVotes: yesVotes + noVotes,
+      totalVotes: rewardedVotes,
       recommendation: getCampaignRecommendation(campaign, yesVotes, noVotes),
       contractCampaignCreated: Boolean(campaign.contractConfigTxHash),
+      finalizedAt: campaign.finalizedAt,
+      finalResult: campaign.finalResult,
       updatedAt: campaign.updatedAt,
     };
-  }));
+  });
   res.json(ListAdminCommunityVotingCampaignsResponse.parse({ items }));
 });
 
@@ -151,37 +143,8 @@ router.patch("/admin/community-voting/campaigns/:campaignId", async (req, res): 
     .limit(1);
   if (!campaign) throw new HttpError(404, "COMMUNITY_VOTING_CAMPAIGN_NOT_FOUND", "Voting campaign not found.");
 
-  const startsAt = Object.hasOwn(body, "startsAt") ? body.startsAt : campaign.startsAt;
-  const endsAt = Object.hasOwn(body, "endsAt") ? body.endsAt : campaign.endsAt;
-  const minimumParticipation = Object.hasOwn(body, "minimumParticipation")
-    ? body.minimumParticipation : campaign.minimumParticipation;
-  const positiveVoteTarget = body.positiveVoteTarget ?? campaign.positiveVoteTarget;
-  if (startsAt && endsAt && (endsAt <= startsAt || endsAt <= new Date())) {
-    throw new HttpError(400, "COMMUNITY_VOTING_WINDOW_INVALID", "The voting end must be after its start and in the future.");
-  }
-  if ((minimumParticipation != null && minimumParticipation > MAX_VOTE_COUNT)
-    || positiveVoteTarget > MAX_VOTE_COUNT) {
-    throw new HttpError(400, "COMMUNITY_VOTING_COUNT_TOO_LARGE", "Vote thresholds exceed the supported Testnet counter range.");
-  }
-  const rulesChanged = startsAt?.getTime() !== campaign.startsAt?.getTime()
-    || endsAt?.getTime() !== campaign.endsAt?.getTime()
-    || minimumParticipation !== campaign.minimumParticipation
-    || positiveVoteTarget !== campaign.positiveVoteTarget;
-  if (rulesChanged && campaign.contractConfigTxHash) {
-    const [vote] = await db.select({ id: communityVotingVotes.id }).from(communityVotingVotes)
-      .where(eq(communityVotingVotes.campaignId, campaign.id))
-      .limit(1);
-    const started = campaign.startsAt !== null && campaign.startsAt <= new Date();
-    if (vote || started) {
-      throw new HttpError(409, "COMMUNITY_VOTING_RULES_LOCKED", "The approved rules cannot change after the voting window starts or a vote is recorded.");
-    }
-  }
-
   const nextIsEnabled = body.isEnabled ?? campaign.isEnabled;
   const nextIsPubliclyVisible = body.isPubliclyVisible ?? campaign.isPubliclyVisible;
-  if (rulesChanged && (body.isEnabled === true || body.isPubliclyVisible === true)) {
-    throw new HttpError(409, "COMMUNITY_VOTING_REQUIRES_REACTIVATION", "Save the changed rules, then configure and verify the Testnet campaign again before enabling it.");
-  }
   if (nextIsEnabled || nextIsPubliclyVisible) {
     if (campaign.status !== "approved" || !campaign.contractConfigTxHash) {
       throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_NOT_ACTIVATED", "Approve and verify the Testnet campaign configuration before enabling or publishing it.");
@@ -196,15 +159,9 @@ router.patch("/admin/community-voting/campaigns/:campaignId", async (req, res): 
   await db.transaction(async (tx) => {
     await tx.update(communityVotingCampaigns)
       .set({
-        startsAt,
-        endsAt,
-        minimumParticipation,
-        positiveVoteTarget,
-        isEnabled: rulesChanged ? false : nextIsEnabled,
-        isPubliclyVisible: rulesChanged ? false : nextIsPubliclyVisible,
+        isEnabled: nextIsEnabled,
+        isPubliclyVisible: nextIsPubliclyVisible,
         displayOrder: body.displayOrder ?? campaign.displayOrder,
-        contractConfigTxHash: rulesChanged ? null : campaign.contractConfigTxHash,
-        contractConfiguredAt: rulesChanged ? null : campaign.contractConfiguredAt,
         updatedAt: now,
       })
       .where(eq(communityVotingCampaigns.id, campaign.id));
@@ -213,12 +170,8 @@ router.patch("/admin/community-voting/campaigns/:campaignId", async (req, res): 
       actorUserId: account.clerkUserId,
       action: "admin_updated_campaign",
       details: {
-        startsAt: startsAt?.toISOString() ?? null,
-        endsAt: endsAt?.toISOString() ?? null,
-        minimumParticipation,
-        positiveVoteTarget,
-        isEnabled: rulesChanged ? false : nextIsEnabled,
-        isPubliclyVisible: rulesChanged ? false : nextIsPubliclyVisible,
+        isEnabled: nextIsEnabled,
+        isPubliclyVisible: nextIsPubliclyVisible,
         displayOrder: body.displayOrder ?? campaign.displayOrder,
       },
     });
@@ -249,25 +202,8 @@ router.post("/admin/community-voting/campaigns/:campaignId/review", async (req, 
     if (row.project.status !== "approved" || row.project.deletedAt !== null) {
       throw new HttpError(409, "COMMUNITY_VOTING_PROJECT_NOT_PUBLIC", "The linked project must remain approved before voting can be approved.");
     }
-    if (!row.campaign.startsAt || !row.campaign.endsAt || row.campaign.endsAt <= new Date()
-      || !row.campaign.minimumParticipation || row.campaign.positiveVoteTarget < 1) {
-      throw new HttpError(409, "COMMUNITY_VOTING_RULES_INCOMPLETE", "Set a valid schedule, positive-vote target, and Admin-defined minimum participation before approval.");
-    }
-    const [rewardCampaign] = row.campaign.rewardCampaignId
-      ? await db.select().from(projectCampaigns)
-        .where(and(
-          eq(projectCampaigns.id, row.campaign.rewardCampaignId),
-          eq(projectCampaigns.projectId, row.project.id),
-          eq(projectCampaigns.isOfficial, false),
-        ))
-        .limit(1)
-      : [];
-    if ((row.campaign.rewardConfigurationRequired || row.campaign.rewardCampaignId) && !rewardCampaign) {
-      throw new HttpError(409, "COMMUNITY_VOTING_REWARD_CAMPAIGN_NOT_PUBLIC", "The linked reward campaign must be approved, enabled, and published.");
-    }
-    if (rewardCampaign && (rewardCampaign.status !== "approved" || !rewardCampaign.isEnabled || rewardCampaign.isLocked
-      || !rewardCampaign.publishedSnapshot)) {
-      throw new HttpError(409, "COMMUNITY_VOTING_REWARD_CAMPAIGN_NOT_PUBLIC", "The linked reward campaign must be approved, enabled, and published.");
+    if (!row.campaign.maxRewardedVotes || row.campaign.maxRewardedVotes < 1) {
+      throw new HttpError(409, "COMMUNITY_VOTING_REWARD_CONFIGURATION_INCOMPLETE", "The owner must set a funded E-Voting allocation and positive reward per vote.");
     }
   }
 
@@ -295,8 +231,9 @@ router.post("/admin/community-voting/campaigns/:campaignId/review", async (req, 
       action: `admin_${body.decision}`,
       reason,
       details: {
-        positiveVoteTarget: row.campaign.positiveVoteTarget,
-        minimumParticipation: row.campaign.minimumParticipation,
+        rewardAllocation: row.campaign.rewardAllocation,
+        rewardPerVote: row.campaign.rewardPerVote,
+        maxRewardedVotes: row.campaign.maxRewardedVotes,
       },
     });
   });
@@ -314,9 +251,16 @@ router.post("/admin/community-voting/campaigns/:campaignId/activate", async (req
   if (campaign.status !== "approved") {
     throw new HttpError(409, "COMMUNITY_VOTING_CAMPAIGN_NOT_APPROVED", "Admin approval is required before contract activation.");
   }
+  if (!COMMUNITY_VOTING_REWARD_PAYOUTS_SUPPORTED) {
+    throw new HttpError(
+      503,
+      "COMMUNITY_VOTING_REWARD_PAYOUTS_UNAVAILABLE",
+      "Activation is blocked: the current contract does not escrow or distribute the configured per-vote reward.",
+    );
+  }
   const { client, readiness } = await requireCommunityVotingConfiguration();
   if (!readiness.contractAddress) throw new HttpError(503, "COMMUNITY_VOTING_NOT_CONFIGURED", "The Testnet voting contract is not configured.");
-  await verifyCommunityVotingActivation({
+  const activation = await verifyCommunityVotingActivation({
     campaign,
     transactionHash: body.transactionHash,
     client,
@@ -326,10 +270,12 @@ router.post("/admin/community-voting/campaigns/:campaignId/activate", async (req
   await db.transaction(async (tx) => {
     await tx.update(communityVotingCampaigns)
       .set({
+        startsAt: activation.startsAt,
+        endsAt: activation.endsAt,
         contractConfigTxHash: body.transactionHash.toLowerCase(),
         contractConfiguredAt: now,
-        isEnabled: false,
-        isPubliclyVisible: false,
+        isEnabled: true,
+        isPubliclyVisible: true,
         updatedAt: now,
       })
       .where(eq(communityVotingCampaigns.id, campaign.id));
@@ -375,7 +321,6 @@ router.put("/admin/community-voting/settings", async (req, res): Promise<void> =
           ? Math.max(0, (body.firstBlock ?? 0) - 1)
           : settings.lastIndexedBlock,
         isEnabled: false,
-        requireRewardCampaignForNewListings: body.requireRewardCampaignForNewListings,
         updatedBy: account.clerkUserId,
         updatedAt: now,
       })
@@ -399,14 +344,14 @@ router.put("/admin/community-voting/settings", async (req, res): Promise<void> =
         authorizerAddress: body.authorizerAddress,
         firstBlock: body.firstBlock,
         requestedEnabled: body.isEnabled,
-        requireRewardCampaignForNewListings: body.requireRewardCampaignForNewListings,
       },
     });
   });
 
   const readiness = await getCommunityVotingReadiness();
   const configurationReady = readiness.rpcConfigured && readiness.signerKeyConfigured && readiness.chainVerified
-    && readiness.contractCodeVerified && readiness.signerMatches && !readiness.contractPaused
+    && readiness.contractCodeVerified && readiness.contractVersionVerified
+    && readiness.signerMatches && !readiness.contractPaused
     && readiness.firstBlock !== null && readiness.deploymentBlockVerified;
   if (body.isEnabled && !configurationReady) {
     throw new HttpError(409, "COMMUNITY_VOTING_NOT_READY", readiness.blockReason ?? "The Testnet integration is not ready to enable.");

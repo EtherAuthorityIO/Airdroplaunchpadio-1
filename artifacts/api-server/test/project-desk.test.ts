@@ -14,6 +14,7 @@ import {
   campaignTaskCompletions,
   communityActivities,
   db,
+  dashboardAnnouncements,
   inAppNotifications,
   officialCampaignSettings,
   platformSettings,
@@ -465,6 +466,7 @@ test("owner drafts save structured fields and complete the Admin-to-public appro
       await db.delete(projectRevisionHistory).where(eq(projectRevisionHistory.projectId, projectId));
       await db.delete(adminActivity).where(eq(adminActivity.actorUserId, adminId));
       await db.delete(inAppNotifications).where(eq(inAppNotifications.clerkUserId, ownerId));
+      await db.delete(dashboardAnnouncements).where(eq(dashboardAnnouncements.createdBy, adminId));
       await db.delete(projects).where(eq(projects.id, projectId));
     }
     await db.delete(appUsers).where(inArray(appUsers.clerkUserId, [ownerId, adminId]));

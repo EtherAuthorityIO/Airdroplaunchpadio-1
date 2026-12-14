@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CommunityVotingCampaignStatus } from './communityVotingCampaignStatus';
+import type { CommunityVotingOwnerCampaignFinalResult } from './communityVotingOwnerCampaignFinalResult';
 
 export interface CommunityVotingOwnerCampaign {
   id: string;
@@ -16,22 +17,22 @@ export interface CommunityVotingOwnerCampaign {
   startsAt: Date | null;
   /** @nullable */
   endsAt: Date | null;
-  /** @nullable */
-  rewardCampaignId: string | null;
-  /** @nullable */
-  rewardCampaignName: string | null;
-  /** @nullable */
-  rewardTokenSymbol: string | null;
-  rewardConfigurationRequired: boolean;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAllocation: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardPerVote: string;
+  rewardTokenSymbol: string;
   /**
      * @minimum 1
      * @nullable
      */
-  minimumParticipation: number | null;
-  /** @minimum 1 */
-  positiveVoteTarget: number;
+  maxRewardedVotes: number | null;
   isEnabled: boolean;
   isPubliclyVisible: boolean;
+  /** @nullable */
+  finalResult: CommunityVotingOwnerCampaignFinalResult;
+  /** @nullable */
+  finalizedAt: Date | null;
   /** @nullable */
   reviewReason: string | null;
   /** @nullable */

@@ -6,9 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CommunityVotingOwnerCampaign } from './communityVotingOwnerCampaign';
-import type { CommunityVotingRewardCampaignOption } from './communityVotingRewardCampaignOption';
 
 export interface CommunityVotingOwnerResponse {
   campaign: CommunityVotingOwnerCampaign;
-  rewardCampaigns: CommunityVotingRewardCampaignOption[];
 }

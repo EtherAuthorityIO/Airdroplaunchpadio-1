@@ -22,6 +22,7 @@ import AdminProjectDeskPanel from '@/components/admin-project-desk-panel';
 import SupportInbox from '@/components/support-inbox';
 
 const OfficialCampaignAdmin = lazy(() => import('@/components/official-campaign-admin'));
+const AdminCommunityVoting = lazy(() => import('@/components/admin-community-voting'));
 
 const field = 'min-h-10 rounded-lg border border-input bg-background px-3 text-sm';
 const box = 'rounded-2xl border border-card-border bg-card shadow-sm';
@@ -52,7 +53,7 @@ export default function AdminProjectManagement() {
   const [rank, setRank] = useState('1');
   const [reviewReason, setReviewReason] = useState('');
   const [reviewFeedback, setReviewFeedback] = useState('');
-  const [section, setSection] = useState<'edit' | 'campaigns' | 'activity' | 'owner-access' | 'history' | 'communication' | 'settings' | 'official-campaign' | null>(null);
+  const [section, setSection] = useState<'edit' | 'campaigns' | 'activity' | 'owner-access' | 'history' | 'communication' | 'settings' | 'official-campaign' | 'community-voting' | null>(null);
   const listingSettingsQuery = useGetAdminProjectListingSettings({ query: { queryKey: getGetAdminProjectListingSettingsQueryKey() } });
   const updateListingSettings = useUpdateProjectListingSettings();
   const updateReviewStage = useUpdateProjectReviewStage();
@@ -195,11 +196,15 @@ export default function AdminProjectManagement() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-muted-foreground">{projectsQuery.isLoading ? 'Loading projects…' : `${projects.length} projects · ${projects.filter((item) => item.status === 'review_pending' || item.status === 'changes_requested').length} pending`}</p>
       <button type="button" onClick={() => setSection((current) => current === 'official-campaign' ? null : 'official-campaign')} className="min-h-10 rounded-lg border border-primary/30 px-3 text-sm font-semibold text-primary hover:bg-primary/5" data-testid="button-official-campaign-settings">Official campaign settings</button>
+      <button type="button" onClick={() => setSection((current) => current === 'community-voting' ? null : 'community-voting')} className="min-h-10 rounded-lg border border-primary/30 px-3 text-sm font-semibold text-primary hover:bg-primary/5" data-testid="button-admin-community-voting">Community E-Voting</button>
       <button type="button" onClick={() => setSection((current) => current === 'owner-access' ? null : 'owner-access')} className="min-h-10 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-secondary">Owner access requests</button>
       <button type="button" onClick={() => setSection((current) => current === 'settings' ? null : 'settings')} className="min-h-10 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-secondary">Document requirements</button>
     </div>
     {section === 'official-campaign' && <Suspense fallback={<div role="status" className="rounded-xl border border-border p-5 text-sm text-muted-foreground">Loading official campaign settings…</div>}>
       <OfficialCampaignAdmin showOfficialInformation={false} />
+    </Suspense>}
+    {section === 'community-voting' && <Suspense fallback={<div role="status" className="rounded-xl border border-border p-5 text-sm text-muted-foreground">Loading Community E-Voting…</div>}>
+      <AdminCommunityVoting />
     </Suspense>}
     {section === 'owner-access' && <AdminProjectDeskPanel initialTab="access" allowedTabs={['access']} />}
     {section === 'settings' && <form onSubmit={saveListingSettings} className={`${box} space-y-4 p-5`} data-testid="form-project-document-settings">

@@ -25,17 +25,14 @@ import { ArrowLeft, ArrowUpRight, CheckCircle2, CircleAlert, Clock3, ExternalLin
 const number = new Intl.NumberFormat();
 const dateTime = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 const recommendationText: Record<string, string> = {
-  not_ready: 'Recommendation unavailable until Admin sets both participation thresholds.',
-  minimum_not_met: 'Minimum participation has not been reached.',
-  target_not_met: 'Positive-vote target has not been reached.',
-  negative_majority: 'No votes currently exceed yes votes.',
-  admin_review_recommended: 'Community recommendation reached. Admin retains final decision authority.',
+  pending: 'Voting is still open. Results become final when the campaign closes.',
+  approved: 'Final result: YES received more votes than NO.',
+  rejected: 'Final result: YES did not receive more votes than NO.',
 };
 const card = 'rounded-2xl border border-card-border bg-card shadow-[0_14px_40px_-32px_rgba(28,67,64,.34)]';
 const field = 'mt-1.5 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15';
 
 function CampaignCard({ campaign }: { campaign: CommunityVotingPublicCampaign }) {
-  const progress = Math.min(100, campaign.positiveVoteTarget ? campaign.yesVotes / campaign.positiveVoteTarget * 100 : 0);
   return <article className={`${card} overflow-hidden`} data-testid={`card-voting-campaign-${campaign.id}`}>
     <div className="h-1 bg-gradient-to-r from-[#2a7971] via-[#9fcba8] to-[#e2b35e]" />
     <div className="p-5 sm:p-6">
@@ -53,11 +50,11 @@ function CampaignCard({ campaign }: { campaign: CommunityVotingPublicCampaign })
         {[['Yes', campaign.yesVotes], ['No', campaign.noVotes], ['Total', campaign.totalVotes]].map(([label, value]) => <div key={String(label)} data-testid={`metric-vote-${String(label).toLowerCase()}-${campaign.id}`}><p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{label}</p><p className="mt-1 font-mono text-base font-bold">{number.format(Number(value))}</p></div>)}
       </div>
       <div className="mt-4">
-        <div className="flex justify-between gap-3 text-[10px]"><span className="font-semibold">Positive-vote target</span><span className="font-mono text-muted-foreground">{number.format(campaign.yesVotes)} / {number.format(campaign.positiveVoteTarget)}</span></div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[#33877a] transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>
+        <div className="flex justify-between gap-3 text-[10px]"><span className="font-semibold">Configured E-Voting allocation</span><span className="font-mono text-muted-foreground">{number.format(campaign.rewardedVotes)} / {number.format(campaign.maxRewardedVotes)} vote cap</span></div>
+        <p className="mt-1 text-[10px] text-muted-foreground">{campaign.rewardPerVote} {campaign.projectTokenSymbol} configured per vote · {campaign.rewardAllocation} {campaign.projectTokenSymbol} total configured allocation</p>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"><Clock3 className="h-3.5 w-3.5" />Until {dateTime(campaign.endsAt)}</span>
+        <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"><Clock3 className="h-3.5 w-3.5" />{campaign.finalResult ? `Final: ${campaign.finalResult}` : `Closes ${dateTime(campaign.endsAt)}`}</span>
         <Link href={`/community-voting/${campaign.id}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-bold text-primary-foreground transition hover:-translate-y-0.5 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid={`link-vote-campaign-${campaign.id}`}>View ballot <ArrowUpRight className="h-4 w-4" /></Link>
       </div>
     </div>
@@ -72,7 +69,7 @@ function CampaignList() {
         <div className="pointer-events-none absolute -right-12 -top-24 h-80 w-80 rounded-full border border-[#94c6a5]/20" /><div className="pointer-events-none absolute -right-3 -top-16 h-64 w-64 rounded-full border border-[#94c6a5]/20" />
         <div className="relative max-w-3xl"><div className="inline-flex items-center gap-2 rounded-full border border-[#c2dfc9]/20 bg-white/[.07] px-3 py-1.5 font-mono text-[9px] uppercase tracking-[.17em] text-[#c7e0cb]"><Vote className="h-3.5 w-3.5" />Community signal · BNB testnet</div>
           <h1 className="font-display mt-5 text-4xl font-bold leading-[1.05] tracking-[-.045em] sm:text-6xl">Your signal.<br /><span className="text-[#b7d9b8]">Their next chapter.</span></h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-[#d0ded4] sm:text-base">Explore verified project ballots, review the public totals, and cast a transparent on-chain vote. Recommendations inform — they never replace — Admin decisions.</p>
+          <p className="mt-4 max-w-xl text-sm leading-6 text-[#d0ded4] sm:text-base">Review approved project ballots and confirmed totals. Voting stays unavailable until owner-funded reward transfers are supported and verified. Active ballots will close after 72 hours or earlier when their configured allocation cap is reached.</p>
           <div className="mt-6 flex flex-wrap gap-3 text-[10px] text-[#cbd9d0]"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[#b7d9b8]" />Verified listings only</span><span>·</span><span>Chain ID 97</span><span>·</span><span>Aggregate app totals · public chain activity</span></div>
         </div>
       </header>
@@ -84,7 +81,7 @@ function CampaignList() {
               : <div className={`${card} grid justify-items-center px-5 py-14 text-center`} data-testid="empty-voting-campaigns"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#e5f0e8] text-primary"><Vote className="h-5 w-5" /></span><h3 className="font-display mt-4 text-lg font-bold">No public ballots yet</h3><p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">Approved campaigns appear here after Admin review and publication. Check back when the next project is ready for a community signal.</p></div>}
       </section>
       <aside className="mt-8 grid gap-4 rounded-2xl border border-[#c8d9cc] bg-[#e6efe7] p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:p-6" data-testid="notice-voting-rails">
-        <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-[#34786d]">How the signal works</p><h3 className="font-display mt-1 text-lg font-bold">Participation + target + majority</h3><p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">A recommendation needs minimum participation, the positive-vote target, and more yes than no votes. It is advisory only; the Admin team keeps final publication authority. Voting itself does not award task rewards.</p></div>
+        <div><p className="font-mono text-[9px] uppercase tracking-[.15em] text-[#34786d]">How the signal works</p><h3 className="font-display mt-1 text-lg font-bold">One wallet · one vote · simple majority</h3><p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">The final result is approved only when YES exceeds NO; a tie is rejected. The result is advisory and does not replace Admin’s project review. Reward configuration is separate from ordinary task rewards and is not payable until contract funding support is verified.</p></div>
         <span className="inline-flex items-center gap-2 rounded-xl border border-[#b9d1bd] bg-card px-3 py-2 text-[10px] font-semibold text-[#286f67]"><ShieldCheck className="h-4 w-4" />Testnet · Chain 97</span>
       </aside>
     </div>
@@ -173,7 +170,7 @@ function VoteDetail() {
       setPhase('');
     }
   };
-  const targetProgress = useMemo(() => campaign ? Math.min(100, campaign.yesVotes / campaign.positiveVoteTarget * 100) : 0, [campaign]);
+  const yesProgress = useMemo(() => campaign ? campaign.yesVotePercentage : 0, [campaign]);
 
   return <main className="min-h-[100dvh] bg-[#f1f6f2] px-4 py-6 sm:px-8 sm:py-10">
     <div className="mx-auto max-w-5xl">
@@ -196,11 +193,10 @@ function VoteDetail() {
                   </div>
                   <div className="mt-4 rounded-xl border border-[#c5d9c8] bg-[#edf4ed] p-4" data-testid="recommendation-status">
                     <p className="font-mono text-[9px] uppercase tracking-[.15em] text-[#34786d]">Community recommendation</p><p className="mt-1 text-sm font-semibold">{recommendation}</p>
-                    <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Thresholds: minimum participation {number.format(campaign.minimumParticipation)} · yes target {number.format(campaign.positiveVoteTarget)}. Final decision remains with Admin.</p>
-                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-[#33877a]" style={{ width: `${targetProgress}%` }} /></div>
-                    <p className="mt-1 text-right font-mono text-[9px] text-muted-foreground">{number.format(campaign.yesVotes)} / {number.format(campaign.positiveVoteTarget)} positive votes</p>
+                     <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Final result requires more YES votes than NO. The ballot closes after 72 hours or when its configured vote cap is exhausted.</p>
+                     <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-[#33877a]" style={{ width: `${yesProgress}%` }} /></div>
+                     <p className="mt-1 text-right font-mono text-[9px] text-muted-foreground">{campaign.yesVotePercentage.toFixed(1)}% YES · {campaign.noVotePercentage.toFixed(1)}% NO</p>
                   </div>
-                   {campaign.rewardCampaignName && <div className="mt-4 rounded-xl border border-border/80 p-4" data-testid="linked-reward-campaign"><p className="font-mono text-[9px] uppercase tracking-[.14em] text-muted-foreground">Linked project tasks</p><p className="mt-1 text-sm font-semibold">{campaign.rewardCampaignName}{campaign.rewardTokenSymbol ? ` · ${campaign.rewardTokenSymbol}` : ''}</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">Task and claim rewards follow the linked campaign configuration. Casting a vote does not award a task reward.</p><Link href={`/panel/user/campaign/${campaign.rewardCampaignId}`} className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-primary underline-offset-4 hover:underline" data-testid="link-voting-reward-tasks">View your task and claim status <ArrowUpRight className="h-3.5 w-3.5" /></Link></div>}
                 </div>
                 <aside className="rounded-2xl border border-border/80 bg-[#f7f9f6] p-4 sm:p-5">
                   <div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#deeee2] text-[#286f67]"><Wallet className="h-4 w-4" /></span><div><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Your ballot</p><h2 className="text-sm font-bold">One vote, on testnet</h2></div></div>
@@ -212,7 +208,7 @@ function VoteDetail() {
                             : status.data?.vote?.status === 'failed' ? <div className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive" data-testid="status-own-vote-failed">Last submission failed: {status.data.vote.failureReason || 'No confirmed event was found.'}</div>
                               : <>
                                 {ownWallet && <div className="mt-4 rounded-lg border border-border bg-card px-3 py-2" data-testid="text-own-voting-wallet"><p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">Your linked wallet</p><p className="mt-1 break-all font-mono text-[10px] font-semibold">{ownWallet}</p></div>}
-                                {!campaign.isVotingOpen ? <p role="status" className="mt-4 rounded-lg bg-muted p-3 text-xs leading-5 text-muted-foreground" data-testid="notice-voting-closed">This ballot is not accepting votes right now. The system remains disabled unless backend readiness and Admin enablement are both confirmed.</p>
+                                {!campaign.isVotingOpen ? <p role="status" className="mt-4 rounded-lg bg-muted p-3 text-xs leading-5 text-muted-foreground" data-testid="notice-voting-closed">This ballot is read-only. Voting is blocked until an owner-funded reward contract can verify funding and transfer the configured per-vote reward.</p>
                                   : <><div className="mt-4 grid grid-cols-2 gap-2">
                                     <button type="button" onClick={() => void cast('yes')} disabled={busy} data-testid="button-cast-yes" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#2f796d] px-3 text-xs font-bold text-white transition hover:bg-[#245f57] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"><ThumbsUp className="h-4 w-4" />Vote yes</button>
                                     <button type="button" onClick={() => void cast('no')} disabled={busy} data-testid="button-cast-no" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-xs font-bold transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"><ThumbsDown className="h-4 w-4" />Vote no</button>

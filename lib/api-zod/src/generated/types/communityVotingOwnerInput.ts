@@ -7,8 +7,8 @@
  */
 
 export interface CommunityVotingOwnerInput {
-  startsAt: Date;
-  endsAt: Date;
-  /** @nullable */
-  rewardCampaignId: string | null;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardAllocation: string;
+  /** @pattern ^[0-9]+(\.[0-9]{1,18})?$ */
+  rewardPerVote: string;
 }

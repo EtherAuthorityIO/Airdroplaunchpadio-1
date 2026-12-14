@@ -25,6 +25,8 @@ import CommunityActivityStream from '@/components/community-activity-stream';
 const CommunityPopupEmbed = lazy(() => import('@/components/community-popup-embed'));
 const SupportPage = lazy(() => import('@/pages/support'));
 const SupportInbox = lazy(() => import('@/components/support-inbox'));
+const CommunityVotingHistory = lazy(() => import('@/components/community-voting-history'));
+const CommunityVotingPage = lazy(() => import('@/components/community-voting'));
 import SignupOtpGate from '@/components/signup-otp-gate';
 import SessionRecovery from '@/components/session-recovery';
 import GlobalActionFeedback from '@/components/global-action-feedback';
@@ -531,12 +533,16 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
               <Link href="/panel/user" data-testid="link-panel-home" className="inline-flex min-h-9 items-center rounded-lg bg-primary/10 px-3 text-xs font-bold text-primary">Dashboard</Link>
               {campaignId ? <Link href="/panel/user#official-campaign" data-testid="link-panel-official-campaign" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official campaign</Link> : <a href="#official-campaign" data-testid="link-panel-official-campaign" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official campaign</a>}
               <Link href="/discover" data-testid="link-panel-projects" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Explore projects</Link>
+              <Link href="/community-voting" data-testid="link-panel-community-voting" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Community E-Voting</Link>
               <Link href="/calendar" data-testid="link-panel-calendar" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Airdrop calendar</Link>
               <Link href="/community" data-testid="link-panel-community" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Community</Link>
               <Link href="/official-info" data-testid="link-panel-official-info" className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-foreground/80 hover:bg-secondary">Official information</Link>
             </nav>
             <UserEmailPanel campaignId={campaignId} />
             {!campaignId && <>
+              <Suspense fallback={<div role="status" className="mt-6 h-32 animate-pulse rounded-2xl bg-muted" />}>
+                <CommunityVotingHistory />
+              </Suspense>
               <DeferredAirdropCalendar id="panel-calendar" />
               <CommunityActivityStream />
               <SupportInbox />
@@ -606,6 +612,8 @@ function AuthSwitchRoutes() {
             <Route path="/discover" component={DiscoveryRoute} />
             <Route path="/project/:projectId" component={ProjectDetailRoute} />
             <Route path="/community" component={CommunityPage} />
+            <Route path="/community-voting" component={CommunityVotingPage} />
+            <Route path="/community-voting/:campaignId" component={CommunityVotingPage} />
             <Route path="/calendar" component={CalendarPage} />
             <Route path="/stay-safe" component={StaySafePage} />
             <Route path="/about" component={AboutPage} />

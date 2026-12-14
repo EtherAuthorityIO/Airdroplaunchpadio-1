@@ -5272,7 +5272,8 @@ export const GetMyCommunityVotingCampaignParams = zod.object({
   "projectId": zod.uuid()
 })
 
-
+export const getMyCommunityVotingCampaignResponseCampaignRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getMyCommunityVotingCampaignResponseCampaignRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 
@@ -5284,28 +5285,19 @@ export const GetMyCommunityVotingCampaignResponse = zod.object({
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
-  "rewardCampaignId": zod.uuid().nullable(),
-  "rewardCampaignName": zod.string().nullable(),
-  "rewardTokenSymbol": zod.string().nullable(),
-  "rewardConfigurationRequired": zod.boolean(),
-  "minimumParticipation": zod.int().min(1).nullable(),
-  "positiveVoteTarget": zod.int().min(1),
+  "rewardAllocation": zod.string().regex(getMyCommunityVotingCampaignResponseCampaignRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(getMyCommunityVotingCampaignResponseCampaignRewardPerVoteRegExp),
+  "rewardTokenSymbol": zod.string(),
+  "maxRewardedVotes": zod.int().min(1).nullable(),
   "isEnabled": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "finalizedAt": zod.coerce.date().nullable(),
   "reviewReason": zod.string().nullable(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "updatedAt": zod.coerce.date()
-}),
-  "rewardCampaigns": zod.array(zod.object({
-  "id": zod.uuid(),
-  "name": zod.string(),
-  "tokenSymbol": zod.string(),
-  "status": zod.string(),
-  "isEnabled": zod.boolean(),
-  "startsAt": zod.coerce.date(),
-  "endsAt": zod.coerce.date()
-}))
+})
 })
 
 
@@ -5316,13 +5308,17 @@ export const UpdateMyCommunityVotingCampaignParams = zod.object({
   "projectId": zod.uuid()
 })
 
+export const updateMyCommunityVotingCampaignBodyRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateMyCommunityVotingCampaignBodyRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+
+
 export const UpdateMyCommunityVotingCampaignBody = zod.object({
-  "startsAt": zod.coerce.date(),
-  "endsAt": zod.coerce.date(),
-  "rewardCampaignId": zod.uuid().nullable()
+  "rewardAllocation": zod.string().regex(updateMyCommunityVotingCampaignBodyRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(updateMyCommunityVotingCampaignBodyRewardPerVoteRegExp)
 })
 
-
+export const updateMyCommunityVotingCampaignResponseCampaignRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateMyCommunityVotingCampaignResponseCampaignRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 
@@ -5334,28 +5330,19 @@ export const UpdateMyCommunityVotingCampaignResponse = zod.object({
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
-  "rewardCampaignId": zod.uuid().nullable(),
-  "rewardCampaignName": zod.string().nullable(),
-  "rewardTokenSymbol": zod.string().nullable(),
-  "rewardConfigurationRequired": zod.boolean(),
-  "minimumParticipation": zod.int().min(1).nullable(),
-  "positiveVoteTarget": zod.int().min(1),
+  "rewardAllocation": zod.string().regex(updateMyCommunityVotingCampaignResponseCampaignRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(updateMyCommunityVotingCampaignResponseCampaignRewardPerVoteRegExp),
+  "rewardTokenSymbol": zod.string(),
+  "maxRewardedVotes": zod.int().min(1).nullable(),
   "isEnabled": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "finalizedAt": zod.coerce.date().nullable(),
   "reviewReason": zod.string().nullable(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "updatedAt": zod.coerce.date()
-}),
-  "rewardCampaigns": zod.array(zod.object({
-  "id": zod.uuid(),
-  "name": zod.string(),
-  "tokenSymbol": zod.string(),
-  "status": zod.string(),
-  "isEnabled": zod.boolean(),
-  "startsAt": zod.coerce.date(),
-  "endsAt": zod.coerce.date()
-}))
+})
 })
 
 
@@ -5366,7 +5353,8 @@ export const SubmitMyCommunityVotingCampaignParams = zod.object({
   "projectId": zod.uuid()
 })
 
-
+export const submitMyCommunityVotingCampaignResponseCampaignRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const submitMyCommunityVotingCampaignResponseCampaignRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
 
 
@@ -5378,28 +5366,19 @@ export const SubmitMyCommunityVotingCampaignResponse = zod.object({
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
-  "rewardCampaignId": zod.uuid().nullable(),
-  "rewardCampaignName": zod.string().nullable(),
-  "rewardTokenSymbol": zod.string().nullable(),
-  "rewardConfigurationRequired": zod.boolean(),
-  "minimumParticipation": zod.int().min(1).nullable(),
-  "positiveVoteTarget": zod.int().min(1),
+  "rewardAllocation": zod.string().regex(submitMyCommunityVotingCampaignResponseCampaignRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(submitMyCommunityVotingCampaignResponseCampaignRewardPerVoteRegExp),
+  "rewardTokenSymbol": zod.string(),
+  "maxRewardedVotes": zod.int().min(1).nullable(),
   "isEnabled": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "finalizedAt": zod.coerce.date().nullable(),
   "reviewReason": zod.string().nullable(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable(),
   "updatedAt": zod.coerce.date()
-}),
-  "rewardCampaigns": zod.array(zod.object({
-  "id": zod.uuid(),
-  "name": zod.string(),
-  "tokenSymbol": zod.string(),
-  "status": zod.string(),
-  "isEnabled": zod.boolean(),
-  "startsAt": zod.coerce.date(),
-  "endsAt": zod.coerce.date()
-}))
+})
 })
 
 
@@ -5974,7 +5953,10 @@ export const CompleteCampaignTaskResponse = zod.object({
 /**
  * @summary List voting drafts and confirmed Testnet results for Admin
  */
+export const listAdminCommunityVotingCampaignsResponseItemsItemRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const listAdminCommunityVotingCampaignsResponseItemsItemRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
+export const listAdminCommunityVotingCampaignsResponseItemsItemRewardedVotesMin = 0;
 
 export const listAdminCommunityVotingCampaignsResponseItemsItemDisplayOrderMin = 0;
 
@@ -5996,12 +5978,12 @@ export const ListAdminCommunityVotingCampaignsResponse = zod.object({
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
-  "rewardCampaignId": zod.uuid().nullable(),
-  "rewardCampaignName": zod.string().nullable(),
-  "rewardTokenSymbol": zod.string().nullable(),
-  "rewardConfigurationRequired": zod.boolean(),
-  "minimumParticipation": zod.int().min(1).nullable(),
-  "positiveVoteTarget": zod.int().min(1),
+  "rewardAllocation": zod.string().regex(listAdminCommunityVotingCampaignsResponseItemsItemRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(listAdminCommunityVotingCampaignsResponseItemsItemRewardPerVoteRegExp),
+  "rewardTokenSymbol": zod.string(),
+  "maxRewardedVotes": zod.int().min(1).nullable(),
+  "rewardedVotes": zod.int().min(listAdminCommunityVotingCampaignsResponseItemsItemRewardedVotesMin),
+  "rewardPoolExhausted": zod.boolean(),
   "isEnabled": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
   "displayOrder": zod.int().min(listAdminCommunityVotingCampaignsResponseItemsItemDisplayOrderMin),
@@ -6011,8 +5993,10 @@ export const ListAdminCommunityVotingCampaignsResponse = zod.object({
   "yesVotes": zod.int().min(listAdminCommunityVotingCampaignsResponseItemsItemYesVotesMin),
   "noVotes": zod.int().min(listAdminCommunityVotingCampaignsResponseItemsItemNoVotesMin),
   "totalVotes": zod.int().min(listAdminCommunityVotingCampaignsResponseItemsItemTotalVotesMin),
-  "recommendation": zod.enum(['not_ready', 'minimum_not_met', 'target_not_met', 'negative_majority', 'admin_review_recommended']),
+  "recommendation": zod.enum(['pending', 'approved', 'rejected']),
   "contractCampaignCreated": zod.boolean(),
+  "finalizedAt": zod.coerce.date().nullable(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
   "updatedAt": zod.coerce.date()
 }))
 })
@@ -6025,23 +6009,20 @@ export const UpdateAdminCommunityVotingCampaignParams = zod.object({
   "campaignId": zod.uuid()
 })
 
-
-
 export const updateAdminCommunityVotingCampaignBodyDisplayOrderMin = 0;
 
 
 
 export const UpdateAdminCommunityVotingCampaignBody = zod.object({
-  "startsAt": zod.coerce.date().nullish(),
-  "endsAt": zod.coerce.date().nullish(),
-  "minimumParticipation": zod.int().min(1).nullish(),
-  "positiveVoteTarget": zod.int().min(1).optional(),
   "isEnabled": zod.boolean().optional(),
   "isPubliclyVisible": zod.boolean().optional(),
   "displayOrder": zod.int().min(updateAdminCommunityVotingCampaignBodyDisplayOrderMin).optional()
 })
 
+export const updateAdminCommunityVotingCampaignResponseRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const updateAdminCommunityVotingCampaignResponseRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
+export const updateAdminCommunityVotingCampaignResponseRewardedVotesMin = 0;
 
 export const updateAdminCommunityVotingCampaignResponseDisplayOrderMin = 0;
 
@@ -6062,12 +6043,12 @@ export const UpdateAdminCommunityVotingCampaignResponse = zod.object({
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
-  "rewardCampaignId": zod.uuid().nullable(),
-  "rewardCampaignName": zod.string().nullable(),
-  "rewardTokenSymbol": zod.string().nullable(),
-  "rewardConfigurationRequired": zod.boolean(),
-  "minimumParticipation": zod.int().min(1).nullable(),
-  "positiveVoteTarget": zod.int().min(1),
+  "rewardAllocation": zod.string().regex(updateAdminCommunityVotingCampaignResponseRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(updateAdminCommunityVotingCampaignResponseRewardPerVoteRegExp),
+  "rewardTokenSymbol": zod.string(),
+  "maxRewardedVotes": zod.int().min(1).nullable(),
+  "rewardedVotes": zod.int().min(updateAdminCommunityVotingCampaignResponseRewardedVotesMin),
+  "rewardPoolExhausted": zod.boolean(),
   "isEnabled": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
   "displayOrder": zod.int().min(updateAdminCommunityVotingCampaignResponseDisplayOrderMin),
@@ -6077,8 +6058,10 @@ export const UpdateAdminCommunityVotingCampaignResponse = zod.object({
   "yesVotes": zod.int().min(updateAdminCommunityVotingCampaignResponseYesVotesMin),
   "noVotes": zod.int().min(updateAdminCommunityVotingCampaignResponseNoVotesMin),
   "totalVotes": zod.int().min(updateAdminCommunityVotingCampaignResponseTotalVotesMin),
-  "recommendation": zod.enum(['not_ready', 'minimum_not_met', 'target_not_met', 'negative_majority', 'admin_review_recommended']),
+  "recommendation": zod.enum(['pending', 'approved', 'rejected']),
   "contractCampaignCreated": zod.boolean(),
+  "finalizedAt": zod.coerce.date().nullable(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
   "updatedAt": zod.coerce.date()
 })
 
@@ -6099,7 +6082,10 @@ export const ReviewCommunityVotingCampaignBody = zod.object({
   "reason": zod.string().max(reviewCommunityVotingCampaignBodyReasonMax).nullable()
 })
 
+export const reviewCommunityVotingCampaignResponseRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const reviewCommunityVotingCampaignResponseRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
+export const reviewCommunityVotingCampaignResponseRewardedVotesMin = 0;
 
 export const reviewCommunityVotingCampaignResponseDisplayOrderMin = 0;
 
@@ -6120,12 +6106,12 @@ export const ReviewCommunityVotingCampaignResponse = zod.object({
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
-  "rewardCampaignId": zod.uuid().nullable(),
-  "rewardCampaignName": zod.string().nullable(),
-  "rewardTokenSymbol": zod.string().nullable(),
-  "rewardConfigurationRequired": zod.boolean(),
-  "minimumParticipation": zod.int().min(1).nullable(),
-  "positiveVoteTarget": zod.int().min(1),
+  "rewardAllocation": zod.string().regex(reviewCommunityVotingCampaignResponseRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(reviewCommunityVotingCampaignResponseRewardPerVoteRegExp),
+  "rewardTokenSymbol": zod.string(),
+  "maxRewardedVotes": zod.int().min(1).nullable(),
+  "rewardedVotes": zod.int().min(reviewCommunityVotingCampaignResponseRewardedVotesMin),
+  "rewardPoolExhausted": zod.boolean(),
   "isEnabled": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
   "displayOrder": zod.int().min(reviewCommunityVotingCampaignResponseDisplayOrderMin),
@@ -6135,8 +6121,10 @@ export const ReviewCommunityVotingCampaignResponse = zod.object({
   "yesVotes": zod.int().min(reviewCommunityVotingCampaignResponseYesVotesMin),
   "noVotes": zod.int().min(reviewCommunityVotingCampaignResponseNoVotesMin),
   "totalVotes": zod.int().min(reviewCommunityVotingCampaignResponseTotalVotesMin),
-  "recommendation": zod.enum(['not_ready', 'minimum_not_met', 'target_not_met', 'negative_majority', 'admin_review_recommended']),
+  "recommendation": zod.enum(['pending', 'approved', 'rejected']),
   "contractCampaignCreated": zod.boolean(),
+  "finalizedAt": zod.coerce.date().nullable(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
   "updatedAt": zod.coerce.date()
 })
 
@@ -6155,7 +6143,10 @@ export const ActivateAdminCommunityVotingCampaignBody = zod.object({
   "transactionHash": zod.string().regex(activateAdminCommunityVotingCampaignBodyTransactionHashRegExp)
 })
 
+export const activateAdminCommunityVotingCampaignResponseRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const activateAdminCommunityVotingCampaignResponseRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
+export const activateAdminCommunityVotingCampaignResponseRewardedVotesMin = 0;
 
 export const activateAdminCommunityVotingCampaignResponseDisplayOrderMin = 0;
 
@@ -6176,12 +6167,12 @@ export const ActivateAdminCommunityVotingCampaignResponse = zod.object({
   "status": zod.enum(['draft', 'review_pending', 'changes_requested', 'approved', 'rejected']),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
-  "rewardCampaignId": zod.uuid().nullable(),
-  "rewardCampaignName": zod.string().nullable(),
-  "rewardTokenSymbol": zod.string().nullable(),
-  "rewardConfigurationRequired": zod.boolean(),
-  "minimumParticipation": zod.int().min(1).nullable(),
-  "positiveVoteTarget": zod.int().min(1),
+  "rewardAllocation": zod.string().regex(activateAdminCommunityVotingCampaignResponseRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(activateAdminCommunityVotingCampaignResponseRewardPerVoteRegExp),
+  "rewardTokenSymbol": zod.string(),
+  "maxRewardedVotes": zod.int().min(1).nullable(),
+  "rewardedVotes": zod.int().min(activateAdminCommunityVotingCampaignResponseRewardedVotesMin),
+  "rewardPoolExhausted": zod.boolean(),
   "isEnabled": zod.boolean(),
   "isPubliclyVisible": zod.boolean(),
   "displayOrder": zod.int().min(activateAdminCommunityVotingCampaignResponseDisplayOrderMin),
@@ -6191,8 +6182,10 @@ export const ActivateAdminCommunityVotingCampaignResponse = zod.object({
   "yesVotes": zod.int().min(activateAdminCommunityVotingCampaignResponseYesVotesMin),
   "noVotes": zod.int().min(activateAdminCommunityVotingCampaignResponseNoVotesMin),
   "totalVotes": zod.int().min(activateAdminCommunityVotingCampaignResponseTotalVotesMin),
-  "recommendation": zod.enum(['not_ready', 'minimum_not_met', 'target_not_met', 'negative_majority', 'admin_review_recommended']),
+  "recommendation": zod.enum(['pending', 'approved', 'rejected']),
   "contractCampaignCreated": zod.boolean(),
+  "finalizedAt": zod.coerce.date().nullable(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
   "updatedAt": zod.coerce.date()
 })
 
@@ -6215,11 +6208,12 @@ export const GetAdminCommunityVotingSettingsResponse = zod.object({
   "signerKeyConfigured": zod.boolean(),
   "chainVerified": zod.boolean(),
   "contractCodeVerified": zod.boolean(),
+  "contractVersion": zod.int().nullable(),
+  "contractVersionVerified": zod.boolean(),
   "signerMatches": zod.boolean(),
   "contractPaused": zod.boolean(),
   "deploymentBlockVerified": zod.boolean(),
   "isEnabled": zod.boolean(),
-  "requireRewardCampaignForNewListings": zod.boolean(),
   "ready": zod.boolean(),
   "blockReason": zod.string().nullable()
 })
@@ -6238,8 +6232,7 @@ export const UpdateAdminCommunityVotingSettingsBody = zod.object({
   "contractAddress": zod.string().regex(updateAdminCommunityVotingSettingsBodyContractAddressRegExp).nullable(),
   "authorizerAddress": zod.string().regex(updateAdminCommunityVotingSettingsBodyAuthorizerAddressRegExp).nullable(),
   "firstBlock": zod.int().min(updateAdminCommunityVotingSettingsBodyFirstBlockMin).nullable(),
-  "isEnabled": zod.boolean(),
-  "requireRewardCampaignForNewListings": zod.boolean()
+  "isEnabled": zod.boolean()
 })
 
 export const updateAdminCommunityVotingSettingsResponseLastIndexedBlockMin = 0;
@@ -6257,11 +6250,12 @@ export const UpdateAdminCommunityVotingSettingsResponse = zod.object({
   "signerKeyConfigured": zod.boolean(),
   "chainVerified": zod.boolean(),
   "contractCodeVerified": zod.boolean(),
+  "contractVersion": zod.int().nullable(),
+  "contractVersionVerified": zod.boolean(),
   "signerMatches": zod.boolean(),
   "contractPaused": zod.boolean(),
   "deploymentBlockVerified": zod.boolean(),
   "isEnabled": zod.boolean(),
-  "requireRewardCampaignForNewListings": zod.boolean(),
   "ready": zod.boolean(),
   "blockReason": zod.string().nullable()
 })
@@ -9201,13 +9195,22 @@ export const RemoveAdminCalendarCampaignResponse = zod.void()
 /**
  * @summary List publicly visible approved Testnet voting campaigns
  */
+export const listPublicCommunityVotingCampaignsResponseItemsItemRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const listPublicCommunityVotingCampaignsResponseItemsItemRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
+export const listPublicCommunityVotingCampaignsResponseItemsItemRewardedVotesMin = 0;
 
 export const listPublicCommunityVotingCampaignsResponseItemsItemYesVotesMin = 0;
 
 export const listPublicCommunityVotingCampaignsResponseItemsItemNoVotesMin = 0;
 
 export const listPublicCommunityVotingCampaignsResponseItemsItemTotalVotesMin = 0;
+
+export const listPublicCommunityVotingCampaignsResponseItemsItemYesVotePercentageMin = 0;
+export const listPublicCommunityVotingCampaignsResponseItemsItemYesVotePercentageMax = 100;
+
+export const listPublicCommunityVotingCampaignsResponseItemsItemNoVotePercentageMin = 0;
+export const listPublicCommunityVotingCampaignsResponseItemsItemNoVotePercentageMax = 100;
 
 
 
@@ -9219,21 +9222,25 @@ export const ListPublicCommunityVotingCampaignsResponse = zod.object({
   "projectDescription": zod.string(),
   "projectCategory": zod.string().nullable(),
   "projectLogoPath": zod.string().nullable(),
-  "projectWebsite": zod.url(),
+  "projectWebsite": zod.url().nullable(),
   "projectTokenSymbol": zod.string(),
   "status": zod.enum(['upcoming', 'running', 'closed']),
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
-  "minimumParticipation": zod.int().min(1),
-  "positiveVoteTarget": zod.int().min(1),
+  "rewardAllocation": zod.string().regex(listPublicCommunityVotingCampaignsResponseItemsItemRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(listPublicCommunityVotingCampaignsResponseItemsItemRewardPerVoteRegExp),
+  "maxRewardedVotes": zod.int().min(1),
+  "rewardedVotes": zod.int().min(listPublicCommunityVotingCampaignsResponseItemsItemRewardedVotesMin),
+  "rewardPoolExhausted": zod.boolean(),
   "yesVotes": zod.int().min(listPublicCommunityVotingCampaignsResponseItemsItemYesVotesMin),
   "noVotes": zod.int().min(listPublicCommunityVotingCampaignsResponseItemsItemNoVotesMin),
   "totalVotes": zod.int().min(listPublicCommunityVotingCampaignsResponseItemsItemTotalVotesMin),
-  "recommendation": zod.enum(['not_ready', 'minimum_not_met', 'target_not_met', 'negative_majority', 'admin_review_recommended']),
+  "yesVotePercentage": zod.number().min(listPublicCommunityVotingCampaignsResponseItemsItemYesVotePercentageMin).max(listPublicCommunityVotingCampaignsResponseItemsItemYesVotePercentageMax),
+  "noVotePercentage": zod.number().min(listPublicCommunityVotingCampaignsResponseItemsItemNoVotePercentageMin).max(listPublicCommunityVotingCampaignsResponseItemsItemNoVotePercentageMax),
+  "recommendation": zod.enum(['pending', 'approved', 'rejected']),
   "isVotingOpen": zod.boolean(),
-  "rewardCampaignId": zod.uuid().nullable(),
-  "rewardCampaignName": zod.string().nullable(),
-  "rewardTokenSymbol": zod.string().nullable(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "finalizedAt": zod.coerce.date().nullable(),
   "chainId": zod.literal(97)
 }))
 })
@@ -9246,13 +9253,22 @@ export const GetPublicCommunityVotingCampaignParams = zod.object({
   "campaignId": zod.uuid()
 })
 
+export const getPublicCommunityVotingCampaignResponseRewardAllocationRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
+export const getPublicCommunityVotingCampaignResponseRewardPerVoteRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,18})?$');
 
+export const getPublicCommunityVotingCampaignResponseRewardedVotesMin = 0;
 
 export const getPublicCommunityVotingCampaignResponseYesVotesMin = 0;
 
 export const getPublicCommunityVotingCampaignResponseNoVotesMin = 0;
 
 export const getPublicCommunityVotingCampaignResponseTotalVotesMin = 0;
+
+export const getPublicCommunityVotingCampaignResponseYesVotePercentageMin = 0;
+export const getPublicCommunityVotingCampaignResponseYesVotePercentageMax = 100;
+
+export const getPublicCommunityVotingCampaignResponseNoVotePercentageMin = 0;
+export const getPublicCommunityVotingCampaignResponseNoVotePercentageMax = 100;
 
 
 
@@ -9263,21 +9279,25 @@ export const GetPublicCommunityVotingCampaignResponse = zod.object({
   "projectDescription": zod.string(),
   "projectCategory": zod.string().nullable(),
   "projectLogoPath": zod.string().nullable(),
-  "projectWebsite": zod.url(),
+  "projectWebsite": zod.url().nullable(),
   "projectTokenSymbol": zod.string(),
   "status": zod.enum(['upcoming', 'running', 'closed']),
   "startsAt": zod.coerce.date(),
   "endsAt": zod.coerce.date(),
-  "minimumParticipation": zod.int().min(1),
-  "positiveVoteTarget": zod.int().min(1),
+  "rewardAllocation": zod.string().regex(getPublicCommunityVotingCampaignResponseRewardAllocationRegExp),
+  "rewardPerVote": zod.string().regex(getPublicCommunityVotingCampaignResponseRewardPerVoteRegExp),
+  "maxRewardedVotes": zod.int().min(1),
+  "rewardedVotes": zod.int().min(getPublicCommunityVotingCampaignResponseRewardedVotesMin),
+  "rewardPoolExhausted": zod.boolean(),
   "yesVotes": zod.int().min(getPublicCommunityVotingCampaignResponseYesVotesMin),
   "noVotes": zod.int().min(getPublicCommunityVotingCampaignResponseNoVotesMin),
   "totalVotes": zod.int().min(getPublicCommunityVotingCampaignResponseTotalVotesMin),
-  "recommendation": zod.enum(['not_ready', 'minimum_not_met', 'target_not_met', 'negative_majority', 'admin_review_recommended']),
+  "yesVotePercentage": zod.number().min(getPublicCommunityVotingCampaignResponseYesVotePercentageMin).max(getPublicCommunityVotingCampaignResponseYesVotePercentageMax),
+  "noVotePercentage": zod.number().min(getPublicCommunityVotingCampaignResponseNoVotePercentageMin).max(getPublicCommunityVotingCampaignResponseNoVotePercentageMax),
+  "recommendation": zod.enum(['pending', 'approved', 'rejected']),
   "isVotingOpen": zod.boolean(),
-  "rewardCampaignId": zod.uuid().nullable(),
-  "rewardCampaignName": zod.string().nullable(),
-  "rewardTokenSymbol": zod.string().nullable(),
+  "finalResult": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal(null)]).nullable(),
+  "finalizedAt": zod.coerce.date().nullable(),
   "chainId": zod.literal(97)
 })
 

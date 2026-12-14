@@ -42,6 +42,7 @@ import {
   campaignFundingMonitor,
   campaignTaskCompletions,
   db,
+  dashboardAnnouncements,
   inAppNotifications,
   platformSettings,
   projectCampaigns,
@@ -503,6 +504,34 @@ router.post("/admin/project-desk/projects/:projectId/review", async (req, res): 
           : `${project.name} was not approved. Reason: ${reason}`,
       kind: "service",
     });
+    if (parsed.data.decision === "approve" && !project.publishedSnapshot) {
+      const [announcement] = await tx.insert(dashboardAnnouncements).values({
+        createdBy: admin.clerkUserId,
+        subject: `New project approved: ${project.name}`,
+        body: `${project.name} has been approved and is now available in the public project directory. View the listing at /project/${project.id}.`,
+        status: "published",
+        publishedAt: updatedAt,
+        updatedAt,
+      }).returning();
+      if (announcement) {
+        const recipients = await tx.select({ clerkUserId: appUsers.clerkUserId })
+          .from(appUsers)
+          .where(eq(appUsers.status, "active"))
+          .orderBy(appUsers.createdAt);
+        for (let offset = 0; offset < recipients.length; offset += 500) {
+          const batch = recipients.slice(offset, offset + 500);
+          await tx.insert(inAppNotifications).values(batch.map((recipient) => ({
+            clerkUserId: recipient.clerkUserId,
+            announcementId: announcement.id,
+            subject: announcement.subject,
+            body: announcement.body,
+            kind: "announcement",
+          }))).onConflictDoNothing({
+            target: [inAppNotifications.announcementId, inAppNotifications.clerkUserId],
+          });
+        }
+      }
+    }
     await tx.insert(adminActivity).values({
       actorUserId: admin.clerkUserId,
       action: parsed.data.decision === "approve"
