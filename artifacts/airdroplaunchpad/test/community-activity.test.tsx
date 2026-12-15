@@ -190,6 +190,21 @@ test('shows a flagged popup, allows dismissal, and removes it after the configur
   }
 });
 
+test('activity notices flow before page content on small screens instead of covering links', () => {
+  render(<CommunityActivityStream />);
+  expect(screen.getByTestId('community-activity-popups')).toHaveClass(
+    'max-sm:static',
+    'max-sm:inset-auto',
+    'max-sm:w-auto',
+  );
+});
+
+test('project and voting pages can keep activity notices in the document flow', () => {
+  render(<CommunityActivityStream inlinePopups />);
+  expect(screen.getByTestId('community-activity-popups')).toHaveClass('relative', 'm-3', 'w-auto', 'max-w-none');
+  expect(screen.getByTestId('community-activity-popups')).not.toHaveClass('fixed');
+});
+
 test('dismiss button closes and the activity is not shown again after navigation', () => {
   vi.useFakeTimers();
   try {

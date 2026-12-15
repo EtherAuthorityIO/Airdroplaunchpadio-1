@@ -12,6 +12,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AppAuthProvider, useAuth, useUser } from '@/lib/app-auth';
 import { ForgotPasswordForm, LocalPasswordSignUpForm, LocalSignInForm } from '@/components/auth-forms';
+import PanelAccessBoundary from '@/components/panel-access-boundary';
 import NotFound from '@/pages/not-found';
 import Home from '@/pages/launchpad-home';
 import LoginPage from '@/pages/login';
@@ -603,7 +604,11 @@ function PanelAccessRoute({ panel, redirectOnSuccess = false, campaignId }: { pa
 function ContinueAfterSignIn() {
   const panel = readPanel(new URLSearchParams(window.location.search).get('panel'));
   if (!panel) return <Redirect to="/login" />;
-  return <PanelAccessRoute panel={panel} redirectOnSuccess />;
+  return (
+    <PanelAccessBoundary panel={panel}>
+      <PanelAccessRoute panel={panel} redirectOnSuccess />
+    </PanelAccessBoundary>
+  );
 }
 
 function GoogleOAuthCallbackRoute() {
@@ -623,7 +628,11 @@ function GoogleOAuthCompleteRoute() {
 function PanelRoute({ params }: { params: { panel: string } }) {
   const panel = readPanel(params.panel);
   if (!panel) return <NotFound />;
-  return <PanelAccessRoute panel={panel} />;
+  return (
+    <PanelAccessBoundary panel={panel}>
+      <PanelAccessRoute panel={panel} />
+    </PanelAccessBoundary>
+  );
 }
 
 function UserCampaignRoute({ params }: { params: { campaignId: string } }) {
@@ -747,10 +756,14 @@ function RouteLoading() {
 function PublicRouteActivity() {
   const [path] = useLocation();
   const { isLoaded } = useAuth();
-  // Home, User Panel and Community already mount this same component.
+  const inlinePopups = path === '/calendar'
+    || path === '/stay-safe'
+    || /^\/project\/[^/]+\/?$/.test(path)
+    || /^\/community-voting(?:\/[^/]+)?\/?$/.test(path);
+  // Home and Community already render the activity stream inside their page content.
   return isLoaded && path !== '/' && path !== '/community'
     && !/^\/(panel|auth|login|sign-in|sign-up|forgot-password|admin|project-desk)(\/|$)/.test(path)
-    ? <CommunityActivityStream /> : null;
+    ? <CommunityActivityStream inlinePopups={inlinePopups} /> : null;
 }
 
 export default App;

@@ -95,3 +95,19 @@ test('an explicit reconnect can recover a lost old device capability without a p
   expect(m.register.mock.calls[1][0]).not.toHaveProperty('previousSubscriptionId');
   expect(preference.enabled).toBe(true);
 });
+
+test('browser-alert shortcut stays in page flow instead of covering public page content', () => {
+  stop = mountBrowserPushControl();
+  const css = document.querySelector('#alp-browser-push style')?.textContent ?? '';
+  expect(css).toContain('.alp-bpush{position:relative;left:auto;bottom:auto;z-index:1;');
+  expect(css).not.toContain('.alp-bpush{position:fixed');
+});
+
+test('footer alert link opens and scrolls to browser notification preferences', () => {
+  stop = mountBrowserPushControl();
+  const host = document.getElementById('alp-browser-push') as HTMLElement & { scrollIntoView: ReturnType<typeof vi.fn> };
+  host.scrollIntoView = vi.fn();
+  window.dispatchEvent(new Event('airdrop-launchpad:open-browser-alerts'));
+  expect(screen.getByRole('region', { name: 'Browser notification preferences' })).toBeVisible();
+  expect(host.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
+});

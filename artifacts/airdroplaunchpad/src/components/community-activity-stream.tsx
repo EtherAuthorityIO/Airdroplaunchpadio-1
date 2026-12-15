@@ -37,7 +37,13 @@ function countryFlag(code: string) {
   return String.fromCodePoint(...[...normalized].map((letter) => 127397 + letter.charCodeAt(0)));
 }
 
-export default function CommunityActivityStream({ onVisibilityChange }: { onVisibilityChange?: (visible: boolean) => void } = {}) {
+export default function CommunityActivityStream({
+  onVisibilityChange,
+  inlinePopups = false,
+}: {
+  onVisibilityChange?: (visible: boolean) => void;
+  inlinePopups?: boolean;
+} = {}) {
   const query = useListCommunityActivities({ query: { staleTime: 5_000, refetchInterval: 10_000, refetchOnWindowFocus: true, retry: 1 } });
   const initialState = useRef<PopupState | null>(null);
   if (initialState.current === null) initialState.current = readPopupState();
@@ -222,7 +228,10 @@ export default function CommunityActivityStream({ onVisibilityChange }: { onVisi
   return (
     <>
       {query.data?.publicEnabled && !query.isError && !query.isPaused && (
-        <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[min(92vw,340px)] flex-col gap-2 sm:bottom-6 sm:right-6" aria-live="polite" aria-relevant="additions" data-testid="community-activity-popups">
+        <div className={`pointer-events-none ${inlinePopups
+          ? 'relative z-[1] m-3 w-auto max-w-none'
+          : 'fixed bottom-4 right-4 z-[100] w-[min(92vw,340px)] sm:bottom-6 sm:right-6 max-sm:static max-sm:inset-auto max-sm:m-3 max-sm:w-auto max-sm:max-w-none max-sm:z-[1]'
+        } flex flex-col gap-2`} aria-live="polite" aria-relevant="additions" data-testid="community-activity-popups">
         {toasts.map((item) => {
             const flag = item.countryCode ? countryFlag(item.countryCode) : null;
             return (

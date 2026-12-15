@@ -16,6 +16,8 @@ const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 const referralStorageKey = "airdrop-launchpad-referral-code";
 const referralSourceStorageKey = "airdrop-launchpad-referral-source";
 const referralInputPattern = /^@?[A-Za-z0-9_-]{3,64}$/;
+const callbackHandoffGraceMs = 1_200;
+const callbackTimeoutMs = 15_000;
 
 function appPath(path: string): string {
   return `${basePath}${path}` || "/";
@@ -86,37 +88,76 @@ export function GoogleOAuthCallbackPage({
   const [callbackIssue, setCallbackIssue] = useState("");
   const completionUrl = callbackPath({ mode, panel }, "complete");
   const [, setLocation] = useLocation();
+  const clerk = useClerk();
+  const { isLoaded: clerkAuthLoaded, isSignedIn: clerkIsSignedIn } = useClerkAuth();
+  const navigationStarted = useRef(false);
+
+  const navigateToCompletion = useCallback((url: string, session?: { currentTask?: unknown } | null) => {
+    if (session?.currentTask) {
+      setCallbackIssue((current) => current || "Your Google account needs an additional security step. Use email and password or contact support.");
+      return;
+    }
+    if (navigationStarted.current) return;
+
+    try {
+      const target = new URL(url, window.location.origin);
+      if (target.origin !== window.location.origin) {
+        setCallbackIssue((current) => current || "Google sign-in returned an invalid destination. Return to sign in and try again.");
+        return;
+      }
+      const routerPath = basePath && target.pathname.startsWith(`${basePath}/`)
+        ? target.pathname.slice(basePath.length)
+        : target.pathname;
+      navigationStarted.current = true;
+      setLocation(`${routerPath}${target.search}${target.hash}`, { replace: true });
+    } catch {
+      setCallbackIssue((current) => current || "Google sign-in could not finish. Return to sign in and try again.");
+    }
+  }, [setLocation]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      if (!navigationStarted.current) {
+        setCallbackIssue((current) => current || "Google sign-in did not finish. Return to sign in and try again.");
+      }
+    }, callbackTimeoutMs);
+    return () => window.clearTimeout(timeout);
+  }, []);
+
+  useEffect(() => {
+    if (!clerkAuthLoaded || !clerkIsSignedIn) return;
+    if (clerk.session?.currentTask) {
+      setCallbackIssue((current) => current || "Your Google account needs an additional security step. Use email and password or contact support.");
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      navigateToCompletion(completionUrl, clerk.session);
+    }, callbackHandoffGraceMs);
+    return () => window.clearTimeout(timeout);
+  }, [clerk.session, clerkAuthLoaded, clerkIsSignedIn, completionUrl, navigateToCompletion]);
 
   return (
     <main className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 px-4 text-center">
       <HandleSSOCallback
         navigateToApp={({ session, decorateUrl }) => {
-          if (session?.currentTask) {
-            setCallbackIssue("Your Google account needs an additional security step. Use email and password or contact support.");
-            return;
+          try {
+            navigateToCompletion(decorateUrl(completionUrl), session);
+          } catch {
+            setCallbackIssue((current) => current || "Google sign-in could not finish. Return to sign in and try again.");
           }
-          const decoratedUrl = decorateUrl(completionUrl);
-          const target = new URL(decoratedUrl, window.location.origin);
-          if (target.origin !== window.location.origin) {
-            window.location.assign(target.href);
-            return;
-          }
-          const routerPath = basePath && target.pathname.startsWith(`${basePath}/`)
-            ? target.pathname.slice(basePath.length)
-            : target.pathname;
-          setLocation(`${routerPath}${target.search}${target.hash}`, { replace: true });
         }}
         navigateToSignIn={() => {
-          setCallbackIssue("Google sign-in requires another verification step. Use email and password to continue.");
+          setCallbackIssue((current) => current || "Google sign-in requires another verification step. Use email and password to continue.");
         }}
         navigateToSignUp={() => {
-          setCallbackIssue("Your Google account needs more information before sign-up can finish. Return to sign-up and use email verification.");
+          setCallbackIssue((current) => current || "Your Google account needs more information before sign-up can finish. Return to sign-up and use email verification.");
         }}
       />
       {callbackIssue ? (
         <section className="max-w-md space-y-3 rounded-xl border border-border bg-card p-5 shadow-sm">
-          <p role="alert" className="text-sm leading-6 text-destructive">{callbackIssue}</p>
-          <a href={appPath(`/sign-in?panel=${panel}`)} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">Return to sign in</a>
+          <p role="alert" data-testid="google-callback-error" className="text-sm leading-6 text-destructive">{callbackIssue}</p>
+          <a href={appPath(`/sign-in?panel=${panel}`)} data-testid="link-google-callback-retry" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">Return to sign in</a>
         </section>
       ) : (
         <p role="status" className="inline-flex items-center gap-2 text-sm text-muted-foreground">

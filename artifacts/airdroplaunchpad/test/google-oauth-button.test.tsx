@@ -39,6 +39,7 @@ vi.mock("@/lib/app-auth", async () => {
 });
 
 beforeEach(() => {
+  vi.useRealTimers();
   mocks.sso.mockReset();
   mocks.signOut.mockReset();
   mocks.exchangeGoogleIdentity.mockReset();
@@ -130,6 +131,58 @@ test("Google callback finalizes before navigating to the app's completion page",
   });
 
   expect(mocks.setLocation).toHaveBeenCalledWith("/auth/google/complete?mode=signin&panel=admin", { replace: true });
+});
+
+test.each(["user", "project_desk", "admin"] as const)(
+  "a ready Clerk session resumes a stalled %s callback into app completion",
+  async (panel) => {
+    mocks.clerkAuth = { isLoaded: true, isSignedIn: true };
+    vi.useFakeTimers();
+    const { unmount } = render(
+      <ClerkGoogleOAuthProvider>
+        <GoogleOAuthCallbackPage mode="signin" panel={panel} />
+      </ClerkGoogleOAuthProvider>,
+    );
+
+    try {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_200);
+      });
+
+      expect(mocks.setLocation).toHaveBeenCalledWith(
+        `/auth/google/complete?mode=signin&panel=${panel}`,
+        { replace: true },
+      );
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  },
+);
+
+test("a callback that never finishes offers a panel-specific sign-in recovery path", async () => {
+  mocks.clerkAuth = { isLoaded: false, isSignedIn: false };
+  vi.useFakeTimers();
+  const { unmount } = render(
+    <ClerkGoogleOAuthProvider>
+      <GoogleOAuthCallbackPage mode="signin" panel="project_desk" />
+    </ClerkGoogleOAuthProvider>,
+  );
+
+  try {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+
+    expect(screen.getByTestId("google-callback-error")).toHaveTextContent("Google sign-in did not finish");
+    expect(screen.getByTestId("link-google-callback-retry")).toHaveAttribute(
+      "href",
+      "/sign-in?panel=project_desk",
+    );
+  } finally {
+    unmount();
+    vi.useRealTimers();
+  }
 });
 
 test("a directly opened completion URL returns to the correct sign-in form", async () => {

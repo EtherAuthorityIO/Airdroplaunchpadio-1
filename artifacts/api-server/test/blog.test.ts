@@ -132,7 +132,10 @@ test("blog database lifecycle protects drafts, validates uploads, schedules publ
     assert.match(document, /application\/ld\+json/);
     assert.match(document, /Diagram caption/);
     assert.match(document, /rel="canonical"/);
+    assert.match(document, /href="\/community-voting">E-Voting Airdrops/);
+    assert.doesNotMatch(document, /#e-voting-airdrops|Temporary Admin Login|panel=admin/);
     assert.match(document, /src="\/community\?popup=1"/, "public blogs reuse the website popup component");
+    assert.match(document, /matchMedia\('\(max-width: 640px\)'\)/);
     await request(app).get("/blog?category=guides&search=Web3&sort=oldest").expect(200);
     assert.equal((await request(app).get("/api/blog/posts?search=Web3").expect(200)).body.total, 1);
     assert.equal((await request(app).get("/api/blog/posts?search=not-present").expect(200)).body.total, 0);

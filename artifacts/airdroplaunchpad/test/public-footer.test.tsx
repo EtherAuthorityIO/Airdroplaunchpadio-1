@@ -66,6 +66,7 @@ test('Explore footer links appear in the requested sequence with campaign filter
   const explore = screen.getByRole('navigation', { name: 'Explore' });
   expect([...explore.querySelectorAll('a,button')].map((node) => node.textContent)).toEqual(expected);
   expect(screen.getByTestId('link-footer-explore-running-airdrops')).toHaveAttribute('href', '/discover#discovery-published-projects-status-running');
+  expect(screen.getByTestId('link-footer-explore-e-voting-airdrops')).toHaveAttribute('href', '/community-voting');
   expect(screen.getByTestId('link-footer-explore-faq')).toHaveAttribute('href', '/#faq');
   expect(screen.getByTestId('button-footer-browser-alerts')).toBeInTheDocument();
   expect(screen.getByTestId('section-newsletter-signup')).toBeInTheDocument();
