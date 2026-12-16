@@ -3,6 +3,8 @@ import cors from "cors";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import type { Logger } from "pino";
 import { createRouter } from "./routes";
 import { createBlogPagesRouter } from "./routes/blog";
@@ -13,6 +15,30 @@ import { HttpError, errorHandler, notFound } from "./middlewares/errors";
 import type { ApiDocument } from "./lib/api-documentation";
 import { sessionAuthMiddleware } from "./lib/session-auth";
 import { CLERK_PROXY_PATH, clerkProxyMiddleware } from "./middlewares/clerkProxyMiddleware";
+
+/**
+ * Single-origin hosting (one Node.js app behind the domain, no separate static router):
+ * when FRONTEND_DIST_DIR points at the built front end, this server also serves it.
+ * Unset (the default, e.g. on Replit) leaves behaviour unchanged. A relative value is
+ * resolved against the directory of the running bundle.
+ */
+function resolveFrontendDir(env: NodeJS.ProcessEnv = process.env): string | null {
+  const configured = env.FRONTEND_DIST_DIR?.trim();
+  if (!configured) return null;
+  const directory = path.resolve(import.meta.dirname, configured);
+  if (!existsSync(path.join(directory, "index.html"))) {
+    throw new Error("FRONTEND_DIST_DIR does not contain a built front end (index.html is missing).");
+  }
+  return directory;
+}
+
+// Helmet's API-oriented headers must not apply to the browser application shell.
+const API_ONLY_HEADERS = [
+  "Content-Security-Policy",
+  "Cross-Origin-Opener-Policy",
+  "Cross-Origin-Resource-Policy",
+  "Origin-Agent-Cluster",
+];
 
 function isSameHostOrigin(req: Request, origin: string): boolean {
   try {
@@ -59,6 +85,18 @@ export function createApp(options: {
     },
   }),
 );
+  const frontendDir = resolveFrontendDir();
+  if (frontendDir) {
+    // Real files only; application routes fall through to the shell fallback below.
+    app.use(express.static(frontendDir, {
+      index: false,
+      redirect: false,
+      setHeaders(res, filePath) {
+        const hashed = filePath.startsWith(path.join(frontendDir, "assets") + path.sep);
+        res.setHeader("Cache-Control", hashed ? "public, max-age=31536000, immutable" : "no-cache");
+      },
+    }));
+  }
   // The Clerk proxy must run before any body parser so proxied OAuth/FAPI payloads stay untouched.
   app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
   app.use(sessionAuthMiddleware());
@@ -89,6 +127,18 @@ export function createApp(options: {
 
   app.use(createBlogPagesRouter());
   app.use("/api", createRouter(options.probe, options.openApiDocument));
+  if (frontendDir) {
+    const shell = path.join(frontendDir, "index.html");
+    app.use((req, res, next) => {
+      const navigation = (req.method === "GET" || req.method === "HEAD")
+        && !req.path.startsWith("/api/") && req.path !== "/api"
+        && !path.extname(req.path)
+        && req.accepts("html");
+      if (!navigation) { next(); return; }
+      for (const header of API_ONLY_HEADERS) res.removeHeader(header);
+      res.sendFile(shell);
+    });
+  }
   app.use(notFound);
   app.use(errorHandler);
   return app;
